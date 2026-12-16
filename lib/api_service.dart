@@ -1,0 +1,188 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+class ApiService {
+  ApiService._();
+  static final ApiService instance = ApiService._();
+  static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: '');
+  String? _token;
+  Map<String, dynamic>? currentUser;
+  bool _flushingOutbox = false;
+  bool get configured => baseUrl.startsWith('https://') || baseUrl.startsWith('http://');
+  bool get isLoggedIn => _token != null && _token!.isNotEmpty;
+
+  Future<void> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    _token = prefs.getString('gapino_token');
+    final raw = prefs.getString('gapino_user');
+    if (raw != null) currentUser = Map<String, dynamic>.from(jsonDecode(raw));
+    if (isLoggedIn) unawaited(flushOutbox());
+  }
+
+  Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false}) async {
+    if (!configured) throw Exception('نشانی سرور هنوز تنظیم نشده است.');
+    final uri = Uri.parse('$baseUrl$path');
+    final headers = <String, String>{'Content-Type': 'application/json', 'Accept': 'application/json'};
+    if (auth && isLoggedIn) headers['Authorization'] = 'Bearer $_token';
+    late http.Response response;
+    if (method == 'GET') {
+      response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 8));
+    } else {
+      response = await http.post(uri, headers: headers, body: jsonEncode(data ?? {})).timeout(const Duration(seconds: 8));
+    }
+    Map<String, dynamic> body;
+    try { body = Map<String, dynamic>.from(jsonDecode(response.body)); }
+    catch (_) { throw Exception('پاسخ سرور قابل خواندن نیست (${response.statusCode}).'); }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(body['error']?.toString() ?? 'خطای سرور (${response.statusCode})');
+    }
+    return body;
+  }
+
+  Future<String?> requestOtp(String phone) async {
+    final result = await _request('POST', '/v1/auth/request-otp', data: {'phone': phone});
+    return result['debug_code']?.toString();
+  }
+
+  Future<void> verifyOtp(String phone, String code) async {
+    final result = await _request('POST', '/v1/auth/verify-otp', data: {'phone': phone, 'code': code});
+    _token = result['token']?.toString();
+    currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_token', _token!);
+    await prefs.setString('gapino_user', jsonEncode(currentUser));
+    await flushOutbox();
+  }
+
+  Future<void> logout() async {
+    _token = null; currentUser = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('gapino_token'); await prefs.remove('gapino_user');
+  }
+
+  Future<List<Map<String, dynamic>>> rooms() async {
+    final result = await _request('GET', '/v1/rooms', auth: true);
+    return (result['rooms'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  String _cacheKey(String kind, String id) => 'gapino_cache_${kind}_$id';
+  Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_cacheKey(kind, id));
+    if (raw == null) return [];
+    try { return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList(); }
+    catch (_) { return []; }
+  }
+  Future<void> _saveMessages(String kind, String id, List<Map<String, dynamic>> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_cacheKey(kind, id), jsonEncode(items));
+  }
+
+  Future<List<Map<String, dynamic>>> _withPending(String kind, String id, List<Map<String, dynamic>> serverItems) async {
+    final prefs = await SharedPreferences.getInstance();
+    final queue = _readQueue(prefs);
+    final pending = queue.where((m) => m['kind'] == kind && m['destination_id'].toString() == id).map((m) => <String, dynamic>{
+      'id': m['client_message_id'], 'client_message_id': m['client_message_id'],
+      'body': m['body'], 'created_at': m['created_at'], 'status': 'pending',
+      'sender_id': currentUser?['id'],
+    }).toList();
+    final merged = <String, Map<String, dynamic>>{};
+    for (final m in [...serverItems, ...pending]) {
+      final key = (m['id'] ?? m['client_message_id'] ?? '${m['created_at']}_${m['body']}').toString();
+      merged[key] = m;
+    }
+    final result = merged.values.toList()..sort((a,b) => (DateTime.tryParse(b['created_at']?.toString() ?? '') ?? DateTime(1970)).compareTo(DateTime.tryParse(a['created_at']?.toString() ?? '') ?? DateTime(1970))); 
+    return result;
+  }
+
+  Future<void> _refreshRemoteMessages(String kind, String id) async {
+    final path = kind == 'room' ? '/v1/rooms/$id/messages' : '/v1/conversations/$id/messages';
+    try {
+      final result = await _request('GET', path, auth: true);
+      final server = (result['messages'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+      await _saveMessages(kind, id, server);
+      unawaited(flushOutbox());
+    } catch (_) { unawaited(flushOutbox()); }
+  }
+
+  Future<List<Map<String, dynamic>>> messages(String roomId) async {
+    final cached = await _cachedMessages('room', roomId);
+    unawaited(_refreshRemoteMessages('room', roomId));
+    return _withPending('room', roomId, cached);
+  }
+
+  Future<void> sendRoomMessage(String roomId, String text) async {
+    await _enqueue('room', roomId, text);
+    unawaited(flushOutbox());
+  }
+
+  Future<Map<String, dynamic>> findUserByPhone(String phone) async {
+    final normalized = phone.replaceAll(' ', '').replaceFirst(RegExp(r'^0'), '+98');
+    final result = await _request('GET', '/v1/users/lookup?phone=${Uri.encodeQueryComponent(normalized)}', auth: true);
+    return Map<String, dynamic>.from(result['user'] as Map);
+  }
+
+  Future<String> createConversation(String userId) async {
+    final result = await _request('POST', '/v1/conversations', auth: true, data: {'user_id': userId});
+    return result['conversation_id'].toString();
+  }
+
+  Future<List<Map<String, dynamic>>> conversationMessages(String conversationId) async {
+    final cached = await _cachedMessages('conversation', conversationId);
+    unawaited(_refreshRemoteMessages('conversation', conversationId));
+    return _withPending('conversation', conversationId, cached);
+  }
+
+  Future<void> sendPrivateMessage(String conversationId, String text) async {
+    await _enqueue('conversation', conversationId, text);
+    unawaited(flushOutbox());
+  }
+
+  List<Map<String, dynamic>> _readQueue(SharedPreferences prefs) {
+    final raw = prefs.getString('gapino_outbox');
+    if (raw == null) return [];
+    try { return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList(); }
+    catch (_) { return []; }
+  }
+
+  Future<void> _enqueue(String kind, String destinationId, String text) async {
+    final prefs = await SharedPreferences.getInstance();
+    final queue = _readQueue(prefs);
+    final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
+    queue.add({'kind': kind, 'destination_id': destinationId, 'body': text,
+      'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String()});
+    await prefs.setString('gapino_outbox', jsonEncode(queue));
+  }
+
+  Future<void> flushOutbox() async {
+    if (_flushingOutbox || !isLoggedIn || !configured) return;
+    _flushingOutbox = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final queue = _readQueue(prefs);
+      final remaining = <Map<String, dynamic>>[];
+      for (var i = 0; i < queue.length; i++) {
+        final item = queue[i];
+        try {
+          final kind = item['kind'];
+          final destination = item['destination_id'].toString();
+          final payload = <String, dynamic>{'body': item['body'], 'client_message_id': item['client_message_id']};
+          payload[kind == 'room' ? 'room_id' : 'conversation_id'] = destination;
+          await _request('POST', '/v1/messages', auth: true, data: payload);
+        } catch (_) {
+          remaining.addAll(queue.skip(i));
+          break;
+        }
+      }
+      await prefs.setString('gapino_outbox', jsonEncode(remaining));
+    } finally { _flushingOutbox = false; }
+  }
+
+  Future<Map<String, dynamic>> me() async {
+    final result = await _request('GET', '/v1/me', auth: true);
+    currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    return currentUser!;
+  }
+}

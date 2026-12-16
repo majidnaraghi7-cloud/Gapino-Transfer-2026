@@ -1,0 +1,30 @@
+# Gapino API foundation
+
+This folder adds a first REST API and PostgreSQL schema alongside the Flutter app.
+It is a development foundation, **not yet production-approved**.
+
+## Included endpoints
+- `GET /health`
+- `POST /v1/auth/request-otp` and `POST /v1/auth/verify-otp`
+- `GET /v1/me`
+- `GET/POST /v1/rooms`
+- `POST /v1/conversations`
+- `GET /v1/conversations/{id}/messages`
+- `GET /v1/rooms/{id}/messages`
+- `POST /v1/messages`
+- `GET /v1/subscription`
+
+## Local setup
+1. Copy `.env.example` to `.env` and set strong unique secrets and DB password.
+2. Run `composer install`.
+3. Run PostgreSQL and apply `database/schema.sql`.
+4. Run `composer serve`.
+
+For Docker, set values in `.env`, then run `docker compose up --build`.
+
+## Before real users
+A real SMS provider adapter, payment gateway callbacks/signature verification, file storage,
+message pagination, push notifications, rate limiting, audit logs, abuse reporting workflow,
+backup/restore, HTTPS, secrets management, security review and load testing remain required.
+The local OTP response exposes a debug code only when `APP_ENV=local`; never use local mode in production.
+The checkout endpoint deliberately returns HTTP 501 until a real gateway is configured.

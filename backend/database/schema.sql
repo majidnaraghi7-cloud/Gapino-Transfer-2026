@@ -1,0 +1,61 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE TABLE IF NOT EXISTS users (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), phone VARCHAR(20) UNIQUE NOT NULL,
+ display_name VARCHAR(80), avatar_url TEXT, bio VARCHAR(300), is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+ is_blocked BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS otp_codes (
+ id BIGSERIAL PRIMARY KEY, phone VARCHAR(20) NOT NULL, code_hash TEXT NOT NULL,
+ expires_at TIMESTAMPTZ NOT NULL, attempts SMALLINT NOT NULL DEFAULT 0, consumed_at TIMESTAMPTZ,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS otp_phone_created_idx ON otp_codes(phone, created_at DESC);
+CREATE TABLE IF NOT EXISTS rooms (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), title VARCHAR(100) NOT NULL,
+ description VARCHAR(500), created_by UUID REFERENCES users(id), is_public BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS conversations (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS conversation_members (
+ conversation_id UUID REFERENCES conversations(id) ON DELETE CASCADE,
+ user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+ joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(conversation_id,user_id)
+);
+CREATE TABLE IF NOT EXISTS messages (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), sender_id UUID NOT NULL REFERENCES users(id),
+ conversation_id UUID REFERENCES conversations(id) ON DELETE CASCADE,
+ room_id UUID REFERENCES rooms(id) ON DELETE CASCADE,
+ body TEXT, attachment_url TEXT, client_message_id VARCHAR(100), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ CHECK ((conversation_id IS NOT NULL) <> (room_id IS NOT NULL)),
+ CHECK (COALESCE(length(body),0) > 0 OR attachment_url IS NOT NULL)
+);
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS client_message_id VARCHAR(100);
+CREATE UNIQUE INDEX IF NOT EXISTS messages_sender_client_id_idx ON messages(sender_id, client_message_id) WHERE client_message_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages(conversation_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS messages_room_idx ON messages(room_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS subscriptions (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id),
+ plan VARCHAR(30) NOT NULL DEFAULT 'free', status VARCHAR(20) NOT NULL DEFAULT 'inactive',
+ starts_at TIMESTAMPTZ, ends_at TIMESTAMPTZ, provider_reference TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS payment_orders (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id),
+ amount BIGINT NOT NULL CHECK(amount > 0), currency VARCHAR(8) NOT NULL DEFAULT 'IRR',
+ status VARCHAR(20) NOT NULL DEFAULT 'pending', provider VARCHAR(30), provider_reference TEXT,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), paid_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS reports (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), reporter_id UUID NOT NULL REFERENCES users(id),
+ target_user_id UUID REFERENCES users(id), message_id UUID REFERENCES messages(id),
+ reason VARCHAR(500) NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'open', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Default public rooms are inserted only once on a fresh database.
+INSERT INTO rooms(title, description) VALUES
+ ('اتاق گپ روزانه', 'گفتگوی آزاد و آشنایی با اعضای گپینو'),
+ ('کسب‌وکار و درآمد', 'ایده‌ها و تجربه‌های کسب درآمد'),
+ ('علم و یادگیری', 'پرسش و گفتگو درباره دانش و یادگیری'),
+ ('سرگرمی و معما', 'معماها، بازی‌ها و سرگرمی‌های فکری')
+ON CONFLICT DO NOTHING;
