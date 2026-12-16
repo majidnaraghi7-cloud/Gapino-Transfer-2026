@@ -479,7 +479,7 @@ class MysteryCase extends StatefulWidget {
 }
 
 class _MysteryCaseState extends State<MysteryCase> {
-  final cases = const [
+  final List<List<dynamic>> cases = const [
     ['آن چیست که هرچه از آن برداری بزرگ‌تر می‌شود؟',
       ['چاله', 'کوه', 'کتاب', 'ساعت'], 0],
     ['کدام مورد همیشه در آینده است؟',
