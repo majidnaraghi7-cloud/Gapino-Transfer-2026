@@ -1,39 +1,164 @@
-# Gapino 0.9.0 (build 9)
 
-گپینو یک پروژه Flutter برای اندروید به‌همراه API اولیه PHP/PostgreSQL است. این بسته بر پایه سورس موجود مخزن تهیه شده و نسخه نمایشیِ صرف نیست؛ بااین‌حال پیش از انتشار عمومی باید روی سرور واقعی و چند دستگاه آزمایش شود.
+🎮 GAPINO
 
-## قابلیت‌های موجود در سورس
-- ورود با شماره موبایل و کد یک‌بارمصرف (ارسال پیامک واقعی نیازمند تنظیم سرویس پیامکی است).
-- اتاق‌های گفتگوی عمومی و گفتگوی خصوصی پایه.
-- پنج بازی آفلاین.
-- رابط فارسی، دارایی‌های لوگو و تصویر سازنده.
-- ذخیره نشست کاربر و ساخت APK از GitHub Actions.
-- **صف ارسال آفلاین پیام:** پیام هنگام قطع اینترنت روی دستگاه در صف محلی نگهداری می‌شود؛ در صفحه گفتگو با وضعیت «در انتظار ارسال» دیده می‌شود و پس از برقراری ارتباط، ارسال آن دوباره تلاش می‌شود.
-- **تاریخچه محلی:** آخرین پیام‌های دریافت‌شده برای نمایش هنگام قطع اینترنت ذخیره می‌شوند.
-- شناسه یکتای پیام سمت کاربر برای جلوگیری از ثبت تکراری پیام هنگام تکرار درخواست؛ نیازمند اجرای تغییر پایگاه داده همین نسخه است.
+Connect • Play • Challenge
 
-## محدودیت مهم قابلیت آفلاین
-آفلاین بودن به معنی ارسال مستقیم بین دو گوشی بدون اینترنت نیست. پیام تا زمان اتصال مجدد فقط روی دستگاه فرستنده ذخیره می‌شود؛ تحویل به کاربر دیگر نیازمند دسترسی به سرور است. تلاش مجدد هنگام بازشدن برنامه و تازه‌سازی صفحه گفتگو انجام می‌شود. اعلان فوری و همگام‌سازی بلادرنگ هنوز پیاده‌سازی نشده‌اند.
+Gapino – Premium Social & Gaming Experience
 
-## راه‌اندازی API
-1. پوشه `backend` را روی سرور دارای Docker قرار دهید.
-2. از `.env.example` یک فایل `.env` بسازید و رمز پایگاه داده و `JWT_SECRET` تصادفی حداقل ۳۲ کاراکتری تنظیم کنید.
-3. در پوشه `backend` اجرا کنید: `docker compose up -d --build`
-4. دامنه را با HTTPS به API روی پورت 8080 هدایت کنید و `https://YOUR-DOMAIN/health` را بررسی کنید.
-5. اگر پایگاه داده از نسخه قبلی باقی مانده است، فایل `database/schema.sql` را روی همان دیتابیس اجرا کنید تا ستون و ایندکس `client_message_id` نیز اضافه شود. این تغییر برای جلوگیری از پیام تکراری در ارسال مجدد لازم است.
+"Version" (https://img.shields.io/badge/Version-0.9.0-blue)
+"Platform" (https://img.shields.io/badge/Platform-Android-green)
+"Framework" (https://img.shields.io/badge/Framework-Flutter-02569B)
+"Status" (https://img.shields.io/badge/Development-Active-orange)
 
-## پیامک
-مقادیر `SMS_PROVIDER_URL`، `SMS_PROVIDER_TOKEN` و در صورت نیاز `SMS_SENDER` باید مطابق مستندات ارائه‌دهنده پیامک واقعی تنظیم شوند. قالب فعلی درخواست JSON شامل `to`، `code` و `sender` است و ممکن است به adapter اختصاصی نیاز داشته باشد.
+---
 
-## ساخت APK با GitHub Actions
-1. محتویات این بسته را در ریشه مخزن GitHub قرار دهید؛ `pubspec.yaml`، `lib`، `assets`، `backend` و `.github` باید مستقیماً در ریشه باشند.
-2. در Settings → Secrets and variables → Actions یک Repository secret با نام `GAPINO_API_BASE_URL` و مقدار نشانی HTTPS سرور (بدون اسلش انتهایی) بسازید.
-3. در Actions، گردش‌کار `Build Gapino Android APK` را با `Run workflow` اجرا کنید.
-4. پس از موفقیت، Artifact با نام `gapino-android-apk` را دریافت کنید.
+🌟 About Gapino
 
-## موارد باقی‌مانده پیش از انتشار عمومی
-ذخیره امن توکن، صندوق ورودی یکپارچه گفتگوها، وضعیت خوانده‌شدن، اعلان‌های فوری، بارگذاری امن عکس و فایل، مدیریت پروفایل، گزارش و مسدودسازی، پنل مدیریت، بازار و آگهی‌های واقعی، اتصال درگاه پرداخت، سیاست حریم خصوصی و شرایط استفاده، آزمون امنیتی و آزمون بار هنوز نیازمند تکمیل و آزمایش‌اند. این بسته نباید بدون این بررسی‌ها نسخه تولیدی تلقی شود.
+Gapino is a modern social and entertainment application designed to combine communication, interactive games, knowledge challenges, and an engaging user experience in one platform.
 
-## اطلاعات سازنده
-**Majid Naraghi Zadeh**  
-`Majidnaraghi1399@gmail.com`
+The application focuses on a premium visual identity, intuitive navigation, and a growing collection of entertaining and intellectual activities.
+
+✨ Main Features
+
+🎨 Premium User Interface
+
+- Modern and premium visual design.
+- Clean and intuitive navigation.
+- Consistent visual identity.
+- Responsive layouts for Android devices.
+- Custom Gapino branding and application icon.
+
+🎯 Games & Entertainment
+
+Gapino includes a collection of standalone games designed to provide an enjoyable and challenging experience.
+
+Current planned and established game categories:
+
+- General Knowledge (Danestaniha)
+- Tic-Tac-Toe
+- Word Guessing
+- Visual Memory
+- Rock Paper Scissors
+
+🧠 Knowledge Challenge
+
+The knowledge section is designed to include an expanded question bank of 500 questions, with challenging and varied topics.
+
+The goal is to provide:
+
+- More diverse questions.
+- Different difficulty levels.
+- Intellectual challenges.
+- Improved replayability.
+
+💬 Communication
+
+Gapino's communication features are designed to support social interaction.
+
+The project includes development work around:
+
+- Messaging interface.
+- Online communication architecture.
+- Offline functionality where supported by the implemented components.
+
+Online messaging requires a functioning backend and network connection.
+
+🛠 Technology Stack
+
+- Flutter
+- Dart
+- Android
+- GitHub
+- GitHub Actions
+- Backend integration
+
+📁 Project Structure
+
+gapino_v2/
+│
+├── assets/
+│   └── Images and application resources
+│
+├── backend/
+│   └── Backend components
+│
+├── lib/
+│   └── Application source code
+│
+├── .github/
+│   └── workflows/
+│       └── Android build automation
+│
+├── pubspec.yaml
+└── README.md
+
+🚀 Build Instructions
+
+Requirements
+
+- Flutter SDK (Stable)
+- Dart SDK
+- Java JDK 17
+- Android SDK
+
+Install Dependencies
+
+flutter pub get
+
+Analyze Project
+
+flutter analyze
+
+Prepare Android Platform
+
+If Android platform files are missing:
+
+flutter create --platforms=android --project-name gapino .
+
+Build Release APK
+
+flutter build apk --release
+
+The generated APK is normally located at:
+
+build/app/outputs/flutter-apk/app-release.apk
+
+🔄 Automated Build
+
+The project uses GitHub Actions to support automated Android builds.
+
+The intended workflow:
+
+1. Extract Gapino Project.
+2. Prepare Flutter environment.
+3. Install dependencies.
+4. Analyze the source code.
+5. Build Android APK.
+6. Publish APK as a workflow artifact.
+
+📌 Development Roadmap
+
+- [x] Establish Flutter project structure.
+- [x] Create core application resources.
+- [x] Develop initial game modules.
+- [ ] Expand knowledge database to 500 questions.
+- [ ] Improve game complexity and replayability.
+- [ ] Complete messaging integration.
+- [ ] Verify offline functionality.
+- [ ] Complete Android release testing.
+- [ ] Publish stable APK.
+
+👨‍💻 Creator
+
+Designed and Developed by
+
+Majid Naraghizadeh
+
+Gapino – A new experience in communication, knowledge and entertainment.
+
+---
+
+Project: Gapino
+Repository: gapino_v2
+Version: 0.9.0
+Platform: Android
