@@ -29,5 +29,5 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: assets/gapino_launcher.png
+  image_path: 
   min_sdk_android: 21
