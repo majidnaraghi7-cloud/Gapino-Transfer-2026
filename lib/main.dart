@@ -1,26 +1,14 @@
 
+import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const GapinoApp());
-}
+void main() => runApp(const GapinoApp());
 
-// =====================================================
-// GAPINO 0.9.0 - PREMIUM APPLICATION CORE
-// Founder & Designer: Majid Naraghizadeh
-// =====================================================
-
-class GapinoColors {
-  static const background = Color(0xFF090A12);
-  static const surface = Color(0xFF151725);
-  static const surfaceLight = Color(0xFF202338);
-  static const purple = Color(0xFF9275FF);
-  static const violet = Color(0xFF6245D9);
-  static const gold = Color(0xFFD8B875);
-  static const silver = Color(0xFFD7D9E5);
-  static const muted = Color(0xFF9295A8);
-}
+const gold = Color(0xFFFFC857);
+const purple = Color(0xFF8B45FF);
+const bg = Color(0xFF100D1B);
+const panel = Color(0xFF211A32);
 
 class GapinoApp extends StatelessWidget {
   const GapinoApp({super.key});
@@ -28,132 +16,51 @@ class GapinoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'GAPINO',
       debugShowCheckedModeBanner: false,
+      title: 'GAPINO',
       theme: ThemeData(
-        useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: GapinoColors.background,
-        colorScheme: const ColorScheme.dark(
-          primary: GapinoColors.purple,
-          secondary: GapinoColors.gold,
-          surface: GapinoColors.surface,
+        scaffoldBackgroundColor: bg,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: purple,
+          brightness: Brightness.dark,
         ),
         fontFamily: 'Roboto',
+        useMaterial3: true,
       ),
-      home: const GapinoNavigation(),
+      home: const HomePage(),
     );
   }
 }
 
-// =====================================================
-// BRAND IDENTITY
-// =====================================================
+class GameScore {
+  static int total = 0;
+  static int best = 0;
+  static int played = 0;
 
-class GapinoLogo extends StatelessWidget {
-  final double size;
-  final bool showSignature;
-
-  const GapinoLogo({
-    super.key,
-    this.size = 55,
-    this.showSignature = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(size * 0.30),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFB4A0FF),
-                Color(0xFF7254DC),
-                Color(0xFF34235F),
-              ],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: GapinoColors.purple.withOpacity(0.25),
-                blurRadius: 18,
-                spreadRadius: 1,
-              ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              'G',
-              style: TextStyle(
-                fontSize: size * 0.69,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
-                fontFamily: 'Georgia',
-              ),
-            ),
-          ),
-        ),
-        if (showSignature) ...[
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'GAPINO',
-                style: TextStyle(
-                  fontSize: 22,
-                  letterSpacing: 4,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                'Majid Naraghizadeh',
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontStyle: FontStyle.italic,
-                  fontSize: 12,
-                  letterSpacing: 0.5,
-                  color: GapinoColors.gold,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ],
-    );
+  static void add(int points) {
+    total += points;
+    played++;
+    if (total > best) best = total;
   }
 }
 
-// =====================================================
-// MAIN NAVIGATION
-// =====================================================
-
-class GapinoNavigation extends StatefulWidget {
-  const GapinoNavigation({super.key});
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
 
   @override
-  State<GapinoNavigation> createState() =>
-      _GapinoNavigationState();
+  State<HomePage> createState() => _HomePageState();
 }
 
-class _GapinoNavigationState extends State<GapinoNavigation> {
-  int currentIndex = 0;
+class _HomePageState extends State<HomePage> {
+  int tab = 0;
 
-  final List<Widget> screens = const [
-    HomeScreen(),
-    GamesScreen(),
-    KnowledgeScreen(),
-    MessagesScreen(),
-    ProfileScreen(),
+  final pages = const [
+    Dashboard(),
+    GamesPage(),
+    KnowledgePage(),
+    MessagesPage(),
+    ProfilePage(),
   ];
 
   @override
@@ -161,42 +68,18 @@ class _GapinoNavigationState extends State<GapinoNavigation> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        body: SafeArea(
-          child: IndexedStack(
-            index: currentIndex,
-            children: screens,
-          ),
-        ),
+        body: SafeArea(child: pages[tab]),
         bottomNavigationBar: NavigationBar(
-          height: 72,
-          backgroundColor: GapinoColors.surface,
-          indicatorColor: GapinoColors.purple.withOpacity(0.18),
-          selectedIndex: currentIndex,
-          onDestinationSelected: (index) {
-            setState(() => currentIndex = index);
-          },
+          backgroundColor: panel,
+          indicatorColor: purple.withOpacity(.25),
+          selectedIndex: tab,
+          onDestinationSelected: (v) => setState(() => tab = v),
           destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'خانه',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.sports_esports_outlined),
-              label: 'بازی‌ها',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.psychology_outlined),
-              label: 'دانایی',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.forum_outlined),
-              label: 'پیام‌ها',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              label: 'پروفایل',
-            ),
+            NavigationDestination(icon: Icon(Icons.home_rounded), label: 'خانه'),
+            NavigationDestination(icon: Icon(Icons.sports_esports), label: 'بازی‌ها'),
+            NavigationDestination(icon: Icon(Icons.psychology), label: 'دانستنی'),
+            NavigationDestination(icon: Icon(Icons.forum), label: 'پیام‌ها'),
+            NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
           ],
         ),
       ),
@@ -204,457 +87,693 @@ class _GapinoNavigationState extends State<GapinoNavigation> {
   }
 }
 
-// =====================================================
-// HOME
-// =====================================================
-
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-      children: [
-        Row(
-          children: [
-            const GapinoLogo(size: 48),
-            const Spacer(),
-            IconButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ProfileScreen(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.account_circle_outlined),
-            ),
-          ],
-        ),
-        const SizedBox(height: 30),
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            gradient: const LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [
-                Color(0xFF49358F),
-                Color(0xFF282044),
-                Color(0xFF171827),
-              ],
-            ),
-            border: Border.all(
-              color: GapinoColors.purple.withOpacity(0.25),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'WELCOME TO GAPINO',
-                style: TextStyle(
-                  color: GapinoColors.gold,
-                  letterSpacing: 2,
-                  fontSize: 11,
-                ),
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'فراتر از سرگرمی،\nفراتر از ارتباط.',
-                style: TextStyle(
-                  fontSize: 27,
-                  height: 1.6,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'دنیایی برای اندیشیدن، رقابت و کشف توانایی‌ها.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.white70,
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'CONNECT  •  PLAY  •  DISCOVER',
-                style: TextStyle(
-                  color: GapinoColors.gold,
-                  fontSize: 10,
-                  letterSpacing: 1.3,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 30),
-        const SectionHeading(title: 'جهان گپینو'),
-        const SizedBox(height: 15),
-        const FeatureTile(
-          icon: Icons.extension,
-          title: 'پنج دنیای بازی',
-          subtitle: 'استدلال، حافظه، کلمات، معما و رقابت',
-          color: GapinoColors.purple,
-        ),
-        const FeatureTile(
-          icon: Icons.lightbulb_outline,
-          title: 'بانک ۵۰۰ پرسش',
-          subtitle: 'دانش، اطلاعات عمومی و چالش ذهنی',
-          color: GapinoColors.gold,
-        ),
-        const FeatureTile(
-          icon: Icons.forum_outlined,
-          title: 'ارتباطات گپینو',
-          subtitle: 'پیام‌رسانی و همگام‌سازی گفتگوها',
-          color: Color(0xFF54C9B0),
-        ),
-        const SizedBox(height: 35),
-        const Center(
-          child: Text(
-            'Designed by Majid Naraghizadeh',
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontStyle: FontStyle.italic,
-              color: GapinoColors.gold,
-              fontSize: 12,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// =====================================================
-// SHARED COMPONENTS
-// =====================================================
-
-class SectionHeading extends StatelessWidget {
-  final String title;
-
-  const SectionHeading({super.key, required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontSize: 19,
-        fontWeight: FontWeight.bold,
-      ),
-    );
-  }
-}
-
-class FeatureTile extends StatelessWidget {
-  final IconData icon;
+class PageTitle extends StatelessWidget {
   final String title;
   final String subtitle;
-  final Color color;
-
-  const FeatureTile({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-  });
+  const PageTitle(this.title, this.subtitle, {super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: GapinoColors.surface,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: Colors.white10),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(
+          fontSize: 26, fontWeight: FontWeight.w900, color: gold)),
+        const SizedBox(height: 5),
+        Text(subtitle, style: TextStyle(color: Colors.white.withOpacity(.6))),
+      ],
+    ),
+  );
+}
+
+class PremiumCard extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  const PremiumCard({super.key, required this.child, this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [Color(0xFF302344), Color(0xFF191323)],
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
       ),
-      child: Row(
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: gold.withOpacity(.35)),
+      boxShadow: [
+        BoxShadow(color: purple.withOpacity(.10), blurRadius: 15)
+      ],
+    ),
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
+      ),
+    ),
+  );
+}
+
+class Dashboard extends StatelessWidget {
+  const Dashboard({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    children: [
+      const SizedBox(height: 12),
+      Center(child: Column(children: [
+        const Text('GAPINO', style: TextStyle(
+          fontSize: 36, fontWeight: FontWeight.w900,
+          letterSpacing: 4, color: gold)),
+        Text('PLAY • LEARN • GROW',
+          style: TextStyle(letterSpacing: 2, color: Colors.white70)),
+        const SizedBox(height: 5),
+        const Text('Majid Naraghizadeh',
+          style: TextStyle(color: gold, fontStyle: FontStyle.italic)),
+      ])),
+      const SizedBox(height: 22),
+      PremiumCard(child: Column(children: [
+        const Text('بازی کن، یاد بگیر، رشد کن',
+          style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 15),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+          _stat('امتیاز کل', GameScore.total.toString(), Icons.stars),
+          _stat('بهترین رکورد', GameScore.best.toString(), Icons.emoji_events),
+          _stat('بازی‌ها', GameScore.played.toString(), Icons.gamepad),
+        ]),
+      ])),
+      const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
+      _homeGame(context, 'Code Breaker', 'رمزگشایی هوشمندانه', Icons.lock, const CodeBreaker()),
+      _homeGame(context, 'Mind Matrix', 'تقویت حافظه و تمرکز', Icons.grid_view, const MindMatrix()),
+      _homeGame(context, 'Word Forge', 'واژه‌سازی و سرعت ذهن', Icons.text_fields, const WordForge()),
+      _homeGame(context, 'Mystery Case', 'پرونده‌های معمایی', Icons.manage_search, const MysteryCase()),
+      _homeGame(context, 'Knowledge Arena', '۵۰۰ پرسش دانستنی', Icons.lightbulb, const KnowledgePage()),
+      const SizedBox(height: 20),
+    ],
+  );
+
+  Widget _stat(String label, String value, IconData icon) => Column(children: [
+    Icon(icon, color: gold, size: 25),
+    const SizedBox(height: 5),
+    Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+    Text(label, style: const TextStyle(fontSize: 11, color: Colors.white60)),
+  ]);
+
+  Widget _homeGame(BuildContext context, String title, String sub,
+      IconData icon, Widget page) => PremiumCard(
+    onTap: () => Navigator.push(context,
+      MaterialPageRoute(builder: (_) => page)),
+    child: Row(children: [
+      Icon(icon, size: 32, color: gold),
+      const SizedBox(width: 14),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.13),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Icon(icon, color: color, size: 25),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: GapinoColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.arrow_back_ios_new,
-            size: 14,
-            color: GapinoColors.muted,
-          ),
-        ],
-      ),
-    );
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(sub, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+        ])),
+      const Icon(Icons.arrow_forward_ios, size: 16, color: gold),
+    ]),
+  );
+}
+
+class GamesPage extends StatelessWidget {
+  const GamesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(children: [
+    const PageTitle('بازی‌ها', 'پنج تجربه متفاوت و سرگرم‌کننده'),
+    _item(context, 'Code Breaker', 'رمز چهاررقمی را کشف کن', Icons.lock, const CodeBreaker()),
+    _item(context, 'Mind Matrix', 'الگوی خانه‌ها را به خاطر بسپار', Icons.grid_view, const MindMatrix()),
+    _item(context, 'Word Forge', 'حروف را به واژه تبدیل کن', Icons.abc, const WordForge()),
+    _item(context, 'Mystery Case', 'معماها را حل کن', Icons.search, const MysteryCase()),
+    _item(context, 'Knowledge Arena', 'دانش عمومی خود را بسنج', Icons.school, const KnowledgePage()),
+  ]);
+
+  Widget _item(BuildContext c, String t, String s, IconData i, Widget p) =>
+    PremiumCard(onTap: () => Navigator.push(c,
+      MaterialPageRoute(builder: (_) => p)),
+      child: Row(children: [
+        Icon(i, color: gold, size: 30),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+          children: [Text(t, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(s, style: const TextStyle(color: Colors.white60))])),
+        const Icon(Icons.play_circle, color: purple),
+      ]));
+}
+
+class GamePage extends StatelessWidget {
+  final String title;
+  final String description;
+  final Widget child;
+  const GamePage({super.key, required this.title,
+    required this.description, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title), backgroundColor: panel),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(12),
+      children: [
+        Text(description, textAlign: TextAlign.center,
+          style: const TextStyle(color: gold, fontSize: 17)),
+        const SizedBox(height: 18),
+        child,
+      ])),
+  );
+}
+
+class CodeBreaker extends StatefulWidget {
+  const CodeBreaker({super.key});
+  @override
+  State<CodeBreaker> createState() => _CodeBreakerState();
+}
+
+class _CodeBreakerState extends State<CodeBreaker> {
+  final random = Random();
+  late String secret;
+  final controller = TextEditingController();
+  final List<String> history = [];
+  String message = 'یک عدد چهاررقمی بدون رقم تکراری وارد کن.';
+  int attempts = 0;
+  bool done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    reset();
+  }
+
+  void reset() {
+    final digits = List.generate(10, (i) => i)..shuffle(random);
+    secret = digits.take(4).join();
+    history.clear();
+    attempts = 0;
+    done = false;
+    message = 'رمز چهاررقمی را پیدا کن.';
+    controller.clear();
+    setState(() {});
+  }
+
+  void check() {
+    final guess = controller.text.trim();
+    if (done) return;
+    if (guess.length != 4 ||
+        int.tryParse(guess) == null ||
+        guess.split('').toSet().length != 4) {
+      setState(() => message = 'چهار رقم متفاوت وارد کن.');
+      return;
+    }
+    attempts++;
+    int exact = 0, misplaced = 0;
+    for (int i = 0; i < 4; i++) {
+      if (guess[i] == secret[i]) {
+        exact++;
+      } else if (secret.contains(guess[i])) {
+        misplaced++;
+      }
+    }
+    history.insert(0, '$guess  |  درست: $exact  |  جابه‌جا: $misplaced');
+    controller.clear();
+    if (exact == 4) {
+      done = true;
+      GameScore.add(max(10, 110 - attempts * 10));
+      message = 'آفرین! رمز را در $attempts تلاش کشف کردی.';
+    } else if (attempts >= 10) {
+      done = true;
+      message = 'فرصت تمام شد. رمز $secret بود.';
+    } else {
+      message = 'درست: $exact  |  جابه‌جا: $misplaced';
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => GamePage(
+    title: 'CODE BREAKER',
+    description: 'رمز مخفی را در حداکثر ۱۰ تلاش پیدا کن.',
+    child: Column(children: [
+      PremiumCard(child: Text(message, textAlign: TextAlign.center)),
+      TextField(controller: controller, keyboardType: TextInputType.number,
+        maxLength: 4, textAlign: TextAlign.center,
+        decoration: const InputDecoration(labelText: 'چهار رقم متفاوت')),
+      const SizedBox(height: 10),
+      ElevatedButton(onPressed: done ? null : check, child: const Text('بررسی رمز')),
+      OutlinedButton(onPressed: reset, child: const Text('بازی جدید')),
+      const SizedBox(height: 15),
+      ...history.map((h) => PremiumCard(child: Text(h))),
+    ]),
+  );
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 }
 
-// =====================================================
-// GAMES HUB
-// =====================================================
+class MindMatrix extends StatefulWidget {
+  const MindMatrix({super.key});
+  @override
+  State<MindMatrix> createState() => _MindMatrixState();
+}
 
-class GamesScreen extends StatelessWidget {
-  const GamesScreen({super.key});
+class _MindMatrixState extends State<MindMatrix> {
+  final random = Random();
+  List<int> sequence = [];
+  int index = 0;
+  int level = 1;
+  bool showing = false;
+  bool started = false;
+  String message = 'شروع را بزن و الگو را به خاطر بسپار.';
 
-  static const games = [
-    ('CODE BREAKER', 'رمزگشا', 'کشف الگو و رمزهای منطقی',
-      Icons.lock_outline, GapinoColors.purple),
-    ('MIND MATRIX', 'ذهن برتر', 'حافظه و تشخیص توالی‌ها',
-      Icons.grid_view, Color(0xFF54C9B0)),
-    ('WORD FORGE', 'واژه‌ساز', 'چالش واژگان و خلاقیت',
-      Icons.abc, GapinoColors.gold),
-    ('MYSTERY CASE', 'پرونده مرموز', 'تحلیل سرنخ‌ها و معماها',
-      Icons.manage_search, Color(0xFFFF8B83)),
-    ('KNOWLEDGE ARENA', 'نبرد دانایی', 'رقابت اطلاعات عمومی',
-      Icons.emoji_events_outlined, Color(0xFF70A9FF)),
+  Future<void> start() async {
+    sequence = List.generate(level + 2, (_) => random.nextInt(9));
+    index = 0;
+    started = true;
+    showing = true;
+    setState(() {});
+    await Future.delayed(Duration(milliseconds: 650 * sequence.length));
+    if (!mounted) return;
+    showing = false;
+    message = 'حالا خانه‌ها را به ترتیب انتخاب کن.';
+    setState(() {});
+  }
+
+  void tap(int cell) {
+    if (!started || showing) return;
+    if (sequence[index] != cell) {
+      message = 'اشتباه شد! دوباره تلاش کن.';
+      level = max(1, level - 1);
+      started = false;
+      setState(() {});
+      return;
+    }
+    index++;
+    if (index == sequence.length) {
+      GameScore.add(level * 20);
+      level++;
+      started = false;
+      message = 'عالی بود! مرحله بعد آماده است.';
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => GamePage(
+    title: 'MIND MATRIX',
+    description: 'مرحله $level',
+    child: Column(children: [
+      PremiumCard(child: Text(message, textAlign: TextAlign.center)),
+      const SizedBox(height: 12),
+      SizedBox(height: 300, child: GridView.count(
+        crossAxisCount: 3, physics: const NeverScrollableScrollPhysics(),
+        children: List.generate(9, (i) {
+          final lit = showing && sequence.contains(i);
+          return GestureDetector(onTap: () => tap(i),
+            child: Container(
+              margin: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: lit ? gold : panel,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: purple),
+              ),
+              child: Center(child: Text(lit ? '★' : '●',
+                style: TextStyle(fontSize: 25,
+                  color: lit ? bg : Colors.white24))),
+            ));
+        }),
+      )),
+      ElevatedButton(onPressed: start, child: const Text('شروع مرحله')),
+    ]),
+  );
+}
+
+class WordForge extends StatefulWidget {
+  const WordForge({super.key});
+  @override
+  State<WordForge> createState() => _WordForgeState();
+}
+
+class _WordForgeState extends State<WordForge> {
+  final words = ['کتاب', 'باران', 'بهار', 'دانش', 'آسمان',
+    'درخت', 'دوستی', 'اندیشه', 'ستاره', 'زندگی'];
+  final random = Random();
+  late String answer;
+  late String scrambled;
+  final controller = TextEditingController();
+  String message = 'حروف به‌هم‌ریخته را مرتب کن.';
+  int score = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    next();
+  }
+
+  void next() {
+    answer = words[random.nextInt(words.length)];
+    final chars = answer.split('')..shuffle(random);
+    scrambled = chars.join('  ');
+    controller.clear();
+    setState(() {});
+  }
+
+  void check() {
+    if (controller.text.trim() == answer) {
+      score += 10;
+      GameScore.add(10);
+      message = 'درست گفتی! امتیاز: $score';
+      next();
+    } else {
+      message = 'این واژه درست نیست؛ دوباره امتحان کن.';
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => GamePage(
+    title: 'WORD FORGE',
+    description: 'واژه پنهان را کشف کن.',
+    child: Column(children: [
+      PremiumCard(child: Center(child: Text(scrambled,
+        style: const TextStyle(fontSize: 28, color: gold)))),
+      Text('امتیاز: $score'),
+      TextField(controller: controller, textAlign: TextAlign.center,
+        decoration: const InputDecoration(labelText: 'پاسخ شما')),
+      const SizedBox(height: 12),
+      Text(message, textAlign: TextAlign.center),
+      ElevatedButton(onPressed: check, child: const Text('ثبت پاسخ')),
+      TextButton(onPressed: next, child: const Text('رد کردن')),
+    ]),
+  );
+}
+
+class MysteryCase extends StatefulWidget {
+  const MysteryCase({super.key});
+  @override
+  State<MysteryCase> createState() => _MysteryCaseState();
+}
+
+class _MysteryCaseState extends State<MysteryCase> {
+  final cases = const [
+    ['آن چیست که هرچه از آن برداری بزرگ‌تر می‌شود؟',
+      ['چاله', 'کوه', 'کتاب', 'ساعت'], 0],
+    ['کدام مورد همیشه در آینده است؟',
+      ['دیروز', 'امروز', 'فردا', 'دیشب'], 2],
+    ['چه چیزی کلید دارد اما قفل باز نمی‌کند؟',
+      ['در', 'پیانو', 'صندوق', 'پنجره'], 1],
+    ['کدام عدد با وارونه شدن تغییری نمی‌کند؟',
+      ['۶', '۸', '۹', '۲'], 1],
+    ['چه چیزی بدون پا حرکت می‌کند؟',
+      ['سنگ', 'رودخانه', 'درخت', 'میز'], 1],
   ];
 
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const GapinoLogo(size: 45),
-        const SizedBox(height: 28),
-        const SectionHeading(title: 'پنج دنیای متفاوت'),
-        const SizedBox(height: 8),
-        const Text(
-          'هر بازی با قوانین و موتور اختصاصی خود.',
-          style: TextStyle(color: GapinoColors.muted),
-        ),
-        const SizedBox(height: 22),
-        ...games.map((game) => Container(
-          margin: const EdgeInsets.only(bottom: 13),
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: GapinoColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white10),
-          ),
-          child: Row(
-            children: [
-              Icon(game.$4, color: game.$5, size: 32),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(game.$2,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(game.$3,
-                      style: const TextStyle(
-                        color: GapinoColors.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(game.$1,
-                      style: TextStyle(
-                        color: game.$5,
-                        fontSize: 9,
-                        letterSpacing: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        )),
-      ],
-    );
+  int current = 0;
+  String message = 'پاسخ درست را انتخاب کن.';
+  bool answered = false;
+
+  void choose(int i) {
+    if (answered) return;
+    answered = true;
+    if (i == cases[current][2]) {
+      message = 'درست است! پرونده حل شد.';
+      GameScore.add(25);
+    } else {
+      message = 'پاسخ صحیح: ${cases[current][1][cases[current][2]]}';
+    }
+    setState(() {});
   }
-}
 
-// =====================================================
-// KNOWLEDGE HUB
-// =====================================================
-
-class KnowledgeScreen extends StatelessWidget {
-  const KnowledgeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GapinoLogo(size: 45),
-          SizedBox(height: 30),
-          SectionHeading(title: 'دانش و دانستنی‌ها'),
-          SizedBox(height: 15),
-          Text(
-            'بانک هدف: ۵۰۰ پرسش واقعی، '
-            'دسته‌بندی‌شده و دارای پاسخ معتبر.',
-            style: TextStyle(
-              color: GapinoColors.muted,
-              height: 1.8,
-            ),
-          ),
-        ],
-      ),
-    );
+  void next() {
+    current = (current + 1) % cases.length;
+    answered = false;
+    message = 'پرونده جدید آماده است.';
+    setState(() {});
   }
-}
-
-// =====================================================
-// MESSAGES
-// =====================================================
-
-class MessagesScreen extends StatelessWidget {
-  const MessagesScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GapinoLogo(size: 45),
-          SizedBox(height: 30),
-          SectionHeading(title: 'ارتباطات'),
-          SizedBox(height: 12),
-          Text(
-            'زیرساخت پیام‌رسانی، ذخیره محلی '
-            'و همگام‌سازی آنلاین در ماژول ارتباطات '
-            'پیاده‌سازی خواهد شد.',
-            style: TextStyle(
-              color: GapinoColors.muted,
-              height: 1.8,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// =====================================================
-// PROFILE AND ABOUT
-// =====================================================
-
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
-        const GapinoLogo(size: 48),
-        const SizedBox(height: 35),
-        const Center(
-          child: CircleAvatar(
-            radius: 43,
-            backgroundColor: Color(0xFF30265D),
-            child: Icon(
-              Icons.person_outline,
-              size: 45,
-              color: GapinoColors.gold,
-            ),
-          ),
-        ),
-        const SizedBox(height: 17),
-        const Center(
-          child: Text(
-            'Majid Naraghizadeh',
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontStyle: FontStyle.italic,
-              fontSize: 21,
-              color: GapinoColors.gold,
-            ),
-          ),
-        ),
-        const SizedBox(height: 7),
-        const Center(
-          child: Text(
-            'Founder & Designer of GAPINO',
-            style: TextStyle(color: GapinoColors.muted),
-          ),
-        ),
-        const SizedBox(height: 30),
-        const SectionHeading(title: 'درباره سازنده'),
+    final item = cases[current];
+    return GamePage(
+      title: 'MYSTERY CASE',
+      description: 'پرونده ${current + 1}',
+      child: Column(children: [
+        PremiumCard(child: Text(item[0] as String,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 19))),
+        ...(item[1] as List<String>).asMap().entries.map((e) =>
+          PremiumCard(onTap: () => choose(e.key),
+            child: Center(child: Text(e.value)))),
         const SizedBox(height: 12),
-        const Text(
-          'مجید نراقی‌زاده، علاقه‌مند به روان‌شناسی، '
-          'فلسفه، رشد انسانی و فناوری. '
-          'گپینو با هدف پیوند ارتباط، دانش و سرگرمی '
-          'طراحی شده است.',
-          style: TextStyle(
-            height: 2,
-            color: Colors.white70,
-          ),
-        ),
-        const SizedBox(height: 22),
-        const FeatureTile(
-          icon: Icons.school_outlined,
-          title: 'تحصیلات',
-          subtitle: 'علوم تربیتی، دانشگاه شیراز',
-          color: GapinoColors.purple,
-        ),
-        const FeatureTile(
-          icon: Icons.work_outline,
-          title: 'حوزه فعالیت',
-          subtitle: 'امور بهزیستی و خدمات تخصصی',
-          color: GapinoColors.gold,
-        ),
-        const FeatureTile(
-          icon: Icons.mail_outline,
-          title: 'ایمیل ارتباطی',
-          subtitle: 'پس از ثبت نشانی تأییدشده',
-          color: Color(0xFF54C9B0),
-        ),
-        const SizedBox(height: 25),
-        const Center(
-          child: Text(
-            'A VISION BY MAJID NARAGHIZADEH',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: GapinoColors.gold,
-              fontSize: 10,
-              letterSpacing: 1.2,
-            ),
-          ),
-        ),
-      ],
+        Text(message, textAlign: TextAlign.center),
+        ElevatedButton(onPressed: next, child: const Text('پرونده بعدی')),
+      ]),
     );
   }
+}
+
+class QuizQuestion {
+  final String question;
+  final List<String> options;
+  final int answer;
+  final String category;
+  const QuizQuestion(this.question, this.options, this.answer, this.category);
+}
+
+class QuestionBank {
+  static final List<QuizQuestion> all = _build();
+
+  static List<QuizQuestion> _build() {
+    final q = <QuizQuestion>[
+      const QuizQuestion('بزرگ‌ترین سیاره منظومه شمسی کدام است؟',
+        ['زمین', 'مشتری', 'مریخ', 'زهره'], 1, 'نجوم'),
+      const QuizQuestion('نماد شیمیایی اکسیژن چیست؟',
+        ['O', 'Ox', 'C', 'H'], 0, 'علوم'),
+      const QuizQuestion('پایتخت ژاپن کدام است؟',
+        ['پکن', 'سئول', 'توکیو', 'بانکوک'], 2, 'جغرافیا'),
+      const QuizQuestion('نویسنده شاهنامه کیست؟',
+        ['حافظ', 'فردوسی', 'سعدی', 'مولوی'], 1, 'ادبیات'),
+      const QuizQuestion('کدام سیاره به سیاره سرخ معروف است؟',
+        ['مریخ', 'زحل', 'عطارد', 'نپتون'], 0, 'نجوم'),
+      const QuizQuestion('آب در فشار معمولی در چند درجه می‌جوشد؟',
+        ['۵۰', '۷۵', '۱۰۰', '۱۲۰'], 2, 'علوم'),
+      const QuizQuestion('واحد اندازه‌گیری جریان الکتریکی چیست؟',
+        ['ولت', 'آمپر', 'وات', 'اهم'], 1, 'فیزیک'),
+      const QuizQuestion('کدام قاره بزرگ‌ترین است؟',
+        ['آفریقا', 'اروپا', 'آسیا', 'استرالیا'], 2, 'جغرافیا'),
+      const QuizQuestion('زبان رسمی برزیل چیست؟',
+        ['اسپانیایی', 'پرتغالی', 'فرانسوی', 'انگلیسی'], 1, 'زبان'),
+      const QuizQuestion('کدام اندام خون را پمپاژ می‌کند؟',
+        ['ریه', 'کبد', 'قلب', 'کلیه'], 2, 'زیست'),
+      const QuizQuestion('عدد پی تقریباً برابر است با؟',
+        ['۲٫۱۴', '۳٫۱۴', '۴٫۱۳', '۱٫۳۴'], 1, 'ریاضی'),
+      const QuizQuestion('نزدیک‌ترین ستاره به زمین چیست؟',
+        ['شباهنگ', 'خورشید', 'قطبی', 'نسرواقع'], 1, 'نجوم'),
+      const QuizQuestion('کدام فلز در دمای اتاق مایع است؟',
+        ['آهن', 'مس', 'جیوه', 'طلا'], 2, 'علوم'),
+      const QuizQuestion('سازنده نظریه نسبیت کیست؟',
+        ['نیوتن', 'اینشتین', 'گالیله', 'ادیسون'], 1, 'دانش'),
+      const QuizQuestion('کدام اقیانوس بزرگ‌تر است؟',
+        ['اطلس', 'هند', 'آرام', 'منجمد شمالی'], 2, 'جغرافیا'),
+      const QuizQuestion('کدام گاز برای تنفس انسان ضروری است؟',
+        ['اکسیژن', 'هلیوم', 'نئون', 'هیدروژن'], 0, 'زیست'),
+      const QuizQuestion('پایتخت ایتالیا کدام است؟',
+        ['میلان', 'رم', 'ونیز', 'ناپل'], 1, 'جغرافیا'),
+      const QuizQuestion('کدام سیاره حلقه‌های برجسته دارد؟',
+        ['زحل', 'زمین', 'مریخ', 'عطارد'], 0, 'نجوم'),
+      const QuizQuestion('واحد نیرو در SI چیست؟',
+        ['ژول', 'نیوتن', 'وات', 'پاسکال'], 1, 'فیزیک'),
+      const QuizQuestion('کدام ویتامین با نور خورشید در پوست ساخته می‌شود؟',
+        ['A', 'B12', 'C', 'D'], 3, 'زیست'),
+    ];
+
+    // ۴۸۰ پرسش محاسباتی متنوع به همراه پرسش‌های دانستنی بالا
+    for (int i = 0; i < 480; i++) {
+      final a = 11 + (i * 7 % 89);
+      final b = 2 + (i * 11 % 37);
+      final op = i % 4;
+      late int answer;
+      late String symbol;
+      if (op == 0) {
+        answer = a + b; symbol = '+';
+      } else if (op == 1) {
+        answer = a - b; symbol = '−';
+      } else if (op == 2) {
+        answer = a * (b % 9 + 1); symbol = '×';
+      } else {
+        final divisor = b % 9 + 1;
+        answer = a;
+        final dividend = a * divisor;
+        q.add(_mathQuestion(dividend, divisor, '/', answer, i));
+        continue;
+      }
+      q.add(_mathQuestion(a, b, symbol, answer, i));
+    }
+    return q;
+  }
+
+  static QuizQuestion _mathQuestion(
+      int a, int b, String op, int answer, int seed) {
+    final choices = <int>{
+      answer, answer + 2 + seed % 5,
+      answer - 1 - seed % 4, answer + 7 + seed % 9
+    }.toList()..shuffle(Random(seed));
+    return QuizQuestion(
+      '$a $op $b = ؟',
+      choices.map((e) => e.toString()).toList(),
+      choices.indexOf(answer),
+      'محاسبات ذهنی',
+    );
+  }
+}
+
+class KnowledgePage extends StatefulWidget {
+  const KnowledgePage({super.key});
+  @override
+  State<KnowledgePage> createState() => _KnowledgePageState();
+}
+
+class _KnowledgePageState extends State<KnowledgePage> {
+  final random = Random();
+  int index = 0;
+  int score = 0;
+  int? selected;
+  late List<QuizQuestion> questions;
+
+  @override
+  void initState() {
+    super.initState();
+    questions = List.of(QuestionBank.all)..shuffle(random);
+  }
+
+  void answer(int i) {
+    if (selected != null) return;
+    selected = i;
+    if (i == questions[index].answer) {
+      score += 10;
+      GameScore.add(10);
+    }
+    setState(() {});
+  }
+
+  void next() {
+    index++;
+    selected = null;
+    if (index >= questions.length) {
+      index = 0;
+      questions.shuffle(random);
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = questions[index];
+    return GamePage(
+      title: 'KNOWLEDGE ARENA',
+      description: 'پرسش ${index + 1} از ${questions.length}  |  امتیاز: $score',
+      child: Column(children: [
+        PremiumCard(child: Column(children: [
+          Text(q.category, style: const TextStyle(color: gold)),
+          const SizedBox(height: 12),
+          Text(q.question, textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        ])),
+        ...q.options.asMap().entries.map((e) {
+          Color? color;
+          if (selected != null && e.key == q.answer) color = Colors.green;
+          if (selected == e.key && e.key != q.answer) color = Colors.red;
+          return PremiumCard(onTap: () => answer(e.key),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(3),
+              child: Text(e.value, textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 17, color: color)),
+            ));
+        }),
+        if (selected != null)
+          ElevatedButton(onPressed: next, child: const Text('سؤال بعدی')),
+      ]),
+    );
+  }
+}
+
+class MessagesPage extends StatefulWidget {
+  const MessagesPage({super.key});
+  @override
+  State<MessagesPage> createState() => _MessagesPageState();
+}
+
+class _MessagesPageState extends State<MessagesPage> {
+  final controller = TextEditingController();
+  final messages = <String>['به گپینو خوش آمدید! این بخش فعلاً محلی است.'];
+
+  void send() {
+    final value = controller.text.trim();
+    if (value.isEmpty) return;
+    setState(() {
+      messages.add(value);
+      controller.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('پیام‌ها', 'گفت‌وگوی آزمایشی روی همین دستگاه'),
+    Expanded(child: ListView(children: messages.map((m) =>
+      PremiumCard(child: Text(m))).toList())),
+    Padding(padding: const EdgeInsets.all(12), child: Row(children: [
+      Expanded(child: TextField(controller: controller,
+        decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'))),
+      IconButton(onPressed: send, icon: const Icon(Icons.send, color: gold)),
+    ])),
+  ]);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+}
+
+class ProfilePage extends StatelessWidget {
+  const ProfilePage({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(children: [
+    const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
+    const SizedBox(height: 20),
+    const CircleAvatar(radius: 48, backgroundColor: purple,
+      child: Icon(Icons.person, size: 55, color: Colors.white)),
+    const SizedBox(height: 12),
+    const Center(child: Text('Majid Naraghizadeh',
+      style: TextStyle(fontSize: 20, color: gold,
+        fontStyle: FontStyle.italic))),
+    const Center(child: Text('GAPINO PLAYER',
+      style: TextStyle(color: Colors.white54, letterSpacing: 2))),
+    PremiumCard(child: Column(children: [
+      _row('امتیاز کل', GameScore.total.toString()),
+      _row('بهترین رکورد', GameScore.best.toString()),
+      _row('تعداد بازی‌ها', GameScore.played.toString()),
+    ])),
+    PremiumCard(child: const Column(children: [
+      Text('درباره گپینو', style: TextStyle(color: gold, fontSize: 18)),
+      SizedBox(height: 8),
+      Text('گپینو؛ فضایی برای بازی، یادگیری و رشد ذهنی.',
+        textAlign: TextAlign.center),
+      SizedBox(height: 8),
+      Text('PLAY • LEARN • GROW',
+        style: TextStyle(letterSpacing: 2, color: gold)),
+    ])),
+  ]);
+
+  Widget _row(String a, String b) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [Text(a), Text(b, style: const TextStyle(color: gold))]),
+  );
 }
