@@ -41,7 +41,7 @@ jobs:
 
           rsync -a \
             --exclude='.git' \
-            --exclude='.github/workflows/extract-zip.yml' \
+            --exclude='.github/workflows/**' \
             "$PROJECT_DIR/" ./
 
           echo "Gapino source extracted successfully."
