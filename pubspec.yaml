@@ -1,5 +1,4 @@
-  assets:
-    - assets/images/gapino_app_icon.png
+
 name: gapino
 description: Gapino Android MVP - Persian community and services marketplace.
 publish_to: 'none'
@@ -25,11 +24,10 @@ flutter:
   assets:
     - assets/founder_avatar.jpg
     - assets/gapino_launcher.png
+    - assets/images/gapino_app_icon.png
 
 flutter_launcher_icons:
   android: true
   ios: false
   image_path: assets/gapino_launcher.png
   min_sdk_android: 21
-  assets:
-    - assets/images/gapino_app_icon.png
