@@ -799,11 +799,14 @@ class _MessagesPageState extends State<MessagesPage> {
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
+  
+class ProfilePage extends StatelessWidget {
+  const ProfilePage({super.key});
+
   Widget _profileItem(IconData icon, String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(icon, color: gold, size: 21),
           const SizedBox(width: 12),
@@ -823,10 +826,151 @@ class ProfilePage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    children: [
-      const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
-      const SizedBox(height: 12),
+  Widget build(BuildContext context) {
+    return ListView(
+      children: [
+        const PageTitle(
+          'پروفایل کاربری',
+          'هویت شما در دنیای گپینو',
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: gold, width: 2),
+              boxShadow: [
+                BoxShadow(
+                  color: purple.withValues(alpha: 0.35),
+                  blurRadius: 22,
+                  spreadRadius: 3,
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/gapino_founder_full.jpg',
+                width: 116,
+                height: 116,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    width: 116,
+                    height: 116,
+                    color: purple,
+                    child: const Icon(
+                      Icons.person,
+                      size: 65,
+                      color: Colors.white,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        const Center(
+          child: Text(
+            'Majid Naraghizadeh',
+            style: TextStyle(
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+              color: gold,
+            ),
+          ),
+        ),
+        const Center(
+          child: Text(
+            'Founder & Creator of GAPINO',
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.white70,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Center(
+          child: Text(
+            'PLAY • LEARN • GROW',
+            style: TextStyle(
+              color: gold,
+              letterSpacing: 2,
+              fontSize: 12,
+            ),
+          ),
+        ),
+        PremiumCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'درباره سازنده',
+                style: TextStyle(
+                  color: gold,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _profileItem(
+                Icons.psychology,
+                'پژوهشگر روانشناسی بالینی',
+              ),
+              _profileItem(
+                Icons.language,
+                'معلم و دانشجوی زبان انگلیسی',
+              ),
+              _profileItem(
+                Icons.computer,
+                'علاقمند به حوزه فناوری و برنامه نویسی',
+              ),
+              _profileItem(
+                Icons.lightbulb,
+                'مبتکر و صاحب اندیشه',
+              ),
+              _profileItem(
+                Icons.code,
+                'طراح و برنامه نویس گپینو',
+              ),
+            ],
+          ),
+        ),
+        PremiumCard(
+          child: Column(
+            children: [
+              const Icon(
+                Icons.stars,
+                color: gold,
+                size: 35,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'GAPINO',
+                style: TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                  color: gold,
+                  letterSpacing: 3,
+                ),
+              ),
+              const Text(
+                'PLAY • LEARN • GROW',
+                style: TextStyle(
+                  color: Colors.white70,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 25),
+      ],
+    );
+  }
+}
+
 
       Center(
         child: Container(
