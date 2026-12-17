@@ -22,11 +22,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/گپینو لوگو فول.png
-    - assets/founder_avatar.jpg
+    - assets/gapino_logo_full.png
 
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: "assets/گپینو لوگو فول.png"
+  image_path: assets/gapino_logo_full.png
   min_sdk_android: 21
