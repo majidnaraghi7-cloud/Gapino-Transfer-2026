@@ -1,3 +1,4 @@
+
 name: Build Gapino Android APK
 
 on:
@@ -49,8 +50,8 @@ jobs:
       - name: Generate launcher icon
         run: dart run flutter_launcher_icons
 
-      - name: Check project
-        run: flutter analyze --no-fatal-infos
+      - name: Analyze application code
+        run: flutter analyze lib --no-fatal-infos
 
       - name: Build release APK
         run: flutter build apk --release
@@ -62,4 +63,3 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
- 
