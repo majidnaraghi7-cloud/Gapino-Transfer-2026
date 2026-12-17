@@ -1,6 +1,6 @@
 
 name: gapino
-description: Gapino Android MVP - Persian community and services marketplace.
+description: Gapino - Premium social communication application.
 publish_to: 'none'
 version: 0.9.0+9
 
@@ -22,12 +22,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/founder_avatar.jpg
     - assets/gapino_launcher.png
-    - assets/images/gapino_app_icon.png
 
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: 
+  image_path: assets/gapino_launcher.png
   min_sdk_android: 21
+  adaptive_icon_background: "#24102F"
+  adaptive_icon_foreground: assets/gapino_launcher.png
