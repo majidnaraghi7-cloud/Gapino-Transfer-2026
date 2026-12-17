@@ -844,7 +844,7 @@ class ProfilePage extends StatelessWidget {
           ),
           child: ClipOval(
             child: Image.asset(
-              'assets/images/founder_avatar.jpg',
+              'assets/images/gapino_founder_full.jpg
               width: 116,
               height: 116,
               fit: BoxFit.cover,
