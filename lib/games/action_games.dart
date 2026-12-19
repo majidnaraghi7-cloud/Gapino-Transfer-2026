@@ -16,7 +16,7 @@ class EndlessChasePage extends StatefulWidget {
 
 class _EndlessChasePageState extends State<EndlessChasePage> {
   final _random = Random();
-  final List<int> _obstacles = [];
+  final List<_ChaseObstacle> _obstacles = [];
   Timer? _timer;
   int _lane = 1, _ticks = 0, _score = 0;
   bool _running = false, _finished = false;
@@ -73,7 +73,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
         itemBuilder: (context, i) {
           final row = i ~/ 3, lane = i % 3;
           final player = row == 6 && lane == _lane;
-          final obstacle = _obstacles.contains(row) && lane == 1;
+          final obstacle = _obstacles.any((item) => item.row == row && item.lane == lane);
           return Container(
             decoration: BoxDecoration(color: player ? _gold : _panel,
               borderRadius: BorderRadius.circular(12),
@@ -100,6 +100,12 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
         label: Text(_finished ? 'فرار دوباره' : 'شروع تعقیب')),
     ]),
   );
+}
+
+class _ChaseObstacle {
+  _ChaseObstacle(this.lane, this.row);
+  final int lane;
+  int row;
 }
 
 class FreeFallActionPage extends StatefulWidget {
@@ -167,11 +173,15 @@ class _FreeFallActionPageState extends State<FreeFallActionPage> {
         )))),
         ..._hazards.map((h) => Positioned(
           top: h.progress * 290,
-          left: (MediaQuery.of(context).size.width - 80) / 3 * h.lane + 20,
+          left: (MediaQuery.of(context).size.width - 72) / 3 * h.lane + 8,
           child: const Icon(Icons.broken_image, color: Colors.deepOrangeAccent, size: 32))),
         Positioned(bottom: 8, left: 0, right: 0,
-          child: Center(child: Icon(Icons.paragliding, size: 46,
-            color: _running ? _gold : Colors.white38))),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: List.generate(3, (i) => Icon(
+              i == _lane ? Icons.paragliding : Icons.circle,
+              size: i == _lane ? 42 : 10,
+              color: i == _lane ? (_running ? _gold : Colors.white38) : Colors.white10,
+            )))),
       ])),
       if (_finished) const Text('با مانع برخورد کردی؛ یک سقوط تازه را امتحان کن.',
         style: TextStyle(color: _gold)),
