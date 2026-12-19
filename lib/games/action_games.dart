@@ -20,10 +20,11 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
   final List<_ChaseObstacle> _obstacles = [];
   Timer? _timer;
   int _lane = 1, _ticks = 0, _score = 0, _rival = 0;
+  double _rivalProgress = 0;
   bool _running = false, _finished = false;
   void _start() {
     _timer?.cancel();
-    setState(() { _lane=1; _ticks=0; _score=0; _rival=0; _obstacles.clear(); _running=true; _finished=false; });
+    setState(() { _lane=1; _ticks=0; _score=0; _rival=0; _rivalProgress=0; _obstacles.clear(); _running=true; _finished=false; });
     _timer=Timer.periodic(Duration(milliseconds: max(220,500-widget.stage*45)), (_) {
       if (!mounted || !_running) return;
       setState(() {
@@ -35,7 +36,8 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
           if(!_obstacles.any((o)=>o.lane==l && o.row<2)) _obstacles.add(_ChaseObstacle(l,0));
         }
         _score++;
-        if(_random.nextInt(100)<min(90,55+widget.stage*5)) _rival++;
+        _rivalProgress += .55 + widget.stage * .07;
+        _rival = _rivalProgress.floor();
         if(_obstacles.any((o)=>o.row>=6 && o.lane==_lane)) _finish();
       });
     });
@@ -105,7 +107,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
         ]))))),
       Padding(padding:const EdgeInsets.fromLTRB(22,10,22,14),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
         _chaseControl(Icons.keyboard_arrow_right_rounded,'راست',_running?()=>_move(1):null),
-        Text(_running?'برای جاخالی دادن مسیر را عوض کن':'آماده شروع',style:const TextStyle(color:Colors.white54,fontSize:11)),
+        Text(_running?'با کشیدن انگشت یا دکمه‌ها مسیر را عوض کن':'آماده شروع',style:const TextStyle(color:Colors.white54,fontSize:11)),
         _chaseControl(Icons.keyboard_arrow_left_rounded,'چپ',_running?()=>_move(-1):null)
       ]))
     ])));
