@@ -87,7 +87,8 @@ class _BooksPageState extends State<BooksPage> {
     final weekNumber = DateTime.now().difference(DateTime(2026, 1, 1)).inDays ~/ 7;
     final start = ((weekNumber % ((_weeklyBooks.length + 2) ~/ 3)) * 3) % _weeklyBooks.length;
     final weeklySelection = List.generate(3, (index) => _weeklyBooks[(start + index) % _weeklyBooks.length]);
-    final visibleBooks = weeklySelection.where((book) => (!savedOnly || saved.contains(book.id)) && ('${book.title} ${book.subtitle}'.toLowerCase().contains(searchText.toLowerCase()))).toList();
+    final bookSource = savedOnly ? _weeklyBooks.where((book) => saved.contains(book.id)) : weeklySelection;
+    final visibleBooks = bookSource.where((book) => '${book.title} ${book.subtitle}'.toLowerCase().contains(searchText.toLowerCase())).toList();
     return ListView(
     padding: const EdgeInsets.only(bottom: 20),
     children: [
