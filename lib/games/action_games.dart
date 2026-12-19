@@ -9,8 +9,9 @@ const _panel = Color(0xFF211A32);
 
 
 class EndlessChasePage extends StatefulWidget {
-  const EndlessChasePage({super.key, required this.onScore, this.stage = 1});
+  const EndlessChasePage({super.key, required this.onScore, this.onCoins, this.stage = 1});
   final void Function(int) onScore;
+  final void Function(int)? onCoins;
   final int stage;
   @override
   State<EndlessChasePage> createState() => _EndlessChasePageState();
@@ -19,12 +20,12 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
   final _random = Random();
   final List<_ChaseObstacle> _obstacles = [];
   Timer? _timer;
-  int _lane = 1, _ticks = 0, _score = 0, _rival = 0;
+  int _lane = 1, _ticks = 0, _score = 0, _rival = 0, _collectedCoins = 0;
   double _rivalProgress = 0;
   bool _running = false, _finished = false;
   void _start() {
     _timer?.cancel();
-    setState(() { _lane=1; _ticks=0; _score=0; _rival=0; _rivalProgress=0; _obstacles.clear(); _running=true; _finished=false; });
+    setState(() { _lane=1; _ticks=0; _score=0; _rival=0; _collectedCoins=0; _rivalProgress=0; _obstacles.clear(); _running=true; _finished=false; });
     _timer=Timer.periodic(Duration(milliseconds: max(220,500-widget.stage*45)), (_) {
       if (!mounted || !_running) return;
       setState(() {
@@ -33,12 +34,22 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
         _obstacles.removeWhere((o)=>o.row>6);
         if(_ticks%2==0 && _random.nextInt(100)<min(78,35+widget.stage*5)){
           final l=_random.nextInt(3);
-          if(!_obstacles.any((o)=>o.lane==l && o.row<2)) _obstacles.add(_ChaseObstacle(l,0));
+          if(!_obstacles.any((o)=>o.lane==l && o.row<2 && !o.isCoin)) _obstacles.add(_ChaseObstacle(l,0));
+        }
+        if(_ticks%5==0 && _random.nextInt(100)<72){
+          final l=_random.nextInt(3);
+          if(!_obstacles.any((o)=>o.lane==l && o.row<2)) _obstacles.add(_ChaseObstacle(l,0,isCoin:true));
+        }
+        final caughtCoins=_obstacles.where((o)=>o.isCoin && o.row>=6 && o.lane==_lane).length;
+        if(caughtCoins>0){
+          _collectedCoins+=caughtCoins;
+          widget.onCoins?.call(caughtCoins);
+          _obstacles.removeWhere((o)=>o.isCoin && o.row>=6 && o.lane==_lane);
         }
         _score++;
         _rivalProgress += .55 + widget.stage * .07;
         _rival = _rivalProgress.floor();
-        if(_obstacles.any((o)=>o.row>=6 && o.lane==_lane)) _finish();
+        if(_obstacles.any((o)=>!o.isCoin && o.row>=6 && o.lane==_lane)) _finish();
       });
     });
   }
@@ -58,7 +69,8 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
       Padding(padding:const EdgeInsets.symmetric(horizontal:14),child:Row(children:[
         _chaseStat('امتیاز',_score.toString(),Icons.stars_rounded),
         const SizedBox(width:7),_chaseStat('مرحله',widget.stage.toString(),Icons.flag_rounded),
-        const SizedBox(width:7),_chaseStat('رقیب',_rival.toString(),Icons.bolt_rounded)
+        const SizedBox(width:7),_chaseStat('رقیب',_rival.toString(),Icons.bolt_rounded),
+        const SizedBox(width:7),_chaseStat('سکه',_collectedCoins.toString(),Icons.monetization_on_rounded)
       ])),
       const SizedBox(height:10),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
@@ -101,7 +113,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
             child:Column(mainAxisSize:MainAxisSize.min,children:[
               const Icon(Icons.emoji_events_rounded,color:_gold,size:48),
               Text(_score>_rival?'فرار موفقیت‌آمیز!':'تعقیب به پایان رسید',style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.bold)),
-              Text('امتیاز تو: '+_score.toString()+' | رقیب: '+_rival.toString(),style:const TextStyle(color:Colors.white70)),
+              Text('امتیاز: $_score | رقیب: $_rival | سکه جمع‌شده: $_collectedCoins',style:const TextStyle(color:Colors.white70)),
               const SizedBox(height:16),FilledButton.icon(onPressed:_start,icon:const Icon(Icons.refresh),label:const Text('تلاش دوباره'))
             ])))),
         ]))))),
@@ -133,7 +145,7 @@ class _ChaseGuide extends StatelessWidget{
     Text(label,style:const TextStyle(color:Colors.white70,fontSize:10))
   ]);
 }
-class _ChaseObstacle{_ChaseObstacle(this.lane,this.row);final int lane;int row;}
+class _ChaseObstacle{_ChaseObstacle(this.lane,this.row,{this.isCoin=false});final int lane;int row;final bool isCoin;}
 class _CityChasePainter extends CustomPainter{
   _CityChasePainter({required this.lane,required this.obstacles,required this.ticks,required this.running});
   final int lane,ticks;final List<_ChaseObstacle> obstacles;final bool running;
@@ -159,9 +171,17 @@ class _CityChasePainter extends CustomPainter{
     for(final o in obstacles){
       final t=(o.row/7).clamp(0.0,1.0).toDouble(),top=w*(.34+.32*(o.lane+.5)/3),bottom=w*(-.12+1.24*(o.lane+.5)/3);
       final x=top+(bottom-top)*t,y=h*(.42+.52*t),cw=w*(.035+.15*t),ch=cw*1.45;
-      final r=Rect.fromCenter(center:Offset(x,y),width:cw,height:ch);
-      canvas.drawRRect(RRect.fromRectAndRadius(r,Radius.circular(cw*.2)),Paint()..color=const Color(0xFFC94357));
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(r.left+cw*.2,r.top+ch*.2,cw*.6,ch*.24),Radius.circular(cw*.1)),Paint()..color=const Color(0xFF9ED9E9));
+      if(o.isCoin){
+        final radius=w*(.012+.027*t);
+        canvas.drawCircle(Offset(x,y),radius+2,Paint()..color=const Color(0xFFFFE6A3).withValues(alpha:.35));
+        canvas.drawCircle(Offset(x,y),radius,Paint()..color=_gold);
+        canvas.drawCircle(Offset(x,y),radius*.58,Paint()..color=const Color(0xFFB87918));
+        canvas.drawCircle(Offset(x,y),radius*.28,Paint()..color=const Color(0xFFFFE6A3));
+      }else{
+        final r=Rect.fromCenter(center:Offset(x,y),width:cw,height:ch);
+        canvas.drawRRect(RRect.fromRectAndRadius(r,Radius.circular(cw*.2)),Paint()..color=const Color(0xFFC94357));
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(r.left+cw*.2,r.top+ch*.2,cw*.6,ch*.24),Radius.circular(cw*.1)),Paint()..color=const Color(0xFF9ED9E9));
+      }
     }
     final tx=w*(.34+.32*(lane+.5)/3),bx=w*(-.12+1.24*(lane+.5)/3),px=tx+(bx-tx)*.82,py=h*.83;
     canvas.drawOval(Rect.fromCenter(center:Offset(px,py+22),width:w*.2,height:15),Paint()..color=Colors.black45);
