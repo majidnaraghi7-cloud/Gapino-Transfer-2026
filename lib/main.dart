@@ -1040,7 +1040,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
                 SizedBox(height: 8), Text('تصویر تبلیغاتی آگهی'),
               ])),
           const SizedBox(height: 12),
-          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان $selectedCategory')),
+          TextField(controller: titleController, decoration: InputDecoration(labelText: 'عنوان $selectedCategory')),
           TextField(controller: descriptionController, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات و مفاهیم آگهی')),
           TextField(controller: imageController, onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'نشانی تصویر آگهی (URL)')),
