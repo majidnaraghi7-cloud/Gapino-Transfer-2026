@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'games/speed_race.dart';
 import 'games/mystery_case.dart';
+import 'games/extra_games.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -230,11 +231,23 @@ class GamesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('بازی‌ها', 'دو تجربه ویژه؛ سرعت و کارآگاهی'),
+    const PageTitle('بازی‌ها', 'هشت بازی مستقل؛ از سرعت و معما تا رقابت و واکنش'),
     _item(context, 'مسابقه سرعت', 'از موانع عبور کن و رکورد بزن',
       SpeedRacePage(onScore: GameScore.add), Icons.directions_car),
     _item(context, 'پرونده مرموز', 'سرنخ‌ها را بررسی و مظنون را پیدا کن',
       MysteryCasePage(onScore: GameScore.add), Icons.folder_special),
+    _item(context, 'رمزشکن', 'رمز چهاررقمی را با تحلیل سرنخ‌ها کشف کن',
+      const CodeBreaker(), Icons.lock_open),
+    _item(context, 'ماتریس ذهن', 'الگوهای نوری را به خاطر بسپار',
+      const MindMatrix(), Icons.grid_view),
+    _item(context, 'کارگاه واژه', 'حروف درهم‌ریخته را به واژه تبدیل کن',
+      const WordForge(), Icons.text_fields),
+    _item(context, 'میدان واکنش', 'در زمان محدود هدف درست را پیدا کن',
+      ReflexArenaPage(onScore: GameScore.add), Icons.bolt),
+    _item(context, 'دوز هوشمند', 'در برابر رایانه سه علامت را ردیف کن',
+      TicTacToePage(onScore: GameScore.add), Icons.grid_3x3),
+    _item(context, 'سنگ، کاغذ، قیچی', 'در مسابقه چندمرحله‌ای پیروز شو',
+      RockPaperScissorsPage(onScore: GameScore.add), Icons.sports_mma),
   ]);
 
   Widget _item(BuildContext context, String title, String sub, Widget page, IconData icon) =>
@@ -776,29 +789,35 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
     const SizedBox(height: 12),
-    Center(child: Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: gold, width: 2),
-        boxShadow: [
-          BoxShadow(color: purple.withValues(alpha: 0.35),
-            blurRadius: 22, spreadRadius: 3),
-        ],
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: PremiumCard(
+        child: Column(children: [
+          const Text('سازنده گپینو', style: TextStyle(
+            color: gold, fontSize: 18, fontWeight: FontWeight.bold,
+          )),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxHeight: 420),
+              color: bg,
+              child: Image.asset(
+                'assets/gapino_founder_full.jpg',
+                width: double.infinity,
+                fit: BoxFit.contain,
+                alignment: Alignment.center,
+                errorBuilder: (context, error, stackTrace) => const SizedBox(
+                  height: 220,
+                  child: Center(child: Icon(Icons.person, size: 72, color: gold)),
+                ),
+              ),
+            ),
+          ),
+        ]),
       ),
-      child: ClipOval(child: Image.asset(
-        'assets/founder_avatar.jpg',
-        width: 116,
-        height: 116,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
-          width: 116,
-          height: 116,
-          color: purple,
-          child: const Icon(Icons.person, size: 65, color: Colors.white),
-        ),
-      )),
-    )),
+    ),
     const SizedBox(height: 18),
     const Center(child: Text('Majid Naraghizadeh',
       textAlign: TextAlign.center,
