@@ -7,6 +7,7 @@ const _purple = Color(0xFF8B45FF);
 const _bg = Color(0xFF100D1B);
 const _panel = Color(0xFF211A32);
 
+
 class EndlessChasePage extends StatefulWidget {
   const EndlessChasePage({super.key, required this.onScore, this.stage = 1});
   final void Function(int) onScore;
@@ -14,101 +15,157 @@ class EndlessChasePage extends StatefulWidget {
   @override
   State<EndlessChasePage> createState() => _EndlessChasePageState();
 }
-
 class _EndlessChasePageState extends State<EndlessChasePage> {
   final _random = Random();
   final List<_ChaseObstacle> _obstacles = [];
   Timer? _timer;
-  int _lane = 1, _ticks = 0, _score = 0, _computerScore = 0;
+  int _lane = 1, _ticks = 0, _score = 0, _rival = 0;
   bool _running = false, _finished = false;
-
   void _start() {
     _timer?.cancel();
-    setState(() {
-      _lane = 1; _ticks = 0; _score = 0; _computerScore = 0;
-      _obstacles.clear(); _running = true; _finished = false;
-    });
-    _timer = Timer.periodic(Duration(milliseconds: max(220, 500 - widget.stage * 45)), (_) {
+    setState(() { _lane=1; _ticks=0; _score=0; _rival=0; _obstacles.clear(); _running=true; _finished=false; });
+    _timer=Timer.periodic(Duration(milliseconds: max(220,500-widget.stage*45)), (_) {
       if (!mounted || !_running) return;
       setState(() {
         _ticks++;
-        for (final obstacle in _obstacles) { obstacle.row += 1; }
-        _obstacles.removeWhere((obstacle) => obstacle.row > 6);
-        if (_ticks % 2 == 0 && _random.nextInt(100) < min(96, 72 + widget.stage * 6)) {
-          _obstacles.add(_ChaseObstacle(_random.nextInt(3), 0));
+        for(final o in _obstacles){o.row++;}
+        _obstacles.removeWhere((o)=>o.row>6);
+        if(_ticks%2==0 && _random.nextInt(100)<min(78,35+widget.stage*5)){
+          final l=_random.nextInt(3);
+          if(!_obstacles.any((o)=>o.lane==l && o.row<2)) _obstacles.add(_ChaseObstacle(l,0));
         }
         _score++;
-        if (_random.nextInt(100) < min(95, 65 + widget.stage * 7)) _computerScore++;
-        if (_obstacles.any((obstacle) => obstacle.row == 6 && obstacle.lane == _lane)) _finish();
+        if(_random.nextInt(100)<min(90,55+widget.stage*5)) _rival++;
+        if(_obstacles.any((o)=>o.row>=6 && o.lane==_lane)) _finish();
       });
     });
   }
-
-  void _finish() {
-    _running = false; _finished = true;
-    _timer?.cancel();
-    if (_score > _computerScore) widget.onScore(_score + 20);
-  }
-
-  void _move(int direction) {
-    if (!_running) return;
-    setState(() => _lane = (_lane + direction).clamp(0, 2).toInt().toInt());
-  }
-
+  void _finish(){_running=false;_finished=true;_timer?.cancel();if(_score>_rival)widget.onScore(_score+20);}
+  void _move(int d){if(_running)setState(()=>_lane=(_lane+d).clamp(0,2).toInt());}
   @override
-  void dispose() { _timer?.cancel(); super.dispose(); }
-
+  void dispose(){_timer?.cancel();super.dispose();}
   @override
-  Widget build(BuildContext context) => _ActionShell(
-    title: 'تعقیب بی‌پایان',
-    subtitle: 'از تعقیب‌کننده فرار کن، مسیر را عوض کن و تا جای ممکن زنده بمان.',
-    child: Column(children: [
-      _ScoreStrip(label: 'مسافت تو / رایانه', value: '$_score / $_computerScore'),
-      const Text('حریف رایانه‌ای: تعقیب‌کننده و رکوردساز هوشمند', style: TextStyle(color: _gold)),
-      const SizedBox(height: 14),
-      AspectRatio(aspectRatio: 0.78, child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: 21,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3, crossAxisSpacing: 8, mainAxisSpacing: 8),
-        itemBuilder: (context, i) {
-          final row = i ~/ 3, lane = i % 3;
-          final player = row == 6 && lane == _lane;
-          final obstacle = _obstacles.any((item) => item.row == row && item.lane == lane);
-          return Container(
-            decoration: BoxDecoration(color: player ? _gold : _panel,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _purple.withValues(alpha: .45))),
-            child: Center(child: Icon(
-              player ? Icons.directions_run : obstacle ? Icons.warning_amber_rounded : Icons.circle,
-              color: player ? _bg : (obstacle ? Colors.redAccent : Colors.white12),
-              size: player || obstacle ? 30 : 12)),
-          );
-        })),
-      if (_finished) Text(_score > _computerScore ? 'از رقیب رایانه‌ای جلو افتادی!' : 'رقیب رایانه‌ای رکورد بهتری ثبت کرد؛ دوباره تلاش کن.',
-        style: TextStyle(color: _gold)),
-      const SizedBox(height: 12),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        IconButton.filledTonal(onPressed: _running ? () => _move(-1) : null,
-          icon: const Icon(Icons.arrow_back)),
-        const SizedBox(width: 24),
-        IconButton.filledTonal(onPressed: _running ? () => _move(1) : null,
-          icon: const Icon(Icons.arrow_forward)),
-      ]),
-      const SizedBox(height: 10),
-      FilledButton.icon(onPressed: _running ? null : _start,
-        icon: const Icon(Icons.play_arrow),
-        label: Text(_finished ? 'فرار دوباره' : 'شروع تعقیب')),
-    ]),
-  );
+  Widget build(BuildContext context)=>Scaffold(
+    backgroundColor:const Color(0xFF090D19),
+    body:SafeArea(child:Column(children:[
+      Padding(padding:const EdgeInsets.fromLTRB(12,6,12,8),child:Row(children:[
+        IconButton(onPressed:()=>Navigator.of(context).maybePop(),icon:const Icon(Icons.arrow_back_ios_new_rounded,color:Colors.white)),
+        const Expanded(child:Text('تعقیب بی‌پایان',textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900))),
+        const Icon(Icons.monetization_on,color:_gold),const Text(' 120 ',style:TextStyle(color:_gold,fontWeight:FontWeight.bold))
+      ])),
+      Padding(padding:const EdgeInsets.symmetric(horizontal:14),child:Row(children:[
+        _chaseStat('امتیاز',_score.toString(),Icons.stars_rounded),
+        const SizedBox(width:7),_chaseStat('مرحله',widget.stage.toString(),Icons.flag_rounded),
+        const SizedBox(width:7),_chaseStat('رقیب',_rival.toString(),Icons.bolt_rounded)
+      ])),
+      const SizedBox(height:10),
+      Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
+        borderRadius:BorderRadius.circular(25),
+        child:Stack(fit:StackFit.expand,children:[
+          CustomPaint(painter:_CityChasePainter(lane:_lane,obstacles:_obstacles,ticks:_ticks,running:_running)),
+          if(!_running && !_finished) Container(
+            decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.transparent,Colors.black.withValues(alpha:.9)])),
+            child:Column(mainAxisAlignment:MainAxisAlignment.end,children:[
+              Container(margin:const EdgeInsets.all(20),padding:const EdgeInsets.all(20),
+                decoration:BoxDecoration(color:const Color(0xE91A1D31),borderRadius:BorderRadius.circular(24),border:Border.all(color:_gold.withValues(alpha:.65))),
+                child:Column(children:[
+                  const Icon(Icons.directions_run_rounded,color:_gold,size:42),const SizedBox(height:8),
+                  const Text('آماده‌ای برای فرار؟',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900)),
+                  const SizedBox(height:8),
+                  const Text('از خیابان‌های شهر عبور کن، از موانع جاخالی بده و رکوردت را ثبت کن.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white70,height:1.6)),
+                  const SizedBox(height:16),
+                  const Row(mainAxisAlignment:MainAxisAlignment.spaceEvenly,children:[
+                    _ChaseGuide(icon:Icons.swipe,label:'تغییر مسیر'),
+                    _ChaseGuide(icon:Icons.monetization_on,label:'سکه'),
+                    _ChaseGuide(icon:Icons.speed,label:'رکورد')
+                  ]),
+                  const SizedBox(height:18),
+                  SizedBox(width:double.infinity,height:54,child:FilledButton.icon(
+                    style:FilledButton.styleFrom(backgroundColor:_gold,foregroundColor:const Color(0xFF171321),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16))),
+                    onPressed:_start,icon:const Icon(Icons.play_arrow_rounded,size:27),
+                    label:const Text('شروع تعقیب',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900))))
+                ])),
+              const SizedBox(height:12)
+            ])),
+          if(_finished) Container(color:const Color(0xD9080B17),child:Center(child:Container(
+            margin:const EdgeInsets.all(24),padding:const EdgeInsets.all(22),
+            decoration:BoxDecoration(color:const Color(0xFF202039),borderRadius:BorderRadius.circular(24),border:Border.all(color:_gold)),
+            child:Column(mainAxisSize:MainAxisSize.min,children:[
+              const Icon(Icons.emoji_events_rounded,color:_gold,size:48),
+              Text(_score>_rival?'فرار موفقیت‌آمیز!':'تعقیب به پایان رسید',style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.bold)),
+              Text('امتیاز تو: '+_score.toString()+' | رقیب: '+_rival.toString(),style:const TextStyle(color:Colors.white70)),
+              const SizedBox(height:16),FilledButton.icon(onPressed:_start,icon:const Icon(Icons.refresh),label:const Text('تلاش دوباره'))
+            ])))),
+        ])))),
+      Padding(padding:const EdgeInsets.fromLTRB(22,10,22,14),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+        _chaseControl(Icons.keyboard_arrow_right_rounded,'راست',_running?()=>_move(1):null),
+        Text(_running?'برای جاخالی دادن مسیر را عوض کن':'آماده شروع',style:const TextStyle(color:Colors.white54,fontSize:11)),
+        _chaseControl(Icons.keyboard_arrow_left_rounded,'چپ',_running?()=>_move(-1):null)
+      ]))
+    ])));
 }
-
-class _ChaseObstacle {
-  _ChaseObstacle(this.lane, this.row);
-  final int lane;
-  int row;
+Widget _chaseStat(String label,String value,IconData icon)=>Expanded(child:Container(
+  padding:const EdgeInsets.symmetric(vertical:9,horizontal:7),
+  decoration:BoxDecoration(color:const Color(0xFF1B2032),borderRadius:BorderRadius.circular(13)),
+  child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+    Icon(icon,color:_gold,size:16),const SizedBox(width:5),
+    Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(value,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)),
+      Text(label,style:const TextStyle(color:Colors.white54,fontSize:10))
+    ])
+  ])));
+Widget _chaseControl(IconData icon,String label,VoidCallback? onPressed)=>FilledButton.tonal(
+  onPressed:onPressed,style:FilledButton.styleFrom(backgroundColor:const Color(0xFF272B43),foregroundColor:Colors.white),
+  child:Row(children:[Icon(icon),Text(label)]));
+class _ChaseGuide extends StatelessWidget{
+  const _ChaseGuide({required this.icon,required this.label});
+  final IconData icon;final String label;
+  @override Widget build(BuildContext context)=>Column(children:[
+    Icon(icon,color:_gold,size:22),const SizedBox(height:4),
+    Text(label,style:const TextStyle(color:Colors.white70,fontSize:10))
+  ]);
 }
-
+class _ChaseObstacle{_ChaseObstacle(this.lane,this.row);final int lane;int row;}
+class _CityChasePainter extends CustomPainter{
+  _CityChasePainter({required this.lane,required this.obstacles,required this.ticks,required this.running});
+  final int lane,ticks;final List<_ChaseObstacle> obstacles;final bool running;
+  @override void paint(Canvas canvas,Size size){
+    final w=size.width,h=size.height,rect=Offset.zero&size;
+    canvas.drawRect(rect,Paint()..shader=const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFF152D49),Color(0xFF40536A),Color(0xFF111827)]).createShader(rect));
+    canvas.drawCircle(Offset(w*.78,h*.16),w*.085,Paint()..color=const Color(0xFFFFB45C).withValues(alpha:.8));
+    for(int i=0;i<11;i++){
+      final bw=w*.105,bh=h*(.18+((i*17)%23)/100),x=i*w/10-bw/2;
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x,h*.43-bh,bw,bh),const Radius.circular(3)),Paint()..color=const Color(0xFF111C30));
+      final win=Paint()..color=const Color(0xFFFFD18A).withValues(alpha:.5);
+      for(int r=0;r<4;r++){canvas.drawRect(Rect.fromLTWH(x+bw*.2,h*.43-bh+10+r*15,bw*.15,5),win);canvas.drawRect(Rect.fromLTWH(x+bw*.62,h*.43-bh+10+r*15,bw*.15,5),win);}
+    }
+    final road=Path()..moveTo(w*.34,h*.39)..lineTo(w*.66,h*.39)..lineTo(w*1.12,h)..lineTo(-w*.12,h)..close();
+    canvas.drawPath(road,Paint()..color=const Color(0xFF252B36));
+    final edge=Paint()..color=_gold..strokeWidth=3;
+    canvas.drawLine(Offset(w*.34,h*.39),Offset(-w*.12,h),edge);canvas.drawLine(Offset(w*.66,h*.39),Offset(w*1.12,h),edge);
+    final dash=Paint()..color=Colors.white54..strokeWidth=2;
+    for(int d=1;d<=2;d++){
+      final tx=w*(.34+.32*d/3),bx=w*(-.12+1.24*d/3);
+      for(int i=0;i<8;i++){final t=((i*.14+(running?(ticks%8)*.012:0))%1);final y=h*(.4+.6*t),x=tx+(bx-tx)*t;canvas.drawLine(Offset(x,y),Offset(x,y+3+t*16),dash);}
+    }
+    for(final o in obstacles){
+      final t=(o.row/7).clamp(0.0,1.0),top=w*(.34+.32*(o.lane+.5)/3),bottom=w*(-.12+1.24*(o.lane+.5)/3);
+      final x=top+(bottom-top)*t,y=h*(.42+.52*t),cw=w*(.035+.15*t),ch=cw*1.45;
+      final r=Rect.fromCenter(center:Offset(x,y),width:cw,height:ch);
+      canvas.drawRRect(RRect.fromRectAndRadius(r,Radius.circular(cw*.2)),Paint()..color=const Color(0xFFC94357));
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(r.left+cw*.2,r.top+ch*.2,cw*.6,ch*.24),Radius.circular(cw*.1)),Paint()..color=const Color(0xFF9ED9E9));
+    }
+    final tx=w*(.34+.32*(lane+.5)/3),bx=w*(-.12+1.24*(lane+.5)/3),px=tx+(bx-tx)*.82,py=h*.83;
+    canvas.drawOval(Rect.fromCenter(center:Offset(px,py+22),width:w*.2,height:15),Paint()..color=Colors.black45);
+    canvas.drawOval(Rect.fromCenter(center:Offset(px,py-26),width:23,height:27),Paint()..color=const Color(0xFF17243A));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center:Offset(px,py+2),width:31,height:42),const Radius.circular(10)),Paint()..color=_gold);
+    final limb=Paint()..color=const Color(0xFFDBE5F4)..strokeWidth=7..strokeCap=StrokeCap.round;
+    canvas.drawLine(Offset(px-7,py+16),Offset(px-14,py+36),limb);canvas.drawLine(Offset(px+7,py+16),Offset(px+14,py+36),limb);
+    canvas.drawLine(Offset(px-10,py-2),Offset(px-22,py+8),limb);canvas.drawLine(Offset(px+10,py-2),Offset(px+22,py+8),limb);
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(colors:[Colors.transparent,Colors.black38],stops:const [.58,1]).createShader(rect));
+  }
+  @override bool shouldRepaint(covariant _CityChasePainter old)=>old.lane!=lane||old.ticks!=ticks||old.running!=running||old.obstacles.length!=obstacles.length||old.obstacles.asMap().entries.any((e)=>old.obstacles[e.key].row!=e.value.row);
+}
 class FreeFallActionPage extends StatefulWidget {
   const FreeFallActionPage({super.key, required this.onScore, this.stage = 1});
   final void Function(int) onScore;
