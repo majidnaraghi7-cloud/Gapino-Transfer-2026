@@ -49,8 +49,35 @@ try {
   $q=db()->prepare('INSERT INTO users(phone) VALUES(:p) ON CONFLICT(phone) DO UPDATE SET updated_at=NOW() RETURNING id,phone,display_name,is_admin,is_blocked'); $q->execute(['p'=>$phone]); $u=$q->fetch(); if($u['is_blocked']) out(['error'=>'Account blocked'],403);
   out(['token'=>tokenFor($u),'user'=>$u]);
  }
- $u=auth();
- if($method==='GET' && $path==='/v1/me') out(['user'=>$u]);
+
+ if($method==='GET' && $path==='/v1/news') {
+  $q=db()->query('SELECT id,title,content,image_url,created_at,updated_at FROM news WHERE is_published=TRUE ORDER BY created_at DESC LIMIT 100');
+  out(['news'=>$q->fetchAll()]);
+ }
+\n $u=auth();
+
+ if(str_starts_with($path,'/v1/admin/news')) {
+  if(!$u['is_admin']) out(['error'=>'Administrator access required'],403);
+  if($method==='POST' && $path==='/v1/admin/news') {
+   $b=body(); $title=trim((string)($b['title']??'')); $content=trim((string)($b['content']??'')); $image=trim((string)($b['image_url']??''));
+   if($title==='' || mb_strlen($title)>180 || $content==='') out(['error'=>'عنوان و متن خبر الزامی است؛ عنوان حداکثر ۱۸۰ نویسه'],422);
+   if($image!=='' && !filter_var($image,FILTER_VALIDATE_URL)) out(['error'=>'نشانی تصویر معتبر نیست'],422);
+   $q=db()->prepare('INSERT INTO news(title,content,image_url,author_id,is_published) VALUES(:t,:c,:i,:a,TRUE) RETURNING id,title,content,image_url,created_at');
+   $q->execute(['t'=>$title,'c'=>$content,'i'=>$image?:null,'a'=>$u['id']]); out(['news'=>$q->fetch()],201);
+  }
+  if($method==='POST' && preg_match('#^/v1/admin/news/([0-9a-f-]+)/update$#i',$path,$m)) {
+   $b=body(); $title=trim((string)($b['title']??'')); $content=trim((string)($b['content']??'')); $image=trim((string)($b['image_url']??''));
+   if($title==='' || mb_strlen($title)>180 || $content==='') out(['error'=>'عنوان و متن خبر الزامی است'],422);
+   if($image!=='' && !filter_var($image,FILTER_VALIDATE_URL)) out(['error'=>'نشانی تصویر معتبر نیست'],422);
+   $q=db()->prepare('UPDATE news SET title=:t,content=:c,image_url=:i,updated_at=NOW() WHERE id=:id RETURNING id');
+   $q->execute(['t'=>$title,'c'=>$content,'i'=>$image?:null,'id'=>$m[1]]); if(!$q->fetch()) out(['error'=>'خبر پیدا نشد'],404); out(['ok'=>true]);
+  }
+  if($method==='POST' && preg_match('#^/v1/admin/news/([0-9a-f-]+)/delete$#i',$path,$m)) {
+   $q=db()->prepare('DELETE FROM news WHERE id=:id RETURNING id'); $q->execute(['id'=>$m[1]]);
+   if(!$q->fetch()) out(['error'=>'خبر پیدا نشد'],404); out(['ok'=>true]);
+  }
+ }
+\n if($method==='GET' && $path==='/v1/me') out(['user'=>$u]);
  if($method==='POST' && $path==='/v1/rooms') { $b=body(); $title=trim((string)($b['title']??'')); if($title===''||mb_strlen($title)>100) out(['error'=>'Room title required (max 100)'],422); $q=db()->prepare('INSERT INTO rooms(title,description,created_by) VALUES(:t,:d,:u) RETURNING *'); $q->execute(['t'=>$title,'d'=>substr((string)($b['description']??''),0,500),'u'=>$u['id']]); out(['room'=>$q->fetch()],201); }
  if($method==='GET' && $path==='/v1/rooms') { $q=db()->query('SELECT id,title,description,created_at FROM rooms WHERE is_public=TRUE ORDER BY created_at DESC LIMIT 100'); out(['rooms'=>$q->fetchAll()]); }
  if($method==='GET' && $path==='/v1/users/lookup') {
