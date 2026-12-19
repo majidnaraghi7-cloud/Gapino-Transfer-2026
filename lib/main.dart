@@ -1,10 +1,13 @@
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/action_games.dart';
 import 'games/speed_race.dart';
+import 'content_hub.dart';
+import 'entertainment_page.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -237,6 +240,29 @@ class Dashboard extends StatelessWidget {
         const SizedBox(width: 12),
         const Expanded(child: Text('برای ورود به شش بازی اکشن و بازکردن مراحل پنجم به بعد با سکه، از زبانه «بازی‌ها» استفاده کن.')),
       ])),
+      const PageTitle('کتابخانه‌های گپینو', 'فیلم ببین، کتاب کشف کن و به فهرست شخصی‌ات اضافه کن'),
+      PremiumCard(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilmsPage())),
+        child: const Row(children: [
+          Icon(Icons.movie, color: gold, size: 30), SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('کتابخانه فیلم', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('معرفی فیلم‌ها و ذخیره آثار منتخب', style: TextStyle(color: Colors.white60)),
+          ])),
+          Icon(Icons.chevron_left, color: gold),
+        ]),
+      ),
+      PremiumCard(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksPage())),
+        child: const Row(children: [
+          Icon(Icons.menu_book, color: gold, size: 30), SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('کتابخانه هفتگی', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('سه پیشنهاد تازه با پیش‌نمایش آفلاین', style: TextStyle(color: Colors.white60)),
+          ])),
+          Icon(Icons.chevron_left, color: gold),
+        ]),
+      ),
       const SizedBox(height: 20),
     ],
   );
@@ -263,6 +289,7 @@ class GamesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('شش بازی اکشن', 'چهار مرحله اول هر بازی رایگان است؛ مراحل بعدی را با سکه باز کن و با حریف رایانه‌ای رقابت کن.'),
+    PremiumCard(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntertainmentHubPage())), child: const Row(children: [Icon(Icons.auto_awesome, color: gold, size: 30), SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('فال و طالع‌بینی سرگرمی', style: TextStyle(fontWeight: FontWeight.bold)), Text('فال روزانه، حافظ، تاروت نمادین و ویژگی‌های متولدین ماه‌ها', style: TextStyle(color: Colors.white60))])), Icon(Icons.chevron_left, color: gold)])),
     PremiumCard(child: ValueListenableBuilder<int>(
       valueListenable: GameScore.coinBalance,
       builder: (_, coins, __) => Row(children: [
@@ -965,11 +992,64 @@ class _AdCenterPageState extends State<AdCenterPage> {
   final contactController = TextEditingController();
   String selectedSlot = 'ساعات پرترافیک (۱۸ تا ۲۳)';
   int durationHours = 1;
+  String selectedCategory = 'کسب‌وکار';
+  List<Map<String, dynamic>> localAds = [];
+  static const adCategories = ['کسب‌وکار', 'محصولات', 'خدمات', 'استخدام', 'رویدادها', 'آموزش'];
   static const slots = {
     'ساعات کم‌تقاضا (۲۳ تا ۸)': 0.7,
     'ساعات معمولی (۸ تا ۱۸)': 1.0,
     'ساعات پرترافیک (۱۸ تا ۲۳)': 1.5,
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLocalAds();
+  }
+
+  Future<void> _loadLocalAds() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('gapino_local_ads');
+    if (raw == null) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List && mounted) {
+        setState(() => localAds = decoded.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList());
+      }
+    } catch (_) {
+      await prefs.remove('gapino_local_ads');
+    }
+  }
+
+  Future<void> _deleteLocalAd(int index) async {
+    final nextAds = List<Map<String, dynamic>>.from(localAds)..removeAt(index);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_local_ads', jsonEncode(nextAds));
+    if (mounted) setState(() => localAds = nextAds);
+  }
+
+  Future<void> _submitAd() async {
+    if (titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
+      return;
+    }
+    final ad = <String, dynamic>{
+      'title': titleController.text.trim(),
+      'description': descriptionController.text.trim(),
+      'image': imageController.text.trim(),
+      'contact': contactController.text.trim(),
+      'category': selectedCategory,
+      'slot': selectedSlot,
+      'hours': durationHours,
+      'createdAt': DateTime.now().toIso8601String(),
+    };
+    final nextAds = [ad, ...localAds];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_local_ads', jsonEncode(nextAds));
+    if (!mounted) return;
+    setState(() => localAds = nextAds);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('آگهی به‌صورت محلی روی همین دستگاه ذخیره شد؛ هنوز برای عموم منتشر نشده است.')));
+  }
 
   @override
   void dispose() {
@@ -984,7 +1064,17 @@ class _AdCenterPageState extends State<AdCenterPage> {
   Widget build(BuildContext context) {
     final multiplier = slots[selectedSlot]!;
     return ListView(children: [
-      const PageTitle('تبلیغات گپینو', 'معرفی کسب‌وکار، خدمات، محصولات و ایده‌ها'),
+      const PageTitle('مرکز تبلیغات گپینو', 'یک فضای چندبخشی برای معرفی و دیده‌شدن'),
+      PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('دسته‌بندی آگهی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: adCategories.map((category) => ChoiceChip(
+          label: Text(category), selected: selectedCategory == category,
+          selectedColor: purple, onSelected: (_) => setState(() => selectedCategory = category),
+        )).toList()),
+        const SizedBox(height: 8),
+        Text('در حال ثبت آگهی در بخش «$selectedCategory» هستید.', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+      ])),
       PremiumCard(child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1002,7 +1092,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
                 SizedBox(height: 8), Text('تصویر تبلیغاتی آگهی'),
               ])),
           const SizedBox(height: 12),
-          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان شغل، کسب‌وکار یا موضوع')),
+          TextField(controller: titleController, decoration: InputDecoration(labelText: 'عنوان $selectedCategory')),
           TextField(controller: descriptionController, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات و مفاهیم آگهی')),
           TextField(controller: imageController, onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'نشانی تصویر آگهی (URL)')),
@@ -1041,17 +1131,39 @@ class _AdCenterPageState extends State<AdCenterPage> {
         const Text('در نسخه نهایی، درخواست پس از بررسی مدیر و پرداخت هزینه منتشر می‌شود.'),
         const SizedBox(height: 12),
         SizedBox(width: double.infinity, child: FilledButton.icon(
-          onPressed: () {
-            if (titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
-              return;
-            }
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فرم نمونه تکمیل شد؛ اتصال ثبت سفارش به سرور در مرحله بعد انجام می‌شود.')));
-          },
+          onPressed: _submitAd,
           icon: const Icon(Icons.send),
           label: const Text('بررسی پیش‌نمایش آگهی'),
         )),
       ])),
+      if (localAds.isNotEmpty) PremiumCard(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('آگهی‌های ذخیره‌شده روی این دستگاه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          const SizedBox(height: 8),
+          ...localAds.asMap().entries.map((entry) {
+            final ad = entry.value;
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(12)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text((ad['title'] ?? '').toString(), style: const TextStyle(color: gold, fontWeight: FontWeight.bold))),
+                    IconButton(tooltip: 'حذف آگهی محلی', onPressed: () => _deleteLocalAd(entry.key), icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+                  ]),
+                  Text('${ad['category'] ?? ''} • ${ad['hours'] ?? 1} ساعت', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                  const SizedBox(height: 5),
+                  Text((ad['description'] ?? '').toString()),
+                  if ((ad['contact'] ?? '').toString().isNotEmpty) Text('راه ارتباطی: ${ad['contact']}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                ]),
+              ),
+            );
+          }),
+          const Text('این فهرست فقط محلی است؛ انتشار عمومی، پرداخت و مدیریت آگهی به اتصال امن سرور و تأیید مدیر نیاز دارد.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.6)),
+        ],
+      )),
     ]);
   }
 }
