@@ -61,6 +61,7 @@ class _HomePageState extends State<HomePage> {
     Dashboard(),
     GamesPage(),
     KnowledgePage(),
+    AdCenterPage(),
     MessagesPage(),
     ProfilePage(),
   ];
@@ -80,6 +81,7 @@ class _HomePageState extends State<HomePage> {
             NavigationDestination(icon: Icon(Icons.home), label: 'خانه'),
             NavigationDestination(icon: Icon(Icons.sports_esports), label: 'بازی‌ها'),
             NavigationDestination(icon: Icon(Icons.psychology), label: 'دانستنی'),
+            NavigationDestination(icon: Icon(Icons.campaign), label: 'تبلیغات'),
             NavigationDestination(icon: Icon(Icons.forum), label: 'پیام‌ها'),
             NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
           ],
@@ -595,6 +597,30 @@ class QuestionBank {
         ['زحل', 'زمین', 'مریخ', 'عطارد'], 0, 'نجوم'),
       const QuizQuestion('واحد نیرو در SI چیست؟',
         ['ژول', 'نیوتن', 'وات', 'پاسکال'], 1, 'فیزیک'),
+      const QuizQuestion('سراینده غزل «الا یا ایها الساقی» کیست؟',
+        ['سعدی', 'حافظ', 'مولوی', 'فردوسی'], 1, 'ادبیات'),
+      const QuizQuestion('کدام کشور به سرزمین آفتاب تابان مشهور است؟',
+        ['چین', 'ژاپن', 'کره جنوبی', 'تایلند'], 1, 'جغرافیا'),
+      const QuizQuestion('برای تهیه املت ساده، ماده اصلی در کنار تخم‌مرغ چیست؟',
+        ['گوجه‌فرنگی', 'برنج', 'سیب‌زمینی', 'عدس'], 0, 'آشپزی'),
+      const QuizQuestion('نخستین پایتخت هخامنشیان کدام شهر بود؟',
+        ['پاسارگاد', 'شوش', 'همدان', 'بابل'], 0, 'تاریخ'),
+      const QuizQuestion('در فوتبال، هر تیم در آغاز مسابقه چند بازیکن در زمین دارد؟',
+        ['۹', '۱۰', '۱۱', '۱۲'], 2, 'ورزش'),
+      const QuizQuestion('کدام فناوری برای ثبت زنجیره‌ای و توزیع‌شده داده‌ها شناخته می‌شود؟',
+        ['بلوتوث', 'بلاک‌چین', 'GPS', 'NFC'], 1, 'فناوری'),
+      const QuizQuestion('کدام ساز در خانواده سازهای زهی-آرشه‌ای قرار می‌گیرد؟',
+        ['تار', 'کمانچه', 'نی', 'تنبک'], 1, 'موسیقی'),
+      const QuizQuestion('در روان‌شناسی، یادگیری از راه مشاهده رفتار دیگران بیشتر با نام کدام نظریه‌پرداز پیوند دارد؟',
+        ['آلبرت بندورا', 'ژان پیاژه', 'زیگموند فروید', 'ویلیام جیمز'], 0, 'روان‌شناسی'),
+      const QuizQuestion('کدام ماده غذایی منبع اصلی نشاسته در برنج پخته است؟',
+        ['پروتئین', 'کربوهیدرات', 'چربی', 'ویتامین C'], 1, 'آشپزی'),
+      const QuizQuestion('جام جهانی فوتبال هر چند سال یک‌بار برگزار می‌شود؟',
+        ['۲ سال', '۳ سال', '۴ سال', '۵ سال'], 2, 'ورزش'),
+      const QuizQuestion('کدام دوره تاریخی پس از ساسانیان در ایران آغاز شد؟',
+        ['صفویان', 'ورود اسلام و دوره اسلامی', 'قاجار', 'اشکانیان'], 1, 'تاریخ'),
+      const QuizQuestion('کدام نویسنده اثر «بوف کور» را نوشته است؟',
+        ['صادق هدایت', 'جلال آل‌احمد', 'بزرگ علوی', 'هوشنگ گلشیری'], 0, 'ادبیات'),
       const QuizQuestion('کدام ویتامین با نور خورشید در پوست ساخته می‌شود؟',
         ['A', 'B12', 'C', 'D'], 3, 'زیست'),
     ];
@@ -653,44 +679,150 @@ class KnowledgePage extends StatefulWidget {
 
 class _KnowledgePageState extends State<KnowledgePage> {
   final random = Random();
+  final categories = const [
+    'همه موضوعات', 'ادبیات', 'جغرافیا', 'آشپزی', 'تاریخ', 'ورزش',
+    'علوم', 'نجوم', 'فناوری', 'روان‌شناسی', 'موسیقی', 'فرهنگ عمومی',
+    'فیزیک', 'زیست', 'ریاضی', 'زبان', 'دانش', 'محاسبات ذهنی'
+  ];
+  String category = 'همه موضوعات';
+  bool duelMode = false;
+  bool started = false;
+  bool finished = false;
   int index = 0;
-  int score = 0;
+  int scoreOne = 0;
+  int scoreTwo = 0;
+  int currentPlayer = 1;
   int? selected;
-  late List<QuizQuestion> questions;
+  List<QuizQuestion> questions = [];
 
-  @override
-  void initState() {
-    super.initState();
-    questions = List.of(QuestionBank.all)..shuffle(random);
+  void startMatch({required bool duel}) {
+    final filtered = QuestionBank.all.where((q) =>
+      category == 'همه موضوعات' || q.category == category).toList();
+    if (filtered.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('برای این موضوع هنوز پرسشی ثبت نشده است.')));
+      return;
+    }
+    filtered.shuffle(random);
+    setState(() {
+      questions = filtered.take(10).toList();
+      duelMode = duel;
+      started = true;
+      finished = false;
+      index = 0;
+      scoreOne = 0;
+      scoreTwo = 0;
+      currentPlayer = 1;
+      selected = null;
+    });
   }
 
-  void answer(int i) {
-    if (selected != null) return;
-    selected = i;
-    if (i == questions[index].answer) {
-      score += 10;
-      GameScore.add(10);
-    }
-    setState(() {});
+  void answer(int choice) {
+    if (selected != null || finished) return;
+    setState(() {
+      selected = choice;
+      if (choice == questions[index].answer) {
+        if (currentPlayer == 1) {
+          scoreOne += 10;
+        } else {
+          scoreTwo += 10;
+        }
+        GameScore.add(10);
+      }
+    });
   }
 
   void next() {
-    index++;
-    selected = null;
-    if (index >= questions.length) {
-      index = 0;
-      questions.shuffle(random);
+    if (index + 1 >= questions.length) {
+      setState(() { finished = true; });
+      return;
     }
-    setState(() {});
+    setState(() {
+      index++;
+      selected = null;
+      if (duelMode) currentPlayer = currentPlayer == 1 ? 2 : 1;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!started) {
+      return ListView(children: [
+        const PageTitle('دانستنی‌ها', 'موضوع را انتخاب کن و دانش خودت را به چالش بکش'),
+        PremiumCard(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('انتخاب موضوع مسابقه',
+              style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: categories.map((item) =>
+              ChoiceChip(
+                label: Text(item),
+                selected: category == item,
+                onSelected: (_) => setState(() => category = item),
+                selectedColor: purple,
+              )).toList()),
+          ],
+        )),
+        PremiumCard(child: Column(children: [
+          const Text('شیوه رقابت', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: () => startMatch(duel: false),
+            icon: const Icon(Icons.person),
+            label: const Text('مسابقه انفرادی'),
+          )),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: () => startMatch(duel: true),
+            icon: const Icon(Icons.people_alt),
+            label: const Text('رقابت دونفره روی یک دستگاه'),
+          )),
+          const SizedBox(height: 8),
+          const Text('در حالت دونفره، بازیکنان به نوبت به پرسش‌ها پاسخ می‌دهند. اتصال رقابت آنلاین در مرحله اتصال سرور تکمیل می‌شود.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
+        ])),
+        PremiumCard(child: Text(
+          'موضوعات قابل انتخاب: ادبیات، جغرافیا، آشپزی، تاریخ، ورزش، علوم، فناوری، روان‌شناسی، موسیقی و موضوعات عمومی و تخصصی دیگر.',
+          style: const TextStyle(height: 1.8))),
+      ]);
+    }
+
+    if (finished) {
+      final winner = scoreOne == scoreTwo ? 'مسابقه مساوی شد' :
+        scoreOne > scoreTwo ? 'بازیکن اول برنده شد' : 'بازیکن دوم برنده شد';
+      return GamePage(
+        title: 'پایان مسابقه',
+        description: winner,
+        child: Column(children: [
+          PremiumCard(child: Column(children: [
+            Text('بازیکن اول: $scoreOne امتیاز'),
+            if (duelMode) Text('بازیکن دوم: $scoreTwo امتیاز'),
+            const SizedBox(height: 8),
+            Text(winner, style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+          ])),
+          FilledButton(onPressed: () => setState(() {
+            started = false; finished = false; selected = null;
+          }), child: const Text('بازگشت به انتخاب موضوع')),
+          OutlinedButton(onPressed: () => startMatch(duel: duelMode),
+            child: const Text('مسابقه دوباره')),
+        ]),
+      );
+    }
+
     final q = questions[index];
     return GamePage(
-      title: 'KNOWLEDGE ARENA',
-      description: 'پرسش ${index + 1} از ${questions.length} | امتیاز: $score',
+      title: duelMode ? 'رقابت دونفره دانستنی‌ها' : 'مسابقه دانستنی‌ها',
+      description: 'پرسش ${index + 1} از ${questions.length} | ${duelMode ? 'نوبت بازیکن $currentPlayer' : 'امتیاز: $scoreOne'}',
       child: Column(children: [
+        PremiumCard(child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            Column(children: [const Text('بازیکن اول'), Text('$scoreOne', style: const TextStyle(color: gold, fontSize: 22))]),
+            if (duelMode) Column(children: [const Text('بازیکن دوم'), Text('$scoreTwo', style: const TextStyle(color: gold, fontSize: 22))]),
+          ],
+        )),
         PremiumCard(child: Column(children: [
           Text(q.category, style: const TextStyle(color: gold)),
           const SizedBox(height: 12),
@@ -709,9 +841,116 @@ class _KnowledgePageState extends State<KnowledgePage> {
           );
         }),
         if (selected != null)
-          ElevatedButton(onPressed: next, child: const Text('سؤال بعدی')),
+          FilledButton(onPressed: next,
+            child: Text(index + 1 == questions.length ? 'مشاهده نتیجه' : 'پرسش بعدی')),
       ]),
     );
+  }
+}
+
+class AdCenterPage extends StatefulWidget {
+  const AdCenterPage({super.key});
+
+  @override
+  State<AdCenterPage> createState() => _AdCenterPageState();
+}
+
+class _AdCenterPageState extends State<AdCenterPage> {
+  final titleController = TextEditingController();
+  final descriptionController = TextEditingController();
+  final imageController = TextEditingController();
+  final contactController = TextEditingController();
+  String selectedSlot = 'ساعات پرترافیک (۱۸ تا ۲۳)';
+  int durationHours = 1;
+  static const slots = {
+    'ساعات کم‌تقاضا (۲۳ تا ۸)': 0.7,
+    'ساعات معمولی (۸ تا ۱۸)': 1.0,
+    'ساعات پرترافیک (۱۸ تا ۲۳)': 1.5,
+  };
+  static const baseRate = 0; // مدیر سامانه باید تعرفه پایه را تعیین کند.
+
+  @override
+  void dispose() {
+    titleController.dispose();
+    descriptionController.dispose();
+    imageController.dispose();
+    contactController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final multiplier = slots[selectedSlot]!;
+    return ListView(children: [
+      const PageTitle('تبلیغات گپینو', 'معرفی کسب‌وکار، خدمات، محصولات و ایده‌ها'),
+      PremiumCard(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('نمونه آگهی تصویری', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          const SizedBox(height: 12),
+          if (imageController.text.trim().startsWith('https://') || imageController.text.trim().startsWith('http://'))
+            ClipRRect(borderRadius: BorderRadius.circular(14),
+              child: Image.network(imageController.text.trim(), height: 170, width: double.infinity, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox(height: 100, child: Center(child: Text('تصویر بارگذاری نشد'))))),
+          if (imageController.text.trim().isEmpty)
+            Container(height: 150, width: double.infinity,
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(14)),
+              child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.add_photo_alternate_outlined, color: gold, size: 42),
+                SizedBox(height: 8), Text('تصویر تبلیغاتی آگهی'),
+              ])),
+          const SizedBox(height: 12),
+          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان شغل، کسب‌وکار یا موضوع')),
+          TextField(controller: descriptionController, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات و مفاهیم آگهی')),
+          TextField(controller: imageController, onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(labelText: 'نشانی تصویر آگهی (URL)')),
+          TextField(controller: contactController, decoration: const InputDecoration(labelText: 'راه ارتباطی تبلیغ‌دهنده')),
+        ],
+      )),
+      PremiumCard(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('زمان‌بندی و تعرفه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: selectedSlot,
+            decoration: const InputDecoration(labelText: 'بازه زمانی نمایش'),
+            items: slots.keys.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+            onChanged: (v) => setState(() => selectedSlot = v ?? selectedSlot),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<int>(
+            value: durationHours,
+            decoration: const InputDecoration(labelText: 'مدت نمایش (ساعت)'),
+            items: List.generate(24, (i) => i + 1).map((h) => DropdownMenuItem(value: h, child: Text('$h ساعت'))).toList(),
+            onChanged: (v) => setState(() => durationHours = v ?? 1),
+          ),
+          const SizedBox(height: 10),
+          Text('ضریب نمونه این بازه: ${multiplier.toStringAsFixed(1)} برابر تعرفه پایه در ساعت',
+            style: const TextStyle(color: gold)),
+          const Text('مبلغ نهایی پس از تعیین تعرفه پایه و ضرایب توسط مدیریت نمایش داده می‌شود.',
+            style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
+          Text('مجموع ضریب برای $durationHours ساعت: ${(multiplier * durationHours).toStringAsFixed(1)}'),
+        ],
+      )),
+      PremiumCard(child: Column(children: [
+        const Text('ثبت درخواست تبلیغ', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        const Text('در نسخه نهایی، درخواست پس از بررسی مدیر و پرداخت هزینه منتشر می‌شود.'),
+        const SizedBox(height: 12),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: () {
+            if (titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
+              return;
+            }
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فرم نمونه تکمیل شد؛ اتصال ثبت سفارش به سرور در مرحله بعد انجام می‌شود.')));
+          },
+          icon: const Icon(Icons.send),
+          label: const Text('بررسی پیش‌نمایش آگهی'),
+        )),
+      ])),
+    ]);
   }
 }
 
@@ -836,8 +1075,11 @@ class ProfilePage extends StatelessWidget {
           style: TextStyle(color: gold, fontSize: 19, fontWeight: FontWeight.bold))),
         const SizedBox(height: 12),
         _profileItem(Icons.psychology, 'پژوهشگر روانشناسی بالینی'),
-        _profileItem(Icons.language, 'معلم و دانشجوی زبان انگلیسی'),
+        _profileItem(Icons.language, 'مدرس و دانشجوی زبان انگلیسی'),
         _profileItem(Icons.computer, 'علاقمند به حوزه فناوری و برنامه نویسی'),
+        _profileItem(Icons.music_note, 'دارای چندین مدرک تخصصی در زمینه موسیقی'),
+        _profileItem(Icons.brush, 'دارای چندین مدرک تخصصی در زمینه طراحی و خطاطی'),
+        _profileItem(Icons.edit_note, 'شاعر و نویسنده'),
         _profileItem(Icons.lightbulb_outline, 'مبتکر و صاحب اندیشه'),
         _profileItem(Icons.code, 'طراح و برنامه نویس گپینو'),
       ],
