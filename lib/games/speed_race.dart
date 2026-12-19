@@ -26,7 +26,7 @@ class _SpeedRacePageState extends State<SpeedRacePage> {
     _timer?.cancel();
     _clockTimer?.cancel();
     setState(() {
-      _lane = 1; _obstacleLane = _random.nextInt(3);
+      _lane = 1; _obstacleLane = _random.nextInt(2) == 0 ? 0 : 2;
       _score = 0; _seconds = 45; _running = true; _finished = false;
     });
     _timer = Timer.periodic(const Duration(milliseconds: 650), (timer) {
