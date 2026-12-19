@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/action_games.dart';
 import 'games/speed_race.dart';
+import 'content_hub.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -107,6 +108,8 @@ class _HomePageState extends State<HomePage> {
     AdCenterPage(),
     MessagesPage(),
     ProfilePage(),
+    FilmsPage(),
+    BooksPage(),
   ];
 
   @override
@@ -127,6 +130,8 @@ class _HomePageState extends State<HomePage> {
             NavigationDestination(icon: Icon(Icons.campaign), label: 'تبلیغات'),
             NavigationDestination(icon: Icon(Icons.forum), label: 'پیام‌ها'),
             NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
+            NavigationDestination(icon: Icon(Icons.movie), label: 'فیلم‌ها'),
+            NavigationDestination(icon: Icon(Icons.menu_book), label: 'کتابخانه'),
           ],
         ),
       ),
