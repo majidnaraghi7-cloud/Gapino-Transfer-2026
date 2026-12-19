@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'games/action_games.dart';
 import 'games/speed_race.dart';
 import 'content_hub.dart';
+import 'entertainment_page.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -287,6 +288,7 @@ class GamesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('شش بازی اکشن', 'چهار مرحله اول هر بازی رایگان است؛ مراحل بعدی را با سکه باز کن و با حریف رایانه‌ای رقابت کن.'),
+    PremiumCard(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntertainmentHubPage())), child: const Row(children: [Icon(Icons.auto_awesome, color: gold, size: 30), SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('فال و طالع‌بینی سرگرمی', style: TextStyle(fontWeight: FontWeight.bold)), Text('فال روزانه، حافظ، تاروت نمادین و ویژگی‌های متولدین ماه‌ها', style: TextStyle(color: Colors.white60))])), Icon(Icons.chevron_left, color: gold)])),
     PremiumCard(child: ValueListenableBuilder<int>(
       valueListenable: GameScore.coinBalance,
       builder: (_, coins, __) => Row(children: [
