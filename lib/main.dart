@@ -875,7 +875,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
           const SizedBox(height: 8),
           SizedBox(width: double.infinity, child: OutlinedButton.icon(
             onPressed: () => startMatch(duel: true),
-            icon: const Icon(Icons.people_alt),
+            icon: const Icon(Icons.smart_toy),
             label: const Text('رقابت با هوش مصنوعی'),
           )),
           const SizedBox(height: 8),
@@ -891,7 +891,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
 
     if (finished) {
       final winner = scoreOne == scoreTwo ? 'مسابقه مساوی شد' :
-        scoreOne > scoreTwo ? 'بازیکن اول برنده شد' : 'بازیکن دوم برنده شد';
+        scoreOne > scoreTwo ? 'شما برنده شدید' : 'حریف رایانه‌ای برنده شد';
       return GamePage(
         title: 'پایان مسابقه',
         description: winner,
@@ -913,7 +913,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
 
     final q = questions[index];
     return GamePage(
-      title: duelMode ? 'رقابت دونفره دانستنی‌ها' : 'مسابقه دانستنی‌ها',
+      title: duelMode ? 'دانستنی‌ها در برابر هوش مصنوعی' : 'مسابقه دانستنی‌ها',
       description: 'پرسش ${index + 1} از ${questions.length} | ${duelMode ? 'رقابت با حریف رایانه‌ای' : 'امتیاز: $scoreOne'}',
       child: Column(children: [
         PremiumCard(child: Row(
