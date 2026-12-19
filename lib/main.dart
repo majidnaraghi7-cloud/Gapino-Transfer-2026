@@ -64,6 +64,13 @@ class GameScore {
     return true;
   }
 
+  static void addCoins(int amount) {
+    if (amount <= 0) return;
+    coins += amount;
+    coinBalance.value = coins;
+    SharedPreferences.getInstance().then((prefs) => prefs.setInt('gapino_coins', coins));
+  }
+
   static void add(int points) {
     total += points;
     played++;
@@ -342,7 +349,7 @@ class GamesPage extends StatelessWidget {
       ]),
     )),
     _item(context, 'تعقیب بی‌پایان', 'فرار از تعقیب‌کننده هوشمند و عبور از موانع',
-      (stage) => EndlessChasePage(onScore: GameScore.add, stage: stage), Icons.directions_run),
+      (stage) => EndlessChasePage(onScore: GameScore.add, onCoins: GameScore.addCoins, stage: stage), Icons.directions_run),
     _item(context, 'سقوط آزاد', 'عبور از موانع و ثبت رکورد در رقابت با سیستم',
       (stage) => FreeFallActionPage(onScore: GameScore.add, stage: stage), Icons.paragliding),
     _item(context, 'پنالتی و ضربه آزاد', 'شوت در برابر دروازه‌بان هوشمند رایانه',
