@@ -18,7 +18,7 @@ void main() {
   });
 
   testWidgets('Film library renders genre filters and saved filter', (WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: FilmsPage()));
+    await tester.pumpWidget(const MaterialApp(home: Material(child: FilmsPage())));
     await tester.pumpAndSettle();
 
     expect(find.text('آثار منتخب با معرفی، ژانر و یادداشت داستانی'), findsOneWidget);
@@ -27,7 +27,7 @@ void main() {
   });
 
   testWidgets('Weekly book library renders offline preview notice', (WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: BooksPage()));
+    await tester.pumpWidget(const MaterialApp(home: Material(child: BooksPage())));
     await tester.pumpAndSettle();
 
     expect(find.text('هر هفته سه پیشنهاد تازه؛ همراه با معرفی و پیش‌نمایش آفلاین'), findsOneWidget);
