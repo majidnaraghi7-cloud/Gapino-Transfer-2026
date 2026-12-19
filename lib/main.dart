@@ -1,5 +1,6 @@
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -992,12 +993,56 @@ class _AdCenterPageState extends State<AdCenterPage> {
   String selectedSlot = 'ساعات پرترافیک (۱۸ تا ۲۳)';
   int durationHours = 1;
   String selectedCategory = 'کسب‌وکار';
+  List<Map<String, dynamic>> localAds = [];
   static const adCategories = ['کسب‌وکار', 'محصولات', 'خدمات', 'استخدام', 'رویدادها', 'آموزش'];
   static const slots = {
     'ساعات کم‌تقاضا (۲۳ تا ۸)': 0.7,
     'ساعات معمولی (۸ تا ۱۸)': 1.0,
     'ساعات پرترافیک (۱۸ تا ۲۳)': 1.5,
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLocalAds();
+  }
+
+  Future<void> _loadLocalAds() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('gapino_local_ads');
+    if (raw == null) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List && mounted) {
+        setState(() => localAds = decoded.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList());
+      }
+    } catch (_) {
+      await prefs.remove('gapino_local_ads');
+    }
+  }
+
+  Future<void> _submitAd() async {
+    if (titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
+      return;
+    }
+    final ad = <String, dynamic>{
+      'title': titleController.text.trim(),
+      'description': descriptionController.text.trim(),
+      'image': imageController.text.trim(),
+      'contact': contactController.text.trim(),
+      'category': selectedCategory,
+      'slot': selectedSlot,
+      'hours': durationHours,
+      'createdAt': DateTime.now().toIso8601String(),
+    };
+    final nextAds = [ad, ...localAds];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_local_ads', jsonEncode(nextAds));
+    if (!mounted) return;
+    setState(() => localAds = nextAds);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('آگهی به‌صورت محلی روی همین دستگاه ذخیره شد؛ هنوز برای عموم منتشر نشده است.')));
+  }
 
   @override
   void dispose() {
@@ -1079,17 +1124,32 @@ class _AdCenterPageState extends State<AdCenterPage> {
         const Text('در نسخه نهایی، درخواست پس از بررسی مدیر و پرداخت هزینه منتشر می‌شود.'),
         const SizedBox(height: 12),
         SizedBox(width: double.infinity, child: FilledButton.icon(
-          onPressed: () {
-            if (titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
-              return;
-            }
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فرم نمونه تکمیل شد؛ اتصال ثبت سفارش به سرور در مرحله بعد انجام می‌شود.')));
-          },
+          onPressed: _submitAd,
           icon: const Icon(Icons.send),
           label: const Text('بررسی پیش‌نمایش آگهی'),
         )),
       ])),
+      if (localAds.isNotEmpty) PremiumCard(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('آگهی‌های ذخیره‌شده روی این دستگاه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          const SizedBox(height: 8),
+          ...localAds.map((ad) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text((ad['title'] ?? '').toString(), style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                Text('${ad['category'] ?? ''} • ${ad['hours'] ?? 1} ساعت', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                const SizedBox(height: 5),
+                Text((ad['description'] ?? '').toString()),
+              ]),
+            ),
+          )),
+          const Text('این فهرست فقط محلی است؛ انتشار عمومی، پرداخت و مدیریت آگهی به اتصال امن سرور و تأیید مدیر نیاز دارد.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.6)),
+        ],
+      )),
     ]);
   }
 }
