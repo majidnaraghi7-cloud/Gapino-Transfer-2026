@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'games/speed_race.dart';
 import 'games/mystery_case.dart';
-import 'games/extra_games.dart';
+import 'games/action_games.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -185,10 +185,12 @@ class Dashboard extends StatelessWidget {
         ]),
       ])),
       const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
-      _game(context, 'مسابقه سرعت', 'از موانع عبور کن و رکورد بزن',
-          Icons.directions_car, SpeedRacePage(onScore: GameScore.add)),
-      _game(context, 'پرونده مرموز', 'سرنخ‌ها را پیدا کن و مظنون را بشناس',
-          Icons.folder_special, MysteryCasePage(onScore: GameScore.add)),
+      _game(context, 'تعقیب بی‌پایان', 'فرار از تعقیب‌کننده و عبور از موانع',
+          Icons.directions_run, EndlessChasePage(onScore: GameScore.add)),
+      _game(context, 'سقوط آزاد', 'سقوط اکشن از برج در حال تخریب',
+          Icons.paragliding, FreeFallActionPage(onScore: GameScore.add)),
+      _game(context, 'پنالتی و ضربه آزاد', 'مهارت شوت و انتخاب مسیر',
+          Icons.sports_soccer, PenaltyFreeKickPage(onScore: GameScore.add)),
       const SizedBox(height: 20),
     ],
   );
@@ -233,23 +235,22 @@ class GamesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('بازی‌ها', 'هشت بازی مستقل؛ از سرعت و معما تا رقابت و واکنش'),
-    _item(context, 'مسابقه سرعت', 'از موانع عبور کن و رکورد بزن',
-      SpeedRacePage(onScore: GameScore.add), Icons.directions_car),
-    _item(context, 'پرونده مرموز', 'سرنخ‌ها را بررسی و مظنون را پیدا کن',
-      MysteryCasePage(onScore: GameScore.add), Icons.folder_special),
-    _item(context, 'رمزشکن', 'رمز چهاررقمی را با تحلیل سرنخ‌ها کشف کن',
-      const CodeBreaker(), Icons.lock_open),
-    _item(context, 'ماتریس ذهن', 'الگوهای نوری را به خاطر بسپار',
-      const MindMatrix(), Icons.grid_view),
-    _item(context, 'کارگاه واژه', 'حروف درهم‌ریخته را به واژه تبدیل کن',
-      const WordForge(), Icons.text_fields),
-    _item(context, 'میدان واکنش', 'در زمان محدود هدف درست را پیدا کن',
-      ReflexArenaPage(onScore: GameScore.add), Icons.bolt),
-    _item(context, 'دوز هوشمند', 'در برابر رایانه سه علامت را ردیف کن',
-      TicTacToePage(onScore: GameScore.add), Icons.grid_3x3),
-    _item(context, 'سنگ، کاغذ، قیچی', 'در مسابقه چندمرحله‌ای پیروز شو',
-      RockPaperScissorsPage(onScore: GameScore.add), Icons.sports_mma),
+    const PageTitle('بازی‌های اکشن', 'سه بازی تأییدشده در حال پیاده‌سازی؛ دو جایگاه دیگر پس از تأیید ایده‌ها تکمیل می‌شوند'),
+    _item(context, 'تعقیب بی‌پایان', 'فرار، تغییر مسیر و ثبت رکورد',
+      EndlessChasePage(onScore: GameScore.add), Icons.directions_run),
+    _item(context, 'سقوط آزاد', 'سقوط کنترل‌شده و عبور از موانع',
+      FreeFallActionPage(onScore: GameScore.add), Icons.paragliding),
+    _item(context, 'پنالتی و ضربه آزاد', 'انتخاب زاویه، قدرت و رقابت برای گل',
+      PenaltyFreeKickPage(onScore: GameScore.add), Icons.sports_soccer),
+    PremiumCard(child: Column(children: [
+      const Icon(Icons.lock_clock, color: gold, size: 30),
+      const SizedBox(height: 8),
+      const Text('دو بازی دیگر هنوز نهایی نشده‌اند',
+        style: TextStyle(fontWeight: FontWeight.bold, color: gold)),
+      const SizedBox(height: 6),
+      const Text('محتوای این دو بازی را بدون تأیید تو طراحی یا منتشر نمی‌کنم.',
+        textAlign: TextAlign.center, style: TextStyle(color: Colors.white60)),
+    ])),
   ]);
 
   Widget _item(BuildContext context, String title, String sub, Widget page, IconData icon) =>
