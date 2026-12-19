@@ -272,18 +272,18 @@ class GamesPage extends StatelessWidget {
       ]),
     )),
     _item(context, 'تعقیب بی‌پایان', 'فرار از تعقیب‌کننده هوشمند و عبور از موانع',
-      EndlessChasePage(onScore: GameScore.add), Icons.directions_run),
+      (stage) => EndlessChasePage(onScore: GameScore.add, stage: stage), Icons.directions_run),
     _item(context, 'سقوط آزاد', 'عبور از موانع و ثبت رکورد در رقابت با سیستم',
-      FreeFallActionPage(onScore: GameScore.add), Icons.paragliding),
+      (stage) => FreeFallActionPage(onScore: GameScore.add, stage: stage), Icons.paragliding),
     _item(context, 'پنالتی و ضربه آزاد', 'شوت در برابر دروازه‌بان هوشمند رایانه',
-      PenaltyFreeKickPage(onScore: GameScore.add), Icons.sports_soccer),
+      (stage) => PenaltyFreeKickPage(onScore: GameScore.add, stage: stage), Icons.sports_soccer),
     _item(context, 'نبرد پهپادی', 'نبرد هوایی با پهپاد هدایت‌شده توسط رایانه',
-      DroneArenaPage(onScore: GameScore.add), Icons.air),
+      (stage) => DroneArenaPage(onScore: GameScore.add, stage: stage), Icons.air),
     _item(context, 'موتورسوار تعقیبی', 'مسابقه سرعت و سبقت از رقیب رایانه‌ای',
-      MotorRacingPage(onScore: GameScore.add), Icons.motorcycle),
+      (stage) => MotorRacingPage(onScore: GameScore.add, stage: stage), Icons.motorcycle),
   ]);
 
-  void _chooseStage(BuildContext context, String title, Widget page) {
+  void _chooseStage(BuildContext context, String title, Widget Function(int stage) buildPage) {
     const costs = [0, 30, 60, 100, 150];
     showDialog<void>(context: context, builder: (dialogContext) =>
       AlertDialog(
@@ -319,7 +319,7 @@ class GamesPage extends StatelessWidget {
                   Navigator.push(context, MaterialPageRoute(builder: (_) =>
                     Scaffold(
                       appBar: AppBar(title: Text('$title - مرحله $stage'), backgroundColor: panel),
-                      body: page,
+                      body: buildPage(stage),
                     )));
                 },
               );
@@ -330,9 +330,9 @@ class GamesPage extends StatelessWidget {
     );
   }
 
-  Widget _item(BuildContext context, String title, String sub, Widget page, IconData icon) =>
+  Widget _item(BuildContext context, String title, String sub, Widget Function(int stage) buildPage, IconData icon) =>
     PremiumCard(
-      onTap: () => _chooseStage(context, title, page),
+      onTap: () => _chooseStage(context, title, buildPage),
       child: Row(children: [
         Icon(icon, color: gold, size: 32),
         const SizedBox(width: 14),
