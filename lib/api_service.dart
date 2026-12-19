@@ -180,6 +180,28 @@ class ApiService {
     } finally { _flushingOutbox = false; }
   }
 
+
+  Future<List<Map<String, dynamic>>> news() async {
+    final result = await _request('GET', '/v1/news');
+    return (result['news'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<void> publishNews({required String title, required String content, String imageUrl = ''}) async {
+    await _request('POST', '/v1/admin/news', auth: true, data: {
+      'title': title, 'content': content, 'image_url': imageUrl,
+    });
+  }
+
+  Future<void> updateNews(String id, {required String title, required String content, String imageUrl = ''}) async {
+    await _request('POST', '/v1/admin/news/$id/update', auth: true, data: {
+      'title': title, 'content': content, 'image_url': imageUrl,
+    });
+  }
+
+  Future<void> deleteNews(String id) async {
+    await _request('POST', '/v1/admin/news/$id/delete', auth: true);
+  }
+
   Future<Map<String, dynamic>> me() async {
     final result = await _request('GET', '/v1/me', auth: true);
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
