@@ -13,6 +13,7 @@ class SpeedRacePage extends StatefulWidget {
 class _SpeedRacePageState extends State<SpeedRacePage> {
   final _random = Random();
   Timer? _timer;
+  Timer? _clockTimer;
   int _lane = 1;
   int _obstacleLane = 0;
   int _score = 0;
@@ -23,6 +24,7 @@ class _SpeedRacePageState extends State<SpeedRacePage> {
 
   void _start() {
     _timer?.cancel();
+    _clockTimer?.cancel();
     setState(() {
       _lane = 1; _obstacleLane = _random.nextInt(3);
       _score = 0; _seconds = 45; _running = true; _finished = false;
@@ -36,14 +38,22 @@ class _SpeedRacePageState extends State<SpeedRacePage> {
       setState(() {
         _score += 2;
         _obstacleLane = _random.nextInt(3);
-        if (_score % 20 == 0 && _seconds > 0) _seconds--;
       });
-      if (_seconds <= 0) _endRace();
+    });
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !_running) return;
+      if (_seconds <= 1) {
+        setState(() => _seconds = 0);
+        _endRace();
+      } else {
+        setState(() => _seconds--);
+      }
     });
   }
 
   void _endRace() {
     _timer?.cancel();
+    _clockTimer?.cancel();
     if (!_running) return;
     setState(() { _running = false; _finished = true; _best = max(_best, _score); });
     if (_score > 0) widget.onScore(_score);
@@ -54,7 +64,7 @@ class _SpeedRacePageState extends State<SpeedRacePage> {
   }
 
   @override
-  void dispose() { _timer?.cancel(); super.dispose(); }
+  void dispose() { _timer?.cancel(); _clockTimer?.cancel(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) => Scaffold(
