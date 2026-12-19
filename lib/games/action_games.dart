@@ -31,15 +31,13 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
       if (!mounted || !_running) return;
       setState(() {
         _ticks++;
-        for (var i = 0; i < _obstacles.length; i++) {
-          _obstacles[i] += 1;
-        }
-        _obstacles.removeWhere((row) => row > 6);
+        for (final obstacle in _obstacles) { obstacle.row += 1; }
+        _obstacles.removeWhere((obstacle) => obstacle.row > 6);
         if (_ticks % 2 == 0 && _random.nextInt(100) < 82) {
-          _obstacles.add(_random.nextInt(3));
+          _obstacles.add(_ChaseObstacle(_random.nextInt(3), 0));
         }
         _score++;
-        if (_obstacles.contains(6)) _finish();
+        if (_obstacles.any((obstacle) => obstacle.row == 6 && obstacle.lane == _lane)) _finish();
       });
     });
   }
@@ -64,6 +62,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
     subtitle: 'از تعقیب‌کننده فرار کن، مسیر را عوض کن و تا جای ممکن زنده بمان.',
     child: Column(children: [
       _ScoreStrip(label: 'مسافت', value: '$_score'),
+      const Text('حریف رایانه‌ای: تعقیب‌کننده هوشمند', style: TextStyle(color: _gold)),
       const SizedBox(height: 14),
       AspectRatio(aspectRatio: 0.78, child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
@@ -100,6 +99,12 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
         label: Text(_finished ? 'فرار دوباره' : 'شروع تعقیب')),
     ]),
   );
+}
+
+class _ChaseObstacle {
+  _ChaseObstacle(this.lane, this.row);
+  final int lane;
+  int row;
 }
 
 class _ChaseObstacle {
@@ -163,6 +168,7 @@ class _FreeFallActionPageState extends State<FreeFallActionPage> {
     subtitle: 'در حال سقوط از برج در حال تخریب، مسیرت را در هوا تغییر بده و از موانع دوری کن.',
     child: Column(children: [
       _ScoreStrip(label: 'زمان بقا', value: '${_score ~/ 10}'),
+      const Text('حریف رایانه‌ای: رکورد شبیه‌سازی‌شده سقوط', style: TextStyle(color: _gold)),
       const SizedBox(height: 12),
       SizedBox(height: 330, child: Stack(children: [
         Row(children: List.generate(3, (lane) => Expanded(child: Container(
@@ -267,6 +273,7 @@ class _PenaltyFreeKickPageState extends State<PenaltyFreeKickPage> {
           selected: _mode == 'ضربه آزاد', onSelected: (_) => setState(() => _mode = 'ضربه آزاد'))),
       ]),
       _ScoreStrip(label: 'گل‌ها / ضربه‌ها', value: '$_goals / $_round'),
+      const Text('دروازه‌بان حریف با هوش مصنوعی تصمیم می‌گیرد', style: TextStyle(color: _gold)),
       const SizedBox(height: 16),
       Container(height: 150, padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: const Color(0xFF174A35),
@@ -331,6 +338,154 @@ class _ScoreStrip extends StatelessWidget {
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       Text(label, style: const TextStyle(color: Colors.white70)),
       Text(value, style: const TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
+    ]),
+  );
+}
+
+
+class DroneArenaPage extends StatefulWidget {
+  const DroneArenaPage({super.key, required this.onScore});
+  final void Function(int) onScore;
+  @override
+  State<DroneArenaPage> createState() => _DroneArenaPageState();
+}
+
+class _DroneArenaPageState extends State<DroneArenaPage> {
+  final _random = Random();
+  Timer? _timer;
+  int _playerLane = 1, _enemyLane = 1, _playerHits = 0, _enemyHits = 0, _seconds = 0;
+  bool _running = false, _finished = false;
+  String _result = 'پهپاد خودت را هدایت کن و با زمان‌بندی مناسب شلیک کن.';
+
+  void _start() {
+    _timer?.cancel();
+    setState(() {
+      _playerLane = 1; _enemyLane = 1; _playerHits = 0; _enemyHits = 0;
+      _seconds = 0; _running = true; _finished = false;
+      _result = 'نبرد آغاز شد!';
+    });
+    _timer = Timer.periodic(const Duration(milliseconds: 650), (_) {
+      if (!mounted || !_running) return;
+      setState(() {
+        _seconds++;
+        if (_random.nextInt(3) != 0) _enemyLane = _random.nextInt(3);
+        if (_random.nextInt(100) < 42 && _playerLane == _enemyLane) _playerHits++;
+        if (_random.nextInt(100) < 28 && _random.nextInt(3) == _playerLane) _enemyHits++;
+        if (_playerHits >= 5 || _enemyHits >= 5 || _seconds >= 25) _finish();
+      });
+    });
+  }
+
+  void _finish() {
+    _running = false; _finished = true; _timer?.cancel();
+    final win = _playerHits > _enemyHits;
+    _result = _playerHits == _enemyHits ? 'نبرد مساوی شد.' :
+      win ? 'پیروز شدی! پهپاد رایانه را شکست دادی.' : 'حریف رایانه‌ای این نبرد را برد.';
+    if (win) widget.onScore(60 + _playerHits * 5);
+  }
+
+  @override
+  void dispose() { _timer?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => _ActionShell(
+    title: 'نبرد پهپادی',
+    subtitle: 'با پهپاد هوشمند رایانه روبه‌رو شو؛ مسیر را عوض کن و در لحظه مناسب شلیک کن.',
+    child: Column(children: [
+      _ScoreStrip(label: 'اصابت تو / رایانه', value: '$_playerHits / $_enemyHits'),
+      const SizedBox(height: 12),
+      Container(height: 230, decoration: BoxDecoration(color: _panel,
+        borderRadius: BorderRadius.circular(18)),
+        child: Column(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: List.generate(3, (i) =>
+            Icon(i == _enemyLane ? Icons.airplanemode_active : Icons.circle,
+              size: i == _enemyLane ? 42 : 12, color: i == _enemyLane ? Colors.redAccent : Colors.white12))),
+          const Icon(Icons.flash_on, color: _gold, size: 30),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: List.generate(3, (i) =>
+            Icon(i == _playerLane ? Icons.flight : Icons.circle,
+              size: i == _playerLane ? 42 : 12, color: i == _playerLane ? _gold : Colors.white12))),
+        ])),
+      const SizedBox(height: 10),
+      Text(_result, textAlign: TextAlign.center, style: const TextStyle(color: _gold)),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        IconButton.filledTonal(onPressed: _running ? () => setState(() => _playerLane = (_playerLane - 1).clamp(0, 2)) : null, icon: const Icon(Icons.arrow_back)),
+        IconButton.filledTonal(onPressed: _running ? () { if (_playerLane == _enemyLane) setState(() => _playerHits++); } : null, icon: const Icon(Icons.bolt)),
+        IconButton.filledTonal(onPressed: _running ? () => setState(() => _playerLane = (_playerLane + 1).clamp(0, 2)) : null, icon: const Icon(Icons.arrow_forward)),
+      ]),
+      FilledButton(onPressed: _running ? null : _start, child: Text(_finished ? 'نبرد دوباره' : 'شروع نبرد')),
+    ]),
+  );
+}
+
+class MotorRacingPage extends StatefulWidget {
+  const MotorRacingPage({super.key, required this.onScore});
+  final void Function(int) onScore;
+  @override
+  State<MotorRacingPage> createState() => _MotorRacingPageState();
+}
+
+class _MotorRacingPageState extends State<MotorRacingPage> {
+  final _random = Random();
+  Timer? _timer;
+  int _lane = 1, _rivalLane = 0, _distance = 0, _rivalDistance = 0;
+  int _ticks = 0;
+  bool _running = false, _finished = false;
+  String _result = 'از رقیب رایانه‌ای سبقت بگیر و مراقب موانع باش.';
+
+  void _start() {
+    _timer?.cancel();
+    setState(() {
+      _lane = 1; _rivalLane = 0; _distance = 0; _rivalDistance = 0;
+      _ticks = 0; _running = true; _finished = false;
+      _result = 'مسابقه شروع شد!';
+    });
+    _timer = Timer.periodic(const Duration(milliseconds: 450), (_) {
+      if (!mounted || !_running) return;
+      setState(() {
+        _ticks++;
+        _distance += 1 + (_lane == 1 ? 1 : 0);
+        _rivalDistance += 1 + (_random.nextInt(3) == 0 ? 1 : 0);
+        if (_random.nextInt(3) == 0) _rivalLane = _random.nextInt(3);
+        if (_lane == _rivalLane && _random.nextInt(100) < 22) _distance = max(0, _distance - 2);
+        if (_ticks >= 35) _finish();
+      });
+    });
+  }
+
+  void _finish() {
+    _running = false; _finished = true; _timer?.cancel();
+    final win = _distance >= _rivalDistance;
+    _result = win ? 'از رقیب رایانه‌ای جلو زدی!' : 'رقیب رایانه‌ای زودتر به خط پایان رسید.';
+    if (win) widget.onScore(50 + (_distance - _rivalDistance).clamp(0, 50));
+  }
+
+  @override
+  void dispose() { _timer?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => _ActionShell(
+    title: 'موتورسوار تعقیبی',
+    subtitle: 'در مسیر سه‌بانده با موتور مسابقه بده؛ از رقیب رایانه‌ای سبقت بگیر و از برخورد دوری کن.',
+    child: Column(children: [
+      _ScoreStrip(label: 'مسافت تو / رقیب', value: '$_distance / $_rivalDistance'),
+      const SizedBox(height: 12),
+      Container(height: 260, decoration: BoxDecoration(color: _panel,
+        borderRadius: BorderRadius.circular(18)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: List.generate(3, (i) =>
+          Column(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+            Icon(i == _rivalLane ? Icons.two_wheeler : Icons.circle,
+              color: i == _rivalLane ? Colors.redAccent : Colors.white12, size: i == _rivalLane ? 38 : 10),
+            Icon(i == _lane ? Icons.motorcycle : Icons.circle,
+              color: i == _lane ? _gold : Colors.white12, size: i == _lane ? 42 : 10),
+          ])))),
+      const SizedBox(height: 10),
+      Text(_result, textAlign: TextAlign.center, style: const TextStyle(color: _gold)),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        IconButton.filledTonal(onPressed: _running ? () => setState(() => _lane = (_lane - 1).clamp(0, 2)) : null, icon: const Icon(Icons.arrow_back)),
+        const SizedBox(width: 20),
+        IconButton.filledTonal(onPressed: _running ? () => setState(() => _lane = (_lane + 1).clamp(0, 2)) : null, icon: const Icon(Icons.arrow_forward)),
+      ]),
+      FilledButton(onPressed: _running ? null : _start, child: Text(_finished ? 'مسابقه دوباره' : 'شروع مسابقه')),
     ]),
   );
 }
