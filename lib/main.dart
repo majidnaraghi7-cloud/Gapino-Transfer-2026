@@ -253,26 +253,7 @@ class Dashboard extends StatelessWidget {
     ],
   );
 
-  static Widget _game(BuildContext context, String title, String sub,
-      IconData icon, Widget page) => PremiumCard(
-    onTap: () => Navigator.push(
-      context, MaterialPageRoute(builder: (_) => page),
-    ),
-    child: Row(children: [
-      Icon(icon, size: 32, color: gold),
-      const SizedBox(width: 14),
-      Expanded(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(sub, style: const TextStyle(
-            color: Colors.white60, fontSize: 12,
-          )),
-        ],
-      )),
-      const Icon(Icons.arrow_forward_ios, size: 16, color: gold),
-    ]),
-  );
+
 }
 
 class GamesPage extends StatelessWidget {
