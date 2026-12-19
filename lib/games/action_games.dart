@@ -52,7 +52,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
 
   void _move(int direction) {
     if (!_running) return;
-    setState(() => _lane = (_lane + direction).clamp(0, 2).toInt());
+    setState(() => _lane = (_lane + direction).clamp(0, 2).toInt().toInt());
   }
 
   @override
