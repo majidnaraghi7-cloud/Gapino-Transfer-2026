@@ -63,6 +63,9 @@ class BooksPage extends StatefulWidget {
 
 class _BooksPageState extends State<BooksPage> {
   Set<String> saved = {};
+  final searchController = TextEditingController();
+  String searchText = '';
+  bool savedOnly = false;
   @override
   void initState() {
     super.initState();
@@ -78,16 +81,22 @@ class _BooksPageState extends State<BooksPage> {
     await prefs.setStringList('gapino_saved_books', saved.toList());
   }
   @override
+  void dispose() { searchController.dispose(); super.dispose(); }
+  @override
   Widget build(BuildContext context) {
     final weekNumber = DateTime.now().difference(DateTime(2026, 1, 1)).inDays ~/ 7;
     final start = ((weekNumber % ((_weeklyBooks.length + 2) ~/ 3)) * 3) % _weeklyBooks.length;
     final weeklySelection = List.generate(3, (index) => _weeklyBooks[(start + index) % _weeklyBooks.length]);
+    final visibleBooks = weeklySelection.where((book) => (!savedOnly || saved.contains(book.id)) && ('${book.title} ${book.subtitle}'.toLowerCase().contains(searchText.toLowerCase()))).toList();
     return ListView(
     padding: const EdgeInsets.only(bottom: 20),
     children: [
       const _HubHeader(title: 'کتابخانه گپینو', subtitle: 'هر هفته سه پیشنهاد تازه؛ همراه با معرفی و پیش‌نمایش آفلاین'),
       const _HubNotice(text: 'پیش‌نمایش‌های این بخش متن‌های تألیفی گپینو هستند. انتشار متن واقعی کتاب‌ها فقط با مجوز ناشر یا صاحب حق نشر انجام می‌شود.'),
-      ...weeklySelection.map((book) => _CatalogCard(
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: TextField(controller: searchController, onChanged: (value) => setState(() => searchText = value), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'جست‌وجوی کتاب'))),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: FilterChip(label: const Text('فقط نشان‌شده‌ها'), selected: savedOnly, onSelected: (value) => setState(() => savedOnly = value))),
+      if (visibleBooks.isEmpty) const _HubNotice(text: 'کتابی با این جست‌وجو پیدا نشد.'),
+      ...visibleBooks.map((book) => _CatalogCard(
         item: book,
         saved: saved.contains(book.id),
         onSave: () => _toggle(book.id),
@@ -106,6 +115,9 @@ class FilmsPage extends StatefulWidget {
 
 class _FilmsPageState extends State<FilmsPage> {
   Set<String> saved = {};
+  final searchController = TextEditingController();
+  String searchText = '';
+  bool savedOnly = false;
   String selectedGenre = 'همه';
   static const genres = ['همه', 'علمی‌تخیلی', 'اکشن', 'درام', 'معمایی'];
   @override
@@ -123,14 +135,19 @@ class _FilmsPageState extends State<FilmsPage> {
     await prefs.setStringList('gapino_saved_films', saved.toList());
   }
   @override
+  void dispose() { searchController.dispose(); super.dispose(); }
+  @override
   Widget build(BuildContext context) {
-    final visibleFilms = selectedGenre == 'همه' ? _films : _films.where((film) => film.subtitle.contains(selectedGenre)).toList();
+    final visibleFilms = _films.where((film) => (selectedGenre == 'همه' || film.subtitle.contains(selectedGenre)) && (!savedOnly || saved.contains(film.id)) && ('${film.title} ${film.subtitle}'.toLowerCase().contains(searchText.toLowerCase()))).toList();
     return ListView(
     padding: const EdgeInsets.only(bottom: 20),
     children: [
       const _HubHeader(title: 'کتابخانه فیلم', subtitle: 'آثار منتخب با معرفی، ژانر و یادداشت داستانی'),
       const _HubNotice(text: 'این بخش کاتالوگ معرفی فیلم است و فایل ویدئویی ارائه نمی‌کند. افزودن یا پخش فیلم کامل نیازمند مجوز توزیع و نمایش است.'),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Wrap(spacing: 8, runSpacing: 8, children: genres.map((genre) => ChoiceChip(label: Text(genre), selected: selectedGenre == genre, selectedColor: _purple, onSelected: (_) => setState(() => selectedGenre = genre))).toList())),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: TextField(controller: searchController, onChanged: (value) => setState(() => searchText = value), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'جست‌وجوی فیلم'))),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: FilterChip(label: const Text('فقط نشان‌شده‌ها'), selected: savedOnly, onSelected: (value) => setState(() => savedOnly = value))),
+      if (visibleFilms.isEmpty) const _HubNotice(text: 'فیلمی با این فیلتر پیدا نشد.'),
       ...visibleFilms.map((film) => _CatalogCard(
         item: film,
         saved: saved.contains(film.id),
