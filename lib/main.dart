@@ -235,7 +235,7 @@ class Dashboard extends StatelessWidget {
       PremiumCard(child: Row(children: [
         const Icon(Icons.sports_esports, color: gold, size: 30),
         const SizedBox(width: 12),
-        const Expanded(child: Text('برای ورود به پنج بازی اکشن و بازکردن مراحل با سکه، از زبانه «بازی‌ها» استفاده کن.')),
+        const Expanded(child: Text('برای ورود به شش بازی اکشن و بازکردن مراحل پنجم به بعد با سکه، از زبانه «بازی‌ها» استفاده کن.')),
       ])),
       const SizedBox(height: 20),
     ],
