@@ -108,8 +108,6 @@ class _HomePageState extends State<HomePage> {
     AdCenterPage(),
     MessagesPage(),
     ProfilePage(),
-    FilmsPage(),
-    BooksPage(),
   ];
 
   @override
@@ -130,8 +128,6 @@ class _HomePageState extends State<HomePage> {
             NavigationDestination(icon: Icon(Icons.campaign), label: 'تبلیغات'),
             NavigationDestination(icon: Icon(Icons.forum), label: 'پیام‌ها'),
             NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
-            NavigationDestination(icon: Icon(Icons.movie), label: 'فیلم‌ها'),
-            NavigationDestination(icon: Icon(Icons.menu_book), label: 'کتابخانه'),
           ],
         ),
       ),
@@ -242,6 +238,29 @@ class Dashboard extends StatelessWidget {
         const SizedBox(width: 12),
         const Expanded(child: Text('برای ورود به شش بازی اکشن و بازکردن مراحل پنجم به بعد با سکه، از زبانه «بازی‌ها» استفاده کن.')),
       ])),
+      const PageTitle('کتابخانه‌های گپینو', 'فیلم ببین، کتاب کشف کن و به فهرست شخصی‌ات اضافه کن'),
+      PremiumCard(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilmsPage())),
+        child: const Row(children: [
+          Icon(Icons.movie, color: gold, size: 30), SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('کتابخانه فیلم', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('معرفی فیلم‌ها و ذخیره آثار منتخب', style: TextStyle(color: Colors.white60)),
+          ])),
+          Icon(Icons.chevron_left, color: gold),
+        ]),
+      ),
+      PremiumCard(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksPage())),
+        child: const Row(children: [
+          Icon(Icons.menu_book, color: gold, size: 30), SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('کتابخانه هفتگی', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('سه پیشنهاد تازه با پیش‌نمایش آفلاین', style: TextStyle(color: Colors.white60)),
+          ])),
+          Icon(Icons.chevron_left, color: gold),
+        ]),
+      ),
       const SizedBox(height: 20),
     ],
   );
