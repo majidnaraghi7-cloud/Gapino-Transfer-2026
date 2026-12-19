@@ -9,6 +9,7 @@ on:
       - feature/films-books-ad-center
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'assets/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
