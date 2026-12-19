@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 const _gold = Color(0xFFFFC857);
@@ -13,6 +14,12 @@ class EntertainmentHubPage extends StatefulWidget {
 class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
   int selectedMonth = 1;
   String selectedFortune = 'فال روزانه';
+  int fortuneIndex = 0;
+
+  void _newFortune() {
+    final count = fortunes[selectedFortune]!.length;
+    setState(() => fortuneIndex = math.Random().nextInt(count));
+  }
 
   static const months = <Map<String, String>>[
     {'name':'فروردین','sign':'حمل','element':'آتش','traits':'پرانرژی، پیش‌قدم، شجاع و اهل تجربه‌های تازه','strength':'انگیزه و جسارت','growth':'صبوری و سنجیدن پیامدها'},
@@ -35,13 +42,16 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
     'تاروت نمادین':['کارت «خورشید»: روشن‌بینی و قدردانی از موفقیت‌های کوچک.','کارت «اعتدال»: تعادل، صبر و ترکیب سنجیده راه‌حل‌ها.','کارت «ستاره»: امید، الهام و بازسازی انگیزه.'],
     'فال عشق و دوستی':['رابطه سالم با گفت‌وگوی صادقانه و احترام متقابل رشد می‌کند.','به جای حدس‌زدن، خواسته‌ها و مرزهایت را محترمانه بیان کن.'],
     'فال کار و موفقیت':['یک اولویت مشخص انتخاب کن و آن را تا پایان دنبال کن.','پیشرفت پایدار معمولاً از عادت‌های کوچک و منظم ساخته می‌شود.'],
+    'فال سفر و تجربه':['برای تجربه‌ای تازه، اول برنامه‌ریزی و ایمنی را در نظر بگیر.','گاهی دیدن یک مسیر یا موضوع از زاویه‌ای تازه الهام‌بخش است.'],
+    'فال حال خوب':['امروز یک کار کوچک و لذت‌بخش را آگاهانه در برنامه‌ات بگذار.','چند دقیقه فاصله از شلوغی می‌تواند به مرتب‌شدن فکرها کمک کند.'],
+    'فال ماهانه':['این ماه روی یک هدف واقع‌بینانه تمرکز کن و پیشرفتت را هفتگی مرور کن.','در این ماه برای یادگیری یک مهارت کوچک و تازه زمان بگذار.'],
   };
 
   @override
   Widget build(BuildContext context) {
     final month = months[selectedMonth - 1];
     final options = fortunes[selectedFortune]!;
-    final fortune = options[DateTime.now().day % options.length];
+    final fortune = options[fortuneIndex % options.length];
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       backgroundColor: const Color(0xFF100D1B),
       appBar: AppBar(title: const Text('سرگرمی و فال'), backgroundColor: _panel),
@@ -53,8 +63,23 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
           const Text('پیام امروز', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 17)),
           const SizedBox(height: 10),
           Text(fortune, style: const TextStyle(fontSize: 16, height: 1.9)),
+          const SizedBox(height: 14),
+          Align(alignment: Alignment.centerLeft, child: FilledButton.icon(
+            onPressed: _newFortune,
+            icon: const Icon(Icons.refresh),
+            label: const Text('گرفتن پیام تازه'),
+            style: FilledButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+          )),
           const SizedBox(height: 8),
-          const Text('این پیام‌ها صرفاً برای سرگرمی و تأمل شخصی هستند؛ پیش‌بینی قطعی آینده نیستند.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.7)),
+          const Text('این پیام‌ها صرفاً برای سرگرمی و تأمل شخصی هستند؛ پیش‌بینی قطعی آینده نیستند و مبنای تصمیم‌های مهم زندگی نیستند.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.7)),
+        ])),
+        _heading('چالش سرگرمی هفتگی','هر هفته یک تمرین کوتاه برای گفت‌وگو، خلاقیت و حال بهتر.'),
+        _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('چالش این هفته', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          const SizedBox(height: 10),
+          const Text('از یکی از دوستان یا اعضای خانواده یک خاطره بامزه بپرس؛ بعد یک خاطره مشابه از خودت تعریف کن.', style: TextStyle(fontSize: 15, height: 1.9)),
+          const SizedBox(height: 8),
+          const Text('ایده‌های بعدی: یک عکس قدیمی را بازسازی کن، سه کاربرد تازه برای یک وسیله معمولی پیدا کن، یا یک موضوع تازه را در پنج جمله توضیح بده.', style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.8)),
         ])),
         _heading('متولدین ماه‌ها','ماه تولدت را انتخاب کن و توصیف نمادین آن را ببین.'),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
