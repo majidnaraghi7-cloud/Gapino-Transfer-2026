@@ -2,6 +2,8 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'games/speed_race.dart';
+import 'games/mystery_case.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -180,16 +182,10 @@ class Dashboard extends StatelessWidget {
         ]),
       ])),
       const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
-      _game(context, 'Code Breaker', 'رمزگشایی هوشمندانه',
-          Icons.lock, const CodeBreaker()),
-      _game(context, 'Mind Matrix', 'تقویت حافظه و تمرکز',
-          Icons.grid_view, const MindMatrix()),
-      _game(context, 'Word Forge', 'واژه‌سازی و سرعت ذهن',
-          Icons.text_fields, const WordForge()),
-      _game(context, 'Mystery Case', 'پرونده‌های معمایی',
-          Icons.search, const MysteryCase()),
-      _game(context, 'Knowledge Arena', '۵۰۰ پرسش',
-          Icons.lightbulb, const KnowledgePage()),
+      _game(context, 'مسابقه سرعت', 'از موانع عبور کن و رکورد بزن',
+          Icons.directions_car, SpeedRacePage(onScore: GameScore.add)),
+      _game(context, 'پرونده مرموز', 'سرنخ‌ها را پیدا کن و مظنون را بشناس',
+          Icons.folder_special, MysteryCasePage(onScore: GameScore.add)),
       const SizedBox(height: 20),
     ],
   );
@@ -234,29 +230,24 @@ class GamesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('بازی‌ها', 'پنج تجربه متفاوت و سرگرم‌کننده'),
-    _item(context, 'Code Breaker', 'رمز چهاررقمی را کشف کن', const CodeBreaker()),
-    _item(context, 'Mind Matrix', 'الگوی خانه‌ها را به خاطر بسپار', const MindMatrix()),
-    _item(context, 'Word Forge', 'حروف را به واژه تبدیل کن', const WordForge()),
-    _item(context, 'Mystery Case', 'معماها را حل کن', const MysteryCase()),
-    _item(context, 'Knowledge Arena', 'دانش عمومی خود را بسنج', const KnowledgePage()),
+    const PageTitle('بازی‌ها', 'دو تجربه ویژه؛ سرعت و کارآگاهی'),
+    _item(context, 'مسابقه سرعت', 'از موانع عبور کن و رکورد بزن',
+      SpeedRacePage(onScore: GameScore.add), Icons.directions_car),
+    _item(context, 'پرونده مرموز', 'سرنخ‌ها را بررسی و مظنون را پیدا کن',
+      MysteryCasePage(onScore: GameScore.add), Icons.folder_special),
   ]);
 
-  Widget _item(BuildContext context, String title, String sub, Widget page) =>
+  Widget _item(BuildContext context, String title, String sub, Widget page, IconData icon) =>
     PremiumCard(
-      onTap: () => Navigator.push(
-        context, MaterialPageRoute(builder: (_) => page),
-      ),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
       child: Row(children: [
-        const Icon(Icons.play_circle, color: gold, size: 30),
+        Icon(icon, color: gold, size: 32),
         const SizedBox(width: 14),
-        Expanded(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text(sub, style: const TextStyle(color: Colors.white60)),
-          ],
-        )),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(sub, style: const TextStyle(color: Colors.white60)),
+        ])),
+        const Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ]),
     );
 }
@@ -536,75 +527,6 @@ class _WordForgeState extends State<WordForge> {
   void dispose() {
     controller.dispose();
     super.dispose();
-  }
-}
-
-class MysteryCase extends StatefulWidget {
-  const MysteryCase({super.key});
-
-  @override
-  State<MysteryCase> createState() => _MysteryCaseState();
-}
-
-class _MysteryCaseState extends State<MysteryCase> {
-  final List<List<dynamic>> cases = const [
-    ['آن چیست که هرچه از آن برداری بزرگ‌تر می‌شود؟',
-      ['چاله', 'کوه', 'کتاب', 'ساعت'], 0],
-    ['کدام مورد همیشه در آینده است؟',
-      ['دیروز', 'امروز', 'فردا', 'دیشب'], 2],
-    ['چه چیزی کلید دارد اما قفل باز نمی‌کند؟',
-      ['در', 'پیانو', 'صندوق', 'پنجره'], 1],
-    ['کدام عدد با وارونه شدن تغییری نمی‌کند؟',
-      ['۶', '۸', '۹', '۲'], 1],
-    ['چه چیزی بدون پا حرکت می‌کند؟',
-      ['سنگ', 'رودخانه', 'درخت', 'میز'], 1],
-  ];
-
-  int current = 0;
-  bool answered = false;
-  String message = 'پاسخ درست را انتخاب کن.';
-
-  void choose(int i) {
-    if (answered) return;
-    answered = true;
-
-    if (i == cases[current][2]) {
-      message = 'درست است! پرونده حل شد.';
-      GameScore.add(25);
-    } else {
-      message = 'پاسخ صحیح: ${cases[current][1][cases[current][2]]}';
-    }
-    setState(() {});
-  }
-
-  void next() {
-    current = (current + 1) % cases.length;
-    answered = false;
-    message = 'پرونده جدید آماده است.';
-    setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final item = cases[current];
-    return GamePage(
-      title: 'MYSTERY CASE',
-      description: 'پرونده ${current + 1}',
-      child: Column(children: [
-        PremiumCard(child: Text(item[0] as String,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 19))),
-        ...(item[1] as List<String>).asMap().entries.map((e) =>
-          PremiumCard(
-            onTap: () => choose(e.key),
-            child: Center(child: Text(e.value)),
-          )),
-        const SizedBox(height: 12),
-        Text(message, textAlign: TextAlign.center),
-        ElevatedButton(onPressed: next,
-          child: const Text('پرونده بعدی')),
-      ]),
-    );
   }
 }
 
