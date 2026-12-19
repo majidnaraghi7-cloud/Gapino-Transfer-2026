@@ -59,3 +59,16 @@ INSERT INTO rooms(title, description) VALUES
  ('علم و یادگیری', 'پرسش و گفتگو درباره دانش و یادگیری'),
  ('سرگرمی و معما', 'معماها، بازی‌ها و سرگرمی‌های فکری')
 ON CONFLICT DO NOTHING;
+
+
+CREATE TABLE IF NOT EXISTS news (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ title VARCHAR(180) NOT NULL,
+ content TEXT NOT NULL,
+ image_url TEXT,
+ author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+ is_published BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS news_published_created_idx ON news(is_published, created_at DESC);
