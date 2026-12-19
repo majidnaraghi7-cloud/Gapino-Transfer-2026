@@ -8,8 +8,9 @@ const _bg = Color(0xFF100D1B);
 const _panel = Color(0xFF211A32);
 
 class EndlessChasePage extends StatefulWidget {
-  const EndlessChasePage({super.key, required this.onScore});
+  const EndlessChasePage({super.key, required this.onScore, this.stage = 1});
   final void Function(int) onScore;
+  final int stage;
   @override
   State<EndlessChasePage> createState() => _EndlessChasePageState();
 }
@@ -27,13 +28,13 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
       _lane = 1; _ticks = 0; _score = 0;
       _obstacles.clear(); _running = true; _finished = false;
     });
-    _timer = Timer.periodic(const Duration(milliseconds: 420), (_) {
+    _timer = Timer.periodic(Duration(milliseconds: max(220, 500 - widget.stage * 45)), (_) {
       if (!mounted || !_running) return;
       setState(() {
         _ticks++;
         for (final obstacle in _obstacles) { obstacle.row += 1; }
         _obstacles.removeWhere((obstacle) => obstacle.row > 6);
-        if (_ticks % 2 == 0 && _random.nextInt(100) < 82) {
+        if (_ticks % 2 == 0 && _random.nextInt(100) < min(96, 72 + widget.stage * 6)) {
           _obstacles.add(_ChaseObstacle(_random.nextInt(3), 0));
         }
         _score++;
@@ -114,8 +115,9 @@ class _ChaseObstacle {
 }
 
 class FreeFallActionPage extends StatefulWidget {
-  const FreeFallActionPage({super.key, required this.onScore});
+  const FreeFallActionPage({super.key, required this.onScore, this.stage = 1});
   final void Function(int) onScore;
+  final int stage;
   @override
   State<FreeFallActionPage> createState() => _FreeFallActionPageState();
 }
@@ -133,13 +135,13 @@ class _FreeFallActionPageState extends State<FreeFallActionPage> {
       _lane = 1; _ticks = 0; _score = 0;
       _hazards.clear(); _running = true; _finished = false;
     });
-    _timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+    _timer = Timer.periodic(Duration(milliseconds: max(55, 125 - widget.stage * 15)), (_) {
       if (!mounted || !_running) return;
       setState(() {
         _ticks++;
-        for (final hazard in _hazards) { hazard.progress += .025; }
+        for (final hazard in _hazards) { hazard.progress += .02 + widget.stage * .004; }
         _hazards.removeWhere((h) => h.progress > 1.1);
-        if (_ticks % 12 == 0) _hazards.add(_FallingHazard(_random.nextInt(3), 0));
+        if (_ticks % max(6, 14 - widget.stage * 2) == 0) _hazards.add(_FallingHazard(_random.nextInt(3), 0));
         _score++;
         if (_hazards.any((h) => h.lane == _lane && h.progress > .84 && h.progress < 1.04)) {
           _finish();
@@ -213,8 +215,9 @@ class _FallingHazard {
 }
 
 class PenaltyFreeKickPage extends StatefulWidget {
-  const PenaltyFreeKickPage({super.key, required this.onScore});
+  const PenaltyFreeKickPage({super.key, required this.onScore, this.stage = 1});
   final void Function(int) onScore;
+  final int stage;
   @override
   State<PenaltyFreeKickPage> createState() => _PenaltyFreeKickPageState();
 }
@@ -230,8 +233,9 @@ class _PenaltyFreeKickPageState extends State<PenaltyFreeKickPage> {
   void _shoot() {
     if (_finished) return;
     final keeper = _random.nextInt(3);
-    final accuracy = _power >= .45 && _power <= .82;
-    final scored = keeper != _aim && accuracy;
+    final accuracy = _power >= (.45 - widget.stage * .02) && _power <= (.82 + widget.stage * .015);
+    final keeperReadsShot = widget.stage >= 3 && _random.nextInt(100) < widget.stage * 10;
+    final scored = keeper != _aim && accuracy && !keeperReadsShot;
     setState(() {
       _round++;
       if (scored) _goals++;
@@ -344,8 +348,9 @@ class _ScoreStrip extends StatelessWidget {
 
 
 class DroneArenaPage extends StatefulWidget {
-  const DroneArenaPage({super.key, required this.onScore});
+  const DroneArenaPage({super.key, required this.onScore, this.stage = 1});
   final void Function(int) onScore;
+  final int stage;
   @override
   State<DroneArenaPage> createState() => _DroneArenaPageState();
 }
@@ -368,9 +373,9 @@ class _DroneArenaPageState extends State<DroneArenaPage> {
       if (!mounted || !_running) return;
       setState(() {
         _seconds++;
-        if (_random.nextInt(3) != 0) _enemyLane = _random.nextInt(3);
+        if (_random.nextInt(4) < min(4, 1 + widget.stage)) _enemyLane = _random.nextInt(3);
         if (_random.nextInt(100) < 42 && _playerLane == _enemyLane) _playerHits++;
-        if (_random.nextInt(100) < 28 && _random.nextInt(3) == _playerLane) _enemyHits++;
+        if (_random.nextInt(100) < min(75, 22 + widget.stage * 9) && _random.nextInt(3) == _playerLane) _enemyHits++;
         if (_playerHits >= 5 || _enemyHits >= 5 || _seconds >= 25) _finish();
       });
     });
@@ -418,8 +423,9 @@ class _DroneArenaPageState extends State<DroneArenaPage> {
 }
 
 class MotorRacingPage extends StatefulWidget {
-  const MotorRacingPage({super.key, required this.onScore});
+  const MotorRacingPage({super.key, required this.onScore, this.stage = 1});
   final void Function(int) onScore;
+  final int stage;
   @override
   State<MotorRacingPage> createState() => _MotorRacingPageState();
 }
@@ -444,7 +450,7 @@ class _MotorRacingPageState extends State<MotorRacingPage> {
       setState(() {
         _ticks++;
         _distance += 1 + (_lane == 1 ? 1 : 0);
-        _rivalDistance += 1 + (_random.nextInt(3) == 0 ? 1 : 0);
+        _rivalDistance += 1 + (_random.nextInt(100) < min(85, 15 + widget.stage * 15) ? 1 : 0);
         if (_random.nextInt(3) == 0) _rivalLane = _random.nextInt(3);
         if (_lane == _rivalLane && _random.nextInt(100) < 22) _distance = max(0, _distance - 2);
         if (_ticks >= 35) _finish();
