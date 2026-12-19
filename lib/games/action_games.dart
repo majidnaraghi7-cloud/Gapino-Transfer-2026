@@ -19,13 +19,13 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
   final _random = Random();
   final List<_ChaseObstacle> _obstacles = [];
   Timer? _timer;
-  int _lane = 1, _ticks = 0, _score = 0;
+  int _lane = 1, _ticks = 0, _score = 0, _computerScore = 0;
   bool _running = false, _finished = false;
 
   void _start() {
     _timer?.cancel();
     setState(() {
-      _lane = 1; _ticks = 0; _score = 0;
+      _lane = 1; _ticks = 0; _score = 0; _computerScore = 0;
       _obstacles.clear(); _running = true; _finished = false;
     });
     _timer = Timer.periodic(Duration(milliseconds: max(220, 500 - widget.stage * 45)), (_) {
@@ -38,6 +38,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
           _obstacles.add(_ChaseObstacle(_random.nextInt(3), 0));
         }
         _score++;
+        if (_random.nextInt(100) < min(95, 65 + widget.stage * 7)) _computerScore++;
         if (_obstacles.any((obstacle) => obstacle.row == 6 && obstacle.lane == _lane)) _finish();
       });
     });
@@ -46,7 +47,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
   void _finish() {
     _running = false; _finished = true;
     _timer?.cancel();
-    widget.onScore(_score);
+    if (_score > _computerScore) widget.onScore(_score + 20);
   }
 
   void _move(int direction) {
@@ -62,8 +63,8 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
     title: 'تعقیب بی‌پایان',
     subtitle: 'از تعقیب‌کننده فرار کن، مسیر را عوض کن و تا جای ممکن زنده بمان.',
     child: Column(children: [
-      _ScoreStrip(label: 'مسافت', value: '$_score'),
-      const Text('حریف رایانه‌ای: تعقیب‌کننده هوشمند', style: TextStyle(color: _gold)),
+      _ScoreStrip(label: 'مسافت تو / رایانه', value: '$_score / $_computerScore'),
+      const Text('حریف رایانه‌ای: تعقیب‌کننده و رکوردساز هوشمند', style: TextStyle(color: _gold)),
       const SizedBox(height: 14),
       AspectRatio(aspectRatio: 0.78, child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
@@ -84,7 +85,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
               size: player || obstacle ? 30 : 12)),
           );
         })),
-      if (_finished) const Text('تعقیب‌کننده به تو رسید! دوباره تلاش کن.',
+      if (_finished) Text(_score > _computerScore ? 'از رقیب رایانه‌ای جلو افتادی!' : 'رقیب رایانه‌ای رکورد بهتری ثبت کرد؛ دوباره تلاش کن.',
         style: TextStyle(color: _gold)),
       const SizedBox(height: 12),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -120,13 +121,13 @@ class _FreeFallActionPageState extends State<FreeFallActionPage> {
   final _random = Random();
   final List<_FallingHazard> _hazards = [];
   Timer? _timer;
-  int _lane = 1, _ticks = 0, _score = 0;
+  int _lane = 1, _ticks = 0, _score = 0, _computerScore = 0;
   bool _running = false, _finished = false;
 
   void _start() {
     _timer?.cancel();
     setState(() {
-      _lane = 1; _ticks = 0; _score = 0;
+      _lane = 1; _ticks = 0; _score = 0; _computerScore = 0;
       _hazards.clear(); _running = true; _finished = false;
     });
     _timer = Timer.periodic(Duration(milliseconds: max(55, 125 - widget.stage * 15)), (_) {
@@ -137,6 +138,7 @@ class _FreeFallActionPageState extends State<FreeFallActionPage> {
         _hazards.removeWhere((h) => h.progress > 1.1);
         if (_ticks % max(6, 14 - widget.stage * 2) == 0) _hazards.add(_FallingHazard(_random.nextInt(3), 0));
         _score++;
+        if (_random.nextInt(100) < min(96, 70 + widget.stage * 5)) _computerScore++;
         if (_hazards.any((h) => h.lane == _lane && h.progress > .84 && h.progress < 1.04)) {
           _finish();
         }
@@ -147,7 +149,7 @@ class _FreeFallActionPageState extends State<FreeFallActionPage> {
   void _finish() {
     _running = false; _finished = true;
     _timer?.cancel();
-    widget.onScore(_score ~/ 10);
+    if (_score > _computerScore) widget.onScore(_score ~/ 10 + 20);
   }
 
   void _move(int direction) {
@@ -163,8 +165,8 @@ class _FreeFallActionPageState extends State<FreeFallActionPage> {
     title: 'سقوط آزاد',
     subtitle: 'در حال سقوط از برج در حال تخریب، مسیرت را در هوا تغییر بده و از موانع دوری کن.',
     child: Column(children: [
-      _ScoreStrip(label: 'زمان بقا', value: '${_score ~/ 10}'),
-      const Text('حریف رایانه‌ای: رکورد شبیه‌سازی‌شده سقوط', style: TextStyle(color: _gold)),
+      _ScoreStrip(label: 'زمان تو / رایانه', value: '${_score ~/ 10} / ${_computerScore ~/ 10}'),
+      const Text('حریف رایانه‌ای: سقوط‌گر هوشمند رقیب', style: TextStyle(color: _gold)),
       const SizedBox(height: 12),
       SizedBox(height: 330, child: Stack(children: [
         Row(children: List.generate(3, (lane) => Expanded(child: Container(
@@ -185,7 +187,7 @@ class _FreeFallActionPageState extends State<FreeFallActionPage> {
               color: i == _lane ? (_running ? _gold : Colors.white38) : Colors.white10,
             )))),
       ])),
-      if (_finished) const Text('با مانع برخورد کردی؛ یک سقوط تازه را امتحان کن.',
+      if (_finished) Text(_score > _computerScore ? 'از سقوط‌گر رایانه‌ای بیشتر دوام آوردی!' : 'رقیب رایانه‌ای بیشتر دوام آورد؛ دوباره تلاش کن.',
         style: TextStyle(color: _gold)),
       const SizedBox(height: 12),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
