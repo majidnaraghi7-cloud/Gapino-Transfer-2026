@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/action_games.dart';
+import 'games/speed_race.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -261,14 +262,14 @@ class GamesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('پنج بازی اکشن', 'در هر بازی با حریف هوشمند رایانه رقابت کن؛ مراحل بالاتر با سکه باز می‌شوند.'),
+    const PageTitle('شش بازی اکشن', 'چهار مرحله اول هر بازی رایگان است؛ مراحل بعدی را با سکه باز کن و با حریف رایانه‌ای رقابت کن.'),
     PremiumCard(child: ValueListenableBuilder<int>(
       valueListenable: GameScore.coinBalance,
       builder: (_, coins, __) => Row(children: [
         const Icon(Icons.monetization_on, color: gold, size: 28),
         const SizedBox(width: 10),
         Expanded(child: Text('موجودی سکه: $coins', style: const TextStyle(fontWeight: FontWeight.bold))),
-        const Text('مرحله اول رایگان', style: TextStyle(color: Colors.white60, fontSize: 12)),
+        const Text('۴ مرحله رایگان', style: TextStyle(color: Colors.white60, fontSize: 12)),
       ]),
     )),
     _item(context, 'تعقیب بی‌پایان', 'فرار از تعقیب‌کننده هوشمند و عبور از موانع',
@@ -281,10 +282,12 @@ class GamesPage extends StatelessWidget {
       (stage) => DroneArenaPage(onScore: GameScore.add, stage: stage), Icons.air),
     _item(context, 'موتورسوار تعقیبی', 'مسابقه سرعت و سبقت از رقیب رایانه‌ای',
       (stage) => MotorRacingPage(onScore: GameScore.add, stage: stage), Icons.motorcycle),
+    _item(context, 'مسابقه بزرگراه', 'سبقت از ترافیک، نیترو، دریفت و فرار از پلیس در رقابت با راننده رایانه‌ای',
+      (stage) => HighwayRacingPage(onScore: GameScore.add, stage: stage), Icons.directions_car),
   ]);
 
   void _chooseStage(BuildContext context, String title, Widget Function(int stage) buildPage) {
-    const costs = [0, 30, 60, 100, 150];
+    const costs = [0, 0, 0, 0, 100, 150, 220, 300];
     showDialog<void>(context: context, builder: (dialogContext) =>
       AlertDialog(
         backgroundColor: panel,
@@ -299,8 +302,8 @@ class GamesPage extends StatelessWidget {
               final canAfford = coins >= cost;
               return ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(stage == 1 ? Icons.lock_open : Icons.stars,
-                  color: stage == 1 ? Colors.greenAccent : gold),
+                leading: Icon(cost == 0 ? Icons.lock_open : Icons.stars,
+                  color: cost == 0 ? Colors.greenAccent : gold),
                 title: Text('مرحله $stage'),
                 subtitle: Text(cost == 0 ? 'رایگان' : GameScore.unlockedStages.contains('$title|$stage') ? 'باز شده' : '$cost سکه برای بازکردن'),
                 trailing: const Icon(Icons.chevron_left),
