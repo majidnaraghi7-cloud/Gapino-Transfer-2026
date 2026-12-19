@@ -149,7 +149,7 @@ class _CityChasePainter extends CustomPainter{
       for(int i=0;i<8;i++){final t=((i*.14+(running?(ticks%8)*.012:0))%1);final y=h*(.4+.6*t),x=tx+(bx-tx)*t;canvas.drawLine(Offset(x,y),Offset(x,y+3+t*16),dash);}
     }
     for(final o in obstacles){
-      final t=(o.row/7).clamp(0.0,1.0),top=w*(.34+.32*(o.lane+.5)/3),bottom=w*(-.12+1.24*(o.lane+.5)/3);
+      final t=(o.row/7).clamp(0.0,1.0).toDouble(),top=w*(.34+.32*(o.lane+.5)/3),bottom=w*(-.12+1.24*(o.lane+.5)/3);
       final x=top+(bottom-top)*t,y=h*(.42+.52*t),cw=w*(.035+.15*t),ch=cw*1.45;
       final r=Rect.fromCenter(center:Offset(x,y),width:cw,height:ch);
       canvas.drawRRect(RRect.fromRectAndRadius(r,Radius.circular(cw*.2)),Paint()..color=const Color(0xFFC94357));
