@@ -795,7 +795,6 @@ class _KnowledgePageState extends State<KnowledgePage> {
   int index = 0;
   int scoreOne = 0;
   int scoreTwo = 0;
-  int currentPlayer = 1;
   int? selected;
   List<QuizQuestion> questions = [];
 
@@ -816,7 +815,6 @@ class _KnowledgePageState extends State<KnowledgePage> {
       index = 0;
       scoreOne = 0;
       scoreTwo = 0;
-      currentPlayer = 1;
       selected = null;
     });
   }
@@ -826,12 +824,11 @@ class _KnowledgePageState extends State<KnowledgePage> {
     setState(() {
       selected = choice;
       if (choice == questions[index].answer) {
-        if (currentPlayer == 1) {
-          scoreOne += 10;
-        } else {
-          scoreTwo += 10;
-        }
+        scoreOne += 10;
         GameScore.add(10);
+      }
+      if (duelMode && random.nextInt(100) < min(90, 58 + index * 3)) {
+        scoreTwo += 10;
       }
     });
   }
@@ -844,7 +841,6 @@ class _KnowledgePageState extends State<KnowledgePage> {
     setState(() {
       index++;
       selected = null;
-      if (duelMode) currentPlayer = currentPlayer == 1 ? 2 : 1;
     });
   }
 
@@ -880,10 +876,10 @@ class _KnowledgePageState extends State<KnowledgePage> {
           SizedBox(width: double.infinity, child: OutlinedButton.icon(
             onPressed: () => startMatch(duel: true),
             icon: const Icon(Icons.people_alt),
-            label: const Text('رقابت دونفره روی یک دستگاه'),
+            label: const Text('رقابت با هوش مصنوعی'),
           )),
           const SizedBox(height: 8),
-          const Text('در حالت دونفره، بازیکنان به نوبت به پرسش‌ها پاسخ می‌دهند. اتصال رقابت آنلاین در مرحله اتصال سرور تکمیل می‌شود.',
+          const Text('در حالت رقابت، شما پاسخ می‌دهید و حریف رایانه‌ای با سطح دشواری متغیر امتیاز می‌گیرد.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
         ])),
@@ -901,8 +897,8 @@ class _KnowledgePageState extends State<KnowledgePage> {
         description: winner,
         child: Column(children: [
           PremiumCard(child: Column(children: [
-            Text('بازیکن اول: $scoreOne امتیاز'),
-            if (duelMode) Text('بازیکن دوم: $scoreTwo امتیاز'),
+            Text('امتیاز شما: $scoreOne'),
+            if (duelMode) Text('حریف رایانه‌ای: $scoreTwo امتیاز'),
             const SizedBox(height: 8),
             Text(winner, style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
           ])),
@@ -918,13 +914,13 @@ class _KnowledgePageState extends State<KnowledgePage> {
     final q = questions[index];
     return GamePage(
       title: duelMode ? 'رقابت دونفره دانستنی‌ها' : 'مسابقه دانستنی‌ها',
-      description: 'پرسش ${index + 1} از ${questions.length} | ${duelMode ? 'نوبت بازیکن $currentPlayer' : 'امتیاز: $scoreOne'}',
+      description: 'پرسش ${index + 1} از ${questions.length} | ${duelMode ? 'رقابت با حریف رایانه‌ای' : 'امتیاز: $scoreOne'}',
       child: Column(children: [
         PremiumCard(child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            Column(children: [const Text('بازیکن اول'), Text('$scoreOne', style: const TextStyle(color: gold, fontSize: 22))]),
-            if (duelMode) Column(children: [const Text('بازیکن دوم'), Text('$scoreTwo', style: const TextStyle(color: gold, fontSize: 22))]),
+            Column(children: [const Text('شما'), Text('$scoreOne', style: const TextStyle(color: gold, fontSize: 22))]),
+            if (duelMode) Column(children: [const Text('حریف رایانه‌ای'), Text('$scoreTwo', style: const TextStyle(color: gold, fontSize: 22))]),
           ],
         )),
         PremiumCard(child: Column(children: [
