@@ -16,6 +16,16 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
   String selectedFortune = 'فال روزانه';
   int fortuneIndex = 0;
 
+  static const weeklyChallenges = <String>[
+    'از یکی از دوستان یا اعضای خانواده یک خاطره بامزه بپرس؛ بعد یک خاطره مشابه از خودت تعریف کن.',
+    'یک عکس قدیمی را انتخاب کن و داستان پشت آن را در چند جمله بنویس.',
+    'سه کاربرد تازه و غیرمعمول برای یک وسیله ساده در خانه پیدا کن.',
+    'یک موضوع تازه را طوری توضیح بده که کودک ده‌ساله هم آن را بفهمد.',
+    'امروز یک تشکر مشخص و صادقانه از کسی که کمکت کرده بیان کن.',
+    'یک مسیر کوتاه و امن تازه برای پیاده‌روی یا گردش انتخاب و محیط اطراف را با دقت مشاهده کن.',
+    'با کاغذ و قلم یک معمای کوتاه طراحی کن و آن را با یکی از نزدیکانت به اشتراک بگذار.',
+  ];
+
   void _newFortune() {
     final count = fortunes[selectedFortune]!.length;
     setState(() => fortuneIndex = math.Random().nextInt(count));
@@ -52,6 +62,8 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
     final month = months[selectedMonth - 1];
     final options = fortunes[selectedFortune]!;
     final fortune = options[fortuneIndex % options.length];
+    final weekNumber = DateTime.now().difference(DateTime(2026, 1, 1)).inDays ~/ 7;
+    final weeklyChallenge = weeklyChallenges[weekNumber % weeklyChallenges.length];
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       backgroundColor: const Color(0xFF100D1B),
       appBar: AppBar(title: const Text('سرگرمی و فال'), backgroundColor: _panel),
@@ -77,9 +89,9 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('چالش این هفته', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 17)),
           const SizedBox(height: 10),
-          const Text('از یکی از دوستان یا اعضای خانواده یک خاطره بامزه بپرس؛ بعد یک خاطره مشابه از خودت تعریف کن.', style: TextStyle(fontSize: 15, height: 1.9)),
+          Text(weeklyChallenge, style: const TextStyle(fontSize: 15, height: 1.9)),
           const SizedBox(height: 8),
-          const Text('ایده‌های بعدی: یک عکس قدیمی را بازسازی کن، سه کاربرد تازه برای یک وسیله معمولی پیدا کن، یا یک موضوع تازه را در پنج جمله توضیح بده.', style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.8)),
+          const Text('چالش تازه هر هفته به‌صورت خودکار و بدون نیاز به اینترنت نمایش داده می‌شود.', style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.8)),
         ])),
         _heading('متولدین ماه‌ها','ماه تولدت را انتخاب کن و توصیف نمادین آن را ببین.'),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
