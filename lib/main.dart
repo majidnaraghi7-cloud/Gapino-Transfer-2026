@@ -970,6 +970,8 @@ class _AdCenterPageState extends State<AdCenterPage> {
   final contactController = TextEditingController();
   String selectedSlot = 'ساعات پرترافیک (۱۸ تا ۲۳)';
   int durationHours = 1;
+  String selectedCategory = 'کسب‌وکار';
+  static const adCategories = ['کسب‌وکار', 'محصولات', 'خدمات', 'استخدام', 'رویدادها', 'آموزش'];
   static const slots = {
     'ساعات کم‌تقاضا (۲۳ تا ۸)': 0.7,
     'ساعات معمولی (۸ تا ۱۸)': 1.0,
@@ -989,7 +991,17 @@ class _AdCenterPageState extends State<AdCenterPage> {
   Widget build(BuildContext context) {
     final multiplier = slots[selectedSlot]!;
     return ListView(children: [
-      const PageTitle('تبلیغات گپینو', 'معرفی کسب‌وکار، خدمات، محصولات و ایده‌ها'),
+      const PageTitle('مرکز تبلیغات گپینو', 'یک فضای چندبخشی برای معرفی و دیده‌شدن'),
+      PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('دسته‌بندی آگهی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: adCategories.map((category) => ChoiceChip(
+          label: Text(category), selected: selectedCategory == category,
+          selectedColor: purple, onSelected: (_) => setState(() => selectedCategory = category),
+        )).toList()),
+        const SizedBox(height: 8),
+        Text('در حال ثبت آگهی در بخش «$selectedCategory» هستید.', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+      ])),
       PremiumCard(child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1007,7 +1019,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
                 SizedBox(height: 8), Text('تصویر تبلیغاتی آگهی'),
               ])),
           const SizedBox(height: 12),
-          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان شغل، کسب‌وکار یا موضوع')),
+          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان $selectedCategory')),
           TextField(controller: descriptionController, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات و مفاهیم آگهی')),
           TextField(controller: imageController, onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'نشانی تصویر آگهی (URL)')),
