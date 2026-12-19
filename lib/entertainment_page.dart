@@ -70,7 +70,7 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
       body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
         _heading('فال‌های متنوع','یک بخش را انتخاب کن و پیام سرگرمی امروز را بخوان.'),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Wrap(spacing: 8, runSpacing: 8, children: fortunes.keys.map((name) => ChoiceChip(label: Text(name), selected: selectedFortune == name, selectedColor: _purple, onSelected: (_) => setState(() => selectedFortune = name))).toList(),
+          Wrap(spacing: 8, runSpacing: 8, children: fortunes.keys.map((name) => ChoiceChip(label: Text(name), selected: selectedFortune == name, selectedColor: _purple, onSelected: (_) => setState(() => selectedFortune = name))).toList()),
           const SizedBox(height: 16),
           const Text('پیام امروز', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 17)),
           const SizedBox(height: 10),
