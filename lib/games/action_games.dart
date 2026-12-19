@@ -50,7 +50,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
 
   void _move(int direction) {
     if (!_running) return;
-    setState(() => _lane = (_lane + direction).clamp(0, 2));
+    setState(() => _lane = (_lane + direction).clamp(0, 2).toInt());
   }
 
   @override
@@ -408,9 +408,9 @@ class _DroneArenaPageState extends State<DroneArenaPage> {
       const SizedBox(height: 10),
       Text(_result, textAlign: TextAlign.center, style: const TextStyle(color: _gold)),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        IconButton.filledTonal(onPressed: _running ? () => setState(() => _playerLane = (_playerLane - 1).clamp(0, 2)) : null, icon: const Icon(Icons.arrow_back)),
+        IconButton.filledTonal(onPressed: _running ? () => setState(() => _playerLane = (_playerLane - 1).clamp(0, 2).toInt()) : null, icon: const Icon(Icons.arrow_back)),
         IconButton.filledTonal(onPressed: _running ? () { if (_playerLane == _enemyLane) setState(() => _playerHits++); } : null, icon: const Icon(Icons.bolt)),
-        IconButton.filledTonal(onPressed: _running ? () => setState(() => _playerLane = (_playerLane + 1).clamp(0, 2)) : null, icon: const Icon(Icons.arrow_forward)),
+        IconButton.filledTonal(onPressed: _running ? () => setState(() => _playerLane = (_playerLane + 1).clamp(0, 2).toInt()) : null, icon: const Icon(Icons.arrow_forward)),
       ]),
       FilledButton(onPressed: _running ? null : _start, child: Text(_finished ? 'نبرد دوباره' : 'شروع نبرد')),
     ]),
@@ -456,7 +456,7 @@ class _MotorRacingPageState extends State<MotorRacingPage> {
     _running = false; _finished = true; _timer?.cancel();
     final win = _distance >= _rivalDistance;
     _result = win ? 'از رقیب رایانه‌ای جلو زدی!' : 'رقیب رایانه‌ای زودتر به خط پایان رسید.';
-    if (win) widget.onScore(50 + (_distance - _rivalDistance).clamp(0, 50));
+    if (win) widget.onScore(50 + (_distance - _rivalDistance).clamp(0, 50).toInt());
   }
 
   @override
@@ -481,9 +481,9 @@ class _MotorRacingPageState extends State<MotorRacingPage> {
       const SizedBox(height: 10),
       Text(_result, textAlign: TextAlign.center, style: const TextStyle(color: _gold)),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        IconButton.filledTonal(onPressed: _running ? () => setState(() => _lane = (_lane - 1).clamp(0, 2)) : null, icon: const Icon(Icons.arrow_back)),
+        IconButton.filledTonal(onPressed: _running ? () => setState(() => _lane = (_lane - 1).clamp(0, 2).toInt()) : null, icon: const Icon(Icons.arrow_back)),
         const SizedBox(width: 20),
-        IconButton.filledTonal(onPressed: _running ? () => setState(() => _lane = (_lane + 1).clamp(0, 2)) : null, icon: const Icon(Icons.arrow_forward)),
+        IconButton.filledTonal(onPressed: _running ? () => setState(() => _lane = (_lane + 1).clamp(0, 2).toInt()) : null, icon: const Icon(Icons.arrow_forward)),
       ]),
       FilledButton(onPressed: _running ? null : _start, child: Text(_finished ? 'مسابقه دوباره' : 'شروع مسابقه')),
     ]),
