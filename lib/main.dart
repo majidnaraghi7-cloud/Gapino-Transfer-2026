@@ -40,19 +40,25 @@ class GameScore {
   static int played = 0;
   static int coins = 120;
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
+  static final Set<String> unlockedStages = {'all|1'};
 
   static Future<void> loadCoins() async {
     final prefs = await SharedPreferences.getInstance();
     coins = prefs.getInt('gapino_coins') ?? 120;
     coinBalance.value = coins;
+    unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
   }
 
-  static Future<bool> spendCoins(int amount) async {
+  static Future<bool> unlockStage(String game, int stage, int amount) async {
+    final key = '$game|$stage';
+    if (unlockedStages.contains(key) || stage == 1) return true;
     if (coins < amount) return false;
     coins -= amount;
+    unlockedStages.add(key);
     coinBalance.value = coins;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('gapino_coins', coins);
+    await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
     return true;
   }
 
@@ -225,12 +231,11 @@ class Dashboard extends StatelessWidget {
         ]),
       ])),
       const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
-      _game(context, 'تعقیب بی‌پایان', 'فرار از تعقیب‌کننده و عبور از موانع',
-          Icons.directions_run, EndlessChasePage(onScore: GameScore.add)),
-      _game(context, 'سقوط آزاد', 'سقوط اکشن از برج در حال تخریب',
-          Icons.paragliding, FreeFallActionPage(onScore: GameScore.add)),
-      _game(context, 'پنالتی و ضربه آزاد', 'مهارت شوت و انتخاب مسیر',
-          Icons.sports_soccer, PenaltyFreeKickPage(onScore: GameScore.add)),
+      PremiumCard(child: Row(children: [
+        const Icon(Icons.sports_esports, color: gold, size: 30),
+        const SizedBox(width: 12),
+        const Expanded(child: Text('برای ورود به پنج بازی اکشن و بازکردن مراحل با سکه، از زبانه «بازی‌ها» استفاده کن.')),
+      ])),
       const SizedBox(height: 20),
     ],
   );
@@ -316,13 +321,13 @@ class GamesPage extends StatelessWidget {
                 leading: Icon(stage == 1 ? Icons.lock_open : Icons.stars,
                   color: stage == 1 ? Colors.greenAccent : gold),
                 title: Text('مرحله $stage'),
-                subtitle: Text(cost == 0 ? 'رایگان' : '$cost سکه'),
+                subtitle: Text(cost == 0 ? 'رایگان' : GameScore.unlockedStages.contains('$title|$stage') ? 'باز شده' : '$cost سکه برای بازکردن'),
                 trailing: const Icon(Icons.chevron_left),
-                enabled: canAfford,
+                enabled: canAfford || GameScore.unlockedStages.contains('$title|$stage'),
                 onTap: () async {
                   Navigator.pop(dialogContext);
                   if (cost > 0) {
-                    final paid = await GameScore.spendCoins(cost);
+                    final paid = await GameScore.unlockStage(title, stage, cost);
                     if (!paid) {
                       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('سکه کافی نداری؛ ابتدا با بازی‌کردن سکه جمع کن.')));
