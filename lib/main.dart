@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'games/action_games.dart';
 
 void main() => runApp(const GapinoApp());
@@ -37,11 +38,31 @@ class GameScore {
   static int total = 0;
   static int best = 0;
   static int played = 0;
+  static int coins = 120;
+  static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
+
+  static Future<void> loadCoins() async {
+    final prefs = await SharedPreferences.getInstance();
+    coins = prefs.getInt('gapino_coins') ?? 120;
+    coinBalance.value = coins;
+  }
+
+  static Future<bool> spendCoins(int amount) async {
+    if (coins < amount) return false;
+    coins -= amount;
+    coinBalance.value = coins;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('gapino_coins', coins);
+    return true;
+  }
 
   static void add(int points) {
     total += points;
     played++;
     if (total > best) best = total;
+    coins += max(1, points ~/ 10);
+    coinBalance.value = coins;
+    SharedPreferences.getInstance().then((prefs) => prefs.setInt('gapino_coins', coins));
   }
 }
 
@@ -54,6 +75,23 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    GameScore.coinBalance.addListener(_coinsChanged);
+    GameScore.loadCoins();
+  }
+
+  void _coinsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    GameScore.coinBalance.removeListener(_coinsChanged);
+    super.dispose();
+  }
 
   final pages = const [
     Dashboard(),
@@ -180,6 +218,10 @@ class Dashboard extends StatelessWidget {
           _stat('امتیاز کل', GameScore.total, Icons.stars),
           _stat('بهترین رکورد', GameScore.best, Icons.emoji_events),
           _stat('بازی‌ها', GameScore.played, Icons.gamepad),
+          ValueListenableBuilder<int>(
+            valueListenable: GameScore.coinBalance,
+            builder: (_, value, __) => _stat('سکه', value, Icons.monetization_on),
+          ),
         ]),
       ])),
       const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
@@ -233,27 +275,78 @@ class GamesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('بازی‌های اکشن', 'سه بازی تأییدشده در حال پیاده‌سازی؛ دو جایگاه دیگر پس از تأیید ایده‌ها تکمیل می‌شوند'),
-    _item(context, 'تعقیب بی‌پایان', 'فرار، تغییر مسیر و ثبت رکورد',
+    const PageTitle('پنج بازی اکشن', 'در هر بازی با حریف هوشمند رایانه رقابت کن؛ مراحل بالاتر با سکه باز می‌شوند.'),
+    PremiumCard(child: ValueListenableBuilder<int>(
+      valueListenable: GameScore.coinBalance,
+      builder: (_, coins, __) => Row(children: [
+        const Icon(Icons.monetization_on, color: gold, size: 28),
+        const SizedBox(width: 10),
+        Expanded(child: Text('موجودی سکه: $coins', style: const TextStyle(fontWeight: FontWeight.bold))),
+        const Text('مرحله اول رایگان', style: TextStyle(color: Colors.white60, fontSize: 12)),
+      ]),
+    )),
+    _item(context, 'تعقیب بی‌پایان', 'فرار از تعقیب‌کننده هوشمند و عبور از موانع',
       EndlessChasePage(onScore: GameScore.add), Icons.directions_run),
-    _item(context, 'سقوط آزاد', 'سقوط کنترل‌شده و عبور از موانع',
+    _item(context, 'سقوط آزاد', 'عبور از موانع و ثبت رکورد در رقابت با سیستم',
       FreeFallActionPage(onScore: GameScore.add), Icons.paragliding),
-    _item(context, 'پنالتی و ضربه آزاد', 'انتخاب زاویه، قدرت و رقابت برای گل',
+    _item(context, 'پنالتی و ضربه آزاد', 'شوت در برابر دروازه‌بان هوشمند رایانه',
       PenaltyFreeKickPage(onScore: GameScore.add), Icons.sports_soccer),
-    PremiumCard(child: Column(children: [
-      const Icon(Icons.lock_clock, color: gold, size: 30),
-      const SizedBox(height: 8),
-      const Text('دو بازی دیگر هنوز نهایی نشده‌اند',
-        style: TextStyle(fontWeight: FontWeight.bold, color: gold)),
-      const SizedBox(height: 6),
-      const Text('محتوای این دو بازی را بدون تأیید تو طراحی یا منتشر نمی‌کنم.',
-        textAlign: TextAlign.center, style: TextStyle(color: Colors.white60)),
-    ])),
+    _item(context, 'نبرد پهپادی', 'نبرد هوایی با پهپاد هدایت‌شده توسط رایانه',
+      DroneArenaPage(onScore: GameScore.add), Icons.air),
+    _item(context, 'موتورسوار تعقیبی', 'مسابقه سرعت و سبقت از رقیب رایانه‌ای',
+      MotorRacingPage(onScore: GameScore.add), Icons.motorcycle),
   ]);
+
+  void _chooseStage(BuildContext context, String title, Widget page) {
+    const costs = [0, 30, 60, 100, 150];
+    showDialog<void>(context: context, builder: (dialogContext) =>
+      AlertDialog(
+        backgroundColor: panel,
+        title: Text(title, style: const TextStyle(color: gold)),
+        content: ValueListenableBuilder<int>(
+          valueListenable: GameScore.coinBalance,
+          builder: (_, coins, __) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(costs.length, (i) {
+              final stage = i + 1;
+              final cost = costs[i];
+              final canAfford = coins >= cost;
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(stage == 1 ? Icons.lock_open : Icons.stars,
+                  color: stage == 1 ? Colors.greenAccent : gold),
+                title: Text('مرحله $stage'),
+                subtitle: Text(cost == 0 ? 'رایگان' : '$cost سکه'),
+                trailing: const Icon(Icons.chevron_left),
+                enabled: canAfford,
+                onTap: () async {
+                  Navigator.pop(dialogContext);
+                  if (cost > 0) {
+                    final paid = await GameScore.spendCoins(cost);
+                    if (!paid) {
+                      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('سکه کافی نداری؛ ابتدا با بازی‌کردن سکه جمع کن.')));
+                      return;
+                    }
+                  }
+                  if (!context.mounted) return;
+                  Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                    Scaffold(
+                      appBar: AppBar(title: Text('$title - مرحله $stage'), backgroundColor: panel),
+                      body: page,
+                    )));
+                },
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _item(BuildContext context, String title, String sub, Widget page, IconData icon) =>
     PremiumCard(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+      onTap: () => _chooseStage(context, title, page),
       child: Row(children: [
         Icon(icon, color: gold, size: 32),
         const SizedBox(width: 14),
