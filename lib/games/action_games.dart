@@ -61,7 +61,13 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
       const SizedBox(height:10),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(25),
-        child:Stack(fit:StackFit.expand,children:[
+        child:GestureDetector(
+          behavior:HitTestBehavior.opaque,
+          onHorizontalDragEnd:(details){
+            final velocity=details.primaryVelocity??0;
+            if(velocity.abs()>80) _move(velocity<0?1:-1);
+          },
+          child:Stack(fit:StackFit.expand,children:[
           CustomPaint(painter:_CityChasePainter(lane:_lane,obstacles:_obstacles,ticks:_ticks,running:_running)),
           if(!_running && !_finished) Container(
             decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.transparent,Colors.black.withValues(alpha:.9)])),
@@ -96,7 +102,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
               Text('امتیاز تو: '+_score.toString()+' | رقیب: '+_rival.toString(),style:const TextStyle(color:Colors.white70)),
               const SizedBox(height:16),FilledButton.icon(onPressed:_start,icon:const Icon(Icons.refresh),label:const Text('تلاش دوباره'))
             ])))),
-        ])))),
+        ]))))),
       Padding(padding:const EdgeInsets.fromLTRB(22,10,22,14),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
         _chaseControl(Icons.keyboard_arrow_right_rounded,'راست',_running?()=>_move(1):null),
         Text(_running?'برای جاخالی دادن مسیر را عوض کن':'آماده شروع',style:const TextStyle(color:Colors.white54,fontSize:11)),
@@ -164,7 +170,7 @@ class _CityChasePainter extends CustomPainter{
     canvas.drawLine(Offset(px-10,py-2),Offset(px-22,py+8),limb);canvas.drawLine(Offset(px+10,py-2),Offset(px+22,py+8),limb);
     canvas.drawRect(rect,Paint()..shader=RadialGradient(colors:[Colors.transparent,Colors.black38],stops:const [.58,1]).createShader(rect));
   }
-  @override bool shouldRepaint(covariant _CityChasePainter old)=>old.lane!=lane||old.ticks!=ticks||old.running!=running||old.obstacles.length!=obstacles.length||old.obstacles.asMap().entries.any((e)=>old.obstacles[e.key].row!=e.value.row);
+  @override bool shouldRepaint(covariant _CityChasePainter old)=>old.lane!=lane||old.ticks!=ticks||old.running!=running||old.obstacles.length!=obstacles.length||old.obstacles.asMap().entries.any((e)=>e.key>=obstacles.length || obstacles[e.key].row!=e.value.row);
 }
 class FreeFallActionPage extends StatefulWidget {
   const FreeFallActionPage({super.key, required this.onScore, this.stage = 1});
