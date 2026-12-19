@@ -261,7 +261,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(children: [
       SizedBox(width: 90, child: Text(label, style: const TextStyle(color: Colors.white70))),
-      Expanded(child: LinearProgressIndicator(value: value.clamp(0, 1), color: color, backgroundColor: Colors.white12, minHeight: 8)),
+      Expanded(child: LinearProgressIndicator(value: value.clamp(0.0, 1.0).toDouble(), color: color, backgroundColor: Colors.white12, minHeight: 8)),
     ]),
   );
 }
