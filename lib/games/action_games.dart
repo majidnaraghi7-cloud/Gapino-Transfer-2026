@@ -108,12 +108,6 @@ class _ChaseObstacle {
   int row;
 }
 
-class _ChaseObstacle {
-  _ChaseObstacle(this.lane, this.row);
-  final int lane;
-  int row;
-}
-
 class FreeFallActionPage extends StatefulWidget {
   const FreeFallActionPage({super.key, required this.onScore, this.stage = 1});
   final void Function(int) onScore;
