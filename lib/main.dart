@@ -868,7 +868,6 @@ class _AdCenterPageState extends State<AdCenterPage> {
     'ساعات معمولی (۸ تا ۱۸)': 1.0,
     'ساعات پرترافیک (۱۸ تا ۲۳)': 1.5,
   };
-  static const baseRate = 0; // مدیر سامانه باید تعرفه پایه را تعیین کند.
 
   @override
   void dispose() {
