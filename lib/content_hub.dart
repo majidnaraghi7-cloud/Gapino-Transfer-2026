@@ -28,7 +28,7 @@ const _weeklyBooks = <_CatalogItem>[
     'تصمیم مالی فقط یک محاسبه ریاضی نیست. تجربه‌های شخصی، احساس امنیت، عادت‌ها و برداشت ما از ریسک نیز بر انتخاب‌ها اثر می‌گذارند.\n\nاین پیش‌نمایش کوتاه به‌صورت اختصاصی برای کتابخانه گپینو نوشته شده است.'
   ),
   _CatalogItem('habits', 'عادت‌های اتمی', 'جیمز کلیر • توسعه فردی', 'چگونه تغییرهای کوچک و پیوسته می‌توانند در بلندمدت به رفتارهای پایدار تبدیل شوند.', 'تغییر پایدار معمولاً با تصمیم‌های بسیار بزرگ آغاز نمی‌شود؛ محیط، نشانه‌ها و تکرار رفتارهای کوچک می‌توانند مسیر عادت را شکل دهند. این معرفی، متن تألیفی گپینو است.'),
-  _CatalogItem('mansearch', 'انسان در جست‌وجوی معنا', 'ویکتور فرانکل • روان‌شناسی', 'نگاهی به معناجویی، مسئولیت و انتخاب نگرش در موقعیت‌های دشوار.', 'معنا برای همه افراد و در همه موقعیت‌ها یکسان نیست. این نگاه، ما را به بررسی ارزش‌ها و مسئولیت‌های شخصی دعوت می‌کند. این متن معرفی تألیفی است.'),
+  _CatalogItem('habitchange', 'قدرت عادت', 'چارلز داهیگ • روان‌شناسی رفتار', 'نگاهی به چرخه نشانه، رفتار و پاداش و نقش آن در شکل‌گیری عادت‌ها.', 'برای شناخت یک عادت می‌توان به نشانه‌ای که آن را فعال می‌کند، رفتار تکرارشونده و پیامدی که آن را تقویت می‌کند توجه کرد. این معرفی، متن تألیفی گپینو است.'),
   _CatalogItem('emotional', 'هوش هیجانی', 'دانیل گلمن • روان‌شناسی', 'آشنایی با نقش شناخت هیجان‌ها، خودتنظیمی و مهارت‌های ارتباطی.', 'شناخت هیجان نخستین گام برای پاسخ سنجیده‌تر است؛ نام‌گذاری احساس و توجه به زمینه آن می‌تواند به انتخاب رفتاری آگاهانه‌تر کمک کند.'),
   _CatalogItem('mindset', 'طرز فکر', 'کارول دوک • روان‌شناسی تربیتی', 'بررسی باورهای مربوط به توانایی، یادگیری و رشد مهارت‌ها.', 'باور ما درباره امکان یادگیری می‌تواند بر تلاش و واکنش به بازخورد اثر بگذارد. رشد مهارت به تمرین، راهبرد مناسب و بازخورد نیاز دارد.'),
   _CatalogItem('influence', 'روان‌شناسی نفوذ', 'رابرت چالدینی • روان‌شناسی اجتماعی', 'مروری بر اصول اثرگذاری اجتماعی و تصمیم‌گیری در تعاملات روزمره.', 'شناخت سازوکارهای نفوذ اجتماعی به ما کمک می‌کند پیام‌ها را نقادانه‌تر ارزیابی کنیم و در برابر فشارهای تصمیم‌گیری مکث آگاهانه داشته باشیم.'),
@@ -106,6 +106,8 @@ class FilmsPage extends StatefulWidget {
 
 class _FilmsPageState extends State<FilmsPage> {
   Set<String> saved = {};
+  String selectedGenre = 'همه';
+  static const genres = ['همه', 'علمی‌تخیلی', 'اکشن', 'درام', 'معمایی'];
   @override
   void initState() {
     super.initState();
@@ -121,12 +123,15 @@ class _FilmsPageState extends State<FilmsPage> {
     await prefs.setStringList('gapino_saved_films', saved.toList());
   }
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) {
+    final visibleFilms = selectedGenre == 'همه' ? _films : _films.where((film) => film.subtitle.contains(selectedGenre)).toList();
+    return ListView(
     padding: const EdgeInsets.only(bottom: 20),
     children: [
       const _HubHeader(title: 'کتابخانه فیلم', subtitle: 'آثار منتخب با معرفی، ژانر و یادداشت داستانی'),
       const _HubNotice(text: 'این بخش کاتالوگ معرفی فیلم است و فایل ویدئویی ارائه نمی‌کند. افزودن یا پخش فیلم کامل نیازمند مجوز توزیع و نمایش است.'),
-      ..._films.map((film) => _CatalogCard(
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Wrap(spacing: 8, runSpacing: 8, children: genres.map((genre) => ChoiceChip(label: Text(genre), selected: selectedGenre == genre, selectedColor: _purple, onSelected: (_) => setState(() => selectedGenre = genre))).toList())),
+      ...visibleFilms.map((film) => _CatalogCard(
         item: film,
         saved: saved.contains(film.id),
         onSave: () => _toggle(film.id),
@@ -134,6 +139,7 @@ class _FilmsPageState extends State<FilmsPage> {
       )),
     ],
   );
+  }
 }
 
 class _HubHeader extends StatelessWidget {
