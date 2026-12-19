@@ -1021,6 +1021,13 @@ class _AdCenterPageState extends State<AdCenterPage> {
     }
   }
 
+  Future<void> _deleteLocalAd(int index) async {
+    final nextAds = List<Map<String, dynamic>>.from(localAds)..removeAt(index);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_local_ads', jsonEncode(nextAds));
+    if (mounted) setState(() => localAds = nextAds);
+  }
+
   Future<void> _submitAd() async {
     if (titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
@@ -1134,19 +1141,26 @@ class _AdCenterPageState extends State<AdCenterPage> {
         children: [
           const Text('آگهی‌های ذخیره‌شده روی این دستگاه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
           const SizedBox(height: 8),
-          ...localAds.map((ad) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(12)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text((ad['title'] ?? '').toString(), style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
-                Text('${ad['category'] ?? ''} • ${ad['hours'] ?? 1} ساعت', style: const TextStyle(color: Colors.white60, fontSize: 11)),
-                const SizedBox(height: 5),
-                Text((ad['description'] ?? '').toString()),
-              ]),
-            ),
-          )),
+          ...localAds.asMap().entries.map((entry) {
+            final ad = entry.value;
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(12)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text((ad['title'] ?? '').toString(), style: const TextStyle(color: gold, fontWeight: FontWeight.bold))),
+                    IconButton(tooltip: 'حذف آگهی محلی', onPressed: () => _deleteLocalAd(entry.key), icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+                  ]),
+                  Text('${ad['category'] ?? ''} • ${ad['hours'] ?? 1} ساعت', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                  const SizedBox(height: 5),
+                  Text((ad['description'] ?? '').toString()),
+                  if ((ad['contact'] ?? '').toString().isNotEmpty) Text('راه ارتباطی: ${ad['contact']}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                ]),
+              ),
+            );
+          }),
           const Text('این فهرست فقط محلی است؛ انتشار عمومی، پرداخت و مدیریت آگهی به اتصال امن سرور و تأیید مدیر نیاز دارد.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.6)),
         ],
       )),
