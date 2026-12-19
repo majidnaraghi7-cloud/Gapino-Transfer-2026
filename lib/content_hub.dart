@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _ink = Color(0xFF100D1B);
+const _panel = Color(0xFF211A32);
+const _gold = Color(0xFFFFC857);
+const _purple = Color(0xFF8B45FF);
+
+class _CatalogItem {
+  final String id, title, subtitle, description, preview;
+  const _CatalogItem(this.id, this.title, this.subtitle, this.description, this.preview);
+}
+
+const _weeklyBooks = <_CatalogItem>[
+  _CatalogItem(
+    'meaning', 'انسان در جست‌وجوی معنا', 'ویکتور فرانکل • روان‌شناسی و معنا',
+    'روایتی تأمل‌برانگیز درباره معناجویی، انتخاب نگرش و تاب‌آوری در شرایط دشوار.',
+    'گاهی پرسش اصلی این نیست که زندگی از ما چه می‌خواهد؛ بلکه این است که ما در برابر موقعیتی که در آن قرار گرفته‌ایم چه پاسخی انتخاب می‌کنیم.\n\nاین پیش‌نمایش، متنی تألیفی برای آشنایی با ایده محوری کتاب است و جایگزین متن ناشر نیست.'
+  ),
+  _CatalogItem(
+    'thinking', 'تفکر، سریع و کند', 'دنیل کانمن • روان‌شناسی شناختی',
+    'آشنایی با دو شیوه متفاوت پردازش اطلاعات و خطاهایی که در قضاوت‌های روزمره رخ می‌دهند.',
+    'ذهن همیشه برای رسیدن به پاسخ، همه اطلاعات را با دقت یکسان بررسی نمی‌کند. گاهی پاسخ سریع و شهودی مفید است و گاهی همان سرعت می‌تواند ما را به نتیجه‌ای نادرست برساند.\n\nاین متن، معرفی تألیفی موضوع کتاب است؛ نه بازنشر صفحات آن.'
+  ),
+  _CatalogItem(
+    'money', 'روان‌شناسی پول', 'مورگان هاوزل • رفتار مالی',
+    'بررسی نقش تجربه، هیجان، شانس و رفتار انسانی در تصمیم‌های مالی.',
+    'تصمیم مالی فقط یک محاسبه ریاضی نیست. تجربه‌های شخصی، احساس امنیت، عادت‌ها و برداشت ما از ریسک نیز بر انتخاب‌ها اثر می‌گذارند.\n\nاین پیش‌نمایش کوتاه به‌صورت اختصاصی برای کتابخانه گپینو نوشته شده است.'
+  ),
+];
+
+const _films = <_CatalogItem>[
+  _CatalogItem('limitless', 'Limitless', '2011 • علمی‌تخیلی / هیجانی',
+    'مردی با تجربه‌ای تازه از توانایی‌های شناختی خود روبه‌رو می‌شود؛ فیلمی درباره جاه‌طلبی، تصمیم و پیامدهای قدرت.',
+    'محور جذاب فیلم، فقط افزایش توانایی نیست؛ بلکه پرسش از بهای انتخاب‌ها و پیامدهای استفاده از ظرفیت‌های تازه انسان است.'),
+  _CatalogItem('lucy', 'Lucy', '2014 • اکشن / علمی‌تخیلی',
+    'داستانی پرشتاب درباره دگرگونی توانایی‌های انسانی؛ با رویکردی اغراق‌آمیز و علمی‌تخیلی.',
+    'فیلم را بهتر است یک فرض داستانی سرگرم‌کننده بدانیم، نه تصویری علمی از عملکرد واقعی مغز.'),
+  _CatalogItem('upgrade', 'Upgrade', '2018 • علمی‌تخیلی / اکشن',
+    'پیوند انسان و فناوری در روایتی پرتعلیق درباره اختیار، کنترل و هویت.',
+    'پرسش مرکزی اثر این است که وقتی فناوری در تصمیم‌گیری انسان دخالت می‌کند، مرز اختیار کجاست؟'),
+  _CatalogItem('hanna', 'Hanna', '2011 • اکشن / درام',
+    'داستان دختری با آموزش‌های غیرمعمول که وارد جهانی پیچیده‌تر از محیط رشد خود می‌شود.',
+    'فیلم بر تربیت، هویت، استقلال و فاصله میان مهارت آموخته‌شده و تجربه واقعی زندگی تمرکز دارد.'),
+  _CatalogItem('predestination', 'Predestination', '2014 • معمایی / علمی‌تخیلی',
+    'روایتی معمایی درباره هویت، انتخاب و ساختار زمان.',
+    'تماشاگر به‌تدریج با پرسش‌هایی درباره رابطه علت و معلول و برداشت انسان از هویت روبه‌رو می‌شود.'),
+  _CatalogItem('moon', 'Moon', '2009 • علمی‌تخیلی / درام',
+    'داستانی شخصیت‌محور درباره تنهایی، حافظه و هویت در یک مأموریت فضایی.',
+    'اثر با فضایی مینیمال، پرسش‌های اخلاقی و روان‌شناختی مهمی را درباره خودشناسی مطرح می‌کند.'),
+];
+
+class BooksPage extends StatefulWidget {
+  const BooksPage({super.key});
+  @override
+  State<BooksPage> createState() => _BooksPageState();
+}
+
+class _BooksPageState extends State<BooksPage> {
+  Set<String> saved = {};
+  @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+  Future<void> _loadSaved() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) setState(() => saved = (prefs.getStringList('gapino_saved_books') ?? []).toSet());
+  }
+  Future<void> _toggle(String id) async {
+    setState(() { saved.contains(id) ? saved.remove(id) : saved.add(id); });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('gapino_saved_books', saved.toList());
+  }
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.only(bottom: 20),
+    children: [
+      const _HubHeader(title: 'کتابخانه گپینو', subtitle: 'هر هفته سه پیشنهاد تازه؛ همراه با معرفی و پیش‌نمایش آفلاین'),
+      const _HubNotice(text: 'پیش‌نمایش‌های این بخش متن‌های تألیفی گپینو هستند. انتشار متن واقعی کتاب‌ها فقط با مجوز ناشر یا صاحب حق نشر انجام می‌شود.'),
+      ..._weeklyBooks.map((book) => _CatalogCard(
+        item: book,
+        saved: saved.contains(book.id),
+        onSave: () => _toggle(book.id),
+        actionLabel: 'مطالعه پیش‌نمایش',
+      )),
+    ],
+  );
+}
+
+class FilmsPage extends StatefulWidget {
+  const FilmsPage({super.key});
+  @override
+  State<FilmsPage> createState() => _FilmsPageState();
+}
+
+class _FilmsPageState extends State<FilmsPage> {
+  Set<String> saved = {};
+  @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+  Future<void> _loadSaved() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) setState(() => saved = (prefs.getStringList('gapino_saved_films') ?? []).toSet());
+  }
+  Future<void> _toggle(String id) async {
+    setState(() { saved.contains(id) ? saved.remove(id) : saved.add(id); });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('gapino_saved_films', saved.toList());
+  }
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.only(bottom: 20),
+    children: [
+      const _HubHeader(title: 'کتابخانه فیلم', subtitle: 'آثار منتخب با معرفی، ژانر و یادداشت داستانی'),
+      const _HubNotice(text: 'این بخش کاتالوگ معرفی فیلم است و فایل ویدئویی ارائه نمی‌کند. افزودن یا پخش فیلم کامل نیازمند مجوز توزیع و نمایش است.'),
+      ..._films.map((film) => _CatalogCard(
+        item: film,
+        saved: saved.contains(film.id),
+        onSave: () => _toggle(film.id),
+        actionLabel: 'مشاهده معرفی',
+      )),
+    ],
+  );
+}
+
+class _HubHeader extends StatelessWidget {
+  final String title, subtitle;
+  const _HubHeader({required this.title, required this.subtitle});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 22, 18, 12),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(color: _gold, fontSize: 25, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 6),
+      Text(subtitle, style: const TextStyle(color: Colors.white70, height: 1.6)),
+    ]),
+  );
+}
+
+class _HubNotice extends StatelessWidget {
+  final String text;
+  const _HubNotice({required this.text});
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(14), border: Border.all(color: _purple.withValues(alpha: .45))),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Icon(Icons.info_outline, color: _gold),
+      const SizedBox(width: 10),
+      Expanded(child: Text(text, style: const TextStyle(color: Colors.white70, height: 1.6, fontSize: 12))),
+    ]),
+  );
+}
+
+class _CatalogCard extends StatelessWidget {
+  final _CatalogItem item;
+  final bool saved;
+  final VoidCallback onSave;
+  final String actionLabel;
+  const _CatalogCard({required this.item, required this.saved, required this.onSave, required this.actionLabel});
+  void _showDetails(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _ink,
+      builder: (context) => SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item.title, style: const TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text(item.subtitle, style: const TextStyle(color: Colors.white60)),
+          const SizedBox(height: 16),
+          Text(item.description, style: const TextStyle(height: 1.8)),
+          const SizedBox(height: 18),
+          const Text('پیش‌نمایش آفلاین', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(item.preview, style: const TextStyle(height: 1.9)),
+          const SizedBox(height: 16),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(context), child: const Text('بستن'))),
+        ]),
+      )),
+    );
+  }
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(colors: [Color(0xFF302344), Color(0xFF191323)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: _gold.withValues(alpha: .25)),
+    ),
+    child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: _gold)),
+      const SizedBox(height: 5),
+      Text(item.subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+      const SizedBox(height: 9),
+      Text(item.description, style: const TextStyle(height: 1.65)),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: OutlinedButton.icon(onPressed: () => _showDetails(context), icon: const Icon(Icons.menu_book), label: Text(actionLabel))),
+        IconButton(onPressed: onSave, tooltip: saved ? 'حذف از نشان‌شده‌ها' : 'ذخیره آفلاین', icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border, color: _gold)),
+      ]),
+    ])),
+  );
+}
