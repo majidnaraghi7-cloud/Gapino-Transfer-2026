@@ -121,7 +121,7 @@ class _NewsPageState extends State<NewsPage> {
           Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(item['title']?.toString() ?? '', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _newsGold)),
             const SizedBox(height: 7),
-            Text(item['content']?.toString() ?? '', style: const TextStyle(height: 1.8, color: Colors.white.withValues(alpha: .88))),
+            Text(item['content']?.toString() ?? '', style: TextStyle(height: 1.8, color: Colors.white.withValues(alpha: .88))),
             const SizedBox(height: 9),
             Row(children: [
               const Icon(Icons.schedule, size: 14, color: Colors.white38),
