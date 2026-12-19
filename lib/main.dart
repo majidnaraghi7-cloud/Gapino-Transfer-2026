@@ -869,18 +869,40 @@ class _KnowledgePageState extends State<KnowledgePage> {
   int scoreTwo = 0;
   int? selected;
   List<QuizQuestion> questions = [];
+  final Set<String> _seenQuestionIds = {};
 
-  void startMatch({required bool duel}) {
-    final filtered = QuestionBank.all.where((q) =>
+  Future<void> _loadSeenQuestions() async {
+    final prefs = await SharedPreferences.getInstance();
+    _seenQuestionIds.addAll(prefs.getStringList('gapino_seen_quiz_questions') ?? const []);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSeenQuestions();
+  }
+
+  Future<void> startMatch({required bool duel}) async {
+    final pool = QuestionBank.all.where((q) =>
       category == 'همه موضوعات' || q.category == category).toList();
-    if (filtered.isEmpty) {
+    if (pool.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('برای این موضوع هنوز پرسشی ثبت نشده است.')));
       return;
     }
+    var filtered = pool.where((q) => !_seenQuestionIds.contains(q.question)).toList();
+    if (filtered.length < 10) {
+      _seenQuestionIds.removeAll(pool.map((q) => q.question));
+      filtered = List<QuizQuestion>.from(pool);
+    }
     filtered.shuffle(random);
+    final selectedQuestions = filtered.take(min(10, filtered.length)).toList();
+    _seenQuestionIds.addAll(selectedQuestions.map((q) => q.question));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('gapino_seen_quiz_questions', _seenQuestionIds.toList());
+    if (!mounted) return;
     setState(() {
-      questions = filtered.take(10).toList();
+      questions = selectedQuestions;
       duelMode = duel;
       started = true;
       finished = false;
@@ -902,6 +924,10 @@ class _KnowledgePageState extends State<KnowledgePage> {
       if (duelMode && random.nextInt(100) < min(90, 58 + index * 3)) {
         scoreTwo += 10;
       }
+    });
+    Future<void>.delayed(const Duration(milliseconds: 1100), () {
+      if (!mounted || finished || selected == null) return;
+      next();
     });
   }
 
@@ -1013,8 +1039,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
           );
         }),
         if (selected != null)
-          FilledButton(onPressed: next,
-            child: Text(index + 1 == questions.length ? 'مشاهده نتیجه' : 'پرسش بعدی')),
+          Text('انتقال خودکار به پرسش بعدی…', style: TextStyle(color: Colors.white54, fontSize: 12)),
       ]),
     );
   }
