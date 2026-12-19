@@ -51,7 +51,7 @@ class _EndlessChasePageState extends State<EndlessChasePage> {
       Padding(padding:const EdgeInsets.fromLTRB(12,6,12,8),child:Row(children:[
         IconButton(onPressed:()=>Navigator.of(context).maybePop(),icon:const Icon(Icons.arrow_back_ios_new_rounded,color:Colors.white)),
         const Expanded(child:Text('تعقیب بی‌پایان',textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900))),
-        const Icon(Icons.monetization_on,color:_gold),const Text(' 120 ',style:TextStyle(color:_gold,fontWeight:FontWeight.bold))
+        const Icon(Icons.directions_run_rounded,color:_gold)
       ])),
       Padding(padding:const EdgeInsets.symmetric(horizontal:14),child:Row(children:[
         _chaseStat('امتیاز',_score.toString(),Icons.stars_rounded),
