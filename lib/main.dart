@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/action_games.dart';
 import 'games/speed_race.dart';
+import 'news_page.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -107,6 +108,7 @@ class _HomePageState extends State<HomePage> {
     AdCenterPage(),
     MessagesPage(),
     ProfilePage(),
+    NewsPage(),
   ];
 
   @override
@@ -127,6 +129,7 @@ class _HomePageState extends State<HomePage> {
             NavigationDestination(icon: Icon(Icons.campaign), label: 'تبلیغات'),
             NavigationDestination(icon: Icon(Icons.forum), label: 'پیام‌ها'),
             NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
+            NavigationDestination(icon: Icon(Icons.newspaper_rounded), label: 'اخبار'),
           ],
         ),
       ),
@@ -198,63 +201,129 @@ class Dashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.only(bottom: 24),
     children: [
-      const SizedBox(height: 15),
-      const Center(child: Column(children: [
-        Text('GAPINO', style: TextStyle(
-          fontSize: 36, fontWeight: FontWeight.w900,
-          letterSpacing: 4, color: gold,
-        )),
-        Text('PLAY • LEARN • GROW', style: TextStyle(
-          letterSpacing: 2, color: Colors.white70,
-        )),
-        SizedBox(height: 5),
-        Text('Majid Naraghizadeh', style: TextStyle(
-          color: gold, fontStyle: FontStyle.italic,
-        )),
-        Text('Founder & Creator of GAPINO', style: TextStyle(
-          color: Colors.white54, fontSize: 11,
-        )),
-      ])),
-      const SizedBox(height: 20),
-      PremiumCard(child: Column(children: [
-        const Text('بازی کن، یاد بگیر، رشد کن',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 15),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-          _stat('امتیاز کل', GameScore.total, Icons.stars),
-          _stat('بهترین رکورد', GameScore.best, Icons.emoji_events),
-          _stat('بازی‌ها', GameScore.played, Icons.gamepad),
-          ValueListenableBuilder<int>(
-            valueListenable: GameScore.coinBalance,
-            builder: (_, value, __) => _stat('سکه', value, Icons.monetization_on),
+      const SizedBox(height: 14),
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: const LinearGradient(
+            begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF5433A5), Color(0xFF24183F), Color(0xFF111827)],
           ),
+          border: Border.all(color: gold.withValues(alpha: .55)),
+          boxShadow: [BoxShadow(color: purple.withValues(alpha: .24), blurRadius: 28, offset: const Offset(0, 10))],
+        ),
+        child: Stack(children: [
+          Positioned(left: -12, top: -18, child: Icon(Icons.auto_awesome, size: 112, color: Colors.white.withValues(alpha: .07))),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Row(children: [
+              Icon(Icons.bolt_rounded, color: gold, size: 25),
+              SizedBox(width: 8),
+              Text('GAPINO', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 3, color: Colors.white)),
+              Spacer(),
+              Icon(Icons.stars_rounded, color: gold, size: 27),
+            ]),
+            const SizedBox(height: 7),
+            const Text('بازی کن • یاد بگیر • کشف کن', style: TextStyle(color: Colors.white70, letterSpacing: .5)),
+            const SizedBox(height: 20),
+            const Text('هر روز یک تجربه تازه', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(height: 6),
+            const Text('بازی‌های چالشی، دانستنی‌ها و سرگرمی در یک جا', style: TextStyle(color: Colors.white70, height: 1.6)),
+            const SizedBox(height: 18),
+            Row(children: [
+              _quickAction(context, Icons.sports_esports_rounded, 'شروع بازی', 1),
+              const SizedBox(width: 9),
+              _quickAction(context, Icons.quiz_rounded, 'دانستنی‌ها', 2),
+              const SizedBox(width: 9),
+              _quickAction(context, Icons.newspaper_rounded, 'اخبار روز', 6),
+            ]),
+          ]),
         ]),
-      ])),
-      const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
-      PremiumCard(child: Row(children: [
-        const Icon(Icons.sports_esports, color: gold, size: 30),
-        const SizedBox(width: 12),
-        const Expanded(child: Text('برای ورود به شش بازی اکشن و بازکردن مراحل پنجم به بعد با سکه، از زبانه «بازی‌ها» استفاده کن.')),
-      ])),
+      ),
+      const SizedBox(height: 18),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [
+          const Expanded(child: Text('وضعیت شما', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          Text('پیشرفت گپینو', style: TextStyle(color: gold.withValues(alpha: .9), fontSize: 12)),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1B1930),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white.withValues(alpha: .08)),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+          _stat('امتیاز کل', GameScore.total, Icons.stars_rounded),
+          _stat('بهترین رکورد', GameScore.best, Icons.emoji_events_rounded),
+          _stat('بازی‌ها', GameScore.played, Icons.gamepad_rounded),
+          ValueListenableBuilder<int>(valueListenable: GameScore.coinBalance, builder: (_, v, __) => _stat('سکه', v, Icons.monetization_on_rounded)),
+        ]),
+      ),
       const SizedBox(height: 20),
+      const PageTitle('دنیای گپینو', 'انتخاب کن و وارد تجربه بعدی شو'),
+      _featureCard(context, 'بازی‌های هیجان‌انگیز', 'شش بازی با مراحل متنوع و رقابت با حریف رایانه‌ای', Icons.sports_esports_rounded, const [Color(0xFF4A2C91), Color(0xFF252044)], 1),
+      _featureCard(context, 'دانستنی و رقابت', 'موضوعات متنوع، امتیازگیری و چالش ذهنی', Icons.psychology_alt_rounded, const [Color(0xFF126B68), Color(0xFF183D4A)], 2),
+      _featureCard(context, 'اخبار و تازه‌ها', 'خبرها و اطلاعیه‌هایی که در گپینو منتشر می‌شوند', Icons.newspaper_rounded, const [Color(0xFF9A5A24), Color(0xFF4B2D38)], 6),
+      _featureCard(context, 'مرکز تبلیغات', 'معرفی خدمات، محصولات و فرصت‌های ویژه', Icons.campaign_rounded, const [Color(0xFF563C83), Color(0xFF252044)], 3),
+      const SizedBox(height: 12),
+      const Center(child: Text('PLAY • LEARN • GROW', style: TextStyle(color: Colors.white38, letterSpacing: 2, fontSize: 11))),
     ],
   );
 
-  static Widget _stat(String label, int value, IconData icon) => Column(
-    children: [
-      Icon(icon, color: gold, size: 25),
-      const SizedBox(height: 5),
-      Text('$value', style: const TextStyle(
-        fontSize: 19, fontWeight: FontWeight.bold,
-      )),
-      Text(label, style: const TextStyle(
-        fontSize: 11, color: Colors.white60,
-      )),
-    ],
-  );
+  static Widget _quickAction(BuildContext context, IconData icon, String label, int tab) =>
+    Expanded(child: Material(
+      color: Colors.white.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => (context.findAncestorStateOfType<_HomePageState>())?.setState(() => (context.findAncestorStateOfType<_HomePageState>()!).tab = tab),
+        child: Padding(padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4), child: Column(children: [
+          Icon(icon, color: gold, size: 21), const SizedBox(height: 5),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700)),
+        ])),
+      ),
+    ));
 
+  static Widget _featureCard(BuildContext context, String title, String sub, IconData icon, List<Color> colors, int tab) =>
+    Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: colors, begin: Alignment.topRight, end: Alignment.bottomLeft),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: .09)),
+        boxShadow: [BoxShadow(color: colors.first.withValues(alpha: .18), blurRadius: 14, offset: const Offset(0, 6))],
+      ),
+      child: Material(color: Colors.transparent, child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => (context.findAncestorStateOfType<_HomePageState>())?.setState(() => (context.findAncestorStateOfType<_HomePageState>()!).tab = tab),
+        child: Padding(padding: const EdgeInsets.all(17), child: Row(children: [
+          Container(width: 50, height: 50, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: gold, size: 28)),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+            const SizedBox(height: 4),
+            Text(sub, style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.5)),
+          ])),
+          const Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: Colors.white70),
+        ])),
+      )),
+    );
 
+  static Widget _stat(String label, int value, IconData icon) => Column(children: [
+    Icon(icon, color: gold, size: 23),
+    const SizedBox(height: 6),
+    Text('$value', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 3),
+    Text(label, style: const TextStyle(fontSize: 10, color: Colors.white60)),
+  ]);
 }
 
 class GamesPage extends StatelessWidget {
