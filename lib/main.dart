@@ -2,8 +2,6 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'games/speed_race.dart';
-import 'games/mystery_case.dart';
 import 'games/action_games.dart';
 
 void main() => runApp(const GapinoApp());
