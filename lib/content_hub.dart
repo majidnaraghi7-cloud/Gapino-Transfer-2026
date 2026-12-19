@@ -27,6 +27,11 @@ const _weeklyBooks = <_CatalogItem>[
     'بررسی نقش تجربه، هیجان، شانس و رفتار انسانی در تصمیم‌های مالی.',
     'تصمیم مالی فقط یک محاسبه ریاضی نیست. تجربه‌های شخصی، احساس امنیت، عادت‌ها و برداشت ما از ریسک نیز بر انتخاب‌ها اثر می‌گذارند.\n\nاین پیش‌نمایش کوتاه به‌صورت اختصاصی برای کتابخانه گپینو نوشته شده است.'
   ),
+  _CatalogItem('habits', 'عادت‌های اتمی', 'جیمز کلیر • توسعه فردی', 'چگونه تغییرهای کوچک و پیوسته می‌توانند در بلندمدت به رفتارهای پایدار تبدیل شوند.', 'تغییر پایدار معمولاً با تصمیم‌های بسیار بزرگ آغاز نمی‌شود؛ محیط، نشانه‌ها و تکرار رفتارهای کوچک می‌توانند مسیر عادت را شکل دهند. این معرفی، متن تألیفی گپینو است.'),
+  _CatalogItem('mansearch', 'انسان در جست‌وجوی معنا', 'ویکتور فرانکل • روان‌شناسی', 'نگاهی به معناجویی، مسئولیت و انتخاب نگرش در موقعیت‌های دشوار.', 'معنا برای همه افراد و در همه موقعیت‌ها یکسان نیست. این نگاه، ما را به بررسی ارزش‌ها و مسئولیت‌های شخصی دعوت می‌کند. این متن معرفی تألیفی است.'),
+  _CatalogItem('emotional', 'هوش هیجانی', 'دانیل گلمن • روان‌شناسی', 'آشنایی با نقش شناخت هیجان‌ها، خودتنظیمی و مهارت‌های ارتباطی.', 'شناخت هیجان نخستین گام برای پاسخ سنجیده‌تر است؛ نام‌گذاری احساس و توجه به زمینه آن می‌تواند به انتخاب رفتاری آگاهانه‌تر کمک کند.'),
+  _CatalogItem('mindset', 'طرز فکر', 'کارول دوک • روان‌شناسی تربیتی', 'بررسی باورهای مربوط به توانایی، یادگیری و رشد مهارت‌ها.', 'باور ما درباره امکان یادگیری می‌تواند بر تلاش و واکنش به بازخورد اثر بگذارد. رشد مهارت به تمرین، راهبرد مناسب و بازخورد نیاز دارد.'),
+  _CatalogItem('influence', 'روان‌شناسی نفوذ', 'رابرت چالدینی • روان‌شناسی اجتماعی', 'مروری بر اصول اثرگذاری اجتماعی و تصمیم‌گیری در تعاملات روزمره.', 'شناخت سازوکارهای نفوذ اجتماعی به ما کمک می‌کند پیام‌ها را نقادانه‌تر ارزیابی کنیم و در برابر فشارهای تصمیم‌گیری مکث آگاهانه داشته باشیم.'),
 ];
 
 const _films = <_CatalogItem>[
@@ -73,12 +78,16 @@ class _BooksPageState extends State<BooksPage> {
     await prefs.setStringList('gapino_saved_books', saved.toList());
   }
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) {
+    final weekNumber = DateTime.now().difference(DateTime(2026, 1, 1)).inDays ~/ 7;
+    final start = ((weekNumber % ((_weeklyBooks.length + 2) ~/ 3)) * 3) % _weeklyBooks.length;
+    final weeklySelection = List.generate(3, (index) => _weeklyBooks[(start + index) % _weeklyBooks.length]);
+    return ListView(
     padding: const EdgeInsets.only(bottom: 20),
     children: [
       const _HubHeader(title: 'کتابخانه گپینو', subtitle: 'هر هفته سه پیشنهاد تازه؛ همراه با معرفی و پیش‌نمایش آفلاین'),
       const _HubNotice(text: 'پیش‌نمایش‌های این بخش متن‌های تألیفی گپینو هستند. انتشار متن واقعی کتاب‌ها فقط با مجوز ناشر یا صاحب حق نشر انجام می‌شود.'),
-      ..._weeklyBooks.map((book) => _CatalogCard(
+      ...weeklySelection.map((book) => _CatalogCard(
         item: book,
         saved: saved.contains(book.id),
         onSave: () => _toggle(book.id),
@@ -86,6 +95,7 @@ class _BooksPageState extends State<BooksPage> {
       )),
     ],
   );
+  }
 }
 
 class FilmsPage extends StatefulWidget {
