@@ -100,15 +100,22 @@ void main() {
     await tester.pumpAndSettle();
 
     for (var i = 0; i < 5; i++) {
+      if (i > 0) {
+        await tester.drag(find.byType(ListView), const Offset(0, 1200));
+        await tester.pumpAndSettle();
+      }
       if (find.text('نمایش سرنخ').evaluate().isNotEmpty) {
         await tester.ensureVisible(find.text('نمایش سرنخ'));
         await tester.tap(find.text('نمایش سرنخ'));
         await tester.pumpAndSettle();
       }
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
       final suspectIcon = find.byIcon(Icons.person_search).first;
-      await tester.ensureVisible(suspectIcon);
       final suspectTap = find.ancestor(of: suspectIcon, matching: find.byType(InkWell)).first;
       await tester.tap(suspectTap);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, -500));
       await tester.pumpAndSettle();
 
       final nextLabel = i < 4 ? find.text('پرونده بعدی') : find.text('مشاهده نتیجه');
