@@ -73,6 +73,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('مسابقه سرعت'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('startRaceButton')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('startRaceButton')));
     await tester.pump(const Duration(milliseconds: 50));
@@ -84,8 +86,10 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: EntertainmentHubPage()));
     await tester.pumpAndSettle();
 
+    await tester.drag(find.byType(ListView), const Offset(0, -1100));
+    await tester.pumpAndSettle();
     expect(find.text('معمای سه کلید'), findsOneWidget);
-    await tester.tap(find.text('با گرمای لامپ‌ها هم کمک می‌گیرم'));
+    await tester.tap(find.text('از گرمای لامپ‌ها هم کمک می‌گیرم'));
     await tester.pumpAndSettle();
     expect(find.textContaining('درست است!'), findsOneWidget);
   });
@@ -96,25 +100,21 @@ void main() {
     await tester.pumpAndSettle();
 
     for (var i = 0; i < 5; i++) {
-      await tester.tap(find.text('مظنون اصلی کیست؟').evaluate().isNotEmpty
-          ? find.text('مظنون اصلی کیست؟')
-          : find.text('نمایش سرنخ'));
-      await tester.pumpAndSettle();
       if (find.text('نمایش سرنخ').evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.text('نمایش سرنخ'));
         await tester.tap(find.text('نمایش سرنخ'));
         await tester.pumpAndSettle();
       }
-      final suspects = find.byIcon(Icons.person_search);
-      expect(suspects, findsWidgets);
-      await tester.tap(find.byType(InkWell).last);
+      final suspectIcon = find.byIcon(Icons.person_search).first;
+      await tester.ensureVisible(suspectIcon);
+      final suspectTap = find.ancestor(of: suspectIcon, matching: find.byType(InkWell)).first;
+      await tester.tap(suspectTap);
       await tester.pumpAndSettle();
-      if (i < 4) {
-        await tester.tap(find.text('پرونده بعدی'));
-        await tester.pumpAndSettle();
-      } else {
-        await tester.tap(find.text('مشاهده نتیجه'));
-        await tester.pumpAndSettle();
-      }
+
+      final nextLabel = i < 4 ? find.text('پرونده بعدی') : find.text('مشاهده نتیجه');
+      await tester.ensureVisible(nextLabel);
+      await tester.tap(nextLabel);
+      await tester.pumpAndSettle();
     }
     expect(scoreCallbacks, 1);
   });
