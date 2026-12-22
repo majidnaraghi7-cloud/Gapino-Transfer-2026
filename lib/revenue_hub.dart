@@ -55,18 +55,28 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
 
   Future<void> editPrices() async {
     final a=TextEditingController(text:'0'), b=TextEditingController(text:'0'), d=TextEditingController(text:'0');
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(backgroundColor:panel,title:const Text('تعرفه تبلیغات'),content:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:a,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'تعرفه ۱۲ ساعت (ریال)')),
-      TextField(controller:b,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'تعرفه ۲۴ ساعت (ریال)')),
-      TextField(controller:d,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'تعرفه ۳۶ ساعت (ریال)')),
-    ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('لغو')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره'))]));
+    final gm=TextEditingController(text:'0'), gy=TextEditingController(text:'0');
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(backgroundColor:panel,title:const Text('تعرفه تبلیغات و Gold'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(controller:a,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'تبلیغ ۱۲ ساعت (ریال)')),
+      TextField(controller:b,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'تبلیغ ۲۴ ساعت (ریال)')),
+      TextField(controller:d,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'تبلیغ ۳۶ ساعت (ریال)')),
+      const Divider(),
+      TextField(controller:gm,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Gold ماهانه (ریال)')),
+      TextField(controller:gy,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Gold سالانه (ریال)')),
+    ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('لغو')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره'))]));
     if(ok!=true)return;
     final prices={'12':int.tryParse(a.text)??-1,'24':int.tryParse(b.text)??-1,'36':int.tryParse(d.text)??-1};
-    if(prices.values.any((v)=>v<0)){message('مبلغ‌ها باید عدد نامنفی باشند.');return;}
-    try{final p=await api.goldPlans();await api.adminSaveRevenuePrices(adPrices:prices,goldPlans:p);message('تعرفه‌ها ذخیره شدند.');setState(reload);}
-    catch(e){message(e.toString());}
+    final mp=int.tryParse(gm.text)??-1, yp=int.tryParse(gy.text)??-1;
+    if(prices.values.any((v)=>v<0)||mp<0||yp<0){message('مبلغ‌ها باید عدد نامنفی باشند.');return;}
+    try{
+      await api.adminSaveRevenuePrices(adPrices:prices,goldPlans:[
+        {'code':'gold_monthly','title':'Gold ماهانه','days':30,'price':mp},
+        {'code':'gold_yearly','title':'Gold سالانه','days':365,'price':yp},
+      ]);
+      message('تعرفه‌ها ذخیره شدند.');setState(reload);
+    }catch(e){message(e.toString());}
   }
-\n  bool get admin=>api.currentUser?['is_admin']==true||api.currentUser?['is_admin']==1;
+  bool get admin=>api.currentUser?['is_admin']==true||api.currentUser?['is_admin']==1;
   @override
   Widget build(BuildContext context){
     if(!api.configured)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('سرور گپینو هنوز پیکربندی نشده است. برای فعال‌شدن این بخش باید API_BASE_URL و سرور تنظیم شوند.',textAlign:TextAlign.center)));
