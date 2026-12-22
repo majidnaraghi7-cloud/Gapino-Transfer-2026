@@ -136,6 +136,41 @@ Widget _gamePage(String title, Widget child) => Scaffold(
   body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: child)),
 );
 
+class _LudoBoardPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect=Offset.zero & size;
+    final r=RRect.fromRectAndRadius(rect.deflate(3),const Radius.circular(22));
+    final bg=Paint()..shader=const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF70502D),Color(0xFF261B1B),Color(0xFF0C111C)]).createShader(rect);
+    canvas.drawRRect(r,bg);
+    canvas.drawRRect(r,Paint()..style=PaintingStyle.stroke..strokeWidth=2..color=gold);
+    final cell=size.width/11;
+    final track=Paint()..color=const Color(0xFFBDA77C).withValues(alpha:.18);
+    for(var row=0;row<11;row++){for(var col=0;col<11;col++){
+      final home=(row<4&&col<4)||(row<4&&col>6)||(row>6&&col<4)||(row>6&&col>6);
+      final center=(row>=4&&row<=6&&col>=4&&col<=6);
+      if(!home&&!center&&(row==4||row==5||row==6||col==4||col==5||col==6)){
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(col*cell+2,row*cell+2,cell-4,cell-4),const Radius.circular(4)),track);
+      }
+    }}
+    void base(int row,int col,Color color){
+      final br=RRect.fromRectAndRadius(Rect.fromLTWH(col*cell+5,row*cell+5,cell*4-10,cell*4-10),const Radius.circular(17));
+      canvas.drawRRect(br,Paint()..color=color.withValues(alpha:.26));
+      canvas.drawRRect(br,Paint()..style=PaintingStyle.stroke..strokeWidth=1.5..color=color.withValues(alpha:.8));
+    }
+    base(0,0,const Color(0xFFFF5B73));base(0,7,const Color(0xFF62D8E8));
+    base(7,0,const Color(0xFFFFC857));base(7,7,const Color(0xFF8C6BFF));
+    final center=Offset(size.width/2,size.height/2);
+    final path=Path()..moveTo(center.dx,center.dy-cell*1.45)..lineTo(center.dx+cell*1.45,center.dy)..lineTo(center.dx,center.dy+cell*1.45)..lineTo(center.dx-cell*1.45,center.dy)..close();
+    canvas.drawPath(path,Paint()..shader=const LinearGradient(colors:[Color(0xFFFFE6A6),Color(0xFF9C6A2B)]).createShader(rect));
+    canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth=2..color=const Color(0xFFFFF0C7));
+    canvas.drawCircle(center,cell*.55,Paint()..color=const Color(0xFF171522));
+    final star=TextPainter(text:const TextSpan(text:'✦',style:TextStyle(color:Color(0xFFFFD27A),fontSize:25)),textDirection:TextDirection.ltr)..layout();
+    star.paint(canvas,center-Offset(star.width/2,star.height/2));
+  }
+  @override bool shouldRepaint(covariant CustomPainter oldDelegate)=>false;
+}
+
 class LudoPage extends StatefulWidget {
   const LudoPage({super.key});
   @override State<LudoPage> createState() => _LudoPageState();
@@ -188,23 +223,39 @@ class _LudoPageState extends State<LudoPage> {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(color: const Color(0xFF171B2B), borderRadius: BorderRadius.circular(24), border: Border.all(color: gold.withValues(alpha: .3)), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 9))]),
       child: Column(children: [
-        Wrap(spacing: 12, runSpacing: 12, children: List.generate(4, (i) => InkWell(
-          onTap: () => _move(i),
-          child: Container(
-            width: 65, height: 65,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(colors: _turn == 0 ? [const Color(0xFFFF9AA8), const Color(0xFFB51F48)] : [const Color(0xFF9AEFFF), const Color(0xFF176B9D)]),
-              border: Border.all(color: gold, width: 2),
-              boxShadow: [BoxShadow(color: (_turn == 0 ? const Color(0xFFFF657A) : cyan).withValues(alpha: .3), blurRadius: 12, offset: const Offset(0, 5))],
-            ),
-            child: Center(child: Text(_active[i] < 0 ? (i + 1).toString() : (_active[i] + 1).toString(), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
-          ),
-        ))),
+        const Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+          Text('ROYAL LUDO TABLE',style:TextStyle(color:gold,fontSize:10,letterSpacing:1.5,fontWeight:FontWeight.w900)),
+          Icon(Icons.workspace_premium_rounded,color:gold,size:22),
+        ]),
+        const SizedBox(height:14),
+        AspectRatio(aspectRatio:1,child:LayoutBuilder(builder:(context,box){
+          final tokenSize=(box.maxWidth*.105).clamp(28.0,42.0);
+          Widget tokenGroup(List<int> positions,Color color){
+            return Wrap(spacing:5,runSpacing:5,children:List.generate(4,(i)=>InkWell(
+              onTap:()=>_move(i),
+              borderRadius:BorderRadius.circular(50),
+              child:Container(width:tokenSize,height:tokenSize,
+                decoration:BoxDecoration(shape:BoxShape.circle,
+                  gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color.lerp(color,Colors.white,.65)!,color,Color.lerp(color,Colors.black,.45)!]),
+                  border:Border.all(color:gold.withValues(alpha:.9),width:1.4),
+                  boxShadow:[BoxShadow(color:color.withValues(alpha:.55),blurRadius:9,offset:const Offset(0,4)),const BoxShadow(color:Colors.black87,blurRadius:3,offset:Offset(0,3))]),
+                child:Center(child:Text(positions[i]<0?'\u0024{i+1}':'\u0024{positions[i]+1}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:12))),
+              ),
+            )));
+          }
+          return Stack(children:[
+            Positioned.fill(child:CustomPaint(painter:_LudoBoardPainter())),
+            Positioned(left:box.maxWidth*.08,top:box.maxHeight*.08,width:box.maxWidth*.34,height:box.maxHeight*.34,
+              child:Center(child:tokenGroup(_red,const Color(0xFFFF536C)))),
+            Positioned(right:box.maxWidth*.08,bottom:box.maxHeight*.08,width:box.maxWidth*.34,height:box.maxHeight*.34,
+              child:Center(child:tokenGroup(_blue,const Color(0xFF36C6E8)))),
+          ]);
+        })),
+        const SizedBox(height:12),
         const SizedBox(height: 22),
         GestureDetector(
           onTap: _roll,
-          child: Container(width: 86, height: 86, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: gold.withValues(alpha: .3), blurRadius: 18, offset: const Offset(0, 8))]), child: Center(child: Text(_dice == 0 ? '🎲' : _dice.toString(), style: const TextStyle(color: ink, fontSize: 42, fontWeight: FontWeight.w900)))),
+          child: Container(width: 86, height: 86, decoration: BoxDecoration(borderRadius: BorderRadius.circular(22),gradient: const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFFFFF0C7),Color(0xFFD5A64F),Color(0xFF80501F)]),border:Border.all(color:const Color(0xFFFFE9B1),width:2),boxShadow:[BoxShadow(color:gold.withValues(alpha:.42),blurRadius:22,offset:const Offset(0,9)),const BoxShadow(color:Colors.black87,blurRadius:8,offset:Offset(0,6))]),child: Center(child: Text(_dice == 0 ? '⚄' : _dice.toString(), style: const TextStyle(color: ink, fontSize: 42, fontWeight: FontWeight.w900)))),
         ),
         const SizedBox(height: 14),
         Text(_message, style: const TextStyle(color: gold, fontWeight: FontWeight.w900)),
