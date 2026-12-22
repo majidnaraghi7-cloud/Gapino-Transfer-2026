@@ -69,5 +69,6 @@ try {
  if($method==='GET' && preg_match('#^/v1/(conversations|rooms)/([0-9a-f-]+)/messages$#i',$path,$m)) { $kind=$m[1];$id=$m[2]; if($kind==='conversations'){$q=db()->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');$q->execute(['c'=>$id,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Forbidden'],403);$sql='SELECT * FROM messages WHERE conversation_id=:id ORDER BY created_at DESC LIMIT 100';}else{$sql='SELECT * FROM messages WHERE room_id=:id ORDER BY created_at DESC LIMIT 100';} $q=db()->prepare($sql);$q->execute(['id'=>$id]);out(['messages'=>$q->fetchAll()]); }
  if($method==='GET' && $path==='/v1/subscription') { $q=db()->prepare("SELECT plan,status,starts_at,ends_at FROM subscriptions WHERE user_id=:u ORDER BY created_at DESC LIMIT 1");$q->execute(['u'=>$u['id']]);out(['subscription'=>$q->fetch()?:['plan'=>'free','status'=>'active']]); }
  if($method==='POST' && $path==='/v1/subscription/checkout') out(['error'=>'Payment provider integration and merchant credentials are required before checkout can be enabled'],501);
+ require __DIR__.'/revenue.php';
  out(['error'=>'Not found'],404);
 } catch(Throwable $e) { error_log((string)$e); out(['error'=>'Internal server error'],500); }
