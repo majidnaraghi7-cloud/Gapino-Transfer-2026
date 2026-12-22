@@ -192,7 +192,7 @@ class GapinoGamesHub extends StatelessWidget {
     _GameInfo('chase', 'تعقیب بی‌پایان', 'از موانع فرار کن و رکورد بزن', Icons.directions_run_rounded, [Color(0xFFB64E5B), Color(0xFF572B49)], 'سرعت عمل'),
     _GameInfo('freefall', 'سقوط آزاد', 'مسیر امن را در آسمان پیدا کن', Icons.paragliding_rounded, [Color(0xFF3189A5), Color(0xFF24466F)], 'تمرکز'),
     _GameInfo('penalty', 'پنالتی و ضربه آزاد', 'دروازه‌بان را غافلگیر کن', Icons.sports_soccer_rounded, [Color(0xFF398C68), Color(0xFF205344)], 'مهارت'),
-    _GameInfo('drone', 'نبرد پهپادی', 'در نبرد هوایی پیروز شو', Icons.air_rounded, [Color(0xFF7658C9), Color(0xFF392D70)], 'واکنش'),
+    _GameInfo('drone', 'نبرد پهپادی', 'در نبرد هوایی پیروز شو', Icons.flight_rounded, [Color(0xFF7658C9), Color(0xFF392D70)], 'واکنش'),
     _GameInfo('motor', 'موتورسوار تعقیبی', 'سبقت بگیر و از تعقیب فرار کن', Icons.motorcycle_rounded, [Color(0xFFB87935), Color(0xFF69401F)], 'سرعت'),
     _GameInfo('highway', 'مسابقه بزرگراه', 'از ترافیک عبور کن و نیترو بزن', Icons.directions_car_filled_rounded, [Color(0xFF4775C2), Color(0xFF293C72)], 'رانندگی'),
   ];
@@ -245,7 +245,7 @@ class GapinoGamesHub extends StatelessWidget {
             itemCount: _games.length,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: columns, crossAxisSpacing: 11, mainAxisSpacing: 11,
-              childAspectRatio: columns == 3 ? 1.05 : .92,
+              childAspectRatio: columns == 3 ? 1.05 : .86,
             ),
             itemBuilder: (context, index) {
               final game = _games[index];
