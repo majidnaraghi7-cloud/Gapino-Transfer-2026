@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'games/speed_race.dart';
 import 'games/mystery_case.dart';
+import 'games/real_3d_games.dart';
 
 const ink = Color(0xFF080A13);
 const gold = Color(0xFFFFD27A);
@@ -47,9 +48,9 @@ class BoardGamesHubPage extends StatelessWidget {
           _BoardCard('حکم چهارنفره', 'ROYAL HOKM', 'کارت‌ها را پخش کن و خال حکم را انتخاب کن.', Icons.style_rounded, gold,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HokmPage()))),
           _BoardCard('مسابقه سرعت', 'SPEED RACE', 'رقابت پرهیجان در مسیرهای مسابقه.', Icons.speed_rounded, const Color(0xFFFFA64D),
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => HighwayRacingPage(onScore: onScore ?? (_) {}, stage: 1)))),
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => Real3DSpeedRacePage(onScore: onScore ?? (_) {})))),
           _BoardCard('پرونده مرموز', 'MYSTERY CASE', 'سرنخ‌ها را کنار هم بگذار و راز را کشف کن.', Icons.manage_search_rounded, const Color(0xFFB18CFF),
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => MysteryCasePage(onScore: onScore ?? (_) {})))),
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => Real3DMysteryCasePage(onScore: onScore ?? (_) {})))),
         ],
       ),
     ),
