@@ -320,22 +320,51 @@ class _CatalogCard extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: _ink,
-      builder: (context) => SafeArea(child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item.title, style: const TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          Text(item.subtitle, style: const TextStyle(color: Colors.white60)),
-          const SizedBox(height: 16),
-          Text(item.description, style: const TextStyle(height: 1.8)),
-          const SizedBox(height: 18),
-          const Text('پیش‌نمایش آفلاین', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text(item.preview, style: const TextStyle(height: 1.9)),
-          const SizedBox(height: 16),
-          SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(context), child: const Text('بستن'))),
-        ]),
-      )),
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .76,
+        minChildSize: .5,
+        maxChildSize: .94,
+        builder: (context, scrollController) => SafeArea(
+          child: ListView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            children: [
+              Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(9)))),
+              const SizedBox(height: 18),
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                _CatalogArtwork(item: item, isFilm: isFilm),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(isFilm ? 'پرونده سینمایی' : 'پرونده کتاب', style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 7),
+                  Text(item.title, style: const TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 6),
+                  Text(item.subtitle, style: const TextStyle(color: Colors.white60, height: 1.5)),
+                ])),
+              ]),
+              const SizedBox(height: 20),
+              Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: _gold.withValues(alpha: .2))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('درباره اثر', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text(item.description, style: const TextStyle(height: 1.9)),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF332746), Color(0xFF211A32)]), borderRadius: BorderRadius.circular(16)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [Icon(isFilm ? Icons.movie_filter_rounded : Icons.auto_stories_rounded, color: _gold, size: 19), const SizedBox(width: 8), const Text('یادداشت اختصاصی گپینو', style: TextStyle(color: _gold, fontWeight: FontWeight.bold))]),
+                  const SizedBox(height: 10),
+                  Text(item.preview, style: const TextStyle(height: 2)),
+                ]),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(context), child: const Text('بازگشت به کتابخانه'))),
+            ],
+          ),
+        ),
+      ),
     );
   }
   @override
