@@ -44,7 +44,7 @@ class _Ludo3DPreviewPageState extends State<Ludo3DPreviewPage> {
   late final Geometry _tokenCrownGeometry = SphereGeometry(radius: 0.19);
   late final Geometry _tokenRingGeometry = TorusGeometry(
     radius: 0.19,
-    tube: 0.035,
+    tubeRadius: 0.035,
   );
 
   late final Material _plinthMaterial = _pbr(
@@ -142,7 +142,6 @@ class _Ludo3DPreviewPageState extends State<Ludo3DPreviewPage> {
       geometry: _tokenRingGeometry,
       material: _tokenGold,
       position: vm.Vector3(0, 0.31, 0),
-      rotation: vm.Vector3(math.pi / 2, 0, 0),
     ));
     return children;
   }
@@ -173,7 +172,7 @@ class _Ludo3DPreviewPageState extends State<Ludo3DPreviewPage> {
   void _onPanUpdate(DragUpdateDetails details) {
     setState(() {
       _yaw += details.delta.dx * 0.009;
-      _elevation = (_elevation - details.delta.dy * 0.018).clamp(5.4, 10.5);
+      _elevation = (_elevation - details.delta.dy * 0.018).clamp(5.4, 10.5).toDouble();
     });
   }
 
@@ -262,13 +261,13 @@ class _Ludo3DPreviewPageState extends State<Ludo3DPreviewPage> {
                   ),
                   IconButton(
                     onPressed: () => setState(() {
-                      _radius = (_radius - 0.8).clamp(8.0, 12.0);
+                      _radius = (_radius - 0.8).clamp(8.0, 12.0).toDouble();
                     }),
                     icon: const Icon(Icons.zoom_in_rounded, color: _gold),
                   ),
                   IconButton(
                     onPressed: () => setState(() {
-                      _radius = (_radius + 0.8).clamp(8.0, 12.0);
+                      _radius = (_radius + 0.8).clamp(8.0, 12.0).toDouble();
                     }),
                     icon: const Icon(Icons.zoom_out_rounded, color: _gold),
                   ),
