@@ -160,7 +160,7 @@ class _Ludo3DPreviewPageState extends State<Ludo3DPreviewPage> {
 
   Widget _token(double x, double z, Material color) {
     return SceneNode(
-      position: vm.Vector3(x, 0.31, z),
+      position: vm.Vector3(x, 0.22, z),
       children: [
         SceneMesh(
           geometry: _tokenBaseGeometry,
@@ -248,6 +248,7 @@ class _Ludo3DPreviewPageState extends State<Ludo3DPreviewPage> {
                         settleFrames: 2,
                         pixelRatio: 1.0,
                         cameraBuilder: (_) => PerspectiveCamera(
+                          fovRadiansY: 58 * math.pi / 180,
                           position: vm.Vector3(
                             math.sin(_yaw) * _radius,
                             _elevation,
