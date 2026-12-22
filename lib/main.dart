@@ -9,6 +9,7 @@ import 'games/mystery_case.dart';
 import 'content_hub.dart';
 import 'entertainment_page.dart';
 import 'presentation/gapino_hub.dart';
+import 'revenue_hub.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -109,6 +110,7 @@ class _HomePageState extends State<HomePage> {
     GamesPage(),
     KnowledgePage(),
     ProfilePage(),
+    RevenueHubPage(),
   ];
 
   @override
@@ -137,6 +139,7 @@ class _HomePageState extends State<HomePage> {
             NavigationDestination(icon: Icon(Icons.sports_esports), label: 'بازی‌ها'),
             NavigationDestination(icon: Icon(Icons.psychology), label: 'دانستنی'),
             NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
+            NavigationDestination(icon: Icon(Icons.account_balance_wallet), label: 'درآمد'),
           ],
         ),
       ),
