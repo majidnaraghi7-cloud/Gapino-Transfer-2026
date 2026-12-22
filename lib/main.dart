@@ -233,15 +233,30 @@ class _HomePageState extends State<HomePage> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         body: SafeArea(
-          child: tab == 0
-              ? GapinoDashboard(
-                  coins: GameScore.coinBalance,
-                  onOpenGames: () => setState(() => tab = 1),
-                  onOpenBooks: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksPage())),
-                  onOpenFilms: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilmsPage())),
-                  onOpenFortune: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntertainmentHubPage())),
-                )
-              : pages[tab],
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 280),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(begin: const Offset(.025, 0), end: Offset.zero).animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey<int>(tab),
+              child: tab == 0
+                  ? GapinoDashboard(
+                      coins: GameScore.coinBalance,
+                      onOpenGames: () => setState(() => tab = 1),
+                      onOpenBooks: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksPage())),
+                      onOpenFilms: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilmsPage())),
+                      onOpenFortune: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntertainmentHubPage())),
+                    )
+                  : pages[tab],
+            ),
+          ),
         ),
         bottomNavigationBar: _PremiumNavigationBar(
           selectedIndex: tab,
