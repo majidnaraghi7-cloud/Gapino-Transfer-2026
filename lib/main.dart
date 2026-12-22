@@ -484,7 +484,7 @@ class Dashboard extends StatelessWidget {
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
   @override
-  Widget build(BuildContext context) => const BoardGamesHubPage();
+  Widget build(BuildContext context) => BoardGamesHubPage(onScore: GameScore.add);
 }
 
 class KnowledgePage extends StatefulWidget {
