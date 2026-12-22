@@ -84,6 +84,18 @@ class _Ludo3DPreviewPageState extends State<Ludo3DPreviewPage> {
 
   List<Widget> _buildBoard() {
     final children = <Widget>[
+      SceneNode(components: [
+        DirectionalLightComponent(DirectionalLight(
+          direction: vm.Vector3(-0.7, -1.2, -0.8),
+          color: vm.Vector3(1.0, 0.84, 0.66),
+          intensity: 3.2,
+          castsShadow: true,
+          shadowCascadeCount: 1,
+          shadowMapResolution: 768,
+          shadowMaxDistance: 22,
+          shadowSoftness: 0.12,
+        )),
+      ]),
       SceneMesh(
         geometry: _plinthGeometry,
         material: _plinthMaterial,
@@ -232,6 +244,9 @@ class _Ludo3DPreviewPageState extends State<Ludo3DPreviewPage> {
                       onPanUpdate: _onPanUpdate,
                       child: SceneView.declarative(
                         exposure: 1.25,
+                        renderMode: SceneRenderMode.onDemand,
+                        settleFrames: 2,
+                        pixelRatio: 1.0,
                         cameraBuilder: (_) => PerspectiveCamera(
                           position: vm.Vector3(
                             math.sin(_yaw) * _radius,
