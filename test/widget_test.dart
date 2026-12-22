@@ -39,27 +39,25 @@ void main() {
     expect(find.text('فقط نشان‌شده‌ها'), findsOneWidget);
     expect(find.textContaining('پیش‌نمایش‌های این بخش متن‌های تألیفی گپینو هستند'), findsOneWidget);
   });
-  testWidgets('Curated game hub exposes only the two selected games', (WidgetTester tester) async {
+  testWidgets('Board game hall exposes the three requested tables', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const GapinoApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('بازی‌ها').first);
+    await tester.tap(find.text('بازی').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('میدان رقابت'), findsOneWidget);
+    expect(find.text('باشگاه بازی‌های رومیزی'), findsOneWidget);
+    expect(find.text('منچ سلطنتی'), findsOneWidget);
+    expect(find.text('شطرنج کلاسیک'), findsOneWidget);
+    expect(find.text('حکم چهارنفره'), findsOneWidget);
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
-    expect(find.text('تعقیب بی‌پایان'), findsNothing);
-    expect(find.text('سقوط آزاد'), findsNothing);
-    expect(find.text('پنالتی و ضربه آزاد'), findsNothing);
-    expect(find.text('نبرد پهپادی'), findsNothing);
-    expect(find.text('موتورسوار تعقیبی'), findsNothing);
 
-    await tester.tap(find.text('پرونده مرموز'));
+    await tester.tap(find.text('شطرنج کلاسیک').first);
     await tester.pumpAndSettle();
-    expect(find.text('پرونده 1 از 5'), findsOneWidget);
+    expect(find.text('صفحه تمرینی دونفره؛ مهره و خانه مقصد را لمس کن.'), findsOneWidget);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -79,16 +77,13 @@ void main() {
     expect(find.text('دریفت'), findsOneWidget);
   });
 
-  testWidgets('Entertainment hub offers an interactive daily riddle', (WidgetTester tester) async {
+  testWidgets('Entertainment hub keeps Hafez as the only fortune feature', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: EntertainmentHubPage()));
     await tester.pumpAndSettle();
-
-    await tester.drag(find.byType(ListView), const Offset(0, -1100));
-    await tester.pumpAndSettle();
-    expect(find.text('معمای سه کلید'), findsOneWidget);
-    await tester.tap(find.text('از گرمای لامپ‌ها هم کمک می‌گیرم'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('درست است!'), findsOneWidget);
+    expect(find.text('دیوان حافظ'), findsOneWidget);
+    expect(find.textContaining('فقط دیوان حافظ باقی مانده است'), findsOneWidget);
+    expect(find.text('فال روزانه'), findsNothing);
+    expect(find.text('تاروت نمادین'), findsNothing);
   });
 
   testWidgets('Mystery case awards one game completion per round', (WidgetTester tester) async {
