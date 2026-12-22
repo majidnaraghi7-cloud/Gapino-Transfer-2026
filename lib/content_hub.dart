@@ -248,6 +248,66 @@ class _HubNotice extends StatelessWidget {
   );
 }
 
+class _CatalogArtwork extends StatelessWidget {
+  final _CatalogItem item;
+  final bool isFilm;
+  const _CatalogArtwork({required this.item, required this.isFilm});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = isFilm
+        ? const [Color(0xFF5B3A88), Color(0xFF171A35), Color(0xFF10101D)]
+        : const [Color(0xFFB98745), Color(0xFF65402D), Color(0xFF2A1B25)];
+    final icon = isFilm ? Icons.local_movies_rounded : Icons.auto_stories_rounded;
+    return SizedBox(
+      width: isFilm ? 108 : 76,
+      height: isFilm ? 76 : 104,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            right: 7, top: 5, bottom: 1, left: 1,
+            child: Transform.rotate(
+              angle: isFilm ? .035 : .075,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(11),
+                  color: colors.last,
+                  boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 12, offset: Offset(3, 6))],
+                ),
+              ),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: colors),
+              border: Border.all(color: _gold.withValues(alpha: .7), width: 1.1),
+              boxShadow: [BoxShadow(color: colors.first.withValues(alpha: .28), blurRadius: 13, offset: const Offset(0, 5))],
+            ),
+            child: Stack(
+              children: [
+                Positioned(right: -13, top: -17, child: Container(width: 62, height: 62, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _gold.withValues(alpha: .18), width: 8)))),
+                Positioned(left: 8, bottom: 8, child: Icon(icon, color: _gold.withValues(alpha: .17), size: isFilm ? 46 : 38)),
+                Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, color: const Color(0xFFFFE4A3), size: isFilm ? 29 : 27),
+                  const SizedBox(height: 5),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontSize: isFilm ? 9 : 8, fontWeight: FontWeight.w800, height: 1.2)),
+                  ),
+                ])),
+                Positioned(right: 0, top: 0, bottom: 0, child: Container(width: 3, decoration: BoxDecoration(color: _gold.withValues(alpha: .45), borderRadius: const BorderRadiusDirectional.only(topStart: Radius.circular(10), bottomStart: Radius.circular(10))))),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CatalogCard extends StatelessWidget {
   final _CatalogItem item;
   final bool saved;
@@ -288,7 +348,7 @@ class _CatalogCard extends StatelessWidget {
     ),
     child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(width: 44, height: 48, decoration: BoxDecoration(color: _gold.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(isFilm ? Icons.local_movies_rounded : Icons.auto_stories_rounded, color: _gold, size: 25)),
+        _CatalogArtwork(item: item, isFilm: isFilm),
         const SizedBox(width: 11),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: _gold)),
