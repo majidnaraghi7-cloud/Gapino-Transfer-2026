@@ -12,6 +12,7 @@ on:
       - feature/films-books-ad-center
       - feature/premium-gapino-redesign
       - feature/gapino-cinematic-ui
+      - feature/gapino-real-3d-ludo-prototype
     paths:
       - 'backend/**'
       - 'lib/**'
