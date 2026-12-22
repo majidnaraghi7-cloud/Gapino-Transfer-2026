@@ -72,8 +72,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('مسابقه سرعت'), findsOneWidget);
-    expect(find.text('شروع مسابقه'), findsOneWidget);
-    await tester.tap(find.text('شروع مسابقه'));
+    expect(find.byKey(const ValueKey('startRaceButton')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('startRaceButton')));
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('نیترو'), findsWidgets);
     expect(find.text('دریفت'), findsOneWidget);
