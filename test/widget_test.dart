@@ -57,6 +57,7 @@ void main() {
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('شطرنج کلاسیک').first);
     await tester.tap(find.text('شطرنج کلاسیک').first);
     await tester.pumpAndSettle();
     expect(find.text('صفحه تمرینی دونفره؛ مهره و خانه مقصد را لمس کن.'), findsOneWidget);
