@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gapino/main.dart';
 import 'package:gapino/content_hub.dart';
+import 'package:gapino/games/mystery_case.dart';
 
 void main() {
   setUp(() {
@@ -47,15 +48,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('میدان رقابت'), findsOneWidget);
-    expect(find.text('تعقیب بی‌پایان'), findsOneWidget);
-    expect(find.text('سقوط آزاد'), findsOneWidget);
-    expect(find.text('پنالتی و ضربه آزاد'), findsOneWidget);
-    expect(find.text('نبرد پهپادی'), findsOneWidget);
-    expect(find.text('موتورسوار تعقیبی'), findsOneWidget);
-    expect(find.text('مسابقه بزرگراه'), findsOneWidget);
+    expect(find.text('مسابقه سرعت'), findsOneWidget);
+    expect(find.text('پرونده مرموز'), findsOneWidget);
+    expect(find.text('تعقیب بی‌پایان'), findsNothing);
+    expect(find.text('سقوط آزاد'), findsNothing);
+    expect(find.text('پنالتی و ضربه آزاد'), findsNothing);
+    expect(find.text('نبرد پهپادی'), findsNothing);
+    expect(find.text('موتورسوار تعقیبی'), findsNothing);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Mystery case opens with a playable investigation round', (WidgetTester tester) async {
+    await tester.pumpWidget(MaterialApp(home: MysteryCasePage(onScore: (_) {})));
+    await tester.pumpAndSettle();
+
+    expect(find.text('پرونده 1 از 5'), findsOneWidget);
+    expect(find.text('نمایش سرنخ'), findsOneWidget);
+    await tester.tap(find.text('نمایش سرنخ'));
+    await tester.pumpAndSettle();
+    expect(find.text('به نظر تو مظنون اصلی کیست؟'), findsOneWidget);
   });
 
 }
