@@ -32,10 +32,95 @@ class GapinoApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(
           seedColor: purple,
           brightness: Brightness.dark,
+          surface: panel,
         ),
         useMaterial3: true,
+        fontFamily: 'sans-serif',
+        visualDensity: VisualDensity.standard,
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: <TargetPlatform, PageTransitionsBuilder>{
+            TargetPlatform.android: _GapinoPageTransitionsBuilder(),
+            TargetPlatform.iOS: _GapinoPageTransitionsBuilder(),
+            TargetPlatform.linux: _GapinoPageTransitionsBuilder(),
+            TargetPlatform.macOS: _GapinoPageTransitionsBuilder(),
+            TargetPlatform.windows: _GapinoPageTransitionsBuilder(),
+          },
+        ),
+        textTheme: const TextTheme(
+          displayLarge: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, height: 1.25, letterSpacing: -.5),
+          headlineLarge: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, height: 1.3),
+          headlineMedium: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.35),
+          titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.45),
+          titleMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.5),
+          bodyLarge: TextStyle(fontSize: 15, height: 1.85, color: Color(0xFFF0ECF8)),
+          bodyMedium: TextStyle(fontSize: 13, height: 1.8, color: Color(0xFFD0CADD)),
+          bodySmall: TextStyle(fontSize: 11, height: 1.65, color: Color(0xFFA8A1B5)),
+          labelLarge: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.4),
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF171323),
+          foregroundColor: Color(0xFFFFD27A),
+          centerTitle: false,
+          elevation: 0,
+          titleTextStyle: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFFFFD27A), height: 1.4),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white.withValues(alpha: .045),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          hintStyle: const TextStyle(color: Color(0xFF92899F), fontSize: 13),
+          labelStyle: const TextStyle(color: Color(0xFFD7CDE8), fontSize: 13),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(17), borderSide: const BorderSide(color: Color(0x332F2A3D))),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17), borderSide: const BorderSide(color: Color(0x332F2A3D))),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17), borderSide: const BorderSide(color: gold, width: 1.4)),
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: const Color(0xFF211A32),
+          selectedColor: const Color(0xFF49356F),
+          side: BorderSide(color: gold.withValues(alpha: .22)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+          labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+        ),
+        dividerTheme: DividerThemeData(color: Colors.white.withValues(alpha: .08), thickness: 1, space: 22),
+        cardTheme: CardThemeData(
+          color: panel,
+          elevation: 7,
+          shadowColor: Colors.black.withValues(alpha: .28),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: gold.withValues(alpha: .12))),
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        ),
       ),
       home: const HomePage(),
+    );
+  }
+}
+
+class _GapinoPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _GapinoPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(.035, .018),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
     );
   }
 }
