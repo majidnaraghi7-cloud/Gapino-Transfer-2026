@@ -217,9 +217,20 @@ class _FeatureBanner extends StatelessWidget {
       boxShadow: [BoxShadow(color: _purple.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 7))],
     ),
     child: Row(children: [
-      Container(width: 58, height: 58, decoration: BoxDecoration(
-        color: _gold.withValues(alpha: .14), borderRadius: BorderRadius.circular(18),
-      ), child: Icon(icon, color: _gold, size: 31)),
+      SizedBox(width: 66, height: 66, child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(width: 60, height: 60, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _gold.withValues(alpha: .32), width: 1.2))),
+          Transform.rotate(angle: -.22, child: Container(width: 48, height: 56, decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [_gold.withValues(alpha: .3), _gold.withValues(alpha: .06)]),
+            border: Border.all(color: _gold.withValues(alpha: .45)),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .25), blurRadius: 12, offset: const Offset(3, 5))],
+          ))),
+          Icon(icon, color: const Color(0xFFFFE4A3), size: 30),
+          Positioned(right: 1, top: 3, child: Icon(Icons.auto_awesome_rounded, color: _gold.withValues(alpha: .8), size: 14)),
+        ],
+      )),
       const SizedBox(width: 14),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tag, style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.bold)),
