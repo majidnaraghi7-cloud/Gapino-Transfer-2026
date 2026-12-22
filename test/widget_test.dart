@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gapino/main.dart';
 import 'package:gapino/content_hub.dart';
+import 'package:gapino/entertainment_page.dart';
 import 'package:gapino/games/mystery_case.dart';
 import 'package:gapino/games/speed_race.dart';
 
