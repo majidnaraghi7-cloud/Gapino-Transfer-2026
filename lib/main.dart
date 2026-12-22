@@ -83,6 +83,35 @@ class GapinoApp extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
         ),
         dividerTheme: DividerThemeData(color: Colors.white.withValues(alpha: .08), thickness: 1, space: 22),
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: panel,
+          modalBackgroundColor: panel,
+          showDragHandle: true,
+          dragHandleColor: Colors.white24,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF6F4BC3),
+            foregroundColor: Colors.white,
+            elevation: 5,
+            shadowColor: purple.withValues(alpha: .25),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: gold,
+            side: BorderSide(color: gold.withValues(alpha: .45)),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+          ),
+        ),
         cardTheme: CardThemeData(
           color: panel,
           elevation: 7,
