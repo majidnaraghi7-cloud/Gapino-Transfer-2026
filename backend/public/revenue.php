@@ -8,7 +8,7 @@ if ($method === 'POST' && $path === '/v1/ads') {
   $b=body(); $title=trim((string)($b['title']??'')); $desc=trim((string)($b['description']??'')); $image=trim((string)($b['image_url']??'')); $hours=(int)($b['duration_hours']??0);
   if($title===''||mb_strlen($title)>120||$desc===''||mb_strlen($desc)>1200||!filter_var($image,FILTER_VALIDATE_URL)||!in_array($hours,[12,24,36],true)) out(['error'=>'عنوان، توضیح، نشانی معتبر تصویر و مدت ۱۲/۲۴/۳۶ ساعت الزامی است'],422);
   $p=db()->prepare("SELECT setting_value->>:h FROM revenue_settings WHERE setting_key='ad_prices'"); $p->execute(['h'=>(string)$hours]); $price=$p->fetchColumn();
-  if($price===false) out(['error'=>'تعرفه تبلیغات هنوز توسط مدیر تعیین نشده است'],503);
+  if($price===false || (int)$price<=0) out(['error'=>'تعرفه معتبر تبلیغات هنوز توسط مدیر تعیین نشده است'],503);
   $price=(int)$price;
   $q=db()->prepare("INSERT INTO advertisements(owner_id,title,description,image_url,duration_hours,price) VALUES(:u,:t,:d,:i,:h,:p) RETURNING id,status,price,duration_hours");
   $q->execute(['u'=>$u['id'],'t'=>$title,'d'=>$desc,'i'=>$image,'h'=>$hours,'p'=>$price]);
@@ -46,7 +46,8 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
   if ($method==='POST' && $path==='/v1/admin/revenue/prices') {
     $b=body(); $prices=$b['ad_prices']??null; $plans=$b['gold_plans']??null;
     if(!is_array($prices)||!isset($prices['12'],$prices['24'],$prices['36'])||!is_array($plans)) out(['error'=>'تعرفه‌ها و طرح‌های Gold نامعتبرند'],422);
-    foreach(['12','24','36'] as $h) if(!is_numeric($prices[$h])||(int)$prices[$h]<0) out(['error'=>'مبلغ تعرفه نامعتبر است'],422);
+    foreach(['12','24','36'] as $h) if(!is_numeric($prices[$h])||(int)$prices[$h]<=0) out(['error'=>'تعرفه هر بازه باید بیشتر از صفر باشد'],422);
+    foreach($plans as $plan) if(!is_array($plan)||empty($plan['code'])||empty($plan['title'])||!isset($plan['days'],$plan['price'])||(int)$plan['days']<1||(int)$plan['price']<=0) out(['error'=>'طرح Gold باید عنوان، شناسه، مدت و قیمت مثبت داشته باشد'],422);
     $q=db()->prepare("INSERT INTO revenue_settings(setting_key,setting_value,updated_by) VALUES('ad_prices',CAST(:v AS jsonb),:u) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()");
     $q->execute(['v'=>json_encode(array_map('intval',$prices)),'u'=>$u['id']]);
     $q=db()->prepare("INSERT INTO revenue_settings(setting_key,setting_value,updated_by) VALUES('gold_plans',CAST(:v AS jsonb),:u) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()");
