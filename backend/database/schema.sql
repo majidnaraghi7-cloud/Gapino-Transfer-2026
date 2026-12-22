@@ -59,3 +59,63 @@ INSERT INTO rooms(title, description) VALUES
  ('علم و یادگیری', 'پرسش و گفتگو درباره دانش و یادگیری'),
  ('سرگرمی و معما', 'معماها، بازی‌ها و سرگرمی‌های فکری')
 ON CONFLICT DO NOTHING;
+
+-- Revenue modules: paid ads, service marketplace, and configurable plans.
+CREATE TABLE IF NOT EXISTS revenue_settings (
+ setting_key VARCHAR(80) PRIMARY KEY,
+ setting_value JSONB NOT NULL,
+ updated_by UUID REFERENCES users(id),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO revenue_settings(setting_key, setting_value) VALUES
+ ('ad_prices', '{"12":0,"24":0,"36":0}'::jsonb),
+ ('gold_plans', '[{"code":"gold_monthly","title":"Gold ماهانه","days":30,"price":0},{"code":"gold_yearly","title":"Gold سالانه","days":365,"price":0}]'::jsonb)
+ON CONFLICT(setting_key) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS advertisements (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ owner_id UUID NOT NULL REFERENCES users(id),
+ title VARCHAR(120) NOT NULL,
+ description VARCHAR(1200) NOT NULL,
+ image_url TEXT NOT NULL,
+ duration_hours SMALLINT NOT NULL CHECK(duration_hours IN (12,24,36)),
+ price BIGINT NOT NULL CHECK(price >= 0),
+ status VARCHAR(24) NOT NULL DEFAULT 'pending_payment'
+   CHECK(status IN ('pending_payment','pending_review','active','rejected','expired','paused')),
+ starts_at TIMESTAMPTZ,
+ expires_at TIMESTAMPTZ,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS advertisements_active_idx ON advertisements(status, expires_at DESC);
+
+CREATE TABLE IF NOT EXISTS service_listings (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ owner_id UUID NOT NULL REFERENCES users(id),
+ title VARCHAR(120) NOT NULL,
+ category VARCHAR(60) NOT NULL,
+ description VARCHAR(1600) NOT NULL,
+ contact TEXT NOT NULL,
+ price_label VARCHAR(80),
+ status VARCHAR(24) NOT NULL DEFAULT 'pending_review'
+   CHECK(status IN ('pending_review','active','rejected','paused')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS service_listings_public_idx ON service_listings(status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS revenue_orders (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id UUID NOT NULL REFERENCES users(id),
+ item_type VARCHAR(30) NOT NULL CHECK(item_type IN ('advertisement','gold','game_pack','service_feature')),
+ item_id UUID,
+ amount BIGINT NOT NULL CHECK(amount >= 0),
+ currency VARCHAR(8) NOT NULL DEFAULT 'IRR',
+ status VARCHAR(20) NOT NULL DEFAULT 'pending',
+ provider VARCHAR(40),
+ provider_reference TEXT,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ paid_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS revenue_orders_user_idx ON revenue_orders(user_id, created_at DESC);
+
