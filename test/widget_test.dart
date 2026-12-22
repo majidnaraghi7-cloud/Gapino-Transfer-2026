@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gapino/main.dart';
 import 'package:gapino/content_hub.dart';
 import 'package:gapino/games/mystery_case.dart';
+import 'package:gapino/games/speed_race.dart';
 
 void main() {
   setUp(() {
@@ -64,6 +65,18 @@ void main() {
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Speed race starts and exposes driving controls', (WidgetTester tester) async {
+    await tester.pumpWidget(MaterialApp(home: HighwayRacingPage(onScore: (_) {})));
+    await tester.pumpAndSettle();
+
+    expect(find.text('مسابقه سرعت'), findsOneWidget);
+    expect(find.text('شروع مسابقه'), findsOneWidget);
+    await tester.tap(find.text('شروع مسابقه'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('نیترو'), findsOneWidget);
+    expect(find.text('دریفت'), findsOneWidget);
   });
 
   testWidgets('Mystery case opens with a playable investigation round', (WidgetTester tester) async {
