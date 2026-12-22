@@ -256,7 +256,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         const SizedBox(height: 10),
         if (!_running) ...[
           if (_finished) Text(_score > _rivalScore ? 'پیروز شدی! اعتبار گاراژ گرفتی.' : 'رقیب رایانه‌ای جلو افتاد؛ دوباره تلاش کن.', textAlign: TextAlign.center, style: TextStyle(color: accent)),
-          FilledButton.icon(onPressed: _start, icon: const Icon(Icons.flag), label: Text(_finished ? 'مسابقه دوباره' : 'شروع مسابقه')),
+          FilledButton.icon(key: const ValueKey('startRaceButton'), onPressed: _start, icon: const Icon(Icons.flag), label: Text(_finished ? 'مسابقه دوباره' : 'شروع مسابقه')),
           OutlinedButton.icon(onPressed: _openGarage, icon: const Icon(Icons.garage), label: const Text('ورود به گاراژ')),
         ],
       ])),
