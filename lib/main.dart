@@ -35,7 +35,7 @@ class GapinoApp extends StatelessWidget {
           surface: panel,
         ),
         useMaterial3: true,
-        fontFamily: 'sans-serif',
+        fontFamily: 'Vazirmatn',
         visualDensity: VisualDensity.standard,
         pageTransitionsTheme: const PageTransitionsTheme(
           builders: <TargetPlatform, PageTransitionsBuilder>{
