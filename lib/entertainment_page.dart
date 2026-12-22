@@ -15,7 +15,39 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
   int selectedMonth = 1;
   String selectedFortune = 'فال روزانه';
   int fortuneIndex = 0;
+  int riddleIndex = 0;
   int? dailyRiddleChoice;
+
+  static const riddles = <Map<String, Object>>[
+    {
+      'title': 'معمای سه کلید',
+      'question': 'سه کلید بیرون اتاق و سه لامپ داخل اتاق هستند. فقط یک‌بار اجازه داری وارد اتاق شوی. چطور می‌فهمی هر کلید برای کدام لامپ است؟',
+      'options': <String>['کلیدها را تصادفی روشن و خاموش می‌کنم', 'از گرمای لامپ‌ها هم کمک می‌گیرم', 'بدون ورود به اتاق نمی‌شود'],
+      'answer': 1,
+      'explanation': 'درست است! کلید اول را چند دقیقه روشن و سپس خاموش کن؛ کلید دوم را کوتاه روشن و خاموش کن؛ کلید سوم را روشن بگذار. لامپ روشن برای کلید سوم است و گرمای دو لامپ خاموش، دو کلید دیگر را مشخص می‌کند.',
+    },
+    {
+      'title': 'سبقت در مسابقه',
+      'question': 'در یک مسابقه از نفر دوم سبقت می‌گیری. حالا در چه جایگاهی هستی؟',
+      'options': <String>['نفر اول', 'نفر دوم', 'نفر سوم'],
+      'answer': 1,
+      'explanation': 'درست است! جای نفر دومی را گرفته‌ای؛ پس خودت نفر دوم هستی، نه اول.',
+    },
+    {
+      'title': 'پنج دستگاه',
+      'question': 'اگر ۵ دستگاه در ۵ دقیقه ۵ قطعه بسازند، ۱۰۰ دستگاه در ۵ دقیقه چند قطعه می‌سازند؟',
+      'options': <String>['۲۰ قطعه', '۵۰ قطعه', '۱۰۰ قطعه'],
+      'answer': 2,
+      'explanation': 'درست است! هر دستگاه در ۵ دقیقه یک قطعه می‌سازد؛ پس ۱۰۰ دستگاه در همان مدت ۱۰۰ قطعه تولید می‌کنند.',
+    },
+    {
+      'title': 'عدد بعدی',
+      'question': 'الگوی ۲، ۶، ۱۲، ۲۰، ۳۰ را ادامه بده. عدد بعدی چیست؟',
+      'options': <String>['۳۶', '۴۰', '۴۲'],
+      'answer': 2,
+      'explanation': 'درست است! اختلاف‌ها ۴، ۶، ۸ و ۱۰ هستند؛ اختلاف بعدی ۱۲ است و ۳۰ + ۱۲ = ۴۲.',
+    },
+  ];
 
   static const weeklyChallenges = <String>[
     'از یکی از دوستان یا اعضای خانواده یک خاطره بامزه بپرس؛ بعد یک خاطره مشابه از خودت تعریف کن.',
@@ -94,17 +126,18 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
           const SizedBox(height: 8),
           const Text('چالش تازه هر هفته به‌صورت خودکار و بدون نیاز به اینترنت نمایش داده می‌شود.', style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.8)),
         ])),
-        _heading('معمای کوتاه امروز','یک چالش کوچک برای تیزکردن دقت و استدلال.'),
+        _heading('چالش معما','چند معمای کوتاه؛ پاسخ را انتخاب کن و منطق راه‌حل را ببین.'),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
-            Icon(Icons.psychology_alt_rounded, color: _gold, size: 25),
-            SizedBox(width: 9),
-            Text('معمای سه کلید', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          Row(children: [
+            const Icon(Icons.psychology_alt_rounded, color: _gold, size: 25),
+            const SizedBox(width: 9),
+            Expanded(child: Text(riddles[riddleIndex]['title'] as String, style: const TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 17))),
+            Text('${riddleIndex + 1}/${riddles.length}', style: const TextStyle(color: Colors.white54)),
           ]),
           const SizedBox(height: 10),
-          const Text('سه کلید بیرون اتاق و سه لامپ داخل اتاق هستند. فقط یک‌بار اجازه داری وارد اتاق شوی. چطور می‌فهمی هر کلید برای کدام لامپ است؟', style: TextStyle(height: 1.85)),
+          Text(riddles[riddleIndex]['question'] as String, style: const TextStyle(height: 1.85)),
           const SizedBox(height: 12),
-          ...['با روشن و خاموش‌کردن تصادفی کلیدها','از گرمای لامپ‌ها هم کمک می‌گیرم','بدون ورود به اتاق نمی‌شود'].asMap().entries.map((entry) =>
+          ...(riddles[riddleIndex]['options'] as List<String>).asMap().entries.map((entry) =>
             Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: SizedBox(width: double.infinity, child: OutlinedButton(
               onPressed: dailyRiddleChoice == null ? () => setState(() => dailyRiddleChoice = entry.key) : null,
               style: OutlinedButton.styleFrom(
@@ -116,11 +149,14 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
           ),
           if (dailyRiddleChoice != null) ...[
             const SizedBox(height: 10),
-            Text(dailyRiddleChoice == 1
-              ? 'درست است! کلید اول را چند دقیقه روشن و سپس خاموش کن؛ کلید دوم را کمی روشن و خاموش کن؛ کلید سوم را روشن بگذار. هنگام ورود، لامپ روشن برای کلید سوم است و تفاوت گرمای دو لامپ خاموش، دو کلید دیگر را مشخص می‌کند.'
-              : 'راه‌حل این است: یکی از لامپ‌ها روشن می‌ماند، یکی مدتی روشن بوده و گرم‌تر است و سومی مدت کوتاهی روشن بوده و خنک‌تر است؛ به این ترتیب هر سه کلید قابل تشخیص‌اند.',
+            Text(dailyRiddleChoice == riddles[riddleIndex]['answer']
+              ? riddles[riddleIndex]['explanation'] as String
+              : 'این گزینه درست نیست. پاسخ درست: ${(riddles[riddleIndex]['options'] as List<String>)[riddles[riddleIndex]['answer'] as int]}. ${riddles[riddleIndex]['explanation']}',
               style: const TextStyle(color: Colors.white70, height: 1.8)),
-            TextButton(onPressed: () => setState(() => dailyRiddleChoice = null), child: const Text('دوباره امتحان کن')),
+            TextButton(onPressed: () => setState(() {
+              riddleIndex = (riddleIndex + 1) % riddles.length;
+              dailyRiddleChoice = null;
+            }), child: const Text('معمای بعدی')),
           ],
         ])),
         _heading('متولدین ماه‌ها','ماه تولدت را انتخاب کن و توصیف نمادین آن را ببین.'),
