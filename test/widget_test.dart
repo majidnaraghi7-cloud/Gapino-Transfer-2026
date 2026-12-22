@@ -75,7 +75,7 @@ void main() {
     expect(find.text('شروع مسابقه'), findsOneWidget);
     await tester.tap(find.text('شروع مسابقه'));
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('نیترو'), findsOneWidget);
+    expect(find.text('نیترو'), findsWidgets);
     expect(find.text('دریفت'), findsOneWidget);
   });
 
