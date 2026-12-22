@@ -405,7 +405,7 @@ class GapinoGamesHub extends StatelessWidget {
         )),
         SliverPadding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 0), sliver: SliverToBoxAdapter(
           child: Container(
-            height: 150,
+            height: 172,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(25),
@@ -460,7 +460,7 @@ class _LargeGameCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(26),
       child: Ink(
-        height: 190,
+        height: 222,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
