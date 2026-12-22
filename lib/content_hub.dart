@@ -95,6 +95,7 @@ class _BooksPageState extends State<BooksPage> {
     padding: const EdgeInsets.only(bottom: 20),
     children: [
       const _HubHeader(title: 'کتابخانه گپینو', subtitle: 'هر هفته سه پیشنهاد تازه؛ همراه با معرفی و پیش‌نمایش آفلاین'),
+      const _FeatureBanner(title: 'چند دقیقه برای ذهن خودت', subtitle: 'کتاب‌های منتخب، ایده‌های ماندگار و پیش‌نمایش‌های اختصاصی گپینو', icon: Icons.auto_stories_rounded, tag: 'کتاب‌های منتخب'),
       const _HubNotice(text: 'پیش‌نمایش‌های این بخش متن‌های تألیفی گپینو هستند. انتشار متن واقعی کتاب‌ها فقط با مجوز ناشر یا صاحب حق نشر انجام می‌شود.'),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: TextField(controller: searchController, onChanged: (value) => setState(() => searchText = value), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'جست‌وجوی کتاب'))),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: FilterChip(label: const Text('فقط نشان‌شده‌ها'), selected: savedOnly, onSelected: (value) => setState(() => savedOnly = value))),
@@ -146,6 +147,7 @@ class _FilmsPageState extends State<FilmsPage> {
     padding: const EdgeInsets.only(bottom: 20),
     children: [
       const _HubHeader(title: 'کتابخانه فیلم', subtitle: 'آثار منتخب با معرفی، ژانر و یادداشت داستانی'),
+      const _FeatureBanner(title: 'امشب چی ببینیم؟', subtitle: 'فیلم‌ها را بر اساس حال‌وهوا و ژانر کشف کن؛ بدون ادعای پخش غیرمجاز', icon: Icons.local_movies_rounded, tag: 'پیشنهاد تماشا'),
       const _HubNotice(text: 'این بخش کاتالوگ معرفی فیلم است و فایل ویدئویی ارائه نمی‌کند. افزودن یا پخش فیلم کامل نیازمند مجوز توزیع و نمایش است.'),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Wrap(spacing: 8, runSpacing: 8, children: genres.map((genre) => ChoiceChip(label: Text(genre), selected: selectedGenre == genre, selectedColor: _purple, onSelected: (_) => setState(() => selectedGenre = genre))).toList())),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: TextField(controller: searchController, onChanged: (value) => setState(() => searchText = value), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'جست‌وجوی فیلم'))),
@@ -173,6 +175,39 @@ class _HubHeader extends StatelessWidget {
       Text(title, style: const TextStyle(color: _gold, fontSize: 25, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
       Text(subtitle, style: const TextStyle(color: Colors.white70, height: 1.6)),
+    ]),
+  );
+}
+
+class _FeatureBanner extends StatelessWidget {
+  final String title, subtitle, tag;
+  final IconData icon;
+  const _FeatureBanner({required this.title, required this.subtitle, required this.icon, required this.tag});
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(
+        begin: Alignment.topRight, end: Alignment.bottomLeft,
+        colors: [Color(0xFF6840A4), Color(0xFF241B38), Color(0xFF171222)],
+      ),
+      border: Border.all(color: _gold.withValues(alpha: .45)),
+      boxShadow: [BoxShadow(color: _purple.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 7))],
+    ),
+    child: Row(children: [
+      Container(width: 58, height: 58, decoration: BoxDecoration(
+        color: _gold.withValues(alpha: .14), borderRadius: BorderRadius.circular(18),
+      ), child: Icon(icon, color: _gold, size: 31)),
+      const SizedBox(width: 14),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tag, style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 5),
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 5),
+        Text(subtitle, style: const TextStyle(color: Colors.white70, height: 1.5, fontSize: 12)),
+      ])),
     ]),
   );
 }
