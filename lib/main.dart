@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'games/action_games.dart';
 import 'games/speed_race.dart';
 import 'games/mystery_case.dart';
 import 'content_hub.dart';
@@ -303,26 +302,6 @@ class GamesPage extends StatelessWidget {
     ),
     onGameTap: (game) {
       switch (game) {
-        case 'chase':
-          _chooseStage(context, 'تعقیب بی‌پایان',
-            (stage) => EndlessChasePage(onScore: GameScore.add, stage: stage));
-          break;
-        case 'freefall':
-          _chooseStage(context, 'سقوط آزاد',
-            (stage) => FreeFallActionPage(onScore: GameScore.add, stage: stage));
-          break;
-        case 'penalty':
-          _chooseStage(context, 'پنالتی و ضربه آزاد',
-            (stage) => PenaltyFreeKickPage(onScore: GameScore.add, stage: stage));
-          break;
-        case 'drone':
-          _chooseStage(context, 'نبرد پهپادی',
-            (stage) => DroneArenaPage(onScore: GameScore.add, stage: stage));
-          break;
-        case 'motor':
-          _chooseStage(context, 'موتورسوار تعقیبی',
-            (stage) => MotorRacingPage(onScore: GameScore.add, stage: stage));
-          break;
         case 'highway':
           _chooseStage(context, 'مسابقه سرعت',
             (stage) => HighwayRacingPage(onScore: GameScore.add, stage: stage));
@@ -332,7 +311,6 @@ class GamesPage extends StatelessWidget {
             builder: (_) => MysteryCasePage(onScore: GameScore.add),
           ));
           break;
-      }
     },
   );
 
