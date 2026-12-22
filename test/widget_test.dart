@@ -89,6 +89,35 @@ void main() {
     expect(find.textContaining('درست است!'), findsOneWidget);
   });
 
+  testWidgets('Mystery case awards one game completion per round', (WidgetTester tester) async {
+    var scoreCallbacks = 0;
+    await tester.pumpWidget(MaterialApp(home: MysteryCasePage(onScore: (_) => scoreCallbacks++)));
+    await tester.pumpAndSettle();
+
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.text('مظنون اصلی کیست؟').evaluate().isNotEmpty
+          ? find.text('مظنون اصلی کیست؟')
+          : find.text('نمایش سرنخ'));
+      await tester.pumpAndSettle();
+      if (find.text('نمایش سرنخ').evaluate().isNotEmpty) {
+        await tester.tap(find.text('نمایش سرنخ'));
+        await tester.pumpAndSettle();
+      }
+      final suspects = find.byIcon(Icons.person_search);
+      expect(suspects, findsWidgets);
+      await tester.tap(find.byType(InkWell).last);
+      await tester.pumpAndSettle();
+      if (i < 4) {
+        await tester.tap(find.text('پرونده بعدی'));
+        await tester.pumpAndSettle();
+      } else {
+        await tester.tap(find.text('مشاهده نتیجه'));
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(scoreCallbacks, 1);
+  });
+
   testWidgets('Mystery case opens with a playable investigation round', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(home: MysteryCasePage(onScore: (_) {})));
     await tester.pumpAndSettle();
