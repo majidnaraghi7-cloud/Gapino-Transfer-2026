@@ -14,6 +14,15 @@ on:
       - 'pubspec.lock'
       - 'gapino_logo_full.png'
       - '.github/workflows/build-apk.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
