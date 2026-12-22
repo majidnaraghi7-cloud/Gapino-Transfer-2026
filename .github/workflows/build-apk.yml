@@ -70,7 +70,7 @@ jobs:
 
       - name: Initialize Flutter Scene asset pipeline
         run: |
-          dart run flutter_scene:init
+          printf 'n\n' | timeout 5m dart run flutter_scene:init
           flutter pub get
 
       - name: Enable Flutter GPU on Android
