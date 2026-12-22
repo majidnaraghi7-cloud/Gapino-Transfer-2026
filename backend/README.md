@@ -28,3 +28,16 @@ message pagination, push notifications, rate limiting, audit logs, abuse reporti
 backup/restore, HTTPS, secrets management, security review and load testing remain required.
 The local OTP response exposes a debug code only when `APP_ENV=local`; never use local mode in production.
 The checkout endpoint deliberately returns HTTP 501 until a real gateway is configured.
+
+## Revenue modules (development foundation)
+The API also provides:
+- `GET/POST /v1/ads` — public active ads and authenticated ad submissions (image URL, 12/24/36-hour duration).
+- `GET/POST /v1/services` — public approved service listings and authenticated submissions.
+- `GET /v1/revenue/plans` — Gold plan catalogue.
+- `POST /v1/revenue/checkout` — intentionally returns HTTP 501 until a real payment gateway is integrated.
+- `GET /v1/admin/revenue` and `POST /v1/admin/revenue/prices` — admin-only revenue overview and configurable ad/Gold prices.
+- `POST /v1/admin/revenue/ads/{id}/status` and `POST /v1/admin/revenue/services/{id}/status` — admin moderation.
+
+Apply the updated `database/schema.sql` to PostgreSQL before deploying these endpoints. New ad prices and Gold plan prices default to zero and must be set by an authorized administrator. Ad submissions create pending orders and are not published until payment is verified outside the app and an administrator moves the ad through review to active. Do not treat the current flow as live billing.
+
+Still required before launch: image upload/storage (the current form accepts an image URL), real payment provider integration with signed callbacks and idempotent reconciliation, refund handling, admin bootstrap/role provisioning, audit logs, rate limits, and security/privacy review. The game-pack checkout button is a placeholder until the same gateway is integrated.
