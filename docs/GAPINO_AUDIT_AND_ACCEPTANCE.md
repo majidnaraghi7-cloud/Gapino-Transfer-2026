@@ -67,3 +67,22 @@ A feature is accepted only when:
 ## Explicit non-claims
 
 At the time this audit was written, no source changes to production app functionality have been made, no APK has been built in this turn, and no Android device test has been performed. This file is an audit baseline and implementation contract only.
+
+
+## Additional backend source inspection
+
+The PHP API entry point is currently concentrated in backend/public/index.php rather than a separately versioned routing/controller structure.
+
+Additional source-level observations:
+- JWT authentication and blocked-user checks are present for authenticated routes.
+- OTP requests are rate-limited to three per phone within 15 minutes, and verification attempts are capped. Real SMS delivery still depends on environment-provided provider settings.
+- Direct conversations check membership when reading or sending messages.
+- Public-room message reads and writes are available to authenticated users; the inspected API does not expose a moderation/admin route set.
+- The users table has an is_admin field, but the inspected API does not apply an explicit admin authorization guard to management operations because no management endpoints were found in the inspected entry point.
+- Message retrieval is limited to the latest 100 records and does not expose cursor pagination.
+- The message endpoint accepts attachment_url as supplied input; a production implementation needs validated upload/storage ownership and safe URL policy rather than trusting arbitrary client URLs.
+- The API sets CORS origin from configuration but falls back to '*'. Production deployment must set a narrow trusted origin where applicable.
+- The current endpoints are request/response REST operations. The inspected files do not establish websocket/realtime delivery or push-notification delivery.
+- A payment_orders table exists, but checkout is explicitly disabled with HTTP 501. No verified payment callback/signature flow is present in the inspected entry point.
+
+These are source-inspection findings, not penetration-test results. They require runtime verification and a dedicated security review before public launch.
