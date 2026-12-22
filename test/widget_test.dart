@@ -34,4 +34,28 @@ void main() {
     expect(find.text('فقط نشان‌شده‌ها'), findsOneWidget);
     expect(find.textContaining('پیش‌نمایش‌های این بخش متن‌های تألیفی گپینو هستند'), findsOneWidget);
   });
+  testWidgets('Redesigned game hub shows all six playable game entries', (WidgetTester tester) async {
+    await tester.view.setPhysicalSize(const Size(430, 900));
+    await tester.view.setDevicePixelRatio(1);
+    await tester.pumpWidget(const GapinoApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('بازی‌ها'),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('میدان رقابت'), findsOneWidget);
+    expect(find.text('تعقیب بی‌پایان'), findsOneWidget);
+    expect(find.text('سقوط آزاد'), findsOneWidget);
+    expect(find.text('پنالتی و ضربه آزاد'), findsOneWidget);
+    expect(find.text('نبرد پهپادی'), findsOneWidget);
+    expect(find.text('موتورسوار تعقیبی'), findsOneWidget);
+    expect(find.text('مسابقه بزرگراه'), findsOneWidget);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
 }

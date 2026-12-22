@@ -8,6 +8,7 @@ import 'games/action_games.dart';
 import 'games/speed_race.dart';
 import 'content_hub.dart';
 import 'entertainment_page.dart';
+import 'presentation/gapino_hub.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -117,7 +118,19 @@ class _HomePageState extends State<HomePage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        body: SafeArea(child: pages[tab]),
+        body: SafeArea(
+          child: tab == 0
+              ? GapinoDashboard(
+                  coins: GameScore.coinBalance,
+                  onOpenGames: () => setState(() => tab = 1),
+                  onOpenBooks: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksPage())),
+                  onOpenFilms: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilmsPage())),
+                  onOpenFortune: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntertainmentHubPage())),
+                  onOpenAds: () => setState(() => tab = 3),
+                  onOpenMessages: () => setState(() => tab = 4),
+                )
+              : pages[tab],
+        ),
         bottomNavigationBar: NavigationBar(
           backgroundColor: panel,
           indicatorColor: purple.withValues(alpha: 0.25),
@@ -287,31 +300,41 @@ class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
 
   @override
-  Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('شش بازی اکشن', 'چهار مرحله اول هر بازی رایگان است؛ مراحل بعدی را با سکه باز کن و با حریف رایانه‌ای رقابت کن.'),
-    PremiumCard(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntertainmentHubPage())), child: const Row(children: [Icon(Icons.auto_awesome, color: gold, size: 30), SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('فال و طالع‌بینی سرگرمی', style: TextStyle(fontWeight: FontWeight.bold)), Text('فال روزانه، حافظ، تاروت نمادین و ویژگی‌های متولدین ماه‌ها', style: TextStyle(color: Colors.white60))])), Icon(Icons.chevron_left, color: gold)])),
-    PremiumCard(child: ValueListenableBuilder<int>(
-      valueListenable: GameScore.coinBalance,
-      builder: (_, coins, __) => Row(children: [
-        const Icon(Icons.monetization_on, color: gold, size: 28),
-        const SizedBox(width: 10),
-        Expanded(child: Text('موجودی سکه: $coins', style: const TextStyle(fontWeight: FontWeight.bold))),
-        const Text('۴ مرحله رایگان', style: TextStyle(color: Colors.white60, fontSize: 12)),
-      ]),
-    )),
-    _item(context, 'تعقیب بی‌پایان', 'فرار از تعقیب‌کننده هوشمند و عبور از موانع',
-      (stage) => EndlessChasePage(onScore: GameScore.add, stage: stage), Icons.directions_run),
-    _item(context, 'سقوط آزاد', 'عبور از موانع و ثبت رکورد در رقابت با سیستم',
-      (stage) => FreeFallActionPage(onScore: GameScore.add, stage: stage), Icons.paragliding),
-    _item(context, 'پنالتی و ضربه آزاد', 'شوت در برابر دروازه‌بان هوشمند رایانه',
-      (stage) => PenaltyFreeKickPage(onScore: GameScore.add, stage: stage), Icons.sports_soccer),
-    _item(context, 'نبرد پهپادی', 'نبرد هوایی با پهپاد هدایت‌شده توسط رایانه',
-      (stage) => DroneArenaPage(onScore: GameScore.add, stage: stage), Icons.air),
-    _item(context, 'موتورسوار تعقیبی', 'مسابقه سرعت و سبقت از رقیب رایانه‌ای',
-      (stage) => MotorRacingPage(onScore: GameScore.add, stage: stage), Icons.motorcycle),
-    _item(context, 'مسابقه بزرگراه', 'سبقت از ترافیک، نیترو، دریفت و فرار از پلیس در رقابت با راننده رایانه‌ای',
-      (stage) => HighwayRacingPage(onScore: GameScore.add, stage: stage), Icons.directions_car),
-  ]);
+  Widget build(BuildContext context) => GapinoGamesHub(
+    coins: GameScore.coinBalance,
+    onOpenFortune: () => Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const EntertainmentHubPage()),
+    ),
+    onGameTap: (game) {
+      switch (game) {
+        case 'chase':
+          _chooseStage(context, 'تعقیب بی‌پایان',
+            (stage) => EndlessChasePage(onScore: GameScore.add, stage: stage));
+          break;
+        case 'freefall':
+          _chooseStage(context, 'سقوط آزاد',
+            (stage) => FreeFallActionPage(onScore: GameScore.add, stage: stage));
+          break;
+        case 'penalty':
+          _chooseStage(context, 'پنالتی و ضربه آزاد',
+            (stage) => PenaltyFreeKickPage(onScore: GameScore.add, stage: stage));
+          break;
+        case 'drone':
+          _chooseStage(context, 'نبرد پهپادی',
+            (stage) => DroneArenaPage(onScore: GameScore.add, stage: stage));
+          break;
+        case 'motor':
+          _chooseStage(context, 'موتورسوار تعقیبی',
+            (stage) => MotorRacingPage(onScore: GameScore.add, stage: stage));
+          break;
+        case 'highway':
+          _chooseStage(context, 'مسابقه بزرگراه',
+            (stage) => HighwayRacingPage(onScore: GameScore.add, stage: stage));
+          break;
+      }
+    },
+  );
 
   void _chooseStage(BuildContext context, String title, Widget Function(int stage) buildPage) {
     const costs = [0, 0, 0, 0, 100, 150, 220, 300];
