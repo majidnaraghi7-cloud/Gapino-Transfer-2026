@@ -80,7 +80,7 @@ jobs:
           s = p.read_text()
           marker = 'io.flutter.embedding.android.EnableFlutterGPU'
           if marker not in s:
-              s = s.replace('<application', '<application\\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />', 1)
+              s = s.replace('<application', '<application\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />', 1)
               p.write_text(s)
           PY
 
