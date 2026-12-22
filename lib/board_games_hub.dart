@@ -65,28 +65,63 @@ class _BoardCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 15),
+    padding: const EdgeInsets.only(bottom: 17),
     child: Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(27),
         child: Ink(
-          height: 145,
-          padding: const EdgeInsets.all(17),
+          height: 166,
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [accent.withValues(alpha: .28), const Color(0xFF1A1D2D), ink]),
-            border: Border.all(color: accent.withValues(alpha: .4)),
-            boxShadow: [BoxShadow(color: accent.withValues(alpha: .16), blurRadius: 23, offset: const Offset(0, 9)), const BoxShadow(color: Colors.black45, blurRadius: 8, offset: Offset(0, 5))],
+            borderRadius: BorderRadius.circular(27),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [accent.withValues(alpha: .32), const Color(0xFF24243A), const Color(0xFF0D101D)]),
+            border: Border.all(color: accent.withValues(alpha: .52), width: 1.15),
+            boxShadow: [
+              BoxShadow(color: accent.withValues(alpha: .20), blurRadius: 28, offset: const Offset(0, 12)),
+              const BoxShadow(color: Colors.black87, blurRadius: 12, offset: Offset(0, 8)),
+            ],
           ),
           child: Stack(children: [
-            Positioned(left: -8, bottom: -42, child: Icon(icon, size: 150, color: accent.withValues(alpha: .13))),
+            Positioned(right: -12, top: -28, child: Container(
+              width: 150, height: 150,
+              decoration: BoxDecoration(shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [accent.withValues(alpha: .24), accent.withValues(alpha: 0)])),
+            )),
+            Positioned(right: 12, top: 12, child: Transform.rotate(
+              angle: -.12,
+              child: Container(width: 78, height: 78,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(19),
+                  gradient: LinearGradient(begin: Alignment.topLeft,end: Alignment.bottomRight,
+                    colors: [accent.withValues(alpha: .42), const Color(0xFF111421)]),
+                  border: Border.all(color: accent.withValues(alpha: .6)),
+                  boxShadow: [BoxShadow(color: accent.withValues(alpha: .25),blurRadius: 16,offset: const Offset(0,7))],
+                ),
+                child: Icon(icon,size:43,color:accent),
+              ),
+            )),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Icon(icon, color: accent, size: 29), const SizedBox(width: 12), Text(english, style: TextStyle(color: accent, fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w900)), const Spacer(), Icon(Icons.arrow_outward, color: accent)]),
+              Row(children: [
+                Container(width:7,height:7,decoration:BoxDecoration(color:accent,shape:BoxShape.circle,boxShadow:[BoxShadow(color:accent,blurRadius:8)])),
+                const SizedBox(width:9),
+                Text(english,style:TextStyle(color:accent,fontSize:9,letterSpacing:2,fontWeight:FontWeight.w900)),
+                const Spacer(),
+                Icon(Icons.arrow_outward_rounded,color:accent,size:19),
+              ]),
               const Spacer(),
-              Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-              Text(description, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              Text(title,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:Colors.white)),
+              const SizedBox(height:4),
+              SizedBox(width:MediaQuery.sizeOf(context).width*.60,
+                child:Text(description,maxLines:1,overflow:TextOverflow.ellipsis,
+                  style:const TextStyle(color:Colors.white70,fontSize:11))),
+              const SizedBox(height:7),
+              Row(children:[
+                Text('ورود به میز بازی',style:TextStyle(color:accent,fontSize:10,fontWeight:FontWeight.w800)),
+                const SizedBox(width:5),Icon(Icons.chevron_left,color:accent,size:15),
+              ]),
             ]),
           ]),
         ),
@@ -282,7 +317,11 @@ class _ChessPageState extends State<ChessPage> {
     const SizedBox(height: 12),
     Container(
       padding: const EdgeInsets.all(7),
-      decoration: BoxDecoration(color: const Color(0xFF171B2B), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 8))]),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors:[Color(0xFF4B3828),Color(0xFF17121A),Color(0xFF090B12)]),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color:gold.withValues(alpha:.65),width:2),
+        boxShadow:[BoxShadow(color:gold.withValues(alpha:.18),blurRadius:24,offset:const Offset(0,9)),const BoxShadow(color:Colors.black87,blurRadius:18,offset:Offset(0,10))]),
       child: AspectRatio(
         aspectRatio: 1,
         child: GridView.builder(
@@ -298,7 +337,23 @@ class _ChessPageState extends State<ChessPage> {
                   gradient: LinearGradient(colors: light ? [const Color(0xFFF1DDBA), const Color(0xFFBDA17A)] : [const Color(0xFF70533F), const Color(0xFF34261F)]),
                   border: _selected == index ? Border.all(color: gold, width: 3) : (_targets.contains(index) ? Border.all(color: cyan, width: 3) : null),
                 ),
-                child: Center(child: Text(_symbols[_board[index]] ?? '', style: TextStyle(fontSize: 30, color: _side(_board[index]) == 1 ? Colors.white : const Color(0xFF171717), shadows: [Shadow(color: Colors.black.withValues(alpha: .55), blurRadius: 3, offset: const Offset(1, 2))]))),
+                child: Center(child: _board[index] == '.' ? const SizedBox.shrink() : Container(
+                  width: 36, height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(begin: Alignment.topLeft,end: Alignment.bottomRight,
+                      colors: _side(_board[index]) == 1
+                        ? [const Color(0xFFFFFFFF),const Color(0xFFD9D2C4),const Color(0xFF8D877D)]
+                        : [const Color(0xFF666B7B),const Color(0xFF252A38),const Color(0xFF090C14)]),
+                    border: Border.all(color:_side(_board[index]) == 1 ? const Color(0xFFFFE6A6) : const Color(0xFF9AA3B7),width:1.2),
+                    boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.6),blurRadius:5,offset:const Offset(1,3)),
+                      BoxShadow(color:gold.withValues(alpha:.18),blurRadius:5)],
+                  ),
+                  child: Center(child: Text(_symbols[_board[index]] ?? '',
+                    style: TextStyle(fontFamily:'serif',fontSize:27,fontWeight:FontWeight.w900,
+                      color:_side(_board[index]) == 1 ? const Color(0xFF5A3D24) : const Color(0xFFF4E9D2),
+                      shadows:[const Shadow(color:Colors.black54,blurRadius:3,offset:Offset(1,2))]))),
+                )),
               ),
             );
           },
