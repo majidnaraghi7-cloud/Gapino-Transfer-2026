@@ -15,8 +15,6 @@ class GapinoDashboard extends StatelessWidget {
     required this.onOpenBooks,
     required this.onOpenFilms,
     required this.onOpenFortune,
-    required this.onOpenAds,
-    required this.onOpenMessages,
   });
 
   final ValueListenable<int> coins;
@@ -24,8 +22,6 @@ class GapinoDashboard extends StatelessWidget {
   final VoidCallback onOpenBooks;
   final VoidCallback onOpenFilms;
   final VoidCallback onOpenFortune;
-  final VoidCallback onOpenAds;
-  final VoidCallback onOpenMessages;
 
   @override
   Widget build(BuildContext context) {
@@ -95,12 +91,10 @@ class GapinoDashboard extends StatelessWidget {
             crossAxisSpacing: 11,
             childAspectRatio: 1.55,
             children: [
-              _QuickTile(title: 'بازی‌ها', subtitle: '۶ چالش هیجان‌انگیز', icon: Icons.sports_esports_rounded, colors: const [Color(0xFF6D42D8), Color(0xFF34205D)], onTap: onOpenGames),
+              _QuickTile(title: 'بازی‌ها', subtitle: 'دو تجربه منتخب و آماده آزمون', icon: Icons.sports_esports_rounded, colors: const [Color(0xFF6D42D8), Color(0xFF34205D)], onTap: onOpenGames),
               _QuickTile(title: 'فال و سرگرمی', subtitle: 'یک تجربه روزانه', icon: Icons.auto_awesome_rounded, colors: const [Color(0xFFB45A78), Color(0xFF5A294D)], onTap: onOpenFortune),
               _QuickTile(title: 'کتابخانه', subtitle: 'خواندنی‌های منتخب', icon: Icons.auto_stories_rounded, colors: const [Color(0xFF287E79), Color(0xFF174B50)], onTap: onOpenBooks),
               _QuickTile(title: 'دنیای فیلم', subtitle: 'کشف فیلم‌های تازه', icon: Icons.local_movies_rounded, colors: const [Color(0xFFB66C36), Color(0xFF61351F)], onTap: onOpenFilms),
-              _QuickTile(title: 'گفت‌وگوها', subtitle: 'فضای ارتباطی گپینو', icon: Icons.forum_rounded, colors: const [Color(0xFF386EAA), Color(0xFF203B65)], onTap: onOpenMessages),
-              _QuickTile(title: 'مرکز تبلیغات', subtitle: 'معرفی کسب‌وکارها', icon: Icons.campaign_rounded, colors: const [Color(0xFF8B6A2B), Color(0xFF51401E)], onTap: onOpenAds),
             ],
           ),
           const SizedBox(height: 25),
@@ -108,7 +102,7 @@ class GapinoDashboard extends StatelessWidget {
           const SizedBox(height: 12),
           _FeaturedTile(
             title: 'کدام بازی را انتخاب می‌کنی؟',
-            subtitle: 'از میان شش بازی، چالش مورد علاقه‌ات را شروع کن.',
+            subtitle: 'از میان دو بازی منتخب، چالش مورد علاقه‌ات را شروع کن.',
             label: 'شروع سریع',
             icon: Icons.manage_search_rounded,
             onTap: onOpenGames,
