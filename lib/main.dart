@@ -383,19 +383,6 @@ class GamesPage extends StatelessWidget {
     );
   }
 
-  Widget _item(BuildContext context, String title, String sub, Widget Function(int stage) buildPage, IconData icon) =>
-    PremiumCard(
-      onTap: () => _chooseStage(context, title, buildPage),
-      child: Row(children: [
-        Icon(icon, color: gold, size: 32),
-        const SizedBox(width: 14),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(sub, style: const TextStyle(color: Colors.white60)),
-        ])),
-        const Icon(Icons.arrow_forward_ios, color: gold, size: 16),
-      ]),
-    );
 }
 
 class GamePage extends StatelessWidget {
