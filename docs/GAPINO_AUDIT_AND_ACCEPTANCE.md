@@ -86,3 +86,34 @@ Additional source-level observations:
 - A payment_orders table exists, but checkout is explicitly disabled with HTTP 501. No verified payment callback/signature flow is present in the inspected entry point.
 
 These are source-inspection findings, not penetration-test results. They require runtime verification and a dedicated security review before public launch.
+
+
+## Game-engine architecture decision (2026-12-23)
+
+Approved technical direction:
+- Use **Unity 6 + Universal Render Pipeline (URP)** as the single engine for both flagship games.
+- Do not introduce Godot in parallel for these two games. A single engine reduces duplicated build, asset, integration and maintenance pipelines.
+- Do not use HDRP for the Android target; the project must use an Android-supported pipeline.
+- Keep Flutter as the Gapino application shell and account/navigation layer. Treat each game as a separately versioned Unity project/module with a narrow, documented integration contract.
+- First build a vertical slice for each game and benchmark on the actual target Android device before scaling content or visual effects.
+
+### Quality gates for Unity vertical slices
+
+**Speed Race**
+- Real 3D scene, controllable vehicle, stable follow camera, collision/physics response, track boundaries, traffic/obstacles, brake and nitro, sound and haptics where supported.
+- Consistent frame pacing, thermal/memory checks and graphics quality tiers for target Android devices.
+- Gameplay loop: start, play, pause/resume, finish, results, retry and persistent best score.
+
+**Mystery Case**
+- Real-time 3D investigation scene with interactable evidence, camera/navigation controls, inspect states, evidence inventory, clue relationships, suspect selection and reasoned conclusion.
+- Narrative state must persist through the case and produce distinct outcomes based on collected evidence and decisions.
+- Gameplay loop: briefing, explore, inspect, connect evidence, accuse, evaluate and replay.
+
+### Integration and delivery
+- Flutter-to-Unity integration must be tested on-device, including opening/closing games, lifecycle pause/resume, memory release, back navigation and returning to the correct Gapino state.
+- Keep the Unity projects and build pipeline separate from the Flutter app source until integration is proven.
+- Android CI must use a licensed/authorized Unity build environment and configured Unity license credentials; never commit license files, signing keys or secrets.
+- A visual mockup, rendered video, static 3D model or 2.5D parallax effect does not pass the real-3D acceptance gate.
+- No Unity game is accepted until its Android build runs on the target device and the gameplay acceptance checklist passes.
+
+This is an architectural decision and implementation plan. It does not claim that Unity projects, scenes, gameplay code, integration or APK builds have been created yet.
