@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
 const _ink = Color(0xFF080A13);
-const _surface = Color(0xFF121827);
 const _surface2 = Color(0xFF1A2032);
 const _gold = Color(0xFFFFD27A);
 const _violet = Color(0xFF8C6BFF);
