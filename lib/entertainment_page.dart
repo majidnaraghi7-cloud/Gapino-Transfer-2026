@@ -101,6 +101,51 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
       backgroundColor: const Color(0xFF100D1B),
       appBar: AppBar(title: const Text('سرگرمی و فال'), backgroundColor: _panel),
       body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        _heading('کتاب فال حافظ','گنجینه شعر و معنا؛ یک غزل را بخوان و با تفسیر آن همراه شو.'),
+        _card(
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const HafezReadingPage(),
+            )),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF5A351D), Color(0xFF25182B), Color(0xFF171323)],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: const [BoxShadow(color: Color(0x665A351D), blurRadius: 22, offset: Offset(0, 10))],
+              ),
+              child: Row(children: [
+                Container(
+                  width: 76, height: 104,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Color(0xFFD5A34D), Color(0xFF6D3B20)]),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFFE3A0), width: 1.4),
+                    boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 12, offset: Offset(3, 5))],
+                  ),
+                  child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(Icons.auto_stories_rounded, color: Color(0xFFFFF0C2), size: 34),
+                    SizedBox(height: 7),
+                    Text('دیوان حافظ', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFFF0C2), fontWeight: FontWeight.bold, fontSize: 11)),
+                  ]),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('دیوان حافظ', style: TextStyle(color: Color(0xFFFFD98A), fontSize: 19, fontWeight: FontWeight.w900)),
+                  SizedBox(height: 7),
+                  Text('غزل منتخب • شعر، معنی واژه‌ها و تفسیر نمادین', style: TextStyle(color: Colors.white70, height: 1.7)),
+                  SizedBox(height: 8),
+                  Row(children: [Text('گشودن کتاب', style: TextStyle(color: Color(0xFFFFD98A), fontWeight: FontWeight.bold)), SizedBox(width: 5), Icon(Icons.arrow_back_rounded, color: Color(0xFFFFD98A), size: 17)]),
+                ])),
+              ]),
+            ),
+          ),
+        ),
         _heading('فال‌های متنوع','یک بخش را انتخاب کن و پیام سرگرمی امروز را بخوان.'),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Wrap(spacing: 8, runSpacing: 8, children: fortunes.keys.map((name) => ChoiceChip(label: Text(name), selected: selectedFortune == name, selectedColor: _purple, onSelected: (_) => setState(() => selectedFortune = name))).toList()),
@@ -192,4 +237,92 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
     style: const TextStyle(color: Colors.white, fontSize: 14),
     children: [TextSpan(text: title + ': ', style: const TextStyle(color: _gold, fontWeight: FontWeight.bold)), TextSpan(text: value)],
   )));
+}
+
+
+class HafezReadingPage extends StatelessWidget {
+  const HafezReadingPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF100D1B),
+        appBar: AppBar(
+          title: const Text('کتاب فال حافظ'),
+          backgroundColor: const Color(0xFF211A32),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF6D4327), Color(0xFF2B1D31), Color(0xFF171323)],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFFFFD98A).withValues(alpha: .55)),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x885A351D), blurRadius: 28, offset: Offset(0, 14)),
+                ],
+              ),
+              child: Column(children: [
+                const Icon(Icons.auto_awesome, color: Color(0xFFFFD98A), size: 30),
+                const SizedBox(height: 8),
+                const Text('دیوان حافظ', style: TextStyle(color: Color(0xFFFFE7B0), fontSize: 25, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 5),
+                Text('غزل شمارهٔ ۱ • الا یا ایها الساقی', style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 13)),
+                const Divider(color: Color(0x66FFD98A), height: 28),
+                const Text(
+                  'الا یا ایها الساقی ادر کأسا و ناولها\nکه عشق آسان نمود اول ولی افتاد مشکل‌ها\n\nبه بوی نافه‌ای کآخر صبا زان طره بگشاید\nز تاب جعد مشکینش چه خون افتاد در دل‌ها\n\nمرا در منزل جانان چه امن عیش چون هر دم\nجرس فریاد می‌دارد که بربندید محمل‌ها\n\nبه می سجاده رنگین کن گرت پیر مغان گوید\nکه سالک بی‌خبر نبود ز راه و رسم منزل‌ها\n\nشب تاریک و بیم موج و گردابی چنین هایل\nکجا دانند حال ما سبکباران ساحل‌ها',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFFFF4DE), fontSize: 18, height: 2.15, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 14),
+                const Text('حافظ شیرازی', style: TextStyle(color: Color(0xFFFFD98A), fontSize: 14, fontStyle: FontStyle.italic)),
+              ]),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: const Color(0xFF211A32),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFFFC857).withValues(alpha: .3)),
+              ),
+              child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('تفسیر و برداشت', style: TextStyle(color: Color(0xFFFFC857), fontSize: 20, fontWeight: FontWeight.w900)),
+                SizedBox(height: 12),
+                Text(
+                  'این غزل از دشواری راه عشق و جست‌وجوی حقیقت سخن می‌گوید. حافظ یادآوری می‌کند که آغاز یک راه ممکن است آسان و دل‌انگیز به نظر برسد، اما پایداری در آن به صبر، آگاهی و پذیرش دشواری‌ها نیاز دارد. تصویر شب تاریک، موج و گرداب، نمادی از روزهای مبهم و پراضطراب زندگی است؛ روزهایی که فهم تجربهٔ رهرو برای کسی که از دور و در امنیت ساحل ایستاده، آسان نیست.',
+                  style: TextStyle(color: Colors.white, height: 2, fontSize: 15),
+                ),
+                SizedBox(height: 12),
+                Text('برداشت برای تأمل امروز', style: TextStyle(color: Color(0xFFFFD98A), fontSize: 16, fontWeight: FontWeight.bold)),
+                SizedBox(height: 7),
+                Text(
+                  'اگر در مسیر هدفی با دشواری روبه‌رو شده‌ای، این شعر می‌تواند دعوتی به بازنگری و استقامت باشد: از سختی راه نتیجه نگیر که مسیر بی‌ارزش است؛ قدم بعدی را آگاهانه انتخاب کن و در عین امید، واقعیت‌ها را هم بسنج.',
+                  style: TextStyle(color: Colors.white70, height: 1.9, fontSize: 14),
+                ),
+                SizedBox(height: 12),
+                Text('معنی چند واژه', style: TextStyle(color: Color(0xFFFFC857), fontSize: 16, fontWeight: FontWeight.bold)),
+                SizedBox(height: 7),
+                Text('ساقی: باده‌دهنده؛ در خوانش عرفانی، نمادی از بخشندهٔ شور و معرفت.\nنافه: کیسهٔ خوش‌بوی مشک.\nطره: زلف و موی پیچیده.\nمحمل: کجاوه یا وسیلهٔ سفر.', style: TextStyle(color: Colors.white70, height: 1.9, fontSize: 14)),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'این تفسیر یک خوانش ادبی و نمادین برای تأمل است؛ فال حافظ پیش‌بینی قطعی آینده یا مبنای تصمیم‌های مهم نیست.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.8),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
