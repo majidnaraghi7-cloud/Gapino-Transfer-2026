@@ -15,6 +15,7 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
   int selectedMonth = 1;
   String selectedFortune = 'فال روزانه';
   int fortuneIndex = 0;
+  int? dailyRiddleChoice;
 
   static const weeklyChallenges = <String>[
     'از یکی از دوستان یا اعضای خانواده یک خاطره بامزه بپرس؛ بعد یک خاطره مشابه از خودت تعریف کن.',
@@ -92,6 +93,35 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
           Text(weeklyChallenge, style: const TextStyle(fontSize: 15, height: 1.9)),
           const SizedBox(height: 8),
           const Text('چالش تازه هر هفته به‌صورت خودکار و بدون نیاز به اینترنت نمایش داده می‌شود.', style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.8)),
+        ])),
+        _heading('معمای کوتاه امروز','یک چالش کوچک برای تیزکردن دقت و استدلال.'),
+        _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [
+            Icon(Icons.psychology_alt_rounded, color: _gold, size: 25),
+            SizedBox(width: 9),
+            Text('معمای سه کلید', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          ]),
+          const SizedBox(height: 10),
+          const Text('سه کلید بیرون اتاق و سه لامپ داخل اتاق هستند. فقط یک‌بار اجازه داری وارد اتاق شوی. چطور می‌فهمی هر کلید برای کدام لامپ است؟', style: TextStyle(height: 1.85)),
+          const SizedBox(height: 12),
+          ...['با روشن و خاموش‌کردن تصادفی کلیدها','از گرمای لامپ‌ها هم کمک می‌گیرم','بدون ورود به اتاق نمی‌شود'].asMap().entries.map((entry) =>
+            Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: SizedBox(width: double.infinity, child: OutlinedButton(
+              onPressed: dailyRiddleChoice == null ? () => setState(() => dailyRiddleChoice = entry.key) : null,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: dailyRiddleChoice == entry.key ? _gold : Colors.white,
+                side: BorderSide(color: dailyRiddleChoice == entry.key ? _gold : Colors.white24),
+              ),
+              child: Align(alignment: Alignment.centerRight, child: Text(entry.value)),
+            ))),
+          ),
+          if (dailyRiddleChoice != null) ...[
+            const SizedBox(height: 10),
+            Text(dailyRiddleChoice == 1
+              ? 'درست است! یک لامپ را مدتی روشن بگذار، خاموشش کن و لامپ دوم را روشن بگذار؛ با ورود، نور و گرمای لامپ خاموش هم سرنخ می‌دهد.'
+              : 'پاسخ بهتر گزینه دوم است: علاوه بر روشنایی، گرمای لامپی که قبلاً روشن بوده سرنخ می‌شود.',
+              style: const TextStyle(color: Colors.white70, height: 1.8)),
+            TextButton(onPressed: () => setState(() => dailyRiddleChoice = null), child: const Text('دوباره امتحان کن')),
+          ],
         ])),
         _heading('متولدین ماه‌ها','ماه تولدت را انتخاب کن و توصیف نمادین آن را ببین.'),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
