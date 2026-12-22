@@ -253,9 +253,9 @@ class _CinematicHero extends StatelessWidget {
           const Text('فراتر از\\nیک اپلیکیشن معمولی', style: TextStyle(fontSize: 28, height: 1.28, fontWeight: FontWeight.w900, color: Colors.white)),
           const SizedBox(height: 8),
           const Text('بازی، سرگرمی و کشف دنیایی تازه؛ همه در گپینو.', style: TextStyle(fontSize: 12, color: Color(0xFFD0D4E7), height: 1.7)),
-          const SizedBox(height: 17),
+          const SizedBox(height: 12),
           SizedBox(
-            height: 44,
+            height: 40,
             child: FilledButton(
               onPressed: onTap,
               style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: _ink, padding: const EdgeInsets.symmetric(horizontal: 19), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
