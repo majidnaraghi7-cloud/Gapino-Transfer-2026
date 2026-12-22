@@ -192,9 +192,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         const SizedBox(height: 12),
         Card(color: const Color(0xFF211A32), child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('خودرو: ${_cars[_carIndex]}'),
-            Text('آب‌وهوا: $_weather', style: TextStyle(color: accent)),
+          child: Row(children: [
+            Expanded(child: Text('خودرو: ${_cars[_carIndex]}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+            const SizedBox(width: 8),
+            Flexible(child: Text('آب‌وهوا: $_weather', textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: accent))),
           ]),
         )),
         const SizedBox(height: 8),
