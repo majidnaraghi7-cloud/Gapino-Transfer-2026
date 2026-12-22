@@ -461,7 +461,7 @@ class _LargeGameCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(26),
       child: Ink(
         height: 190,
-        padding: const EdgeInsets.all(19),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
           gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [game.accent.withValues(alpha: .28), const Color(0xFF171B2B), const Color(0xFF111522)]),
