@@ -94,6 +94,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         if(s.hasData&&s.data!.isEmpty)const Text('تعرفه اشتراک هنوز توسط مدیر تعیین نشده است.'),
         ...?s.data?.map((p)=>ListTile(title:Text(p['title'].toString()),subtitle:Text(p['days'].toString()+' روز • '+p['price'].toString()+' ریال'),trailing:TextButton(onPressed:()=>checkout(p['code'].toString()),child:const Text('خرید')))),
       ])))),
+      card(Icons.sports_esports,'بسته‌های ویژه بازی','بسته‌های مراحل و امکانات اختصاصی؛ پرداخت پس از اتصال درگاه',()=>checkout('game_pack')),
       section('آگهی‌های فعال',ads,'title'),
       section('خدمات منتشرشده',services,'title'),
       if(admin)adminPanel(),
