@@ -297,6 +297,8 @@ class _HafezReadingPageState extends State<HafezReadingPage> {
               const Text('دیوان حافظ', style: TextStyle(fontFamily: 'serif', fontSize: 38, fontWeight: FontWeight.w900, color: Color(0xFF5A321E))),
               const SizedBox(height: 12),
               const Text('برگزیده‌ای از غزل‌های خواجه شمس‌الدین محمد حافظ شیرازی', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 2, color: Color(0xFF72523A))),
+              const SizedBox(height: 8),
+              const Text('نگاره تاریخی حافظ • منبع: Wikimedia Commons', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Color(0xFF8A7764))),
               const SizedBox(height: 26),
               Container(width: 90, height: 2, color: const Color(0xFFB88B4A)),
               const SizedBox(height: 16),
