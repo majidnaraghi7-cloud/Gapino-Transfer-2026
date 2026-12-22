@@ -41,3 +41,10 @@ The API also provides:
 Apply the updated `database/schema.sql` to PostgreSQL before deploying these endpoints. New ad prices and Gold plan prices default to zero and must be set by an authorized administrator. Ad submissions create pending orders and are not published until payment is verified outside the app and an administrator moves the ad through review to active. Do not treat the current flow as live billing.
 
 Still required before launch: image upload/storage (the current form accepts an image URL), real payment provider integration with signed callbacks and idempotent reconciliation, refund handling, admin bootstrap/role provisioning, audit logs, rate limits, and security/privacy review. The game-pack checkout button is a placeholder until the same gateway is integrated.
+
+## One-time owner/admin bootstrap
+1. Register the owner's phone number through OTP in the app after the real SMS provider is configured.
+2. On the server, set `ADMIN_PHONE` in `.env` to that exact verified phone number.
+3. From the backend directory run `php bin/promote-admin.php` once.
+4. Remove `ADMIN_PHONE` from `.env` immediately after the script succeeds.
+The script is CLI-only, updates an existing registered user, and exposes no public admin-promotion API. Never grant admin status based on a client-supplied field.
