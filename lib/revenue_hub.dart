@@ -82,9 +82,26 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     if(!api.configured)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('سرور گپینو هنوز پیکربندی نشده است. برای فعال‌شدن این بخش باید API_BASE_URL و سرور تنظیم شوند.',textAlign:TextAlign.center)));
     if(!api.isLoggedIn)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('برای استفاده از بخش درآمدزایی ابتدا وارد حساب کاربری شو.',textAlign:TextAlign.center)));
     return Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:()async{setState(reload);},child:ListView(padding:const EdgeInsets.all(14),children:[
-      Text('مرکز درآمد گپینو',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,color:gold)),
-      const Text('تبلیغات، اشتراک ویژه و بازار خدمات'),
-      const SizedBox(height:12),
+      Container(
+        padding: const EdgeInsets.all(19),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF60418C), Color(0xFF2B203D), Color(0xFF171323)]),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: gold.withValues(alpha: .34)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .25), blurRadius: 20, offset: const Offset(0, 8))],
+        ),
+        child: Row(children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(shape: BoxShape.circle, color: gold.withValues(alpha: .14), border: Border.all(color: gold.withValues(alpha: .4))),
+            child: Icon(Icons.auto_graph_rounded, color: gold, size: 25)),
+          const SizedBox(width: 13),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('مرکز درآمد گپینو',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:gold)),
+            const SizedBox(height: 4),
+            const Text('تبلیغات، اشتراک ویژه و بازار خدمات', style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12)),
+          ])),
+        ]),
+      ),
+      const SizedBox(height:14),
       card(Icons.campaign,'تبلیغات تصویری','ثبت آگهی با مدت ۱۲، ۲۴ یا ۳۶ ساعت',submitAd),
       card(Icons.storefront,'بازار خدمات','معرفی مشاغل و خدمات؛ انتشار پس از بررسی مدیر',submitService),
       FutureBuilder<List<Map<String,dynamic>>>(future:plans,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
