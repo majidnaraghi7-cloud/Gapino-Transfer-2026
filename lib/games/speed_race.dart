@@ -3,291 +3,42 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 class HighwayRacingPage extends StatefulWidget {
-  const HighwayRacingPage({super.key, required this.onScore, this.stage = 1});
-  final void Function(int) onScore;
-  final int stage;
-
-  @override
-  State<HighwayRacingPage> createState() => _HighwayRacingPageState();
+ const HighwayRacingPage({super.key,required this.onScore,this.stage=1});
+ final void Function(int) onScore; final int stage;
+ @override State<HighwayRacingPage> createState()=>_HighwayRacingPageState();
 }
-
-class _HighwayRacingPageState extends State<HighwayRacingPage> {
-  final _random = Random();
-  Timer? _timer;
-  int _lane = 1, _trafficLane = 0, _rivalLane = 2;
-  int _score = 0, _rivalScore = 0, _seconds = 45;
-  int _nitro = 100, _policeHeat = 0, _driftTicks = 0;
-  int _garageCredits = 0, _engineLevel = 0, _handlingLevel = 0, _carIndex = 0;
-  bool _running = false, _finished = false, _nitroActive = false;
-  bool _collisionWarning = false;
-  String _message = 'از ترافیک سبقت بگیر و از راننده رقیب جلو بزن.';
-  String _weather = 'آفتابی';
-  static const _cars = ['اسپرت قرمز', 'کوپه آبی', 'سوپراسپرت مشکی'];
-  static const _weatherOptions = ['آفتابی', 'بارانی', 'مه‌آلود'];
-
-  @override
-  void initState() {
-    super.initState();
-    _weather = _weatherOptions[(widget.stage - 1) % _weatherOptions.length];
-  }
-
-  void _start() {
-    _timer?.cancel();
-    setState(() {
-      _lane = 1;
-      _trafficLane = _random.nextInt(3);
-      _rivalLane = 2;
-      _score = 0;
-      _rivalScore = 0;
-      _seconds = 45;
-      _nitro = 100;
-      _policeHeat = 0;
-      _driftTicks = 0;
-      _nitroActive = false;
-      _collisionWarning = false;
-      _running = true;
-      _finished = false;
-      _message = 'مسابقه شروع شد؛ مراقب ترافیک و خودروی پلیس باش!';
-    });
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || !_running) return;
-      setState(() {
-        final usingNitro = _nitroActive;
-        _seconds--;
-        _trafficLane = _random.nextInt(3);
-        if (_random.nextInt(3) == 0) _rivalLane = _random.nextInt(3);
-        _score += _nitroActive ? 5 + _engineLevel : 2 + _engineLevel;
-        _rivalScore += 2 + widget.stage;
-        if (_driftTicks > 0) {
-          _score += 4 + _handlingLevel;
-          _driftTicks--;
-        }
-        _nitro = min(100, _nitro + 2);
-        _policeHeat = min(100, _policeHeat + (widget.stage >= 4 ? 3 : 2));
-        if (_nitroActive) {
-          _policeHeat = max(0, _policeHeat - 7);
-          _nitroActive = false;
-        }
-        if (_trafficLane == _lane && !usingNitro) {
-          if (_collisionWarning) {
-            _finish('با خودروی جلویی برخورد کردی؛ مسابقه تمام شد.');
-          } else {
-            _collisionWarning = true;
-            _message = 'هشدار! خودرویی در مسیر توست؛ مسیرت را عوض کن.';
-          }
-        } else {
-          _collisionWarning = false;
-        }
-        if (_running && _policeHeat >= 100) {
-          _finish('پلیس به تو رسید؛ باید زودتر از نیترو و دریفت استفاده می‌کردی.');
-        } else if (_running && _seconds <= 0) {
-          _finish('خط پایان! مسابقه به پایان رسید.');
-        }
-      });
-    });
-  }
-
-  void _finish(String reason) {
-    if (!_running) return;
-    _timer?.cancel();
-    _running = false;
-    _finished = true;
-    _message = reason;
-    if (_score > _rivalScore) {
-      _garageCredits += 25 + widget.stage * 5;
-      widget.onScore(_score ~/ 3 + 20);
-    }
-  }
-
-  void _useNitro() {
-    if (!_running || _nitro < 25) return;
-    setState(() {
-      _nitro -= 25;
-      _nitroActive = true;
-      _message = 'نیترو فعال شد! از رقیب فاصله بگیر.';
-    });
-  }
-
-  void _drift() {
-    if (!_running) return;
-    setState(() {
-      _driftTicks = 3;
-      _policeHeat = max(0, _policeHeat - 12);
-      _message = 'دریفت موفق؛ امتیاز اضافه و کاهش تعقیب پلیس!';
-    });
-  }
-
-  void _openGarage() {
-    if (_running) return;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF211A32),
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, modalSetState) => Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('گاراژ و ارتقای خودرو', style: TextStyle(color: Color(0xFFFFC857), fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text('اعتبار گاراژ: $_garageCredits'),
-            DropdownButton<int>(
-              value: _carIndex,
-              isExpanded: true,
-              items: List.generate(_cars.length, (i) => DropdownMenuItem(value: i, child: Text(_cars[i]))),
-              onChanged: (v) {
-                if (v == null) return;
-                setState(() => _carIndex = v);
-                modalSetState(() {});
-              },
-            ),
-            ListTile(
-              title: Text('تقویت موتور - سطح $_engineLevel'),
-              subtitle: const Text('افزایش امتیاز سرعت'),
-              trailing: TextButton(
-                onPressed: _garageCredits < 30 ? null : () {
-                  setState(() { _garageCredits -= 30; _engineLevel++; });
-                  modalSetState(() {});
-                },
-                child: const Text('۳۰ اعتبار'),
-              ),
-            ),
-            ListTile(
-              title: Text('فرمان‌پذیری - سطح $_handlingLevel'),
-              subtitle: const Text('کنترل بهتر در مسیرهای شلوغ'),
-              trailing: TextButton(
-                onPressed: _garageCredits < 30 ? null : () {
-                  setState(() { _garageCredits -= 30; _handlingLevel++; });
-                  modalSetState(() {});
-                },
-                child: const Text('۳۰ اعتبار'),
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = const Color(0xFFFFC857);
-    return Scaffold(
-      backgroundColor: const Color(0xFF100D1B),
-      appBar: AppBar(
-        title: const Text('مسابقه سرعت'),
-        backgroundColor: const Color(0xFF211A32),
-        actions: [IconButton(onPressed: _openGarage, icon: const Icon(Icons.garage_outlined), tooltip: 'گاراژ')],
-      ),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.all(14), children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-          _stat('امتیاز تو', '$_score'),
-          _stat('رقیب رایانه‌ای', '$_rivalScore'),
-          _stat('زمان', '$_seconds'),
-        ]),
-        const SizedBox(height: 12),
-        Card(color: const Color(0xFF211A32), child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            Expanded(child: Text('خودرو: ${_cars[_carIndex]}', maxLines: 1, overflow: TextOverflow.ellipsis)),
-            const SizedBox(width: 8),
-            Flexible(child: Text('آب‌وهوا: $_weather', textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: accent))),
-          ]),
-        )),
-        const SizedBox(height: 8),
-        Container(
-          height: 300,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: _weather == 'بارانی'
-                ? [const Color(0xFF263B4A), const Color(0xFF101820)]
-                : _weather == 'مه‌آلود'
-                  ? [const Color(0xFF59616A), const Color(0xFF252A30)]
-                  : [const Color(0xFF35465A), const Color(0xFF171B28)],
-            ),
-            border: Border.all(color: accent.withValues(alpha:.82), width: 1.6),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha:.3), blurRadius:22, offset:const Offset(0,10)),
-              BoxShadow(color: accent.withValues(alpha:.10), blurRadius:16),
-            ],
-          ),
-          child: Stack(children: [
-            Row(children: List.generate(3, (i) => Expanded(child: Container(
-              decoration: BoxDecoration(border: Border(
-                left: BorderSide(color: Colors.white24, width: i == 2 ? 0 : 2),
-              )),
-              child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                const SizedBox(height: 12),
-                if (_trafficLane == i) const Icon(Icons.directions_car, color: Colors.orangeAccent, size: 38),
-                if (_rivalLane == i) const Icon(Icons.directions_car_filled, color: Colors.lightBlueAccent, size: 32),
-                const Spacer(),
-                if (_lane == i) Icon(Icons.directions_car_filled, color: accent, size: 52),
-                const SizedBox(height: 12),
-              ]),
-            )))),
-            if (_weather == 'بارانی')
-              const Positioned(top: 8, right: 12, child: Icon(Icons.grain, color: Colors.white54, size: 25)),
-            if (_weather == 'مه‌آلود')
-              const Positioned(top: 8, left: 12, child: Icon(Icons.cloud, color: Colors.white54, size: 25)),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        _meter('نیترو', _nitro / 100, accent),
-        _meter('تعقیب پلیس', _policeHeat / 100, Colors.redAccent),
-        const SizedBox(height: 10),
-        const Text('برای تغییر مسیر، خط دلخواه را انتخاب کن.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
-        Row(children: List.generate(3, (i) => Expanded(child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: FilledButton(
-            onPressed: _running ? () => setState(() => _lane = i) : null,
-            style: FilledButton.styleFrom(backgroundColor: _lane == i ? accent : const Color(0xFF49345F), foregroundColor: Colors.black),
-            child: Text('مسیر ${i + 1}'),
-          ),
-        )))),
-        Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: _running ? _useNitro : null, icon: const Icon(Icons.bolt), label: const Text('نیترو'))),
-          const SizedBox(width: 8),
-          Expanded(child: OutlinedButton.icon(onPressed: _running ? _drift : null, icon: const Icon(Icons.rotate_right), label: const Text('دریفت'))),
-        ]),
-        const SizedBox(height: 8),
-        Text(_message, textAlign: TextAlign.center, style: TextStyle(color: accent)),
-        const SizedBox(height: 10),
-        if (!_running) ...[
-          if (_finished) Text(_score > _rivalScore ? 'پیروز شدی! اعتبار گاراژ گرفتی.' : 'رقیب رایانه‌ای جلو افتاد؛ دوباره تلاش کن.', textAlign: TextAlign.center, style: TextStyle(color: accent)),
-          FilledButton.icon(key: const ValueKey('startRaceButton'), onPressed: _start, icon: const Icon(Icons.flag), label: Text(_finished ? 'مسابقه دوباره' : 'شروع مسابقه')),
-          OutlinedButton.icon(onPressed: _openGarage, icon: const Icon(Icons.garage), label: const Text('ورود به گاراژ')),
-        ],
-      ])),
-    );
-  }
-
-  Widget _stat(String label, String value) => Container(
-    constraints: const BoxConstraints(minWidth: 88),
-    padding: const EdgeInsets.symmetric(horizontal:12,vertical:10),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(colors:[Color(0xFF302344),Color(0xFF1B1728)]),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color:const Color(0xFFFFC857).withValues(alpha:.2)),
-    ),
-    child: Column(children: [
-      Text(label, style: const TextStyle(color: Colors.white60, fontSize: 10)),
-      const SizedBox(height:3),
-      Text(value, style: const TextStyle(color: Color(0xFFFFC857), fontSize: 19, fontWeight: FontWeight.w900)),
-    ]),
-  );
-
-  Widget _meter(String label, double value, Color color) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(children: [
-      SizedBox(width: 90, child: Text(label, style: const TextStyle(color: Colors.white70))),
-      Expanded(child: LinearProgressIndicator(value: value.clamp(0.0, 1.0).toDouble(), color: color, backgroundColor: Colors.white12, minHeight: 8)),
-    ]),
-  );
+class _Obstacle { _Obstacle(this.lane,this.y); int lane; double y; }
+class _HighwayRacingPageState extends State<HighwayRacingPage>{
+ static const gold=Color(0xFFFFC857),bg=Color(0xFF0B0A12),panel=Color(0xFF211A32);
+ final rng=Random(); final obstacles=<_Obstacle>[];
+ Timer? timer; int lane=1,score=0,seconds=45,nitro=100,heat=0,overtakes=0,combo=0,credits=0,car=0,engine=0;
+ double offset=0; bool running=false,finished=false,boost=false;
+ String message='سه مسیر پیش روست؛ با تغییر خط، از خودروها سبقت بگیر.';
+ final cars=['شهاب قرمز','گرندتورر آبی','نایت‌فال مشکی'];
+ @override void dispose(){timer?.cancel();super.dispose();}
+ void start(){timer?.cancel();setState((){obstacles..clear()..addAll([_Obstacle(0,.2),_Obstacle(2,.58)]);lane=1;score=0;seconds=45;nitro=100;heat=0;overtakes=0;combo=0;boost=false;finished=false;running=true;message='مسابقه آغاز شد؛ مسیر را هوشمندانه انتخاب کن.';});
+ int beat=0;timer=Timer.periodic(const Duration(milliseconds:250),(_){if(!mounted||!running)return;setState((){beat++;offset=(offset+.04)%1;for(final o in obstacles){o.y+=boost ? 0.075 : 0.045;}final passed=obstacles.where((o)=>o.y>=1).toList();for(final o in passed){obstacles.remove(o);if(o.lane==lane){heat=min(100,heat+22);combo=0;message='برخورد! مسیر را عوض کن.';}else{overtakes++;combo++;score+=12+min(24,combo*3);message='سبقت موفق • کمبو '+combo.toString();}}if(obstacles.length<4&&rng.nextDouble()<.3)obstacles.add(_Obstacle(rng.nextInt(3),-.15));nitro=min(100,nitro+(boost?0:.2));if(boost){nitro=max(0,nitro-1);heat=max(0,heat-1);if(nitro==0)boost=false;}else{heat=max(0,heat-.1);}if(beat%4==0){seconds--;score+=engine;if(seconds<=0)finish('خط پایان!');}if(heat>=100)finish('خودرو آسیب دید؛ مسابقه تمام شد.');});});}
+ void finish(String s){if(!running)return;timer?.cancel();running=false;finished=true;boost=false;message=s;if(overtakes>=5){credits+=25+stage*5;widget.onScore(score+overtakes*5);}}
+ void move(int v){if(running)setState((){lane=v;});}
+ void useNitro(){if(running&&nitro>=20)setState((){nitro-=20;boost=true;message='نیترو فعال شد!';});}
+ void drift(){if(running)setState((){score+=10;heat=max(0,heat-18);message='دریفت تمیز؛ تعقیب پلیس عقب افتاد.';});}
+ void garage(){if(running)return;showModalBottomSheet<void>(context:context,backgroundColor:panel,builder:(c)=>StatefulBuilder(builder:(c,refresh)=>Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('گاراژ نایت‌ران',style:TextStyle(color:gold,fontSize:20)),Text('اعتبار: '+credits.toString()),DropdownButton<int>(value:car,items:List.generate(3,(i)=>DropdownMenuItem(value:i,child:Text(cars[i]))),onChanged:(v){if(v!=null)setState(()=>car=v);refresh((){});}),ListTile(title:Text('موتور سطح '+engine.toString()),trailing:TextButton(onPressed:credits<30?null:(){setState((){credits-=30;engine++;});refresh((){});},child:const Text('۳۰ اعتبار')))]))));}
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('NIGHT RUN  •  مسابقه سرعت'),backgroundColor:panel,actions:[IconButton(onPressed:garage,icon:const Icon(Icons.garage_outlined,color:gold))]),body:SafeArea(child:ListView(padding:const EdgeInsets.all(15),children:[
+ Row(children:[metric('امتیاز',score.toString()),metric('سبقت',overtakes.toString()),metric('زمان',seconds.toString())]),const SizedBox(height:12),
+ Container(height:370,clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(25),border:Border.all(color:gold.withOpacity(.5)),boxShadow:[BoxShadow(color:gold.withOpacity(.12),blurRadius:24)]),child:Stack(fit:StackFit.expand,children:[CustomPaint(painter:_Road(offset,obstacles,lane,car,boost)),Positioned(top:14,left:14,child:chip('مرحله '+widget.stage.toString())),Positioned(top:14,right:14,child:chip(cars[car])),Positioned(bottom:14,left:14,right:14,child:Row(children:[Expanded(child:meter('نیترو',nitro/100,gold)),const SizedBox(width:12),Expanded(child:meter('تعقیب',heat/100,Colors.redAccent))]))])),
+ const SizedBox(height:12),const Text('فرمان مسابقه',style:TextStyle(color:gold,fontWeight:FontWeight.bold)),
+ Row(children:List.generate(3,(i)=>Expanded(child:Padding(padding:const EdgeInsets.all(4),child:FilledButton(onPressed:running?()=>move(i):null,style:FilledButton.styleFrom(backgroundColor:lane==i?gold:panel,foregroundColor:lane==i?bg:Colors.white),child:Text('مسیر '+(i+1).toString())))))),
+ Row(children:[Expanded(child:OutlinedButton.icon(onPressed:running?useNitro:null,icon:const Icon(Icons.bolt),label:const Text('نیترو'))),const SizedBox(width:8),Expanded(child:OutlinedButton.icon(onPressed:running?drift:null,icon:const Icon(Icons.rotate_right),label:const Text('دریفت')))]),
+ Text(message,textAlign:TextAlign.center,style:const TextStyle(color:gold,height:1.7)),
+ if(!running)...[if(finished)Text(overtakes>=5?'عملکرد عالی؛ اعتبار گاراژ دریافت کردی.':'برای برد، پنج سبقت سالم ثبت کن.',textAlign:TextAlign.center),FilledButton.icon(key:const ValueKey('startRaceButton'),onPressed:start,icon:const Icon(Icons.flag),label:Text(finished?'مسابقه دوباره':'شروع مسابقه')),OutlinedButton.icon(onPressed:garage,icon:const Icon(Icons.tune),label:const Text('گاراژ و ارتقا'))]
+ ])));
+ Widget metric(String a,String b)=>Expanded(child:Container(margin:const EdgeInsets.only(right:6),padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(15),border:Border.all(color:gold.withOpacity(.2))),child:Column(children:[Text(a,style:const TextStyle(color:Colors.white54,fontSize:11)),Text(b,style:const TextStyle(color:gold,fontWeight:FontWeight.w900,fontSize:18))])));
+ Widget chip(String s)=>Container(padding:const EdgeInsets.all(8),decoration:BoxDecoration(color:bg.withOpacity(.8),borderRadius:BorderRadius.circular(10),border:Border.all(color:gold.withOpacity(.4))),child:Text(s,style:const TextStyle(color:gold,fontSize:11)));
+ Widget meter(String s,double v,Color c)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(s,style:const TextStyle(color:Colors.white70,fontSize:11)),LinearProgressIndicator(value:v.clamp(0.0,1.0).toDouble(),color:c,backgroundColor:Colors.white24,minHeight:7)]);
+}
+class _Road extends CustomPainter{
+ _Road(this.offset,this.obstacles,this.lane,this.car,this.boost);final double offset;final List<_Obstacle> obstacles;final int lane,car;final bool boost;
+ @override void paint(Canvas c,Size s){final rect=Offset.zero&s;c.drawRect(rect,Paint()..shader=const LinearGradient(colors:[Color(0xFF23364A),Color(0xFF070810)],begin:Alignment.topCenter,end:Alignment.bottomCenter).createShader(rect));final road=Path()..moveTo(s.width*.36,0)..lineTo(s.width*.64,0)..lineTo(s.width*.98,s.height)..lineTo(s.width*.02,s.height)..close();c.drawPath(road,Paint()..shader=const LinearGradient(colors:[Color(0xFF444550),Color(0xFF12131B)]).createShader(rect));final p=Paint()..color=Colors.white38..strokeWidth=2;for(int i=1;i<3;i++){final x=s.width*(.36+i*.093);c.drawLine(Offset(x,0),Offset(s.width*(.5+(x/s.width-.5)*1.8),s.height),p);}for(int i=0;i<10;i++){final y=((i/10+offset)%1)*s.height;p.color=Colors.white.withOpacity(.4);c.drawLine(Offset(s.width*.5-4,y),Offset(s.width*.5+4,y+18),p);}for(final o in obstacles){carShape(c,Offset(s.width*(.405+o.lane*.095),o.y*s.height),18+o.y*12,Colors.blueGrey.shade200);}carShape(c,Offset(s.width*(.405+lane*.095),s.height*.82),36,car==0?const Color(0xFFE63E55):car==1?const Color(0xFF348CD8):const Color(0xFF252431),glow:boost);}
+ void carShape(Canvas c,Offset o,double z,Color color,{bool glow=false}){final r=RRect.fromRectAndRadius(Rect.fromCenter(center:o,width:z,height:z*1.7),Radius.circular(z*.25));if(glow)c.drawRRect(r,Paint()..color=const Color(0xFFFFC857).withOpacity(.5)..maskFilter=const MaskFilter.blur(BlurStyle.normal,14));c.drawRRect(r,Paint()..color=color);c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center:o.translate(0,-z*.2),width:z*.65,height:z*.5),const Radius.circular(5)),Paint()..color=const Color(0xFFB8D8E8));}
+ @override bool shouldRepaint(covariant _Road old)=>true;
 }
