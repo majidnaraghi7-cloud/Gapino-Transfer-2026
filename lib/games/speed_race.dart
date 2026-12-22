@@ -212,7 +212,11 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
                   ? [const Color(0xFF59616A), const Color(0xFF252A30)]
                   : [const Color(0xFF35465A), const Color(0xFF171B28)],
             ),
-            border: Border.all(color: accent, width: 2),
+            border: Border.all(color: accent.withValues(alpha:.82), width: 1.6),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha:.3), blurRadius:22, offset:const Offset(0,10)),
+              BoxShadow(color: accent.withValues(alpha:.10), blurRadius:16),
+            ],
           ),
           child: Stack(children: [
             Row(children: List.generate(3, (i) => Expanded(child: Container(
@@ -264,10 +268,20 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     );
   }
 
-  Widget _stat(String label, String value) => Column(children: [
-    Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
-    Text(value, style: const TextStyle(color: Color(0xFFFFC857), fontSize: 19, fontWeight: FontWeight.bold)),
-  ]);
+  Widget _stat(String label, String value) => Container(
+    constraints: const BoxConstraints(minWidth: 88),
+    padding: const EdgeInsets.symmetric(horizontal:12,vertical:10),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(colors:[Color(0xFF302344),Color(0xFF1B1728)]),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color:const Color(0xFFFFC857).withValues(alpha:.2)),
+    ),
+    child: Column(children: [
+      Text(label, style: const TextStyle(color: Colors.white60, fontSize: 10)),
+      const SizedBox(height:3),
+      Text(value, style: const TextStyle(color: Color(0xFFFFC857), fontSize: 19, fontWeight: FontWeight.w900)),
+    ]),
+  );
 
   Widget _meter(String label, double value, Color color) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
