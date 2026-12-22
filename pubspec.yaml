@@ -24,6 +24,13 @@ flutter:
   assets:
     - assets/founder_avatar.jpg
     - assets/gapino_founder_full.jpg
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Vazirmatn-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   android: true
