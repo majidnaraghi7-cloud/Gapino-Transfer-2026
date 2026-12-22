@@ -224,14 +224,33 @@ class _EntertainmentHubPageState extends State<EntertainmentHubPage> {
   }
 
   Widget _heading(String title, String subtitle) => Padding(padding: const EdgeInsets.fromLTRB(18,18,18,8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(title, style: const TextStyle(color: _gold, fontSize: 23, fontWeight: FontWeight.w900)),
-    const SizedBox(height: 4), Text(subtitle, style: const TextStyle(color: Colors.white60, height: 1.6)),
+    Row(children: [
+      Container(width: 4, height: 24, decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_gold, _purple]),
+      )),
+      const SizedBox(width: 10),
+      Expanded(child: Text(title, style: const TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.w900, height: 1.35))),
+    ]),
+    const SizedBox(height: 7),
+    Padding(padding: const EdgeInsetsDirectional.only(start: 14),
+      child: Text(subtitle, style: const TextStyle(color: Colors.white60, height: 1.8, fontSize: 13))),
   ]));
 
-  Widget _card(Widget child) => Container(margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7), padding: const EdgeInsets.all(16), decoration: BoxDecoration(
-    gradient: const LinearGradient(colors: [Color(0xFF302344), Color(0xFF191323)]),
-    borderRadius: BorderRadius.circular(20), border: Border.all(color: _gold.withValues(alpha: 0.3)),
-  ), child: child);
+  Widget _card(Widget child) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+    padding: const EdgeInsets.all(17),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF352747), Color(0xFF211A32), Color(0xFF171323)]),
+      borderRadius: BorderRadius.circular(23),
+      border: Border.all(color: _gold.withValues(alpha: .24)),
+      boxShadow: [
+        BoxShadow(color: Colors.black.withValues(alpha: .22), blurRadius: 20, offset: const Offset(0, 8)),
+        BoxShadow(color: _purple.withValues(alpha: .07), blurRadius: 18),
+      ],
+    ),
+    child: child,
+  );
 
   Widget _detail(String title, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: RichText(text: TextSpan(
     style: const TextStyle(color: Colors.white, fontSize: 14),
