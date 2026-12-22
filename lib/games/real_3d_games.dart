@@ -21,6 +21,7 @@ class Real3DSpeedRacePage extends StatefulWidget {
 class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   Timer? _timer;
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
+  double _hazardZ = -13;
   bool _running = false, _done = false, _boost = false;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
   double _yaw = 0;
@@ -67,21 +68,25 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
         nodes.add(SceneMesh(geometry: _barrier, material: _goldMat, position: vm.Vector3(x, .12, z.toDouble())));
       }
     }
-    nodes.addAll(_car(_hazard * 2.7 - 2.7, -5.4, _orange));
+    nodes.addAll(_car(_hazard * 2.7 - 2.7, _hazardZ, _orange));
     nodes.addAll(_car(_lane * 2.7 - 2.7, 2.5, _red));
     nodes.addAll(_car(2.7, -10.5, _blue));
     return nodes;
   }
   void _start() {
     _timer?.cancel();
-    setState(() { _lane=1; _hazard=0; _score=0; _time=45; _nitro=100; _combo=0; _boost=false; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
+    setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _boost=false; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
     _timer = Timer.periodic(const Duration(milliseconds: 800), (_) {
       if (!mounted || !_running) return;
       setState(() {
-        _hazard = math.Random().nextInt(3);
-        if (_hazard == _lane && !_boost) { _finish('برخورد با مانع؛ مسابقه پایان یافت.'); return; }
-        _combo++;
-        _score += 12 + math.min(_combo, 8) * 2 + (_boost ? 10 : 0);
+        _hazardZ += _boost ? 1.8 : 1.15;
+        if (_hazardZ >= 2.0) {
+          if (_hazard == _lane && !_boost) { _finish('برخورد با مانع؛ مسابقه پایان یافت.'); return; }
+          _hazard = math.Random().nextInt(3);
+          _hazardZ = -13;
+          _combo++;
+        }
+        _score += 3 + (_hazardZ == -13 ? 12 + math.min(_combo, 8) * 2 : 0) + (_boost ? 5 : 0);
         if (_boost) { _nitro = math.max(0, _nitro - 20); _boost=false; } else { _nitro=math.min(100,_nitro+4); }
         _time--;
         if (_time <= 0) _finish('به خط پایان رسیدی!');
