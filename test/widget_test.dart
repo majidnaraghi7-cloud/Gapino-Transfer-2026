@@ -16,6 +16,8 @@ void main() {
 
     expect(find.byType(GapinoApp), findsOneWidget);
     expect(find.text('GAPINO'), findsWidgets);
+    expect(find.text('پیام‌ها'), findsNothing);
+    expect(find.text('تبلیغات'), findsNothing);
   });
 
   testWidgets('Film library renders genre filters and saved filter', (WidgetTester tester) async {
