@@ -52,7 +52,21 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     catch(e){message(e.toString());}
     finally{if(mounted)setState(()=>busy=false);}
   }
-  bool get admin=>api.currentUser?['is_admin']==true||api.currentUser?['is_admin']==1;
+
+  Future<void> editPrices() async {
+    final a=TextEditingController(text:'0'), b=TextEditingController(text:'0'), d=TextEditingController(text:'0');
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(backgroundColor:panel,title:const Text('تعرفه تبلیغات'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(controller:a,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'تعرفه ۱۲ ساعت (ریال)')),
+      TextField(controller:b,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'تعرفه ۲۴ ساعت (ریال)')),
+      TextField(controller:d,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'تعرفه ۳۶ ساعت (ریال)')),
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('لغو')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره'))]));
+    if(ok!=true)return;
+    final prices={'12':int.tryParse(a.text)??-1,'24':int.tryParse(b.text)??-1,'36':int.tryParse(d.text)??-1};
+    if(prices.values.any((v)=>v<0)){message('مبلغ‌ها باید عدد نامنفی باشند.');return;}
+    try{final p=await api.goldPlans();await api.adminSaveRevenuePrices(adPrices:prices,goldPlans:p);message('تعرفه‌ها ذخیره شدند.');setState(reload);}
+    catch(e){message(e.toString());}
+  }
+\n  bool get admin=>api.currentUser?['is_admin']==true||api.currentUser?['is_admin']==1;
   @override
   Widget build(BuildContext context){
     if(!api.configured)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('سرور گپینو هنوز پیکربندی نشده است. برای فعال‌شدن این بخش باید API_BASE_URL و سرور تنظیم شوند.',textAlign:TextAlign.center)));
@@ -87,7 +101,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     final v=(s.data!['services'] as List? ??[]).map((e)=>Map<String,dynamic>.from(e)).toList();
     return Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text('پنل مدیریت درآمد',style:TextStyle(color:gold,fontSize:18,fontWeight:FontWeight.bold)),
-      const Text('مجوز مدیر در سمت سرور کنترل می‌شود.'),
+      const Text('مجوز مدیر در سمت سرور کنترل می‌شود.'),\n      Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:editPrices,icon:const Icon(Icons.price_change),label:const Text('تغییر تعرفه تبلیغات'))),
       ...a.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('آگهی: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('ads',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'pending_review',child:Text('بررسی پرداخت')),PopupMenuItem(value:'active',child:Text('انتشار')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
       ...v.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('خدمت: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('services',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('تأیید')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
     ])));
