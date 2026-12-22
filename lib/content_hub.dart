@@ -87,7 +87,9 @@ class _BooksPageState extends State<BooksPage> {
     final weekNumber = DateTime.now().difference(DateTime(2026, 1, 1)).inDays ~/ 7;
     final start = ((weekNumber % ((_weeklyBooks.length + 2) ~/ 3)) * 3) % _weeklyBooks.length;
     final weeklySelection = List.generate(3, (index) => _weeklyBooks[(start + index) % _weeklyBooks.length]);
-    final bookSource = savedOnly ? _weeklyBooks.where((book) => saved.contains(book.id)) : weeklySelection;
+    final bookSource = savedOnly
+        ? _weeklyBooks.where((book) => saved.contains(book.id))
+        : searchText.trim().isNotEmpty ? _weeklyBooks : weeklySelection;
     final visibleBooks = bookSource.where((book) => '${book.title} ${book.subtitle}'.toLowerCase().contains(searchText.toLowerCase())).toList();
     return ListView(
     padding: const EdgeInsets.only(bottom: 20),
@@ -154,6 +156,7 @@ class _FilmsPageState extends State<FilmsPage> {
         saved: saved.contains(film.id),
         onSave: () => _toggle(film.id),
         actionLabel: 'مشاهده معرفی',
+        isFilm: true,
       )),
     ],
   );
@@ -195,7 +198,8 @@ class _CatalogCard extends StatelessWidget {
   final bool saved;
   final VoidCallback onSave;
   final String actionLabel;
-  const _CatalogCard({required this.item, required this.saved, required this.onSave, required this.actionLabel});
+  final bool isFilm;
+  const _CatalogCard({required this.item, required this.saved, required this.onSave, required this.actionLabel, this.isFilm = false});
   void _showDetails(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -228,10 +232,16 @@ class _CatalogCard extends StatelessWidget {
       border: Border.all(color: _gold.withValues(alpha: .25)),
     ),
     child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: _gold)),
-      const SizedBox(height: 5),
-      Text(item.subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-      const SizedBox(height: 9),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 44, height: 48, decoration: BoxDecoration(color: _gold.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(isFilm ? Icons.local_movies_rounded : Icons.auto_stories_rounded, color: _gold, size: 25)),
+        const SizedBox(width: 11),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: _gold)),
+          const SizedBox(height: 5),
+          Text(item.subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+        ])),
+      ]),
+      const SizedBox(height: 11),
       Text(item.description, style: const TextStyle(height: 1.65)),
       const SizedBox(height: 12),
       Row(children: [
