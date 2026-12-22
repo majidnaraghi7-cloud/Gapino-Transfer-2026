@@ -180,6 +180,60 @@ class ApiService {
     } finally { _flushingOutbox = false; }
   }
 
+
+  Future<List<Map<String, dynamic>>> advertisements() async {
+    final result = await _request('GET', '/v1/ads', auth: true);
+    return (result['ads'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> submitAdvertisement({
+    required String title, required String description,
+    required String imageUrl, required int durationHours,
+  }) => _request('POST', '/v1/ads', auth: true, data: {
+    'title': title, 'description': description,
+    'image_url': imageUrl, 'duration_hours': durationHours,
+  });
+
+  Future<List<Map<String, dynamic>>> services() async {
+    final result = await _request('GET', '/v1/services', auth: true);
+    return (result['services'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> submitService({
+    required String title, required String category,
+    required String description, required String contact,
+    String priceLabel = '',
+  }) => _request('POST', '/v1/services', auth: true, data: {
+    'title': title, 'category': category, 'description': description,
+    'contact': contact, 'price_label': priceLabel,
+  });
+
+  Future<List<Map<String, dynamic>>> goldPlans() async {
+    final result = await _request('GET', '/v1/revenue/plans', auth: true);
+    return (result['plans'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> revenueCheckout(String itemType, {String? itemId, String? planCode}) =>
+      _request('POST', '/v1/revenue/checkout', auth: true, data: {
+        'item_type': itemType, if (itemId != null) 'item_id': itemId,
+        if (planCode != null) 'plan_code': planCode,
+      });
+
+  Future<Map<String, dynamic>> adminRevenue() =>
+      _request('GET', '/v1/admin/revenue', auth: true);
+
+  Future<Map<String, dynamic>> adminSetRevenueStatus(
+    String kind, String id, String status,
+  ) => _request('POST', '/v1/admin/revenue/$kind/$id/status',
+      auth: true, data: {'status': status});
+
+  Future<Map<String, dynamic>> adminSaveRevenuePrices({
+    required Map<String, int> adPrices,
+    required List<Map<String, dynamic>> goldPlans,
+  }) => _request('POST', '/v1/admin/revenue/prices', auth: true, data: {
+    'ad_prices': adPrices, 'gold_plans': goldPlans,
+  });
+
   Future<Map<String, dynamic>> me() async {
     final result = await _request('GET', '/v1/me', auth: true);
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
