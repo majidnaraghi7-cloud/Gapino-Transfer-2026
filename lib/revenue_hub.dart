@@ -67,7 +67,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     if(ok!=true)return;
     final prices={'12':int.tryParse(a.text)??-1,'24':int.tryParse(b.text)??-1,'36':int.tryParse(d.text)??-1};
     final mp=int.tryParse(gm.text)??-1, yp=int.tryParse(gy.text)??-1;
-    if(prices.values.any((v)=>v<0)||mp<0||yp<0){message('مبلغ‌ها باید عدد نامنفی باشند.');return;}
+    if(prices.values.any((v)=>v<=0)||mp<=0||yp<=0){message('همه تعرفه‌ها باید بیشتر از صفر باشند.');return;}
     try{
       await api.adminSaveRevenuePrices(adPrices:prices,goldPlans:[
         {'code':'gold_monthly','title':'Gold ماهانه','days':30,'price':mp},
