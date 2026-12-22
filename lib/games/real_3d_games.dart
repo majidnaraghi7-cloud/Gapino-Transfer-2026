@@ -103,7 +103,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
         child: ColoredBox(color: const Color(0xFF141A27), child: GestureDetector(
           onPanUpdate: (d) => setState(() => _yaw=(_yaw+d.delta.dx*.003).clamp(-.25,.25)),
           child: SceneView.declarative(
-            exposure: 1.15, renderMode: SceneRenderMode.realtime, pixelRatio: .85,
+            exposure: 1.15, renderMode: SceneRenderMode.continuous, pixelRatio: .85,
             cameraBuilder: (_) => PerspectiveCamera(
               fovRadiansY: 58*math.pi/180,
               position: vm.Vector3(_yaw*5,5.6,10.8), target: vm.Vector3(0,.2,-4),
@@ -189,9 +189,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
         borderRadius:BorderRadius.circular(24),
         child:GestureDetector(onPanUpdate:(d)=>setState((){
           _yaw+=d.delta.dx*.008;
-          _elevation=(_elevation-d.delta.dy*.012).clamp(3.8,8.0);
+          _elevation=(_elevation-d.delta.dy*.012).clamp(3.8,8.0).toDouble();
         }),child:SceneView.declarative(
-          exposure:1.2,renderMode:SceneRenderMode.realtime,pixelRatio:.9,
+          exposure:1.2,renderMode:SceneRenderMode.continuous,pixelRatio:.9,
           cameraBuilder:(_)=>PerspectiveCamera(
             fovRadiansY:58*math.pi/180,
             position:vm.Vector3(math.sin(_yaw)*_radius,_elevation,math.cos(_yaw)*_radius),
