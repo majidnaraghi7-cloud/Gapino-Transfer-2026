@@ -24,8 +24,8 @@ class BoardGamesHubPage extends StatelessWidget {
           const Text('باشگاه بازی‌های رومیزی', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: gold)),
           const SizedBox(height: 16),
           Container(
-            height: 130,
-            padding: const EdgeInsets.all(20),
+            height: 160,
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(25),
               gradient: const LinearGradient(colors: [Color(0xFF45326E), Color(0xFF131C32)]),
@@ -35,8 +35,8 @@ class BoardGamesHubPage extends StatelessWidget {
             child: const Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
               Text('THE GRAND TABLE', style: TextStyle(color: gold, letterSpacing: 2, fontWeight: FontWeight.w900)),
               SizedBox(height: 8),
-              Text('رقابت، تمرکز، هیجان', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-              Text('سه بازی کلاسیک با عمق بصری و نورپردازی', style: TextStyle(color: Colors.white70, fontSize: 11)),
+              Text('رقابت، تمرکز، هیجان', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              Text('سه بازی کلاسیک با عمق بصری و نورپردازی', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white70, fontSize: 10)),
             ]),
           ),
           const SizedBox(height: 20),
