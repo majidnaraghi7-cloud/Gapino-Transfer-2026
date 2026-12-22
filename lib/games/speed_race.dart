@@ -47,7 +47,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _finished = false;
       _message = 'مسابقه شروع شد؛ مراقب ترافیک و خودروی پلیس باش!';
     });
-    _timer = Timer.periodic(Duration(milliseconds: max(260, 620 - widget.stage * 35)), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || !_running) return;
       setState(() {
         _seconds--;
