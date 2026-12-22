@@ -65,8 +65,8 @@ class GapinoDashboard extends StatelessWidget {
                     )),
                     const SizedBox(width: 12),
                     Expanded(child: _WorldCard(
-                      title: 'فال و سرگرمی',
-                      subtitle: 'هر روز یک شگفتی',
+                      title: 'دیوان حافظ',
+                      subtitle: 'غزل و خوانش ادبی',
                       icon: Icons.auto_awesome_rounded,
                       accent: const Color(0xFFFF8EAD),
                       height: 150,
