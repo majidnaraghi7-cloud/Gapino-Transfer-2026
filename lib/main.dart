@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/action_games.dart';
 import 'games/speed_race.dart';
+import 'games/mystery_case.dart';
 import 'content_hub.dart';
 import 'entertainment_page.dart';
 import 'presentation/gapino_hub.dart';
@@ -329,8 +330,13 @@ class GamesPage extends StatelessWidget {
             (stage) => MotorRacingPage(onScore: GameScore.add, stage: stage));
           break;
         case 'highway':
-          _chooseStage(context, 'مسابقه بزرگراه',
+          _chooseStage(context, 'مسابقه سرعت',
             (stage) => HighwayRacingPage(onScore: GameScore.add, stage: stage));
+          break;
+        case 'mystery':
+          Navigator.push(context, MaterialPageRoute(
+            builder: (_) => MysteryCasePage(onScore: GameScore.add),
+          ));
           break;
       }
     },
