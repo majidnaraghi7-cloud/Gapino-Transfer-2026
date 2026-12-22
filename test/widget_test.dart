@@ -79,6 +79,16 @@ void main() {
     expect(find.text('دریفت'), findsOneWidget);
   });
 
+  testWidgets('Entertainment hub offers an interactive daily riddle', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: EntertainmentHubPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('معمای سه کلید'), findsOneWidget);
+    await tester.tap(find.text('با گرمای لامپ‌ها هم کمک می‌گیرم'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('درست است!'), findsOneWidget);
+  });
+
   testWidgets('Mystery case opens with a playable investigation round', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(home: MysteryCasePage(onScore: (_) {})));
     await tester.pumpAndSettle();
