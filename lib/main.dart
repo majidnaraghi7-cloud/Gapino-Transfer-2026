@@ -335,13 +335,23 @@ class PageTitle extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(
-          fontSize: 26, fontWeight: FontWeight.w900, color: gold,
-        )),
-        const SizedBox(height: 5),
-        Text(subtitle, style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.6),
-        )),
+        Row(children: [
+          Container(width: 4, height: 27, decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [gold, purple]),
+          )),
+          const SizedBox(width: 10),
+          Expanded(child: Text(title, style: const TextStyle(
+            fontSize: 25, fontWeight: FontWeight.w900, color: gold, height: 1.35,
+          ))),
+        ]),
+        const SizedBox(height: 7),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 14),
+          child: Text(subtitle, style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.66), height: 1.8, fontSize: 13,
+          )),
+        ),
       ],
     ),
   );
@@ -362,10 +372,11 @@ class PremiumCard extends StatelessWidget {
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
       ),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: gold.withValues(alpha: 0.35)),
+      borderRadius: BorderRadius.circular(23),
+      border: Border.all(color: gold.withValues(alpha: 0.27)),
       boxShadow: [
-        BoxShadow(color: purple.withValues(alpha: 0.10), blurRadius: 15),
+        BoxShadow(color: Colors.black.withValues(alpha: .24), blurRadius: 21, offset: const Offset(0, 8)),
+        BoxShadow(color: purple.withValues(alpha: 0.08), blurRadius: 18),
       ],
     ),
     child: Material(
