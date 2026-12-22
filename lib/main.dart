@@ -129,22 +129,69 @@ class _HomePageState extends State<HomePage> {
                 )
               : pages[tab],
         ),
-        bottomNavigationBar: NavigationBar(
-          backgroundColor: panel,
-          indicatorColor: purple.withValues(alpha: 0.25),
+        bottomNavigationBar: _PremiumNavigationBar(
           selectedIndex: tab,
-          onDestinationSelected: (v) => setState(() => tab = v),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home), label: 'خانه'),
-            NavigationDestination(icon: Icon(Icons.sports_esports), label: 'بازی‌ها'),
-            NavigationDestination(icon: Icon(Icons.psychology), label: 'دانستنی'),
-            NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
-            NavigationDestination(icon: Icon(Icons.account_balance_wallet), label: 'درآمد'),
-          ],
+          onSelected: (v) => setState(() => tab = v),
         ),
       ),
     );
   }
+}
+
+class _PremiumNavigationBar extends StatelessWidget {
+  const _PremiumNavigationBar({required this.selectedIndex, required this.onSelected});
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  static const _items = <(IconData, String)>[
+    (Icons.grid_view_rounded, 'خانه'),
+    (Icons.sports_esports_rounded, 'بازی'),
+    (Icons.auto_awesome_rounded, 'کشف'),
+    (Icons.person_rounded, 'من'),
+    (Icons.workspace_premium_rounded, 'ویژه'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 9),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+      decoration: BoxDecoration(
+        color: const Color(0xF0121725),
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(color: Colors.white.withValues(alpha: .10)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 8))],
+      ),
+      child: Row(
+        children: List.generate(_items.length, (index) {
+          final selected = selectedIndex == index;
+          final item = _items[index];
+          return Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(17),
+              onTap: () => onSelected(index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(17),
+                  gradient: selected ? const LinearGradient(colors: [Color(0xFF4C3B86), Color(0xFF292545)]) : null,
+                  border: selected ? Border.all(color: const Color(0xFF9C84FF).withValues(alpha: .32)) : null,
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(item.$1, size: 20, color: selected ? const Color(0xFFFFD27A) : Colors.white54),
+                  const SizedBox(height: 4),
+                  Text(item.$2, style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.w900 : FontWeight.w600, color: selected ? Colors.white : Colors.white54)),
+                ]),
+              ),
+            ),
+          );
+        }),
+      ),
+    ),
+  );
 }
 
 class PageTitle extends StatelessWidget {
