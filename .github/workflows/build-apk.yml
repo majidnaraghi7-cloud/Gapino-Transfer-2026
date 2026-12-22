@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - feature/premium-gapino-redesign
+      - feature/gapino-quality-redesign
     paths:
       - 'lib/**'
       - 'assets/**'
