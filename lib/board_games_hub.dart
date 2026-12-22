@@ -132,7 +132,14 @@ class _BoardCard extends StatelessWidget {
 
 Widget _gamePage(String title, Widget child) => Scaffold(
   backgroundColor: ink,
-  appBar: AppBar(backgroundColor: ink, title: Text(title, style: const TextStyle(color: gold, fontWeight: FontWeight.w900))),
+  appBar: AppBar(
+    elevation:0,
+    backgroundColor:ink,
+    foregroundColor:gold,
+    title:Text(title,style:const TextStyle(color:gold,fontWeight:FontWeight.w900,letterSpacing:.2)),
+    flexibleSpace:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFF272039),ink]))),
+    bottom:PreferredSize(preferredSize:const Size.fromHeight(1),child:Container(height:1,color:gold.withValues(alpha:.28))),
+  ),
   body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: child)),
 );
 
@@ -467,8 +474,16 @@ class _HokmPageState extends State<HokmPage> {
         onTap: () => setState(() { _hand.remove(card); _message = 'کارت از دست تو خارج شد.'; }),
         child: Container(
           width: 68, height: 92,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), border: Border.all(color: gold.withValues(alpha: .5)), boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 7, offset: Offset(0, 4))]),
-          child: Center(child: Text(card, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: card.contains('♥') || card.contains('♦') ? Colors.redAccent : Colors.black))),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            gradient: const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFFFFF9E9),Color(0xFFE5D4B2),Color(0xFFB99A69)]),
+            border: Border.all(color: const Color(0xFFFFE5A8), width: 1.5),
+            boxShadow: [BoxShadow(color: gold.withValues(alpha:.22),blurRadius:10,offset:const Offset(0,5)),const BoxShadow(color:Colors.black54,blurRadius:4,offset:Offset(0,3))]),
+          child: Stack(children:[
+            Positioned(left:6,top:4,child:Text(card,style:TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:card.contains('♥')||card.contains('♦')?const Color(0xFFB32142):const Color(0xFF20202A)))),
+            Center(child:Text(card.substring(card.length-1),style:TextStyle(fontSize:34,fontWeight:FontWeight.w900,color:card.contains('♥')||card.contains('♦')?const Color(0xFFB32142):const Color(0xFF20202A),shadows:const[Shadow(color:Colors.white70,blurRadius:2,offset:Offset(1,1))]))),
+            Positioned(right:5,bottom:3,child:Icon(Icons.auto_awesome,size:10,color:const Color(0xFF9B7437).withValues(alpha:.8))),
+          ]),
         ),
       )).toList(),
     ),
