@@ -12,6 +12,7 @@ on:
       - feature/films-books-ad-center
       - feature/premium-gapino-redesign
       - feature/gapino-cinematic-ui
+      - feature/gapino-real-3d-games
     paths:
       - 'backend/**'
       - 'lib/**'
@@ -65,6 +66,23 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Initialize Flutter Scene asset pipeline
+        run: |
+          dart run flutter_scene:init
+          flutter pub get
+
+      - name: Enable Flutter GPU on Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          marker = 'io.flutter.embedding.android.EnableFlutterGPU'
+          if marker not in s:
+              s = s.replace('<application', '<application\\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />', 1)
+              p.write_text(s)
+          PY
 
       - name: Generate launcher icon
         run: dart run flutter_launcher_icons
