@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'games/speed_race.dart';
+import 'games/mystery_case.dart';
 const ink=Color(0xFF080A13),gold=Color(0xFFFFD27A),cyan=Color(0xFF62D8E8),violet=Color(0xFF8C6BFF);
 class BoardGamesHubPage extends StatelessWidget{
  const BoardGamesHubPage({super.key});
@@ -9,6 +11,8 @@ class BoardGamesHubPage extends StatelessWidget{
  const SizedBox(height:20),_Card('منچ سلطنتی','ROYAL LUDO','تاس بینداز و مهره‌ها را به خانه برسان.',Icons.casino_rounded,const Color(0xFFFF657A),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const LudoPage()))),
  _Card('شطرنج کلاسیک','GRAND CHESS','صفحه تمرینی دونفره با مهره‌های برجسته.',Icons.grid_4x4_rounded,cyan,()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const ChessPage()))),
  _Card('حکم چهارنفره','ROYAL HOKM','کارت‌ها را پخش کن و خال حکم را انتخاب کن.',Icons.style_rounded,gold,()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const HokmPage()))),
+ _Card('مسابقه سرعت','SPEED RACE','رقابت پرهیجان در مسیرهای مسابقه.',Icons.speed_rounded,const Color(0xFFFFA64D),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>HighwayRacingPage(onScore:(_){},stage:1)))),
+ _Card('پرونده مرموز','MYSTERY CASE','سرنخ‌ها را کنار هم بگذار و راز را کشف کن.',Icons.manage_search_rounded,const Color(0xFFB18CFF),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>MysteryCasePage(onScore:(_){ })))),
  ])));
 }}
 class _Card extends StatelessWidget{
