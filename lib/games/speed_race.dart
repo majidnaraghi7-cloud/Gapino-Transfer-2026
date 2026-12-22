@@ -168,7 +168,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     return Scaffold(
       backgroundColor: const Color(0xFF100D1B),
       appBar: AppBar(
-        title: const Text('مسابقه بزرگراه'),
+        title: const Text('مسابقه سرعت'),
         backgroundColor: const Color(0xFF211A32),
         actions: [IconButton(onPressed: _openGarage, icon: const Icon(Icons.garage_outlined), tooltip: 'گاراژ')],
       ),
