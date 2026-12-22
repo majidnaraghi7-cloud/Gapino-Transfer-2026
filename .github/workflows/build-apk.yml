@@ -6,12 +6,14 @@ on:
   pull_request:
     branches:
       - main
+      - feature/gapino-cinematic-ui
   push:
     branches:
       - main
       - feature/films-books-ad-center
       - feature/premium-gapino-redesign
       - feature/gapino-cinematic-ui
+      - feature/gapino-real-3d-ludo-prototype
     paths:
       - 'backend/**'
       - 'lib/**'
@@ -62,6 +64,18 @@ jobs:
           if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
             flutter create --platforms=android --project-name gapino .
           fi
+
+      - name: Enable Flutter GPU for Android
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          source = path.read_text()
+          marker = 'android:name="io.flutter.embedding.android.EnableFlutterGPU"'
+          if marker not in source:
+              source = source.replace('</application>', '        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />\n    </application>')
+              path.write_text(source)
+          PY
 
       - name: Install dependencies
         run: flutter pub get

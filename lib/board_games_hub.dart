@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'games/speed_race.dart';
 import 'games/mystery_case.dart';
+import 'games/ludo_3d_preview.dart';
 
 const ink = Color(0xFF080A13);
 const gold = Color(0xFFFFD27A);
@@ -225,6 +226,13 @@ class _LudoPageState extends State<LudoPage> {
   @override
   Widget build(BuildContext context) => _gamePage('منچ سلطنتی', Column(children: [
     const Text('منچ دونفره محلی • برای ورود به مسیر عدد ۶ لازم است.', style: TextStyle(color: Colors.white60)),
+    const SizedBox(height: 10),
+    OutlinedButton.icon(
+      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Ludo3DPreviewPage())),
+      icon: const Icon(Icons.view_in_ar_rounded),
+      label: const Text('آزمایش میز سه‌بعدی واقعی'),
+      style: OutlinedButton.styleFrom(foregroundColor: gold, side: BorderSide(color: gold.withValues(alpha: .55))),
+    ),
     const SizedBox(height: 18),
     Container(
       padding: const EdgeInsets.all(18),
