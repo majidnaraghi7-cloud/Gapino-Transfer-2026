@@ -270,7 +270,29 @@ class _HafezReadingPageState extends State<HafezReadingPage> {
           onPageChanged: (v) => setState(() => _page = v),
           children: [
             _pageSheet(null, Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Container(width: 138, height: 138, decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [Color(0xFFFFE6A8), Color(0xFF9C622C)]), border: Border.all(color: const Color(0xFF6B3F20), width: 5), boxShadow: const [BoxShadow(color: Color(0x665A351D), blurRadius: 24, offset: Offset(0, 10))]), child: const Icon(Icons.account_circle_rounded, size: 108, color: Color(0xFF44291F))),
+              Container(
+                width: 138,
+                height: 138,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(colors: [Color(0xFFFFE6A8), Color(0xFF9C622C)]),
+                  boxShadow: const [BoxShadow(color: Color(0x665A351D), blurRadius: 24, offset: Offset(0, 10))],
+                ),
+                child: ClipOval(
+                  child: Image.network(
+                    'https://commons.wikimedia.org/wiki/Special:FilePath/Divan_hafiz.jpg',
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => const ColoredBox(
+                      color: Color(0xFFE8D2A9),
+                      child: Icon(Icons.menu_book_rounded, size: 82, color: Color(0xFF44291F)),
+                    ),
+                    loadingBuilder: (context, child, progress) => progress == null
+                        ? child
+                        : const ColoredBox(color: Color(0xFFE8D2A9), child: Center(child: CircularProgressIndicator(color: Color(0xFF9C622C)))),
+                  ),
+                ),
+              ),
               const SizedBox(height: 25),
               const Text('دیوان حافظ', style: TextStyle(fontFamily: 'serif', fontSize: 38, fontWeight: FontWeight.w900, color: Color(0xFF5A321E))),
               const SizedBox(height: 12),
