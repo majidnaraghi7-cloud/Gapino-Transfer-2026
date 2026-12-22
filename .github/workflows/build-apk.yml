@@ -1,4 +1,3 @@
-
 name: Build Gapino Android APK
 
 on:
@@ -70,7 +69,7 @@ jobs:
 
       - name: Initialize Flutter Scene asset pipeline
         run: |
-          printf 'n\n' | timeout 5m dart run flutter_scene:init
+          timeout 5m dart run flutter_scene:init --skills
           flutter pub get
 
       - name: Enable Flutter GPU on Android
