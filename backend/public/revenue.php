@@ -59,7 +59,7 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
     if(!in_array($status,$allowed,true)) out(['error'=>'وضعیت نامعتبر است'],422);
     $table=$m[1]==='ads'?'advertisements':'service_listings';
     if($table==='advertisements' && $status==='active') {
-      $q=db()->prepare("UPDATE advertisements SET status='active',starts_at=NOW(),expires_at=NOW()+(duration_hours || ' hours')::interval,updated_at=NOW() WHERE id=:id AND status IN ('pending_review','pending_payment')");
+      $q=db()->prepare("UPDATE advertisements SET status='active',starts_at=NOW(),expires_at=NOW()+(duration_hours || ' hours')::interval,updated_at=NOW() WHERE id=:id AND status='pending_review'");
     } else $q=db()->prepare("UPDATE {$table} SET status=:s,updated_at=NOW() WHERE id=:id");
     if($table==='advertisements' && $status==='active') $q->execute(['id'=>$m[2]]); else $q->execute(['s'=>$status,'id'=>$m[2]]);
     if($q->rowCount()===0) out(['error'=>'مورد پیدا نشد یا تغییر نکرد'],404);
