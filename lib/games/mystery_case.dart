@@ -40,12 +40,12 @@ class _MysteryCasePageState extends State<MysteryCasePage> {
     setState(() => _choice = value);
     if (value == _round[_index].answer) {
       _score += _showClue ? 15 : 25;
-      widget.onScore(_showClue ? 15 : 25);
     }
   }
 
   void _next() {
     if (_index + 1 >= _round.length) {
+      widget.onScore(_score);
       showDialog<void>(context: context, builder: (context) => AlertDialog(
         title: const Text('پرونده‌ها بسته شد'),
         content: Text('امتیاز این نوبت: $_score از ۱۲۵'),
