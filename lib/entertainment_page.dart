@@ -262,7 +262,7 @@ class _HafezReadingPageState extends State<HafezReadingPage> {
       appBar: AppBar(
         title: const Text('دیوان حافظ'),
         backgroundColor: const Color(0xFF211A32),
-        actions: [Center(child: Padding(padding: const EdgeInsetsDirectional.only(end: 18), child: Text('\${_page + 1} / \$_count', style: const TextStyle(color: Color(0xFFFFD98A), fontWeight: FontWeight.bold))))],
+        actions: [Center(child: Padding(padding: const EdgeInsetsDirectional.only(end: 18), child: Text('${_page + 1} / $_count', style: const TextStyle(color: Color(0xFFFFD98A), fontWeight: FontWeight.bold))))],
       ),
       body: Column(children: [
         Expanded(child: PageView(
@@ -370,7 +370,7 @@ class _BookTerm extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: RichText(text: TextSpan(style: const TextStyle(color: Color(0xFF654A36), fontSize: 14, height: 1.8), children: [
-      TextSpan(text: '\$term: ', style: const TextStyle(color: Color(0xFF9A5B2C), fontWeight: FontWeight.w900)),
+      TextSpan(text: '$term: ', style: const TextStyle(color: Color(0xFF9A5B2C), fontWeight: FontWeight.w900)),
       TextSpan(text: meaning),
     ])),
   );
