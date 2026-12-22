@@ -36,8 +36,8 @@ void main() {
     expect(find.textContaining('پیش‌نمایش‌های این بخش متن‌های تألیفی گپینو هستند'), findsOneWidget);
   });
   testWidgets('Redesigned game hub shows all six playable game entries', (WidgetTester tester) async {
-    await tester.view.setPhysicalSize(const Size(430, 900));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const GapinoApp());
     await tester.pumpAndSettle();
 
