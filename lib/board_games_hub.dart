@@ -236,7 +236,7 @@ class _LudoPageState extends State<LudoPage> {
         ]),
         const SizedBox(height:14),
         AspectRatio(aspectRatio:1,child:LayoutBuilder(builder:(context,box){
-          final tokenSize=(box.maxWidth*.105).clamp(28.0,42.0);
+          final tokenSize=(box.maxWidth*.105).clamp(28.0,42.0).toDouble();
           Widget tokenGroup(List<int> positions,Color color,bool enabled){
             return Wrap(spacing:5,runSpacing:5,children:List.generate(4,(i)=>InkWell(
               onTap:enabled?()=>_move(i):null,
