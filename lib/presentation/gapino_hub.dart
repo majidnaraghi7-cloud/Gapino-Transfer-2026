@@ -122,7 +122,7 @@ class _HeroPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 218,
+    height: 270,
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(27),
