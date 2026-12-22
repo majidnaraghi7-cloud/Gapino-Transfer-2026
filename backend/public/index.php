@@ -19,17 +19,30 @@ function db(): PDO {
  $dsn=sprintf('pgsql:host=%s;port=%s;dbname=%s',$_ENV['DB_HOST']??'127.0.0.1',$_ENV['DB_PORT']??'5432',$_ENV['DB_NAME']??'gapino');
  $pdo=new PDO($dsn,$_ENV['DB_USER']??'gapino',$_ENV['DB_PASSWORD']??'', [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]); return $pdo;
 }
+function pgBool(mixed $value): bool { return $value === true || in_array(strtolower((string)$value), ['1','t','true','yes','on'], true); }
 function tokenFor(array $u): string { $secret=$_ENV['JWT_SECRET']??''; if(strlen($secret)<32) out(['error'=>'Server JWT secret is not configured'],500); return JWT::encode(['sub'=>$u['id'],'iat'=>time(),'exp'=>time()+60*60*24*7],$secret,'HS256'); }
 function auth(): array {
  $h=$_SERVER['HTTP_AUTHORIZATION']??''; if(!preg_match('/Bearer\s+(.+)/i',$h,$m)) out(['error'=>'Authentication required'],401);
  try { $c=(array)JWT::decode($m[1],new Key($_ENV['JWT_SECRET']??'invalid', 'HS256')); }
  catch(Throwable $e) { out(['error'=>'Invalid or expired token'],401); }
  $q=db()->prepare('SELECT id,phone,display_name,is_admin,is_blocked FROM users WHERE id=:id'); $q->execute(['id'=>$c['sub']??'']); $u=$q->fetch();
- if(!$u || $u['is_blocked']) out(['error'=>'Account unavailable'],403); return $u;
+ if(!$u || pgBool($u['is_blocked'])) out(['error'=>'Account unavailable'],403); $u['is_admin']=pgBool($u['is_admin']); return $u;
 }
 $method=$_SERVER['REQUEST_METHOD']; $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
 try {
  if($method==='GET' && $path==='/health') out(['ok'=>true,'service'=>'gapino-api']);
+ if($method==='GET' && $path==='/v1/ads') {
+  $q=db()->query("SELECT id,title,description,image_url,duration_hours,price,expires_at FROM advertisements WHERE status='active' AND expires_at>NOW() ORDER BY created_at DESC LIMIT 50");
+  out(['ads'=>$q->fetchAll()]);
+ }
+ if($method==='GET' && $path==='/v1/services') {
+  $q=db()->query("SELECT id,title,category,description,contact,price_label,created_at FROM service_listings WHERE status='active' ORDER BY created_at DESC LIMIT 100");
+  out(['services'=>$q->fetchAll()]);
+ }
+ if($method==='GET' && $path==='/v1/revenue/plans') {
+  $q=db()->query("SELECT setting_value FROM revenue_settings WHERE setting_key='gold_plans'");
+  $plans=$q->fetchColumn(); out(['plans'=>$plans ? json_decode($plans,true) : []]);
+ }
  if($method==='POST' && $path==='/v1/auth/request-otp') {
   $b=body(); $phone=trim((string)($b['phone']??'')); if(!preg_match('/^\+?[0-9]{10,15}$/',$phone)) out(['error'=>'Invalid phone number'],422);
   $recent=db()->prepare("SELECT COUNT(*) FROM otp_codes WHERE phone=:p AND created_at>NOW()-INTERVAL '15 minutes'"); $recent->execute(['p'=>$phone]); if((int)$recent->fetchColumn()>=3) out(['error'=>'Too many code requests. Try again later.'],429);
@@ -46,7 +59,7 @@ try {
   $q=db()->prepare('SELECT * FROM otp_codes WHERE phone=:p AND consumed_at IS NULL AND expires_at>NOW() ORDER BY id DESC LIMIT 1'); $q->execute(['p'=>$phone]); $otp=$q->fetch();
   if(!$otp || (int)$otp['attempts']>=5 || !password_verify($code,$otp['code_hash'])) { if($otp) { db()->prepare('UPDATE otp_codes SET attempts=attempts+1, consumed_at=CASE WHEN attempts+1>=5 THEN NOW() ELSE consumed_at END WHERE id=:id')->execute(['id'=>$otp['id']]); } out(['error'=>'Invalid or expired verification code'],422); }
   db()->prepare('UPDATE otp_codes SET consumed_at=NOW() WHERE id=:id')->execute(['id'=>$otp['id']]);
-  $q=db()->prepare('INSERT INTO users(phone) VALUES(:p) ON CONFLICT(phone) DO UPDATE SET updated_at=NOW() RETURNING id,phone,display_name,is_admin,is_blocked'); $q->execute(['p'=>$phone]); $u=$q->fetch(); if($u['is_blocked']) out(['error'=>'Account blocked'],403);
+  $q=db()->prepare('INSERT INTO users(phone) VALUES(:p) ON CONFLICT(phone) DO UPDATE SET updated_at=NOW() RETURNING id,phone,display_name,is_admin,is_blocked'); $q->execute(['p'=>$phone]); $u=$q->fetch(); if(pgBool($u['is_blocked'])) out(['error'=>'Account blocked'],403); $u['is_admin']=pgBool($u['is_admin']);
   out(['token'=>tokenFor($u),'user'=>$u]);
  }
  $u=auth();
