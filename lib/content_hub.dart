@@ -192,9 +192,17 @@ class _HubHeader extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(18, 22, 18, 12),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(color: _gold, fontSize: 25, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 6),
-      Text(subtitle, style: const TextStyle(color: Colors.white70, height: 1.6)),
+      Row(children: [
+        Container(width: 4, height: 25, decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_gold, _purple]),
+        )),
+        const SizedBox(width: 10),
+        Expanded(child: Text(title, style: const TextStyle(color: _gold, fontSize: 25, fontWeight: FontWeight.w900, height: 1.35, letterSpacing: -.25))),
+      ]),
+      const SizedBox(height: 8),
+      Padding(padding: const EdgeInsetsDirectional.only(start: 14),
+        child: Text(subtitle, style: const TextStyle(color: Colors.white70, height: 1.85, fontSize: 13))),
     ]),
   );
 }
@@ -383,21 +391,25 @@ class _CatalogCard extends StatelessWidget {
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
     decoration: BoxDecoration(
       gradient: const LinearGradient(colors: [Color(0xFF302344), Color(0xFF191323)], begin: Alignment.topRight, end: Alignment.bottomLeft),
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: _gold.withValues(alpha: .25)),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: _gold.withValues(alpha: .28)),
+      boxShadow: [
+        BoxShadow(color: Colors.black.withValues(alpha: .24), blurRadius: 20, offset: const Offset(0, 9)),
+        BoxShadow(color: _purple.withValues(alpha: .07), blurRadius: 18, offset: const Offset(0, 0)),
+      ],
     ),
-    child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _CatalogArtwork(item: item, isFilm: isFilm),
         const SizedBox(width: 11),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: _gold)),
+          Text(item.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, height: 1.4, color: _gold)),
           const SizedBox(height: 5),
           Text(item.subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
         ])),
       ]),
       const SizedBox(height: 11),
-      Text(item.description, style: const TextStyle(height: 1.65)),
+      Text(item.description, style: const TextStyle(height: 1.9, fontSize: 13, color: Color(0xFFE4DEEC))),
       const SizedBox(height: 12),
       Row(children: [
         Expanded(child: OutlinedButton.icon(onPressed: () => _showDetails(context), icon: const Icon(Icons.menu_book), label: Text(actionLabel))),
