@@ -406,7 +406,7 @@ class GapinoGamesHub extends StatelessWidget {
         SliverPadding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 0), sliver: SliverToBoxAdapter(
           child: Container(
             height: 150,
-            padding: const EdgeInsets.all(19),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(25),
               gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF343064), Color(0xFF171B36)]),
@@ -484,7 +484,7 @@ class _LargeGameCard extends StatelessWidget {
             Text(game.subtitle, style: const TextStyle(color: _muted, fontSize: 11)),
             const SizedBox(height: 12),
             Row(children: [
-              Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7), decoration: BoxDecoration(color: game.accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(12)), child: Text('شروع بازی', style: TextStyle(color: game.accent, fontSize: 11, fontWeight: FontWeight.w900))),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: game.accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(12)), child: Text('شروع بازی', style: TextStyle(color: game.accent, fontSize: 11, fontWeight: FontWeight.w900))),
               const SizedBox(width: 8),
               const Text('ورود به تجربه', style: TextStyle(color: _muted, fontSize: 10)),
             ]),
