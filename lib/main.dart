@@ -246,7 +246,7 @@ class Dashboard extends StatelessWidget {
       PremiumCard(child: Row(children: [
         const Icon(Icons.sports_esports, color: gold, size: 30),
         const SizedBox(width: 12),
-        const Expanded(child: Text('برای ورود به شش بازی اکشن و بازکردن مراحل پنجم به بعد با سکه، از زبانه «بازی‌ها» استفاده کن.')),
+        const Expanded(child: Text('دو تجربه اصلی گپینو را در زبانه «بازی‌ها» امتحان کن: مسابقه سرعت و پرونده مرموز.')),
       ])),
       const PageTitle('کتابخانه‌های گپینو', 'فیلم ببین، کتاب کشف کن و به فهرست شخصی‌ات اضافه کن'),
       PremiumCard(
@@ -829,16 +829,14 @@ class _KnowledgePageState extends State<KnowledgePage> {
     'فیزیک', 'زیست', 'ریاضی', 'زبان', 'دانش', 'محاسبات ذهنی'
   ];
   String category = 'همه موضوعات';
-  bool duelMode = false;
   bool started = false;
   bool finished = false;
   int index = 0;
   int scoreOne = 0;
-  int scoreTwo = 0;
   int? selected;
   List<QuizQuestion> questions = [];
 
-  void startMatch({required bool duel}) {
+  void startMatch() {
     final filtered = QuestionBank.all.where((q) =>
       category == 'همه موضوعات' || q.category == category).toList();
     if (filtered.isEmpty) {
@@ -849,12 +847,10 @@ class _KnowledgePageState extends State<KnowledgePage> {
     filtered.shuffle(random);
     setState(() {
       questions = filtered.take(10).toList();
-      duelMode = duel;
       started = true;
       finished = false;
       index = 0;
       scoreOne = 0;
-      scoreTwo = 0;
       selected = null;
     });
   }
@@ -866,9 +862,6 @@ class _KnowledgePageState extends State<KnowledgePage> {
       if (choice == questions[index].answer) {
         scoreOne += 10;
         GameScore.add(10);
-      }
-      if (duelMode && random.nextInt(100) < min(90, 58 + index * 3)) {
-        scoreTwo += 10;
       }
     });
   }
@@ -908,18 +901,12 @@ class _KnowledgePageState extends State<KnowledgePage> {
           const Text('شیوه رقابت', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
           SizedBox(width: double.infinity, child: FilledButton.icon(
-            onPressed: () => startMatch(duel: false),
+            onPressed: startMatch,
             icon: const Icon(Icons.person),
             label: const Text('مسابقه انفرادی'),
           )),
           const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: OutlinedButton.icon(
-            onPressed: () => startMatch(duel: true),
-            icon: const Icon(Icons.smart_toy),
-            label: const Text('رقابت با هوش مصنوعی'),
-          )),
-          const SizedBox(height: 8),
-          const Text('در حالت رقابت، شما پاسخ می‌دهید و حریف رایانه‌ای با سطح دشواری متغیر امتیاز می‌گیرد.',
+          const Text('هر دور شامل ۱۰ پرسش تصادفی از موضوع انتخابی است؛ پاسخ درست ۱۰ امتیاز دارد.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
         ])),
@@ -930,22 +917,20 @@ class _KnowledgePageState extends State<KnowledgePage> {
     }
 
     if (finished) {
-      final winner = scoreOne == scoreTwo ? 'مسابقه مساوی شد' :
-        scoreOne > scoreTwo ? 'شما برنده شدید' : 'حریف رایانه‌ای برنده شد';
+      const winner = 'مسابقه به پایان رسید';
       return GamePage(
         title: 'پایان مسابقه',
         description: winner,
         child: Column(children: [
           PremiumCard(child: Column(children: [
             Text('امتیاز شما: $scoreOne'),
-            if (duelMode) Text('حریف رایانه‌ای: $scoreTwo امتیاز'),
             const SizedBox(height: 8),
             Text(winner, style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
           ])),
           FilledButton(onPressed: () => setState(() {
             started = false; finished = false; selected = null;
           }), child: const Text('بازگشت به انتخاب موضوع')),
-          OutlinedButton(onPressed: () => startMatch(duel: duelMode),
+          OutlinedButton(onPressed: startMatch,
             child: const Text('مسابقه دوباره')),
         ]),
       );
@@ -953,14 +938,13 @@ class _KnowledgePageState extends State<KnowledgePage> {
 
     final q = questions[index];
     return GamePage(
-      title: duelMode ? 'دانستنی‌ها در برابر هوش مصنوعی' : 'مسابقه دانستنی‌ها',
-      description: 'پرسش ${index + 1} از ${questions.length} | ${duelMode ? 'رقابت با حریف رایانه‌ای' : 'امتیاز: $scoreOne'}',
+      title: 'مسابقه دانستنی‌ها',
+      description: 'پرسش ${index + 1} از ${questions.length} | امتیاز: $scoreOne',
       child: Column(children: [
         PremiumCard(child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             Column(children: [const Text('شما'), Text('$scoreOne', style: const TextStyle(color: gold, fontSize: 22))]),
-            if (duelMode) Column(children: [const Text('حریف رایانه‌ای'), Text('$scoreTwo', style: const TextStyle(color: gold, fontSize: 22))]),
           ],
         )),
         PremiumCard(child: Column(children: [
