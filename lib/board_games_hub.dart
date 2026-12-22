@@ -230,9 +230,9 @@ class _LudoPageState extends State<LudoPage> {
         const SizedBox(height:14),
         AspectRatio(aspectRatio:1,child:LayoutBuilder(builder:(context,box){
           final tokenSize=(box.maxWidth*.105).clamp(28.0,42.0);
-          Widget tokenGroup(List<int> positions,Color color){
+          Widget tokenGroup(List<int> positions,Color color,bool enabled){
             return Wrap(spacing:5,runSpacing:5,children:List.generate(4,(i)=>InkWell(
-              onTap:()=>_move(i),
+              onTap:enabled?()=>_move(i):null,
               borderRadius:BorderRadius.circular(50),
               child:Container(width:tokenSize,height:tokenSize,
                 decoration:BoxDecoration(shape:BoxShape.circle,
@@ -246,9 +246,9 @@ class _LudoPageState extends State<LudoPage> {
           return Stack(children:[
             Positioned.fill(child:CustomPaint(painter:_LudoBoardPainter())),
             Positioned(left:box.maxWidth*.08,top:box.maxHeight*.08,width:box.maxWidth*.34,height:box.maxHeight*.34,
-              child:Center(child:tokenGroup(_red,const Color(0xFFFF536C)))),
+              child:Center(child:tokenGroup(_red,const Color(0xFFFF536C),_turn==0))),
             Positioned(right:box.maxWidth*.08,bottom:box.maxHeight*.08,width:box.maxWidth*.34,height:box.maxHeight*.34,
-              child:Center(child:tokenGroup(_blue,const Color(0xFF36C6E8)))),
+              child:Center(child:tokenGroup(_blue,const Color(0xFF36C6E8),_turn==1))),
           ]);
         })),
         const SizedBox(height:12),
