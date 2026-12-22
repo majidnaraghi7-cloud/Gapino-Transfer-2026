@@ -127,7 +127,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       Text('پنل مدیریت درآمد',style:TextStyle(color:gold,fontSize:18,fontWeight:FontWeight.bold)),
       const Text('مجوز مدیر در سمت سرور کنترل می‌شود.'),
       Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:editPrices,icon:const Icon(Icons.price_change),label:const Text('تغییر تعرفه تبلیغات'))),
-      ...a.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('آگهی: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('ads',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'pending_review',child:Text('بررسی پرداخت')),PopupMenuItem(value:'active',child:Text('انتشار')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
+      ...a.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('آگهی: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('ads',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'paid',child:Text('تأیید پرداخت بررسی‌شده')),PopupMenuItem(value:'active',child:Text('انتشار')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
       ...v.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('خدمت: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('services',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('تأیید')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
     ])));
   });
