@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
+import 'advertising_hub.dart';
 
 class RevenueHubPage extends StatefulWidget {
   const RevenueHubPage({super.key});
@@ -79,8 +80,8 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   bool get admin=>api.currentUser?['is_admin']==true||api.currentUser?['is_admin']==1;
   @override
   Widget build(BuildContext context){
-    if(!api.configured)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('سرور گپینو هنوز پیکربندی نشده است. برای فعال‌شدن این بخش باید API_BASE_URL و سرور تنظیم شوند.',textAlign:TextAlign.center)));
-    if(!api.isLoggedIn)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('برای استفاده از بخش درآمدزایی ابتدا وارد حساب کاربری شو.',textAlign:TextAlign.center)));
+    if(!api.configured) return const AdvertisingOfflineHub(reason:'اتصال سرور هنوز برقرار نیست. می‌توانی آگهی را به‌صورت پیش‌نویس ذخیره کنی؛ برای انتشار عمومی و مدیریت تعرفه‌ها، اتصال سرور لازم است.');
+    if(!api.isLoggedIn) return const AdvertisingOfflineHub(reason:'برای ثبت و انتشار عمومی آگهی، ابتدا وارد حساب کاربری شو. پیش‌نویس‌ها تا آن زمان روی همین گوشی نگهداری می‌شوند.');
     return Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:()async{setState(reload);},child:ListView(padding:const EdgeInsets.all(14),children:[
       Container(
         padding: const EdgeInsets.all(19),
