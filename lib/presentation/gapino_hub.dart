@@ -106,9 +106,9 @@ class GapinoDashboard extends StatelessWidget {
           const _SectionHeading(title: 'پیشنهاد امروز', subtitle: 'برای شروع، یک چالش را انتخاب کن'),
           const SizedBox(height: 12),
           _FeaturedTile(
-            title: 'پرونده بعدی را حل می‌کنی؟',
-            subtitle: 'سرنخ‌ها را کنار هم بگذار و راز ماجرا را کشف کن.',
-            label: 'چالش معمایی',
+            title: 'کدام بازی را انتخاب می‌کنی؟',
+            subtitle: 'از میان شش بازی، چالش مورد علاقه‌ات را شروع کن.',
+            label: 'شروع سریع',
             icon: Icons.manage_search_rounded,
             onTap: onOpenGames,
           ),
