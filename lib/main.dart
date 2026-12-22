@@ -311,6 +311,7 @@ class GamesPage extends StatelessWidget {
             builder: (_) => MysteryCasePage(onScore: GameScore.add),
           ));
           break;
+      }
     },
   );
 
