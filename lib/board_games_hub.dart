@@ -1,7 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'games/speed_race.dart';
-import 'games/mystery_case.dart';
 import 'games/real_3d_games.dart';
 
 const ink = Color(0xFF080A13);
