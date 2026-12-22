@@ -19,6 +19,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _nitro = 100, _policeHeat = 0, _driftTicks = 0;
   int _garageCredits = 0, _engineLevel = 0, _handlingLevel = 0, _carIndex = 0;
   bool _running = false, _finished = false, _nitroActive = false;
+  bool _collisionWarning = false;
   String _message = 'از ترافیک سبقت بگیر و از راننده رقیب جلو بزن.';
   String _weather = 'آفتابی';
   static const _cars = ['اسپرت قرمز', 'کوپه آبی', 'سوپراسپرت مشکی'];
@@ -43,6 +44,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _policeHeat = 0;
       _driftTicks = 0;
       _nitroActive = false;
+      _collisionWarning = false;
       _running = true;
       _finished = false;
       _message = 'مسابقه شروع شد؛ مراقب ترافیک و خودروی پلیس باش!';
@@ -50,6 +52,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || !_running) return;
       setState(() {
+        final usingNitro = _nitroActive;
         _seconds--;
         _trafficLane = _random.nextInt(3);
         if (_random.nextInt(3) == 0) _rivalLane = _random.nextInt(3);
@@ -65,11 +68,19 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           _policeHeat = max(0, _policeHeat - 7);
           _nitroActive = false;
         }
-        if (_trafficLane == _lane && _random.nextInt(100) < max(35, 75 - _handlingLevel * 8)) {
-          _finish('با خودروی جلویی برخورد کردی؛ مسابقه تمام شد.');
-        } else if (_policeHeat >= 100) {
+        if (_trafficLane == _lane && !usingNitro) {
+          if (_collisionWarning) {
+            _finish('با خودروی جلویی برخورد کردی؛ مسابقه تمام شد.');
+          } else {
+            _collisionWarning = true;
+            _message = 'هشدار! خودرویی در مسیر توست؛ مسیرت را عوض کن.';
+          }
+        } else {
+          _collisionWarning = false;
+        }
+        if (_running && _policeHeat >= 100) {
           _finish('پلیس به تو رسید؛ باید زودتر از نیترو و دریفت استفاده می‌کردی.');
-        } else if (_seconds <= 0) {
+        } else if (_running && _seconds <= 0) {
           _finish('خط پایان! مسابقه به پایان رسید.');
         }
       });
