@@ -1,0 +1,34 @@
+# Unity generated data
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+[Bb]uild/
+[Bb]uilds/
+[Aa]rtifacts/
+
+# IDE and local tooling
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svclog
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Secrets and local license material
+*.ulf
+*.lic
+.env
+.env.*
