@@ -22,6 +22,10 @@ on:
       - 'gapino_logo_full.png'
       - '.github/workflows/build-apk.yml'
 
+concurrency:
+  group: gapino-android-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
