@@ -481,11 +481,191 @@ class Dashboard extends StatelessWidget {
 
 }
 
+class GamePage extends StatelessWidget {
+  final String title;
+  final String description;
+  final Widget child;
+
+  const GamePage({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title), backgroundColor: panel),
+    body: SafeArea(child: ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        Text(description, textAlign: TextAlign.center,
+          style: const TextStyle(color: gold, fontSize: 17)),
+        const SizedBox(height: 18),
+        child,
+      ],
+    )),
+  );
+}
+
+
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
   @override
   Widget build(BuildContext context) => BoardGamesHubPage(onScore: GameScore.add);
 }
+
+class QuizQuestion {
+  final String question;
+  final List<String> options;
+  final int answer;
+  final String category;
+
+  const QuizQuestion(this.question, this.options, this.answer, this.category);
+}
+
+class QuestionBank {
+  static final List<QuizQuestion> all = _build();
+
+  static List<QuizQuestion> _build() {
+    final q = <QuizQuestion>[
+      const QuizQuestion('بزرگ‌ترین سیاره منظومه شمسی کدام است؟',
+        ['زمین', 'مشتری', 'مریخ', 'زهره'], 1, 'نجوم'),
+      const QuizQuestion('نماد شیمیایی اکسیژن چیست؟',
+        ['O', 'Ox', 'C', 'H'], 0, 'علوم'),
+      const QuizQuestion('پایتخت ژاپن کدام است؟',
+        ['پکن', 'سئول', 'توکیو', 'بانکوک'], 2, 'جغرافیا'),
+      const QuizQuestion('نویسنده شاهنامه کیست؟',
+        ['حافظ', 'فردوسی', 'سعدی', 'مولوی'], 1, 'ادبیات'),
+      const QuizQuestion('کدام سیاره به سیاره سرخ معروف است؟',
+        ['مریخ', 'زحل', 'عطارد', 'نپتون'], 0, 'نجوم'),
+      const QuizQuestion('آب در فشار معمولی در چند درجه می‌جوشد؟',
+        ['۵۰', '۷۵', '۱۰۰', '۱۲۰'], 2, 'علوم'),
+      const QuizQuestion('واحد اندازه‌گیری جریان الکتریکی چیست؟',
+        ['ولت', 'آمپر', 'وات', 'اهم'], 1, 'فیزیک'),
+      const QuizQuestion('کدام قاره بزرگ‌ترین است؟',
+        ['آفریقا', 'اروپا', 'آسیا', 'استرالیا'], 2, 'جغرافیا'),
+      const QuizQuestion('زبان رسمی برزیل چیست؟',
+        ['اسپانیایی', 'پرتغالی', 'فرانسوی', 'انگلیسی'], 1, 'زبان'),
+      const QuizQuestion('کدام اندام خون را پمپاژ می‌کند؟',
+        ['ریه', 'کبد', 'قلب', 'کلیه'], 2, 'زیست'),
+      const QuizQuestion('عدد پی تقریباً برابر است با؟',
+        ['۲٫۱۴', '۳٫۱۴', '۴٫۱۳', '۱٫۳۴'], 1, 'ریاضی'),
+      const QuizQuestion('نزدیک‌ترین ستاره به زمین چیست؟',
+        ['شباهنگ', 'خورشید', 'قطبی', 'نسرواقع'], 1, 'نجوم'),
+      const QuizQuestion('کدام فلز در دمای اتاق مایع است؟',
+        ['آهن', 'مس', 'جیوه', 'طلا'], 2, 'علوم'),
+      const QuizQuestion('سازنده نظریه نسبیت کیست؟',
+        ['نیوتن', 'اینشتین', 'گالیله', 'ادیسون'], 1, 'دانش'),
+      const QuizQuestion('کدام اقیانوس بزرگ‌تر است؟',
+        ['اطلس', 'هند', 'آرام', 'منجمد شمالی'], 2, 'جغرافیا'),
+      const QuizQuestion('کدام گاز برای تنفس انسان ضروری است؟',
+        ['اکسیژن', 'هلیوم', 'نئون', 'هیدروژن'], 0, 'زیست'),
+      const QuizQuestion('پایتخت ایتالیا کدام است؟',
+        ['میلان', 'رم', 'ونیز', 'ناپل'], 1, 'جغرافیا'),
+      const QuizQuestion('کدام سیاره حلقه‌های برجسته دارد؟',
+        ['زحل', 'زمین', 'مریخ', 'عطارد'], 0, 'نجوم'),
+      const QuizQuestion('واحد نیرو در SI چیست؟',
+        ['ژول', 'نیوتن', 'وات', 'پاسکال'], 1, 'فیزیک'),
+      const QuizQuestion('سراینده غزل «الا یا ایها الساقی» کیست؟',
+        ['سعدی', 'حافظ', 'مولوی', 'فردوسی'], 1, 'ادبیات'),
+      const QuizQuestion('کدام کشور به سرزمین آفتاب تابان مشهور است؟',
+        ['چین', 'ژاپن', 'کره جنوبی', 'تایلند'], 1, 'جغرافیا'),
+      const QuizQuestion('برای تهیه املت ساده، ماده اصلی در کنار تخم‌مرغ چیست؟',
+        ['گوجه‌فرنگی', 'برنج', 'سیب‌زمینی', 'عدس'], 0, 'آشپزی'),
+      const QuizQuestion('نخستین پایتخت هخامنشیان کدام شهر بود؟',
+        ['پاسارگاد', 'شوش', 'همدان', 'بابل'], 0, 'تاریخ'),
+      const QuizQuestion('در فوتبال، هر تیم در آغاز مسابقه چند بازیکن در زمین دارد؟',
+        ['۹', '۱۰', '۱۱', '۱۲'], 2, 'ورزش'),
+      const QuizQuestion('کدام فناوری برای ثبت زنجیره‌ای و توزیع‌شده داده‌ها شناخته می‌شود؟',
+        ['بلوتوث', 'بلاک‌چین', 'GPS', 'NFC'], 1, 'فناوری'),
+      const QuizQuestion('کدام ساز در خانواده سازهای زهی-آرشه‌ای قرار می‌گیرد؟',
+        ['تار', 'کمانچه', 'نی', 'تنبک'], 1, 'موسیقی'),
+      const QuizQuestion('در روان‌شناسی، یادگیری از راه مشاهده رفتار دیگران بیشتر با نام کدام نظریه‌پرداز پیوند دارد؟',
+        ['آلبرت بندورا', 'ژان پیاژه', 'زیگموند فروید', 'ویلیام جیمز'], 0, 'روان‌شناسی'),
+      const QuizQuestion('کدام ماده غذایی منبع اصلی نشاسته در برنج پخته است؟',
+        ['پروتئین', 'کربوهیدرات', 'چربی', 'ویتامین C'], 1, 'آشپزی'),
+      const QuizQuestion('جام جهانی فوتبال هر چند سال یک‌بار برگزار می‌شود؟',
+        ['۲ سال', '۳ سال', '۴ سال', '۵ سال'], 2, 'ورزش'),
+      const QuizQuestion('کدام دوره تاریخی پس از ساسانیان در ایران آغاز شد؟',
+        ['صفویان', 'ورود اسلام و دوره اسلامی', 'قاجار', 'اشکانیان'], 1, 'تاریخ'),
+      const QuizQuestion('کدام نویسنده اثر «بوف کور» را نوشته است؟',
+        ['صادق هدایت', 'جلال آل‌احمد', 'بزرگ علوی', 'هوشنگ گلشیری'], 0, 'ادبیات'),
+      const QuizQuestion('نویسنده رمان «کلیدر» کیست؟',
+        ['محمود دولت‌آبادی', 'صادق چوبک', 'احمد محمود', 'جلال آل‌احمد'], 0, 'ادبیات'),
+      const QuizQuestion('در آشپزی ایرانی، ماده اصلی کشک بادمجان چیست؟',
+        ['بادمجان', 'لوبیا', 'کدو', 'اسفناج'], 0, 'آشپزی'),
+      const QuizQuestion('زعفران بیشتر در کدام بخش غذا کاربرد دارد؟',
+        ['رنگ و عطر', 'افزایش نمک', 'ترد کردن گوشت', 'جایگزینی روغن'], 0, 'آشپزی'),
+      const QuizQuestion('انقلاب مشروطه ایران در زمان کدام سلسله رخ داد؟',
+        ['صفویه', 'قاجار', 'پهلوی', 'افشاریه'], 1, 'تاریخ'),
+      const QuizQuestion('تخت جمشید به فرمان کدام شاه هخامنشی آغاز شد؟',
+        ['کوروش', 'داریوش یکم', 'خشایارشا', 'اردشیر سوم'], 1, 'تاریخ'),
+      const QuizQuestion('مسابقه تنیس گرند اسلم ویمبلدون روی چه سطحی برگزار می‌شود؟',
+        ['خاک رس', 'چمن', 'زمین سخت', 'سیمان'], 1, 'ورزش'),
+      const QuizQuestion('در بسکتبال، هر پرتاب آزاد چند امتیاز دارد؟',
+        ['۱', '۲', '۳', '۴'], 0, 'ورزش'),
+      const QuizQuestion('واحد اصلی پردازش در رایانه معمولاً با چه مخففی شناخته می‌شود؟',
+        ['CPU', 'RAM', 'USB', 'HTML'], 0, 'فناوری'),
+      const QuizQuestion('کدام پروتکل برای انتقال امن صفحات وب به کار می‌رود؟',
+        ['FTP', 'HTTP', 'HTTPS', 'SMTP'], 2, 'فناوری'),
+      const QuizQuestion('ساز سه‌تار چند سیم اصلی دارد؟',
+        ['سه', 'چهار', 'پنج', 'شش'], 1, 'موسیقی'),
+      const QuizQuestion('کدام مفهوم در روان‌شناسی به توانایی درک احساسات دیگران اشاره دارد؟',
+        ['همدلی', 'شرطی‌سازی', 'تعمیم', 'خاموشی'], 0, 'روان‌شناسی'),
+      const QuizQuestion('نوروز در تقویم خورشیدی با کدام رویداد نجومی هم‌زمان است؟',
+        ['انقلاب زمستانی', 'اعتدال بهاری', 'انقلاب تابستانی', 'اعتدال پاییزی'], 1, 'فرهنگ عمومی'),
+      const QuizQuestion('کدام اثر تاریخی در اصفهان در میدان نقش جهان قرار دارد؟',
+        ['مسجد شیخ لطف‌الله', 'ارگ بم', 'تخت جمشید', 'گنبد سلطانیه'], 0, 'فرهنگ عمومی'),
+      const QuizQuestion('کدام ویتامین با نور خورشید در پوست ساخته می‌شود؟',
+        ['A', 'B12', 'C', 'D'], 3, 'زیست'),
+    ];
+
+    for (int i = 0; i < 480; i++) {
+      final a = 11 + (i * 7 % 89);
+      final b = 2 + (i * 11 % 37);
+      final op = i % 4;
+      late int answer;
+      late String symbol;
+
+      if (op == 0) {
+        answer = a + b;
+        symbol = '+';
+      } else if (op == 1) {
+        answer = a - b;
+        symbol = '−';
+      } else if (op == 2) {
+        answer = a * (b % 9 + 1);
+        symbol = '×';
+      } else {
+        final divisor = b % 9 + 1;
+        q.add(_mathQuestion(a * divisor, divisor, '/', a, i));
+        continue;
+      }
+
+      q.add(_mathQuestion(a, b, symbol, answer, i));
+    }
+    return q;
+  }
+
+  static QuizQuestion _mathQuestion(
+      int a, int b, String op, int answer, int seed) {
+    final choices = <int>{
+      answer,
+      answer + 2 + seed % 5,
+      answer - 1 - seed % 4,
+      answer + 7 + seed % 9,
+    }.toList()..shuffle(Random(seed));
+
+    return QuizQuestion(
+      '$a $op $b = ؟',
+      choices.map((e) => e.toString()).toList(),
+      choices.indexOf(answer),
+      'محاسبات ذهنی',
+    );
+  }
+}
+
 
 class KnowledgePage extends StatefulWidget {
   const KnowledgePage({super.key});
