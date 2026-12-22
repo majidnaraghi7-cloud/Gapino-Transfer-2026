@@ -109,8 +109,6 @@ class _HomePageState extends State<HomePage> {
     Dashboard(),
     GamesPage(),
     KnowledgePage(),
-    AdCenterPage(),
-    MessagesPage(),
     ProfilePage(),
   ];
 
@@ -127,8 +125,6 @@ class _HomePageState extends State<HomePage> {
                   onOpenBooks: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksPage())),
                   onOpenFilms: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilmsPage())),
                   onOpenFortune: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntertainmentHubPage())),
-                  onOpenAds: () => setState(() => tab = 3),
-                  onOpenMessages: () => setState(() => tab = 4),
                 )
               : pages[tab],
         ),
@@ -141,8 +137,6 @@ class _HomePageState extends State<HomePage> {
             NavigationDestination(icon: Icon(Icons.home), label: 'خانه'),
             NavigationDestination(icon: Icon(Icons.sports_esports), label: 'بازی‌ها'),
             NavigationDestination(icon: Icon(Icons.psychology), label: 'دانستنی'),
-            NavigationDestination(icon: Icon(Icons.campaign), label: 'تبلیغات'),
-            NavigationDestination(icon: Icon(Icons.forum), label: 'پیام‌ها'),
             NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
           ],
         ),
