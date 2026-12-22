@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'api_service.dart';
+
+class RevenueHubPage extends StatefulWidget {
+  const RevenueHubPage({super.key});
+  @override
+  State<RevenueHubPage> createState() => _RevenueHubPageState();
+}
+class _RevenueHubPageState extends State<RevenueHubPage> {
+  final api = ApiService.instance;
+  final gold = const Color(0xFFFFC857);
+  final panel = const Color(0xFF211A32);
+  bool busy = false;
+  late Future<List<Map<String,dynamic>>> ads;
+  late Future<List<Map<String,dynamic>>> services;
+  late Future<List<Map<String,dynamic>>> plans;
+  @override
+  void initState(){super.initState();reload();}
+  void reload(){ads=api.advertisements();services=api.services();plans=api.goldPlans();}
+  void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+  Future<void> submitAd() async {
+    final t=TextEditingController(),d=TextEditingController(),i=TextEditingController();
+    int h=12;
+    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,ss)=>AlertDialog(
+      backgroundColor:panel,title:const Text('ثبت آگهی تصویری'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:t,decoration:const InputDecoration(labelText:'عنوان')),
+        TextField(controller:d,maxLines:3,decoration:const InputDecoration(labelText:'شرح آگهی')),
+        TextField(controller:i,decoration:const InputDecoration(labelText:'نشانی اینترنتی تصویر')),
+        DropdownButtonFormField<int>(value:h,decoration:const InputDecoration(labelText:'مدت نمایش'),items:const [12,24,36].map((v)=>DropdownMenuItem(value:v,child:Text('$v ساعت'))).toList(),onChanged:(v){if(v!=null)ss(()=>h=v);}),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('لغو')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('ثبت'))],
+    )));
+    if(ok!=true)return;
+    setState(()=>busy=true);
+    try{final r=await api.submitAdvertisement(title:t.text.trim(),description:d.text.trim(),imageUrl:i.text.trim(),durationHours:h);message(r['message'].toString());}
+    catch(e){message(e.toString());}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  Future<void> submitService() async {
+    final t=TextEditingController(),cat=TextEditingController(),d=TextEditingController(),contact=TextEditingController(),price=TextEditingController();
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(backgroundColor:panel,title:const Text('ثبت خدمت یا کسب‌وکار'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(controller:t,decoration:const InputDecoration(labelText:'عنوان خدمت')),
+      TextField(controller:cat,decoration:const InputDecoration(labelText:'دسته‌بندی')),
+      TextField(controller:d,maxLines:3,decoration:const InputDecoration(labelText:'توضیحات')),
+      TextField(controller:contact,decoration:const InputDecoration(labelText:'راه تماس')),
+      TextField(controller:price,decoration:const InputDecoration(labelText:'قیمت (اختیاری)')),
+    ])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('لغو')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('ارسال'))]));
+    if(ok!=true)return;
+    setState(()=>busy=true);
+    try{final r=await api.submitService(title:t.text.trim(),category:cat.text.trim(),description:d.text.trim(),contact:contact.text.trim(),priceLabel:price.text.trim());message(r['message'].toString());}
+    catch(e){message(e.toString());}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  bool get admin=>api.currentUser?['is_admin']==true||api.currentUser?['is_admin']==1;
+  @override
+  Widget build(BuildContext context){
+    if(!api.configured)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('سرور گپینو هنوز پیکربندی نشده است. برای فعال‌شدن این بخش باید API_BASE_URL و سرور تنظیم شوند.',textAlign:TextAlign.center)));
+    if(!api.isLoggedIn)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('برای استفاده از بخش درآمدزایی ابتدا وارد حساب کاربری شو.',textAlign:TextAlign.center)));
+    return Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:()async{setState(reload);},child:ListView(padding:const EdgeInsets.all(14),children:[
+      Text('مرکز درآمد گپینو',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,color:gold)),
+      const Text('تبلیغات، اشتراک ویژه و بازار خدمات'),
+      const SizedBox(height:12),
+      card(Icons.campaign,'تبلیغات تصویری','ثبت آگهی با مدت ۱۲، ۲۴ یا ۳۶ ساعت',submitAd),
+      card(Icons.storefront,'بازار خدمات','معرفی مشاغل و خدمات؛ انتشار پس از بررسی مدیر',submitService),
+      FutureBuilder<List<Map<String,dynamic>>>(future:plans,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('اشتراک Gold',style:TextStyle(color:gold,fontSize:18,fontWeight:FontWeight.bold)),
+        if(s.hasError)Text(s.error.toString()),
+        if(s.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),
+        if(s.hasData&&s.data!.isEmpty)const Text('تعرفه اشتراک هنوز توسط مدیر تعیین نشده است.'),
+        ...?s.data?.map((p)=>ListTile(title:Text(p['title'].toString()),subtitle:Text(p['days'].toString()+' روز • '+p['price'].toString()+' ریال'),trailing:TextButton(onPressed:()=>checkout(p['code'].toString()),child:const Text('خرید')))),
+      ])))),
+      section('آگهی‌های فعال',ads,'title'),
+      section('خدمات منتشرشده',services,'title'),
+      if(admin)adminPanel(),
+      if(busy)const LinearProgressIndicator(),
+      const Text('پرداخت واقعی هنوز فعال نیست. تا اتصال درگاه معتبر، مبلغی دریافت نمی‌شود و آگهی‌ها منتشر نخواهند شد.',style:TextStyle(color:Colors.orangeAccent,fontSize:12)),
+    ])));
+  }
+  Future<void> checkout(String plan)async{try{await api.revenueCheckout('gold',planCode:plan);}catch(e){message(e.toString());}}
+  Widget card(IconData icon,String title,String sub,VoidCallback tap)=>Card(color:panel,child:ListTile(leading:Icon(icon,color:gold),title:Text(title),subtitle:Text(sub),trailing:const Icon(Icons.add),onTap:busy?null:tap));
+  Widget section(String title,Future<List<Map<String,dynamic>>> f,String field)=>FutureBuilder<List<Map<String,dynamic>>>(future:f,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:TextStyle(color:gold,fontWeight:FontWeight.bold)),if(s.hasError)Text(s.error.toString()),if(s.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),if(s.hasData&&s.data!.isEmpty)const Text('موردی برای نمایش نیست.'),...?s.data?.map((v)=>ListTile(title:Text(v[field].toString()),subtitle:Text((v['status']??v['category']??'').toString())))]))));
+  Widget adminPanel()=>FutureBuilder<Map<String,dynamic>>(future:api.adminRevenue(),builder:(c,s){
+    if(s.hasError)return Card(color:panel,child:ListTile(title:const Text('پنل مدیریت'),subtitle:Text(s.error.toString())));
+    if(!s.hasData)return const Card(color:panel,child:LinearProgressIndicator());
+    final a=(s.data!['ads'] as List? ??[]).map((e)=>Map<String,dynamic>.from(e)).toList();
+    final v=(s.data!['services'] as List? ??[]).map((e)=>Map<String,dynamic>.from(e)).toList();
+    return Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text('پنل مدیریت درآمد',style:TextStyle(color:gold,fontSize:18,fontWeight:FontWeight.bold)),
+      const Text('مجوز مدیر در سمت سرور کنترل می‌شود.'),
+      ...a.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('آگهی: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('ads',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'pending_review',child:Text('بررسی پرداخت')),PopupMenuItem(value:'active',child:Text('انتشار')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
+      ...v.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('خدمت: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('services',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('تأیید')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
+    ])));
+  });
+  Future<void> setStatus(String kind,String id,String status)async{try{await api.adminSetRevenueStatus(kind,id,status);setState(reload);}catch(e){message(e.toString());}}
+}
