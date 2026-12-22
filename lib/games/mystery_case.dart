@@ -1,129 +1,40 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 
-class MysteryCasePage extends StatefulWidget {
-  final void Function(int) onScore;
-  const MysteryCasePage({super.key, required this.onScore});
-
-  @override
-  State<MysteryCasePage> createState() => _MysteryCasePageState();
+class MysteryCasePage extends StatefulWidget{
+ final void Function(int) onScore;const MysteryCasePage({super.key,required this.onScore});
+ @override State<MysteryCasePage> createState()=>_MysteryCasePageState();
 }
-
-class _MysteryCasePageState extends State<MysteryCasePage> {
-  final _random = Random();
-  final List<_CaseFile> _files = const [
-    _CaseFile('سرقت تابلوی گالری', 'تابلو ساعت ۲۰ ناپدید شد. نگهبان می‌گوید تمام مدت در ورودی بوده؛ دوربین نشان می‌دهد برق سالن فقط برای ۳ دقیقه قطع شده است.', 'سرنخ: تنها کسی که کلید جعبه برق را داشت، مسئول نورپردازی بود.', ['نگهبان', 'مسئول نورپردازی', 'نقاش', 'بازدیدکننده'], 1, 'مسئول نورپردازی با قطع برق فرصت سرقت را ایجاد کرده است.'),
-    _CaseFile('راز اتاق قفل‌شده', 'در اتاق از داخل قفل بود و پنجره بسته مانده بود. روی زمین رد آب دیده می‌شود و کنار پنجره یک گلدان شکسته است.', 'سرنخ: شیء داخل اتاق پیش از آب‌شدن، شکل یخ داشته است.', ['خدمتکار', 'همسایه', 'صاحب‌خانه', 'باغبان'], 0, 'خدمتکار با کلید یخ‌زده‌ای که آب شده، قفل را دستکاری کرده است.'),
-    _CaseFile('نامه ناشناس', 'نامه‌ای تهدیدآمیز روی میز مدیر پیدا شده. سه نفر ادعا می‌کنند آن روز وارد دفتر نشده‌اند.', 'سرنخ: نامه با چاپگری چاپ شده که فقط در اتاق بایگانی قرار دارد.', ['حسابدار', 'منشی بایگانی', 'راننده', 'مراجع'], 1, 'منشی بایگانی به چاپگر اختصاصی دسترسی داشته است.'),
-    _CaseFile('ناپدیدشدن ساعت', 'ساعت گران‌قیمت از ویترین ناپدید شده، اما شیشه سالم است و هیچ اثری از شکستگی وجود ندارد.', 'سرنخ: قفل ویترین با اثر انگشت صاحب فروشگاه باز شده، ولی او آن روز شهر نبوده است.', ['شاگرد فروشگاه', 'پیک', 'مشتری ثابت', 'نظافتچی'], 0, 'شاگرد فروشگاه به اثر انگشت صاحب فروشگاه دسترسی داشته و قفل را باز کرده است.'),
-    _CaseFile('پرونده باغ خاموش', 'چراغ‌های باغ هم‌زمان خاموش شدند و مجسمه کوچک ناپدید شد. باران شدید بود اما ردپا فقط تا انبار ادامه دارد.', 'سرنخ: کف انبار خشک است و تنها فردی که چکمه خشک داشته، باغبان بوده است.', ['نگهبان شب', 'باغبان', 'آشپز', 'مهمان'], 1, 'باغبان از انبار برای پنهان‌کردن مجسمه استفاده کرده است.'),
-  ];
-  late List<_CaseFile> _round;
-  int _index = 0;
-  int _score = 0;
-  int? _choice;
-  bool _showClue = false;
-
-  @override
-  void initState() { super.initState(); _newRound(); }
-
-  void _newRound() {
-    _round = List<_CaseFile>.of(_files)..shuffle(_random);
-    _index = 0; _score = 0; _choice = null; _showClue = false;
-    setState(() {});
-  }
-
-  void _revealClue() => setState(() => _showClue = true);
-
-  void _answer(int value) {
-    if (_choice != null) return;
-    setState(() => _choice = value);
-    if (value == _round[_index].answer) {
-      _score += _showClue ? 15 : 25;
-    }
-  }
-
-  void _next() {
-    if (_index + 1 >= _round.length) {
-      widget.onScore(_score);
-      showDialog<void>(context: context, builder: (context) => AlertDialog(
-        title: const Text('پرونده‌ها بسته شد'),
-        content: Text('امتیاز این نوبت: $_score از ۱۲۵'),
-        actions: [TextButton(onPressed: () { Navigator.pop(context); _newRound(); }, child: const Text('دور جدید'))],
-      ));
-      return;
-    }
-    setState(() { _index++; _choice = null; _showClue = false; });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final item = _round[_index];
-    return Scaffold(
-      backgroundColor: const Color(0xFF100D1B),
-      appBar: AppBar(title: const Text('پرونده مرموز'), backgroundColor: const Color(0xFF211A32)),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('پرونده ${_index + 1} از ${_round.length}', style: const TextStyle(color: Color(0xFFFFC857))),
-          Text('امتیاز: $_score', style: const TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold)),
-        ]),
-        const SizedBox(height: 14),
-        Container(padding: const EdgeInsets.all(19), decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,colors:[Color(0xFF352747),Color(0xFF211A32),Color(0xFF171323)]),
-          borderRadius: BorderRadius.circular(23),
-          border: Border.all(color: const Color(0xFFFFC857).withValues(alpha:.34)),
-          boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.26),blurRadius:22,offset:const Offset(0,9))],
-        ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.folder_special, color: Color(0xFFFFC857), size: 42),
-            const SizedBox(height: 10),
-            Text(item.title, style: const TextStyle(color: Color(0xFFFFC857), fontSize: 21, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            Text(item.story, style: const TextStyle(height: 1.8, fontSize: 16)),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        if (!_showClue && _choice == null)
-          OutlinedButton.icon(onPressed: _revealClue, icon: const Icon(Icons.search), label: const Text('نمایش سرنخ')),
-        if (_showClue) Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(
-            gradient: const LinearGradient(colors:[Color(0xFF46315F),Color(0xFF2B203D)]),
-            borderRadius: BorderRadius.circular(17),
-            border: Border.all(color:const Color(0xFFB58BFF).withValues(alpha:.3)),
-          ), child: Text(item.clue, style: const TextStyle(height: 1.85))),
-        const SizedBox(height: 18),
-        const Text('به نظر تو مظنون اصلی کیست؟', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        ...item.suspects.asMap().entries.map((entry) {
-          final correct = entry.key == item.answer;
-          final selected = _choice == entry.key;
-          final color = _choice == null ? const Color(0xFF302344) : correct ? Colors.green.shade800 : selected ? Colors.red.shade800 : const Color(0xFF211A32);
-          return Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Material(color: color, borderRadius: BorderRadius.circular(13), child: InkWell(
-            borderRadius: BorderRadius.circular(13), onTap: _choice == null ? () => _answer(entry.key) : null,
-            child: Padding(padding: const EdgeInsets.all(15), child: Row(children: [
-              const Icon(Icons.person_search, color: Color(0xFFFFC857)),
-              const SizedBox(width: 12), Expanded(child: Text(entry.value)),
-              if (_choice != null && correct) const Icon(Icons.check_circle, color: Colors.white),
-            ]),
-          ))));
-        }),
-        if (_choice != null) ...[
-          const SizedBox(height: 12),
-          Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(
-            color: const Color(0xFF211A32),
-            borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: (_choice == item.answer ? Colors.greenAccent : Colors.orangeAccent).withValues(alpha:.28)),
-          ), child: Text(_choice == item.answer ? 'آفرین! پرونده را حل کردی. ${item.explanation}' : 'این بار سرنخ‌ها را درست کنار هم نگذاشتی. ${item.explanation}', style: const TextStyle(height: 1.85))),
-          ElevatedButton(onPressed: _next, child: Text(_index == _round.length - 1 ? 'مشاهده نتیجه' : 'پرونده بعدی')),
-        ],
-      ])),
-    );
-  }
+class _MysteryCasePageState extends State<MysteryCasePage>{
+ static const gold=Color(0xFFFFC857),bg=Color(0xFF0D0B15),panel=Color(0xFF211A32);
+ final rng=Random();late List<_Case> round;int index=0,score=0,choice=-1,evidence=0;final Set<int> found={};bool submitted=false,awarded=false;
+ final cases=const [
+ _Case('آخرین نور گالری','گالری نیمه‌شب تعطیل شد؛ تابلوی کمیابی ناپدید شده و برق سالن سه دقیقه قطع بوده.','کلید جعبه برق دست مسئول نورپردازی است؛ رد کفش خیس تا اتاق کنترل می‌رود.',['نگهبان','مسئول نورپردازی','مرمت‌گر','مهمان ویژه'],1,'کلید برق و رد کفش، مسئول نورپردازی را به اتاق کنترل وصل می‌کند.',['کارت دسترسی','فیوز سوخته','رد کفش','فیلم دوربین'],['کارت با نام مسئول نورپردازی ثبت شده.','فیوز درست پیش از سرقت خارج شده.','رد کفش تا اتاق کنترل ادامه دارد.','سایه‌ای با لباس کار در فیلم دیده می‌شود.']),
+ _Case('اتاقی بدون خروج','در اتاق از داخل قفل بود؛ لیوان خیس و گلدان شکسته روی زمین پیدا شد.','آب روی میز شیرین است؛ قالب‌های یخ مخصوص نوشیدنی در آشپزخانه‌اند.',['خدمتکار','همسایه','صاحب‌خانه','آشپز'],3,'آشپز به یخ و نوشیدنی دسترسی داشته و صحنه را چیده است.',['لیوان','قالب یخ','گلدان','کلید یدک'],['اثر شربت روی لیوان مانده.','قالب از فریزر آشپزخانه است.','خاک گلدان تازه جابه‌جا شده.','کلید یدک در کشوی آشپزخانه است.']),
+ _Case('نامه‌ای از بایگانی','نامه تهدیدآمیز روی میز مدیر است؛ سه نفر ورود به دفتر را انکار می‌کنند.','چاپگر نامه فقط در بایگانی است و گرد تونر تازه روی کاغذ مانده.',['حسابدار','منشی بایگانی','راننده','مراجع'],1,'منشی بایگانی به چاپگر و کاغذ ویژه دسترسی داشته است.',['نامه','نمونه تونر','دفتر ورود','پاکت مهرشده'],['چاپ حروف با چاپگر بایگانی یکسان است.','تونر هنوز پخش نشده.','یک امضا از دفتر ورود پاک شده.','پاکت از قفسه بایگانی برداشته شده.']),
+ _Case('ساعت بی‌صدا','ساعت از ویترین سالم ناپدید شده؛ قفل با اثر انگشت صاحب فروشگاه باز شده است.','اثر انگشت تازه نیست؛ شاگرد فروشگاه قالب سیلیکونی دارد.',['شاگرد','پیک','مشتری ثابت','نظافتچی'],0,'شاگرد با قالب اثر انگشت، قفل را باز کرده است.',['قفل ویترین','قالب سیلیکونی','دستکش','رسید تعمیر'],['قفل بدون خراش باز شده.','قالب در کارگاه شاگرد پیدا شد.','روی دستکش ذرات شیشه نیست.','رسید تعمیر جعلی است.']),
+ _Case('باغ خاموش','مجسمه باغ ناپدید شده؛ باران شدید بوده اما ردپا فقط تا انبار ادامه دارد.','کف انبار خشک است و چکمه باغبان تنها کفش بدون گل تازه است.',['نگهبان شب','باغبان','آشپز','مهمان'],1,'باغبان مجسمه را در انبار خشک پنهان کرده است.',['چکمه','نقشه باغ','قفل انبار','پارچه خیس'],['چکمه با گل حاشیه باغ آغشته است.','مسیر پشتی در نقشه علامت خورده.','قفل انبار تازه روغن‌کاری شده.','پارچه خیس روی مجسمه بوده است.'])
+ ];
+ @override void initState(){super.initState();newRound();}
+ void newRound(){round=List.of(cases)..shuffle(rng);index=0;score=0;choice=-1;evidence=0;found.clear();submitted=false;awarded=false;setState((){});}
+ _Case get item=>round[index];
+ void collect(int i){if(found.contains(i))return;setState((){found.add(i);evidence++;score+=5;});}
+ void accuse(int i){if(submitted)return;setState((){choice=i;submitted=true;if(i==item.answer)score+=found.length>=2?30:20;});}
+ void next(){if(index==round.length-1){if(!awarded){awarded=true;widget.onScore(score);}showDialog<void>(context:context,builder:(c)=>AlertDialog(backgroundColor:panel,title:const Text('گزارش نهایی پرونده',style:TextStyle(color:gold)),content:Text('امتیاز کارآگاهی: '+score.toString()+' از ۱۷۵\\nمدارک بررسی‌شده: '+evidence.toString()),actions:[TextButton(onPressed:(){Navigator.pop(c);newRound();},child:const Text('پرونده تازه'))]));return;}setState((){index++;choice=-1;evidence=0;found.clear();submitted=false;});}
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('CASE FILE  •  پرونده مرموز'),backgroundColor:panel),body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
+ Row(children:[Expanded(child:Text('پرونده '+(index+1).toString()+' از 5',style:const TextStyle(color:gold))),Text('امتیاز: '+score.toString(),style:const TextStyle(color:gold,fontWeight:FontWeight.bold))]),
+ const SizedBox(height:12),
+ Container(height:170,decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),border:Border.all(color:gold.withOpacity(.5)),gradient:const LinearGradient(colors:[Color(0xFF493346),Color(0xFF11101A)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Stack(children:[Positioned(right:18,top:18,child:Icon(Icons.policy_outlined,size:110,color:gold.withOpacity(.15))),Positioned(left:18,top:18,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('CONFIDENTIAL  /  GAPINO',style:TextStyle(color:gold,fontSize:10,letterSpacing:2)),const SizedBox(height:15),Text(item.title,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('صحنه جرم  •  پرونده فعال',style:TextStyle(color:Colors.white60))])),const Positioned(bottom:12,right:16,child:Icon(Icons.fingerprint,color:gold,size:34))])),
+ const SizedBox(height:12),section('شرح ماجرا',item.story,Icons.description_outlined),
+ const SizedBox(height:14),const Text('صحنه را بررسی کن؛ برای جمع‌آوری مدرک لمس کن.',style:TextStyle(color:gold,fontWeight:FontWeight.bold)),
+ const SizedBox(height:8),
+ GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:item.evidence.length,gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:2.3,crossAxisSpacing:8,mainAxisSpacing:8),itemBuilder:(c,i){final yes=found.contains(i);return InkWell(onTap:()=>collect(i),borderRadius:BorderRadius.circular(14),child:Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:yes?const Color(0xFF304332):panel,borderRadius:BorderRadius.circular(14),border:Border.all(color:yes?Colors.greenAccent:gold.withOpacity(.2))),child:Row(children:[Icon(yes?Icons.verified:Icons.search,color:yes?Colors.greenAccent:gold),const SizedBox(width:7),Expanded(child:Text(item.evidence[i],style:const TextStyle(fontSize:12)))])));}),
+ if(found.isNotEmpty)...[const SizedBox(height:12),section('گزارش شواهد',found.map((i)=>'• '+item.notes[i]).join('\\n'),Icons.fact_check)],
+ const SizedBox(height:16),const Text('بازجویی مظنونان',style:TextStyle(color:gold,fontSize:17,fontWeight:FontWeight.bold)),
+ ...item.suspects.asMap().entries.map((e){final right=submitted&&e.key==item.answer;final selected=submitted&&e.key==choice;return Padding(padding:const EdgeInsets.only(top:7),child:Material(color:right?const Color(0xFF25432F):selected?const Color(0xFF542B32):panel,borderRadius:BorderRadius.circular(13),child:InkWell(onTap:submitted?null:()=>accuse(e.key),child:Padding(padding:const EdgeInsets.all(14),child:Row(children:[const Icon(Icons.person_search,color:gold),const SizedBox(width:12),Expanded(child:Text(e.value)),if(right)const Icon(Icons.check_circle,color:Colors.greenAccent)])))));}),
+ if(submitted)...[const SizedBox(height:12),section(choice==item.answer?'استنتاج درست':'تحلیل نهایی',item.explanation,Icons.manage_search),FilledButton(onPressed:next,child:Text(index==4?'گزارش نهایی':'پرونده بعدی'))],
+ if(!submitted)OutlinedButton.icon(onPressed:()=>collect(rng.nextInt(item.evidence.length)),icon:const Icon(Icons.lightbulb_outline),label:const Text('بررسی یک مدرک پیشنهادی'))
+ ])));
+ Widget section(String title,String body,IconData icon)=>Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:gold.withOpacity(.18))),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:gold),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:gold,fontWeight:FontWeight.bold)),const SizedBox(height:6),Text(body,style:const TextStyle(height:1.7,color:Colors.white70))]))]));
 }
-
-class _CaseFile {
-  final String title, story, clue;
-  final List<String> suspects;
-  final int answer;
-  final String explanation;
-  const _CaseFile(this.title, this.story, this.clue, this.suspects, this.answer, this.explanation);
-}
+class _Case{const _Case(this.title,this.story,this.clue,this.suspects,this.answer,this.explanation,this.evidence,this.notes);final String title,story,clue,explanation;final List<String> suspects,evidence,notes;final int answer;}
