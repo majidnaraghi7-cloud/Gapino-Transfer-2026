@@ -68,7 +68,12 @@ class _MysteryCasePageState extends State<MysteryCasePage> {
           Text('امتیاز: $_score', style: const TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold)),
         ]),
         const SizedBox(height: 14),
-        Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: const Color(0xFF211A32), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFFC857).withOpacity(.45))),
+        Container(padding: const EdgeInsets.all(19), decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,colors:[Color(0xFF352747),Color(0xFF211A32),Color(0xFF171323)]),
+          borderRadius: BorderRadius.circular(23),
+          border: Border.all(color: const Color(0xFFFFC857).withValues(alpha:.34)),
+          boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.26),blurRadius:22,offset:const Offset(0,9))],
+        ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Icon(Icons.folder_special, color: Color(0xFFFFC857), size: 42),
             const SizedBox(height: 10),
@@ -80,7 +85,11 @@ class _MysteryCasePageState extends State<MysteryCasePage> {
         const SizedBox(height: 12),
         if (!_showClue && _choice == null)
           OutlinedButton.icon(onPressed: _revealClue, icon: const Icon(Icons.search), label: const Text('نمایش سرنخ')),
-        if (_showClue) Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF302344), borderRadius: BorderRadius.circular(14)), child: Text(item.clue, style: const TextStyle(height: 1.7))),
+        if (_showClue) Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(
+            gradient: const LinearGradient(colors:[Color(0xFF46315F),Color(0xFF2B203D)]),
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color:const Color(0xFFB58BFF).withValues(alpha:.3)),
+          ), child: Text(item.clue, style: const TextStyle(height: 1.85))),
         const SizedBox(height: 18),
         const Text('به نظر تو مظنون اصلی کیست؟', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
@@ -99,7 +108,11 @@ class _MysteryCasePageState extends State<MysteryCasePage> {
         }),
         if (_choice != null) ...[
           const SizedBox(height: 12),
-          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF211A32), borderRadius: BorderRadius.circular(14)), child: Text(_choice == item.answer ? 'آفرین! پرونده را حل کردی. ${item.explanation}' : 'این بار سرنخ‌ها را درست کنار هم نگذاشتی. ${item.explanation}', style: const TextStyle(height: 1.7))),
+          Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(
+            color: const Color(0xFF211A32),
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: (_choice == item.answer ? Colors.greenAccent : Colors.orangeAccent).withValues(alpha:.28)),
+          ), child: Text(_choice == item.answer ? 'آفرین! پرونده را حل کردی. ${item.explanation}' : 'این بار سرنخ‌ها را درست کنار هم نگذاشتی. ${item.explanation}', style: const TextStyle(height: 1.85))),
           ElevatedButton(onPressed: _next, child: Text(_index == _round.length - 1 ? 'مشاهده نتیجه' : 'پرونده بعدی')),
         ],
       ])),
