@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/gapino-cinematic-ui
   push:
     branches:
       - main
@@ -72,7 +73,7 @@ jobs:
           source = path.read_text()
           marker = 'android:name="io.flutter.embedding.android.EnableFlutterGPU"'
           if marker not in source:
-              source = source.replace('</application>', '        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />\\n    </application>')
+              source = source.replace('</application>', '        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />\n    </application>')
               path.write_text(source)
           PY
 
