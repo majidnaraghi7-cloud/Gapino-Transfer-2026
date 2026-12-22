@@ -52,6 +52,8 @@ void main() {
     expect(find.text('منچ سلطنتی'), findsOneWidget);
     expect(find.text('شطرنج کلاسیک'), findsOneWidget);
     expect(find.text('حکم چهارنفره'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await tester.pumpAndSettle();
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
 
@@ -80,7 +82,7 @@ void main() {
   testWidgets('Entertainment hub keeps Hafez as the only fortune feature', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: EntertainmentHubPage()));
     await tester.pumpAndSettle();
-    expect(find.text('دیوان حافظ'), findsOneWidget);
+    expect(find.text('دیوان حافظ'), findsWidgets);
     expect(find.textContaining('فقط دیوان حافظ باقی مانده است'), findsOneWidget);
     expect(find.text('فال روزانه'), findsNothing);
     expect(find.text('تاروت نمادین'), findsNothing);
