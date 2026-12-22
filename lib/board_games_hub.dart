@@ -14,7 +14,7 @@ class BoardGamesHubPage extends StatelessWidget{
  _Card('مسابقه سرعت','SPEED RACE','رقابت پرهیجان در مسیرهای مسابقه.',Icons.speed_rounded,const Color(0xFFFFA64D),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>HighwayRacingPage(onScore:(_){},stage:1)))),
  _Card('پرونده مرموز','MYSTERY CASE','سرنخ‌ها را کنار هم بگذار و راز را کشف کن.',Icons.manage_search_rounded,const Color(0xFFB18CFF),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>MysteryCasePage(onScore:(_){ })))),
  ])));
-}}
+}
 class _Card extends StatelessWidget{
  const _Card(this.t,this.en,this.d,this.i,this.color,this.tap);final String t,en,d;final IconData i;final Color color;final VoidCallback tap;
  @override Widget build(BuildContext c)=>Padding(padding:const EdgeInsets.only(bottom:15),child:Material(color:Colors.transparent,child:InkWell(onTap:tap,borderRadius:BorderRadius.circular(24),child:Ink(height:145,padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient:LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[color.withValues(alpha:.28),const Color(0xFF1A1D2D),ink]),border:Border.all(color:color.withValues(alpha:.4)),boxShadow:[BoxShadow(color:color.withValues(alpha:.16),blurRadius:23,offset:const Offset(0,9)),const BoxShadow(color:Colors.black45,blurRadius:8,offset:Offset(0,5))]),child:Stack(children:[Positioned(left:-8,bottom:-42,child:Icon(i,size:150,color:color.withValues(alpha:.13))),Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(i,color:color,size:29),const SizedBox(width:12),Text(en,style:TextStyle(color:color,fontSize:9,letterSpacing:1.7,fontWeight:FontWeight.w900)),const Spacer(),Icon(Icons.arrow_outward,color:color)]),const Spacer(),Text(t,style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),Text(d,style:const TextStyle(color:Colors.white70,fontSize:11))])])))));
@@ -34,7 +34,7 @@ class _LudoPageState extends State<LudoPage>{
  TextButton(onPressed:()=>setState(()=>{red.fillRange(0,4,-1),blue.fillRange(0,4,-1),turn=0,dice=0,msg='بازی از نو آغاز شد.'}),child:const Text('شروع دوباره'))
  ]))
  ]));
-}}
+}
 class ChessPage extends StatefulWidget{const ChessPage({super.key});@override State<ChessPage> createState()=>_ChessPageState();}
 class _ChessPageState extends State<ChessPage>{
  static const initial='rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR';late List<String>b;bool white=true;int? selected;Set<int> targets={};String msg='سفید شروع می‌کند.';
@@ -51,7 +51,7 @@ class _ChessPageState extends State<ChessPage>{
  Container(padding:const EdgeInsets.all(7),decoration:BoxDecoration(color:const Color(0xFF171B2B),borderRadius:BorderRadius.circular(18),boxShadow:[const BoxShadow(color:Colors.black54,blurRadius:18,offset:Offset(0,8))]),child:AspectRatio(aspectRatio:1,child:GridView.builder(physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:8),itemCount:64,itemBuilder:(c,i){final light=((i~/8)+i%8).isEven;return GestureDetector(onTap:()=>tap(i),child:Container(decoration:BoxDecoration(gradient:LinearGradient(colors:light?[const Color(0xFFF1DDBA),const Color(0xFFBDA17A)]:[const Color(0xFF70533F),const Color(0xFF34261F)]),border:selected==i?Border.all(color:gold,width:3):targets.contains(i)?Border.all(color:cyan,width:3):null),child:Center(child:Text(pieces[b[i]]??'',style:TextStyle(fontSize:30,color:side(b[i])==1?Colors.white:const Color(0xFF171717),shadows:[Shadow(color:Colors.black.withValues(alpha:.55),blurRadius:3,offset:const Offset(1,2))]))));}))),
  const SizedBox(height:12),Text(msg,style:const TextStyle(color:gold,fontWeight:FontWeight.w900)),const SizedBox(height:8),const Text('این نسخه حرکت پایه مهره‌ها را تمرین می‌دهد؛ کیش و مات، قلعه، آن‌پاسان و ترفیع هنوز تکمیل نشده‌اند.',style:TextStyle(color:Colors.white54,fontSize:11,height:1.7),textAlign:TextAlign.center),TextButton(onPressed:()=>setState(reset),child:const Text('شروع دوباره'))
  ]));
-}}
+}
 class HokmPage extends StatefulWidget{const HokmPage({super.key});@override State<HokmPage> createState()=>_HokmPageState();}
 class _HokmPageState extends State<HokmPage>{
  final rng=math.Random();final suits=['♠','♥','♦','♣'];final ranks=['۲','۳','۴','۵','۶','۷','۸','۹','۱۰','سرباز','بی‌بی','شاه','آس'];List<String> hand=[];String trump='';String msg='کارت‌ها را بگیر و خال حکم را انتخاب کن.';
