@@ -4,15 +4,16 @@ import 'games/speed_race.dart';
 import 'games/mystery_case.dart';
 const ink=Color(0xFF080A13),gold=Color(0xFFFFD27A),cyan=Color(0xFF62D8E8),violet=Color(0xFF8C6BFF);
 class BoardGamesHubPage extends StatelessWidget{
- const BoardGamesHubPage({super.key});
+ const BoardGamesHubPage({super.key,this.onScore});
+ final ValueChanged<int>? onScore;
  @override Widget build(BuildContext c)=>Scaffold(backgroundColor:ink,body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
  const Text('GAPINO • BOARD CLUB',style:TextStyle(color:cyan,letterSpacing:2,fontWeight:FontWeight.w900)),const SizedBox(height:8),const Text('باشگاه بازی‌های رومیزی',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,color:gold)),const SizedBox(height:16),
  Container(height:130,padding:const EdgeInsets.all(20),decoration:BoxDecoration(borderRadius:BorderRadius.circular(25),gradient:const LinearGradient(colors:[Color(0xFF45326E),Color(0xFF131C32)]),border:Border.all(color:gold.withValues(alpha:.4)),boxShadow:[BoxShadow(color:violet.withValues(alpha:.25),blurRadius:28,offset:const Offset(0,12))]),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Text('THE GRAND TABLE',style:TextStyle(color:gold,letterSpacing:2,fontWeight:FontWeight.w900)),SizedBox(height:8),Text('رقابت، تمرکز، هیجان',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text('سه بازی کلاسیک با عمق بصری و نورپردازی',style:TextStyle(color:Colors.white70,fontSize:11))])),
  const SizedBox(height:20),_Card('منچ سلطنتی','ROYAL LUDO','تاس بینداز و مهره‌ها را به خانه برسان.',Icons.casino_rounded,const Color(0xFFFF657A),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const LudoPage()))),
  _Card('شطرنج کلاسیک','GRAND CHESS','صفحه تمرینی دونفره با مهره‌های برجسته.',Icons.grid_4x4_rounded,cyan,()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const ChessPage()))),
  _Card('حکم چهارنفره','ROYAL HOKM','کارت‌ها را پخش کن و خال حکم را انتخاب کن.',Icons.style_rounded,gold,()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const HokmPage()))),
- _Card('مسابقه سرعت','SPEED RACE','رقابت پرهیجان در مسیرهای مسابقه.',Icons.speed_rounded,const Color(0xFFFFA64D),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>HighwayRacingPage(onScore:(_){},stage:1)))),
- _Card('پرونده مرموز','MYSTERY CASE','سرنخ‌ها را کنار هم بگذار و راز را کشف کن.',Icons.manage_search_rounded,const Color(0xFFB18CFF),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>MysteryCasePage(onScore:(_){ })))),
+ _Card('مسابقه سرعت','SPEED RACE','رقابت پرهیجان در مسیرهای مسابقه.',Icons.speed_rounded,const Color(0xFFFFA64D),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>HighwayRacingPage(onScore:onScore??(_){},stage:1)))),
+ _Card('پرونده مرموز','MYSTERY CASE','سرنخ‌ها را کنار هم بگذار و راز را کشف کن.',Icons.manage_search_rounded,const Color(0xFFB18CFF),()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>MysteryCasePage(onScore:onScore??(_){ })))),
  ])));
 }
 class _Card extends StatelessWidget{
