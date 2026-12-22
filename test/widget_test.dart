@@ -45,10 +45,7 @@ void main() {
     await tester.pumpWidget(const GapinoApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.descendant(
-      of: find.byType(NavigationBar),
-      matching: find.text('بازی‌ها'),
-    ));
+    await tester.tap(find.text('بازی‌ها').first);
     await tester.pumpAndSettle();
 
     expect(find.text('میدان رقابت'), findsOneWidget);
