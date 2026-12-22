@@ -54,7 +54,7 @@ class _ChessPageState extends State<ChessPage>{
 }}
 class HokmPage extends StatefulWidget{const HokmPage({super.key});@override State<HokmPage> createState()=>_HokmPageState();}
 class _HokmPageState extends State<HokmPage>{
- final rng=math.Random();final suits=['♠','♥','♦','♣'];final ranks=['۷','۸','۹','۱۰','سرباز','بی‌بی','شاه','آس'];List<String> hand=[];String trump='';String msg='کارت‌ها را بگیر و خال حکم را انتخاب کن.';
+ final rng=math.Random();final suits=['♠','♥','♦','♣'];final ranks=['۲','۳','۴','۵','۶','۷','۸','۹','۱۰','سرباز','بی‌بی','شاه','آس'];List<String> hand=[];String trump='';String msg='کارت‌ها را بگیر و خال حکم را انتخاب کن.';
  void deal(){final deck=[for(final s in suits)for(final r in ranks]'$r$s']..shuffle(rng);setState(()=>{hand=deck.take(13).toList(),trump='',msg='حکم را انتخاب کن.'});}
  @override void initState(){super.initState();deal();}
  @override Widget build(BuildContext c)=>_page('حکم چهارنفره',Column(children:[
