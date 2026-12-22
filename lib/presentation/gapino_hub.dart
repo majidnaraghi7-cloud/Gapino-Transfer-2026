@@ -60,7 +60,7 @@ class GapinoDashboard extends StatelessWidget {
                       subtitle: 'وارد میدان شو',
                       icon: Icons.sports_esports_rounded,
                       accent: const Color(0xFF9B7BFF),
-                      height: 150,
+                      height: 170,
                       onTap: onOpenGames,
                     )),
                     const SizedBox(width: 12),
@@ -213,7 +213,7 @@ class _CinematicHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 285,
+    height: 320,
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(30),
