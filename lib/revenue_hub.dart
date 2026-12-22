@@ -95,7 +95,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         ...?s.data?.map((p)=>ListTile(title:Text(p['title'].toString()),subtitle:Text(p['days'].toString()+' روز • '+p['price'].toString()+' ریال'),trailing:TextButton(onPressed:()=>checkout(p['code'].toString()),child:const Text('خرید')))),
       ])))),
       card(Icons.sports_esports,'بسته‌های ویژه بازی','بسته‌های مراحل و امکانات اختصاصی؛ پرداخت پس از اتصال درگاه',()=>checkout('game_pack')),
-      section('آگهی‌های فعال',ads,'title'),
+      adsSection(),
       section('خدمات منتشرشده',services,'title'),
       if(admin)adminPanel(),
       if(busy)const LinearProgressIndicator(),
@@ -104,6 +104,19 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   }
   Future<void> checkout(String plan)async{try{await api.revenueCheckout('gold',planCode:plan);}catch(e){message(e.toString());}}
   Widget card(IconData icon,String title,String sub,VoidCallback tap)=>Card(color:panel,child:ListTile(leading:Icon(icon,color:gold),title:Text(title),subtitle:Text(sub),trailing:const Icon(Icons.add),onTap:busy?null:tap));
+  Widget adsSection()=>FutureBuilder<List<Map<String,dynamic>>>(future:ads,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text('آگهی‌های فعال',style:TextStyle(color:gold,fontWeight:FontWeight.bold)),
+    if(s.hasError)Text(s.error.toString()),
+    if(s.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),
+    if(s.hasData&&s.data!.isEmpty)const Text('آگهی فعالی برای نمایش وجود ندارد.'),
+    ...?s.data?.map((a)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.network(a['image_url'].toString(),height:150,width:double.infinity,fit:BoxFit.cover,errorBuilder:(c,e,st)=>Container(height:100,color:Colors.black26,child:const Center(child:Icon(Icons.broken_image))))),
+      const SizedBox(height:8),
+      Text(a['title'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+      Text(a['description'].toString()),
+      Text(a['duration_hours'].toString()+' ساعت • '+a['price'].toString()+' ریال',style:TextStyle(color:gold,fontSize:12)),
+    ]))),
+  ]))));
   Widget section(String title,Future<List<Map<String,dynamic>>> f,String field)=>FutureBuilder<List<Map<String,dynamic>>>(future:f,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:TextStyle(color:gold,fontWeight:FontWeight.bold)),if(s.hasError)Text(s.error.toString()),if(s.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),if(s.hasData&&s.data!.isEmpty)const Text('موردی برای نمایش نیست.'),...?s.data?.map((v)=>ListTile(title:Text(v[field].toString()),subtitle:Text((v['status']??v['category']??'').toString())))]))));
   Widget adminPanel()=>FutureBuilder<Map<String,dynamic>>(future:api.adminRevenue(),builder:(c,s){
     if(s.hasError)return Card(color:panel,child:ListTile(title:const Text('پنل مدیریت'),subtitle:Text(s.error.toString())));
