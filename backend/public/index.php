@@ -267,9 +267,13 @@ try {
    $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1');
    $q->execute(['a'=>$u['id'],'b'=>$other]); $existing=$q->fetchColumn();
    if($existing) { $pdo->commit(); out(['conversation_id'=>$existing,'already_connected'=>true,'coins_charged'=>0]); }
-   $q=$pdo->prepare("SELECT id,status FROM chat_requests WHERE sender_id=:s AND recipient_id=:r AND status='pending' LIMIT 1");
-   $q->execute(['s'=>$u['id'],'r'=>$other]); $pending=$q->fetch();
-   if($pending) { $pdo->commit(); out(['request_id'=>$pending['id'],'status'=>'pending','duplicate'=>true,'coins_charged'=>0]); }
+   $q=$pdo->prepare("SELECT id,status,conversation_id FROM chat_requests WHERE sender_id=:s AND recipient_id=:r ORDER BY created_at DESC LIMIT 1");
+   $q->execute(['s'=>$u['id'],'r'=>$other]); $previous=$q->fetch();
+   if($previous) {
+    $pdo->commit();
+    out(['request_id'=>$previous['id'],'status'=>$previous['status'],'conversation_id'=>$previous['conversation_id'],
+      'duplicate'=>true,'coins_charged'=>0,'message'=>'برای این مخاطب قبلاً درخواست ثبت شده است؛ سهمیه یا سکه دیگری مصرف نشد.']);
+   }
    $q=$pdo->prepare("SELECT COUNT(*) FROM chat_requests WHERE sender_id=:u AND created_at>=date_trunc('day',NOW())");
    $q->execute(['u'=>$u['id']]); $used=(int)$q->fetchColumn();
    $charged=0;
