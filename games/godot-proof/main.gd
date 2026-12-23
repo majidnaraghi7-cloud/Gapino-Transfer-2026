@@ -24,6 +24,7 @@ var case_board_panel: PanelContainer
 var case_board_label: Label
 var verdict_panel: PanelContainer
 var verdict_result: Label
+var verdict_submitted := false
 
 const EVIDENCE := [
 	{"id":"phone", "title":"تلفن همراه", "detail":"آخرین تماس ساعت ۲۲:۱۴ ثبت شده؛ تماس از شماره‌ای ناشناس بوده است.", "pos":Vector3(0.1, 0.88, -2.55), "color":Color(0.16,0.19,0.24)},
@@ -461,9 +462,15 @@ func _open_verdict() -> void:
 	verdict_panel.show()
 
 func _submit_verdict(suspect_id: String) -> void:
+	if verdict_submitted:
+		return
+	if suspect_id not in ["manager", "guest", "staff"]:
+		push_warning("Unknown Room 13 suspect verdict: " + suspect_id)
+		return
 	if collected.size() != evidence_total or interview_progress.size() != 6:
 		verdict_result.text = "پرونده هنوز کامل نیست. ابتدا همه شواهد و پرسش‌ها را ثبت کنید."
 		return
+	verdict_submitted = true
 	if suspect_id == "manager":
 		verdict_result.text = "پایان موفق — آرش در برابر یادداشت راهروی شرقی و کلید یدکی، تناقض اظهاراتش را نمی‌تواند توضیح دهد. با کنار هم گذاشتن شواهد، حقیقت پرونده آشکار می‌شود."
 		status_label.text = "پرونده حل شد"
