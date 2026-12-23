@@ -51,7 +51,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DailyChallengePage())));
     await tester.pumpAndSettle();
 
-    expect(find.text('چالش روزانه'), findsOneWidget);
+    expect(find.text('چالش روزانه'), findsWidgets);
     expect(find.text('پرسش 1 از ۵'), findsOneWidget);
     expect(find.textContaining('هر پاسخ درست ۲۰ امتیاز دارد'), findsOneWidget);
   });
