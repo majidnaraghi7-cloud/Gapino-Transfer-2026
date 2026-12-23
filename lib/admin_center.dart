@@ -17,11 +17,16 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   String? _error;
   List<Map<String,dynamic>> _reports = [], _users = [], _audit = [];
   Map<String,dynamic> _revenue = {};
+  final _price12 = TextEditingController();
+  final _price24 = TextEditingController();
+  final _price36 = TextEditingController();
+  final _goldMonthly = TextEditingController();
+  final _goldYearly = TextEditingController();
 
   @override
   void initState() { super.initState(); _load(); }
   @override
-  void dispose() { _tabs.dispose(); super.dispose(); }
+  void dispose() { _tabs.dispose(); _price12.dispose(); _price24.dispose(); _price36.dispose(); _goldMonthly.dispose(); _goldYearly.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
@@ -38,6 +43,17 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         _users = List<Map<String,dynamic>>.from(results[1]['users'] ?? []);
         _audit = List<Map<String,dynamic>>.from(results[2]['audit_logs'] ?? []);
         _revenue = Map<String,dynamic>.from(results[3]);
+        final settings = Map<String,dynamic>.fromEntries(
+          ( _revenue['settings'] as List? ?? []).map((e) => MapEntry(e['setting_key'].toString(), e['setting_value'])));
+        final prices = Map<String,dynamic>.from(settings['ad_prices'] ?? {});
+        _price12.text = (prices['12'] ?? '').toString();
+        _price24.text = (prices['24'] ?? '').toString();
+        _price36.text = (prices['36'] ?? '').toString();
+        final plans = (settings['gold_plans'] as List? ?? []).cast<Map>();
+        final monthly = plans.where((p)=>p['code']=='gold_monthly').firstOrNull;
+        final yearly = plans.where((p)=>p['code']=='gold_yearly').firstOrNull;
+        _goldMonthly.text = (monthly?['price'] ?? '').toString();
+        _goldYearly.text = (yearly?['price'] ?? '').toString();
         _loading = false;
       });
     } catch (e) {
@@ -60,6 +76,41 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
       await _load();
     } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
   }
+
+
+  Future<void> _savePrices() async {
+    int? p12=int.tryParse(_price12.text), p24=int.tryParse(_price24.text), p36=int.tryParse(_price36.text);
+    int? monthly=int.tryParse(_goldMonthly.text), yearly=int.tryParse(_goldYearly.text);
+    if([p12,p24,p36,monthly,yearly].any((v)=>v==null || v<=0)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('همه تعرفه‌ها باید عدد مثبت باشند.'))); return;
+    }
+    try {
+      await ApiService.instance.adminSaveRevenuePrices(
+        adPrices:{'12':p12!,'24':p24!,'36':p36!},
+        goldPlans:[
+          {'code':'gold_monthly','title':'Gold ماهانه','days':30,'price':monthly!},
+          {'code':'gold_yearly','title':'Gold سالانه','days':365,'price':yearly!},
+        ],
+      );
+      await _load();
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعرفه‌ها ذخیره شدند.')));
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString()))); }
+  }
+
+  Future<void> _setRevenueStatus(String kind, Map<String,dynamic> item, String status) async {
+    try {
+      await ApiService.instance.adminSetRevenueStatus(kind,item['id'].toString(),status);
+      await _load();
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('وضعیت با موفقیت تغییر کرد.')));
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString()))); }
+  }
+
+  Widget _priceField(String label, TextEditingController controller) => Padding(
+    padding:const EdgeInsets.symmetric(vertical:5),
+    child:TextField(controller:controller,keyboardType:TextInputType.number,
+      style:const TextStyle(color:Colors.white),decoration:InputDecoration(
+        labelText:label,labelStyle:const TextStyle(color:Colors.white60),
+        filled:true,fillColor:_bg,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12))))),
 
   Widget _surface(Widget child) => Container(
     margin: const EdgeInsets.fromLTRB(14, 7, 14, 7), padding: const EdgeInsets.all(15),
@@ -103,20 +154,48 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         ])).toList())),
         RefreshIndicator(onRefresh:_load,child:ListView(children:[
           _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('نظارت بر کسب‌وکار',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
-            const SizedBox(height:12),
-            Text('آگهی‌های ثبت‌شده: ${(_revenue['ads'] as List? ?? []).length}'),
-            Text('خدمات ثبت‌شده: ${(_revenue['services'] as List? ?? []).length}'),
-            const SizedBox(height:12),
-            const Text('خلاصه سفارش‌ها',style:TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+            const Text('تعرفه تبلیغات و اشتراک Gold',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
+            _priceField('آگهی ۱۲ ساعته (ریال)',_price12),
+            _priceField('آگهی ۲۴ ساعته (ریال)',_price24),
+            _priceField('آگهی ۳۶ ساعته (ریال)',_price36),
+            _priceField('Gold ماهانه (ریال)',_goldMonthly),
+            _priceField('Gold سالانه (ریال)',_goldYearly),
+            const SizedBox(height:8),
+            SizedBox(width:double.infinity,child:FilledButton(onPressed:_savePrices,child:const Text('ذخیره تعرفه‌ها'))),
+          ])),
+          _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('مدیریت آگهی‌ها',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
+            ...((_revenue['ads'] as List? ?? []).map((a)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text((a['title']??'بدون عنوان').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+              Text('مدت: ${a['duration_hours']??'—'} ساعت • قیمت: ${a['price']??'—'} • وضعیت: ${a['status']??'—'}',style:const TextStyle(color:Colors.white54,fontSize:11)),
+              Wrap(spacing:6,children:[
+                if(a['status']=='pending_review') OutlinedButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'active'),child:const Text('تأیید انتشار')),
+                if(a['status']!='rejected') TextButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'rejected'),child:const Text('رد آگهی')),
+                if(a['status']=='active') TextButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'paused'),child:const Text('توقف')),
+              ])
+            ])))),
+            if((_revenue['ads'] as List? ?? []).isEmpty) const Text('آگهی‌ای ثبت نشده است.',style:TextStyle(color:Colors.white54))
+          ])),
+          _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('مدیریت خدمات',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
+            ...((_revenue['services'] as List? ?? []).map((s)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text((s['title']??'بدون عنوان').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+              Text('دسته: ${s['category']??'—'} • وضعیت: ${s['status']??'—'}',style:const TextStyle(color:Colors.white54,fontSize:11)),
+              Wrap(spacing:6,children:[
+                if(s['status']=='pending_review') OutlinedButton(onPressed:()=>_setRevenueStatus('services',Map<String,dynamic>.from(s),'active'),child:const Text('تأیید خدمت')),
+                if(s['status']!='rejected') TextButton(onPressed:()=>_setRevenueStatus('services',Map<String,dynamic>.from(s),'rejected'),child:const Text('رد خدمت')),
+                if(s['status']=='active') TextButton(onPressed:()=>_setRevenueStatus('services',Map<String,dynamic>.from(s),'paused'),child:const Text('توقف')),
+              ])
+            ])))),
+            if((_revenue['services'] as List? ?? []).isEmpty) const Text('خدمتی ثبت نشده است.',style:TextStyle(color:Colors.white54))
+          ])),
+          _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('خلاصه سفارش‌ها',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
             ...((_revenue['orders'] as List? ?? []).map((o)=>Padding(
               padding:const EdgeInsets.symmetric(vertical:4),
-              child:Text('${o['item_type']??'—'} • ${o['status']??'—'}: ${o['count']??0} سفارش | جمع: ${o['total']??0}'),
+              child:Text('${o['item_type']??'—'} • ${o['status']??'—'}: ${o['count']??0} سفارش | جمع: ${o['total']??0} ریال'),
             ))),
-            const SizedBox(height:10),
-            const Text('تعرفه‌ها و وضعیت طرح‌ها از تنظیمات سرور خوانده می‌شوند؛ ویرایش آن‌ها در مرحله بعد به فرم امن مدیریتی متصل خواهد شد.',
-              style:TextStyle(color:Colors.white54,fontSize:11,height:1.6))
-          ])
+          ]))
         ])),
         RefreshIndicator(onRefresh:_load,child:_audit.isEmpty?ListView(children:[_empty('هنوز سابقه مدیریتی ثبت نشده است.')]):ListView(children:_audit.map((a)=>_surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text((a['action']??'اقدام مدیریتی').toString(),style:const TextStyle(color:_gold,fontWeight:FontWeight.bold)),
