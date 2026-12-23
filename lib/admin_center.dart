@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 
@@ -43,15 +44,23 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         _users = List<Map<String,dynamic>>.from(results[1]['users'] ?? []);
         _audit = List<Map<String,dynamic>>.from(results[2]['audit_logs'] ?? []);
         _revenue = Map<String,dynamic>.from(results[3]);
+        dynamic decodeSetting(dynamic value) {
+          if (value is String) { try { return jsonDecode(value); } catch (_) { return value; } }
+          return value;
+        }
         final settings = Map<String,dynamic>.fromEntries(
-          ( _revenue['settings'] as List? ?? []).map((e) => MapEntry(e['setting_key'].toString(), e['setting_value'])));
-        final prices = Map<String,dynamic>.from(settings['ad_prices'] ?? {});
+          (_revenue['settings'] as List? ?? []).map((e) => MapEntry(e['setting_key'].toString(), decodeSetting(e['setting_value']))));
+        final rawPrices = settings['ad_prices'];
+        final prices = rawPrices is Map ? Map<String,dynamic>.from(rawPrices) : <String,dynamic>{};
         _price12.text = (prices['12'] ?? '').toString();
         _price24.text = (prices['24'] ?? '').toString();
         _price36.text = (prices['36'] ?? '').toString();
-        final plans = (settings['gold_plans'] as List? ?? []).cast<Map>();
-        final monthly = plans.where((p)=>p['code']=='gold_monthly').firstOrNull;
-        final yearly = plans.where((p)=>p['code']=='gold_yearly').firstOrNull;
+        final rawPlans = settings['gold_plans'];
+        final plans = rawPlans is List ? rawPlans.whereType<Map>().toList() : <Map>[];
+        final monthlyMatches = plans.where((p)=>p['code']=='gold_monthly').toList();
+        final yearlyMatches = plans.where((p)=>p['code']=='gold_yearly').toList();
+        final monthly = monthlyMatches.isEmpty ? null : monthlyMatches.first;
+        final yearly = yearlyMatches.isEmpty ? null : yearlyMatches.first;
         _goldMonthly.text = (monthly?['price'] ?? '').toString();
         _goldYearly.text = (yearly?['price'] ?? '').toString();
         _loading = false;
