@@ -4,11 +4,11 @@
 **Purpose:** Preserve a known starting point for future debugging, rollback, and continuation.  
 **Repository:** `majidnaraghi7-cloud/Gapino-Transfer-2026`  
 **Working branch:** `work/gapino-superapp-redesign`  
-**Checkpoint commit (branch HEAD):** `5ef2526fb65e5b7faa1b6785744773ec763259ea`  
+**Checkpoint commit (branch HEAD):** `f96c586b57e46c2424c51383b8bfeb192ed21bed`  
 **Main branch commit observed at checkpoint:** `429958764418c7fac6ffd80b05d3c167c581b353`  
 **Pull request:** [PR #1 — Rebuild main as the approved Gapino super-app](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/1)  
 **PR state:** Open, Draft, not merged.  
-**Latest CI run at checkpoint:** [Run 51436849597](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/actions/runs/51436849597) — in progress when this checkpoint was written. Do not treat it as passed.
+**Latest completed CI evidence:** [Run 51436849597](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/actions/runs/51436849597) — PHP validation and Flutter analysis passed; widget test compilation failed due to a missing `gold_hub.dart` import and obsolete test-view setter methods. A grouped test correction was committed afterward; that correction has not yet been validated by a new run.
 
 > This document records the verified repository position and product decisions at this checkpoint. It is not a claim that the app is production-ready, that an APK has been built, or that all listed features have passed device tests.
 
@@ -72,7 +72,7 @@ At the last status check:
 - Flutter setup was still running.
 - Android platform generation, dependency completion, Flutter analysis, tests, production API configuration check, APK build, and artifact upload had not yet completed.
 
-Previous run 51436198733 was cancelled at the Flutter Scene initialization step; analysis and tests were skipped. It is not evidence of a passing build.
+Previous run 51436198733 was cancelled at the Flutter Scene initialization step; analysis and tests were skipped. It is not evidence of a passing build. The test corrections at commit `f96c586b57e46c2424c51383b8bfeb192ed21bed` import `gold_hub.dart` and use the supported `TestFlutterView` property setters (`physicalSize` and `devicePixelRatio`); rerun validation is still required.
 
 **No release APK or Android device validation is confirmed by this checkpoint.**
 
@@ -126,3 +126,9 @@ Follow the user's requested order: finish small remaining items in batches, then
 ## 8. Checkpoint integrity
 
 This checkpoint is a recovery note, not a backup archive of every repository file. Git commit `5ef2526fb65e5b7faa1b6785744773ec763259ea` is the authoritative source snapshot. Keep this note updated whenever a new stable milestone is reached, recording the exact commit SHA, CI run URL and actual conclusions.
+
+
+## Checkpoint amendment — test compatibility fix
+
+- Commit `f96c586b57e46c2424c51383b8bfeb192ed21bed` adds the missing `gold_hub.dart` import to `test/widget_test.dart` and replaces unsupported `setPhysicalSize` / `setDevicePixelRatio` calls with `physicalSize` / `devicePixelRatio` property assignments.
+- The correction has been committed but is not yet confirmed by CI. The previous run tested commit `5ef2526fb65e5b7faa1b6785744773ec763259ea`, not this amended head.
