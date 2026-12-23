@@ -87,6 +87,10 @@ jobs:
           python3 tooling/prepare_godot_flutter_android.py
           grep -q 'FlutterFragmentActivity(), GodotHost' android/app/src/main/kotlin/*/*/*/MainActivity.kt || grep -R -q 'FlutterFragmentActivity(), GodotHost' android/app/src/main/kotlin
           grep -R -q 'GodotFragment()' android/app/src/main/kotlin
+          grep -q '@UsedByGodot' tooling/prepare_godot_flutter_android.py
+          grep -q 'scoreSubmitted' tooling/prepare_godot_flutter_android.py
+          grep -q 'Engine.get_singleton("GapinoHostPlugin")' games/godot-proof/main.gd
+          grep -q "_launchGodotProof(context, widget.onScore)" lib/games/real_3d_games.dart
           if grep -R -q 'GodotApp::class.java' android/app/src/main/kotlin; then echo 'Separate Godot Activity launch is forbidden'; exit 1; fi
       - name: Resolve Flutter dependencies
         run: flutter pub get
