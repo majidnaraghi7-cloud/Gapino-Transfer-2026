@@ -124,6 +124,13 @@ class ApiService {
     return Map<String, dynamic>.from(result['user'] as Map);
   }
 
+  Future<List<Map<String, dynamic>>> conversations() async {
+    final result = await _request('GET', '/v1/conversations', auth: true);
+    return (result['conversations'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
   Future<String> createConversation(String userId) async {
     final result = await _request('POST', '/v1/conversations', auth: true, data: {'user_id': userId});
     return result['conversation_id'].toString();
