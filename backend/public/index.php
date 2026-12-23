@@ -65,7 +65,28 @@ try {
  $u=auth();
  if($method==='GET' && $path==='/v1/me') out(['user'=>$u]);
  if($method==='POST' && $path==='/v1/rooms') { $b=body(); $title=trim((string)($b['title']??'')); if($title===''||mb_strlen($title)>100) out(['error'=>'Room title required (max 100)'],422); $q=db()->prepare('INSERT INTO rooms(title,description,created_by) VALUES(:t,:d,:u) RETURNING *'); $q->execute(['t'=>$title,'d'=>substr((string)($b['description']??''),0,500),'u'=>$u['id']]); out(['room'=>$q->fetch()],201); }
- if($method==='GET' && $path==='/v1/rooms') { $q=db()->query('SELECT id,title,description,created_at FROM rooms WHERE is_public=TRUE ORDER BY created_at DESC LIMIT 100'); out(['rooms'=>$q->fetchAll()]); }
+ if($method==='GET' && $path==='/v1/rooms') {
+  $q=db()->prepare("SELECT r.id,r.title,r.description,r.created_at FROM rooms r
+    WHERE r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=r.id AND rm.user_id=:u)
+    ORDER BY r.created_at DESC LIMIT 100");
+  $q->execute(['u'=>$u['id']]); out(['rooms'=>$q->fetchAll()]);
+ }
+ if($method==='GET' && $path==='/v1/groups') {
+  $q=db()->prepare("SELECT r.id,r.title,r.description,r.created_at,rm.role,
+    (SELECT COUNT(*) FROM room_members m WHERE m.room_id=r.id) AS member_count
+    FROM rooms r JOIN room_members rm ON rm.room_id=r.id AND rm.user_id=:u
+    WHERE r.is_public=FALSE ORDER BY r.created_at DESC LIMIT 100");
+  $q->execute(['u'=>$u['id']]); out(['groups'=>$q->fetchAll()]);
+ }
+ if($method==='POST' && $path==='/v1/groups') {
+  $b=body(); $title=trim((string)($b['title']??'')); $description=trim((string)($b['description']??''));
+  if($title==='' || mb_strlen($title)>100 || mb_strlen($description)>500) out(['error'=>'نام گروه الزامی است و توضیحات نباید بیش از ۵۰۰ نویسه باشد'],422);
+  $pdo=db(); $pdo->beginTransaction();
+  $q=$pdo->prepare('INSERT INTO rooms(title,description,created_by,is_public) VALUES(:t,:d,:u,FALSE) RETURNING id,title,description,created_at');
+  $q->execute(['t'=>$title,'d'=>$description,'u'=>$u['id']]); $group=$q->fetch();
+  $pdo->prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(:r,:u,'owner')")->execute(['r'=>$group['id'],'u'=>$u['id']]);
+  $pdo->commit(); out(['group'=>$group,'role'=>'owner','member_count'=>1],201);
+ }
  if($method==='GET' && $path==='/v1/users/lookup') {
   $phone=trim((string)($_GET['phone']??''));
   if(!preg_match('/^\+?[0-9]{10,15}$/',$phone)) out(['error'=>'شماره موبایل معتبر نیست'],422);
@@ -92,10 +113,10 @@ try {
  }
  if($method==='POST' && $path==='/v1/conversations') { $other=(string)(body()['user_id']??''); if($other===''||$other===$u['id']) out(['error'=>'A different user_id is required'],422); $check=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $check->execute(['id'=>$other]); if(!$check->fetch()) out(['error'=>'کاربر مقصد پیدا نشد'],404); $pdo=db(); $pdo->beginTransaction(); $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1'); $q->execute(['a'=>$u['id'],'b'=>$other]); $row=$q->fetch(); if($row){$pdo->commit();out(['conversation_id'=>$row['id']]);} $id=$pdo->query('INSERT INTO conversations DEFAULT VALUES RETURNING id')->fetchColumn(); $q=$pdo->prepare('INSERT INTO conversation_members(conversation_id,user_id) VALUES(:c,:u)'); $q->execute(['c'=>$id,'u'=>$u['id']]); $q->execute(['c'=>$id,'u'=>$other]); $pdo->commit(); out(['conversation_id'=>$id],201); }
  if($method==='POST' && $path==='/v1/messages') { $b=body(); $conv=$b['conversation_id']??null; $room=$b['room_id']??null; $msg=trim((string)($b['body']??'')); if(($conv?1:0)+($room?1:0)!==1 || ($msg==='' && empty($b['attachment_url'])) || mb_strlen($msg)>5000) out(['error'=>'Provide one destination and a message or attachment'],422);
-  if($conv){$q=db()->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');$q->execute(['c'=>$conv,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Not a conversation member'],403);} else {$q=db()->prepare('SELECT 1 FROM rooms WHERE id=:r AND is_public=TRUE');$q->execute(['r'=>$room]);if(!$q->fetch())out(['error'=>'Room not found'],404);}
+  if($conv){$q=db()->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');$q->execute(['c'=>$conv,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Not a conversation member'],403);} else {$q=db()->prepare('SELECT 1 FROM rooms r WHERE r.id=:r AND (r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=r.id AND rm.user_id=:u))');$q->execute(['r'=>$room,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Room not found or membership required'],403);}
   $clientId=trim((string)($b['client_message_id']??'')); if($clientId!=='' && strlen($clientId)>100) out(['error'=>'Invalid client message id'],422); if($clientId!==''){$q=db()->prepare('INSERT INTO messages(sender_id,conversation_id,room_id,body,attachment_url,client_message_id) VALUES(:u,:c,:r,:b,:a,:k) ON CONFLICT (sender_id,client_message_id) WHERE client_message_id IS NOT NULL DO UPDATE SET client_message_id=EXCLUDED.client_message_id RETURNING *');$q->execute(['u'=>$u['id'],'c'=>$conv,'r'=>$room,'b'=>$msg?:null,'a'=>$b['attachment_url']??null,'k'=>$clientId]);}else{$q=db()->prepare('INSERT INTO messages(sender_id,conversation_id,room_id,body,attachment_url) VALUES(:u,:c,:r,:b,:a) RETURNING *');$q->execute(['u'=>$u['id'],'c'=>$conv,'r'=>$room,'b'=>$msg?:null,'a'=>$b['attachment_url']??null]);}out(['message'=>$q->fetch()],201);
  }
- if($method==='GET' && preg_match('#^/v1/(conversations|rooms)/([0-9a-f-]+)/messages$#i',$path,$m)) { $kind=$m[1];$id=$m[2]; if($kind==='conversations'){$q=db()->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');$q->execute(['c'=>$id,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Forbidden'],403);$sql='SELECT * FROM messages WHERE conversation_id=:id ORDER BY created_at DESC LIMIT 100';}else{$sql='SELECT * FROM messages WHERE room_id=:id ORDER BY created_at DESC LIMIT 100';} $q=db()->prepare($sql);$q->execute(['id'=>$id]);out(['messages'=>$q->fetchAll()]); }
+ if($method==='GET' && preg_match('#^/v1/(conversations|rooms)/([0-9a-f-]+)/messages$#i',$path,$m)) { $kind=$m[1];$id=$m[2]; if($kind==='conversations'){$q=db()->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');$q->execute(['c'=>$id,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Forbidden'],403);$sql='SELECT * FROM messages WHERE conversation_id=:id ORDER BY created_at DESC LIMIT 100';}else{$q=db()->prepare('SELECT 1 FROM rooms r WHERE r.id=:r AND (r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=r.id AND rm.user_id=:u))');$q->execute(['r'=>$id,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Forbidden'],403);$sql='SELECT * FROM messages WHERE room_id=:id ORDER BY created_at DESC LIMIT 100';} $q=db()->prepare($sql);$q->execute(['id'=>$id]);out(['messages'=>$q->fetchAll()]); }
  if($method==='GET' && $path==='/v1/subscription') { $q=db()->prepare("SELECT plan,status,starts_at,ends_at FROM subscriptions WHERE user_id=:u ORDER BY created_at DESC LIMIT 1");$q->execute(['u'=>$u['id']]);out(['subscription'=>$q->fetch()?:['plan'=>'free','status'=>'active']]); }
  if($method==='POST' && $path==='/v1/subscription/checkout') out(['error'=>'Payment provider integration and merchant credentials are required before checkout can be enabled'],501);
  require __DIR__.'/revenue.php';
