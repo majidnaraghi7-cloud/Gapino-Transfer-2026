@@ -67,7 +67,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p games/godot-proof/build
-          "$GODOT_BIN" --headless --path games/godot-proof --export-debug "Android" games/godot-proof/build/gapino-godot-proof.apk
+          "$GODOT_BIN" --headless --path games/godot-proof --export-debug "Android" build/gapino-godot-proof.apk
           test -s games/godot-proof/build/gapino-godot-proof.apk
           file games/godot-proof/build/gapino-godot-proof.apk
 
