@@ -366,9 +366,11 @@ class ApiService {
     required Map<String, int> adPrices,
     required List<Map<String, dynamic>> goldPlans,
     List<Map<String, dynamic>>? coinPackages,
+    int? chatRequestCoinCost,
   }) => _request('POST', '/v1/admin/revenue/prices', auth: true, data: {
     'ad_prices': adPrices, 'gold_plans': goldPlans,
     if (coinPackages != null) 'coin_packages': coinPackages,
+    if (chatRequestCoinCost != null) 'chat_request_coin_cost': chatRequestCoinCost,
   });
 
   Future<Map<String, dynamic>> me() async {
