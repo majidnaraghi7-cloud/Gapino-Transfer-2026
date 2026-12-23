@@ -231,7 +231,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
-    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF171525),actions:[IconButton(tooltip:'آزمون موتور Godot',onPressed:()=>_launchGodotProof(context),icon:const Icon(Icons.view_in_ar_rounded))]),
+    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF171525),actions:[IconButton(tooltip:'آزمون موتور Godot',onPressed:()=>_launchGodotProof(context,widget.onScore),icon:const Icon(Icons.view_in_ar_rounded))]),
     body:SafeArea(child:Column(children:[
       const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_gold,fontWeight:FontWeight.w900))),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
