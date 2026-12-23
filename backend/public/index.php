@@ -20,6 +20,51 @@ function db(): PDO {
  $pdo=new PDO($dsn,$_ENV['DB_USER']??'gapino',$_ENV['DB_PASSWORD']??'', [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]); return $pdo;
 }
 function pgBool(mixed $value): bool { return $value === true || in_array(strtolower((string)$value), ['1','t','true','yes','on'], true); }
+function groupBenefitSnapshot(PDO $pdo, string $groupId): array {
+ $q=$pdo->prepare("SELECT owner.user_id AS owner_id,
+   EXISTS(SELECT 1 FROM subscriptions s WHERE s.user_id=owner.user_id AND LOWER(s.plan) LIKE 'gold%' AND s.status='active' AND (s.starts_at IS NULL OR s.starts_at<=NOW()) AND (s.ends_at IS NULL OR s.ends_at>=NOW())) AS owner_is_gold,
+   COUNT(DISTINCT CASE WHEN activity.sender_id IS NOT NULL THEN member.user_id END)::int AS active_member_count
+   FROM rooms r
+   JOIN room_members owner ON owner.room_id=r.id AND owner.role='owner'
+   LEFT JOIN room_members member ON member.room_id=r.id
+   LEFT JOIN messages activity ON activity.room_id=r.id AND activity.sender_id=member.user_id AND activity.created_at>=NOW()-INTERVAL '30 days'
+   WHERE r.id=:room AND r.is_public=FALSE
+   GROUP BY owner.user_id");
+ $q->execute(['room'=>$groupId]); $row=$q->fetch();
+ if(!$row) out(['error'=>'گروه پیدا نشد'],404);
+ $isGold=pgBool($row['owner_is_gold']); $active=(int)$row['active_member_count'];
+ $qualified=$isGold && $active>=100;
+ if($qualified) {
+  $q=$pdo->prepare("INSERT INTO group_benefit_state(room_id,last_qualified_at,grace_until,updated_at)
+    VALUES(:r,NOW(),NULL,NOW())
+    ON CONFLICT(room_id) DO UPDATE SET last_qualified_at=NOW(),grace_until=NULL,updated_at=NOW()");
+  $q->execute(['r'=>$groupId]);
+ } else {
+  $q=$pdo->prepare("INSERT INTO group_benefit_state(room_id,updated_at) VALUES(:r,NOW())
+    ON CONFLICT(room_id) DO UPDATE SET
+      grace_until=CASE
+        WHEN group_benefit_state.last_qualified_at IS NOT NULL AND group_benefit_state.grace_until IS NULL
+          THEN NOW()+INTERVAL '14 days'
+        ELSE group_benefit_state.grace_until
+      END,
+      updated_at=NOW()");
+  $q->execute(['r'=>$groupId]);
+ }
+ $q=$pdo->prepare('SELECT last_qualified_at,grace_until FROM group_benefit_state WHERE room_id=:r');
+ $q->execute(['r'=>$groupId]); $state=$q->fetch() ?: [];
+ $graceUntil=$state['grace_until']??null;
+ $inGrace=$graceUntil!==null && strtotime((string)$graceUntil)>time();
+ $status=$qualified?'free':($inGrace?'grace':'not_qualified');
+ return [
+  'owner_is_gold'=>$isGold,
+  'active_member_count'=>$active,
+  'required_active_members'=>100,
+  'activity_window_days'=>30,
+  'benefit_status'=>$status,
+  'group_fee_waived'=>$qualified || $inGrace,
+  'grace_until'=>$graceUntil,
+ ];
+}
 function tokenFor(array $u): string { $secret=$_ENV['JWT_SECRET']??''; if(strlen($secret)<32) out(['error'=>'Server JWT secret is not configured'],500); return JWT::encode(['sub'=>$u['id'],'iat'=>time(),'exp'=>time()+60*60*24*7],$secret,'HS256'); }
 function auth(): array {
  $h=$_SERVER['HTTP_AUTHORIZATION']??''; if(!preg_match('/Bearer\s+(.+)/i',$h,$m)) out(['error'=>'Authentication required'],401);
@@ -126,11 +171,18 @@ try {
   $q->execute(['u'=>$u['id']]); out(['rooms'=>$q->fetchAll()]);
  }
  if($method==='GET' && $path==='/v1/groups') {
-  $q=db()->prepare("SELECT r.id,r.title,r.description,r.created_at,rm.role,
-    (SELECT COUNT(*) FROM room_members m WHERE m.room_id=r.id) AS member_count
+  $pdo=db();
+  $q=$pdo->prepare("SELECT r.id,r.title,r.description,r.created_at,rm.role,
+    (SELECT COUNT(*) FROM room_members m WHERE m.room_id=r.id)::int AS member_count
     FROM rooms r JOIN room_members rm ON rm.room_id=r.id AND rm.user_id=:u
     WHERE r.is_public=FALSE ORDER BY r.created_at DESC LIMIT 100");
-  $q->execute(['u'=>$u['id']]); out(['groups'=>$q->fetchAll()]);
+  $q->execute(['u'=>$u['id']]); $groups=$q->fetchAll();
+  foreach($groups as &$group) {
+   $benefit=groupBenefitSnapshot($pdo,(string)$group['id']);
+   $group=array_merge($group,$benefit);
+  }
+  unset($group);
+  out(['groups'=>$groups]);
  }
  if($method==='POST' && $path==='/v1/groups') {
   $b=body(); $title=trim((string)($b['title']??'')); $description=trim((string)($b['description']??''));
