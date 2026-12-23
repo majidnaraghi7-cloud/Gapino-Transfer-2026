@@ -30,7 +30,7 @@ if gradle.suffix == ".kts":
     androidResources {
         ignoreAssetsPattern = "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
     }""", 1)
-    dep = '    implementation("org.godotengine:godot:4.8.0.stable")\n    implementation(files("libs/gapino-godot-proof.aar"))'
+    dep = '    implementation("org.godotengine:godot:4.8.0.stable")\n    implementation("androidx.core:core-splashscreen:1.0.1")\n    implementation(files("libs/gapino-godot-proof.aar"))'
     if "org.godotengine:godot:4.8.0.stable" not in s:
         s, count = re.subn(r"dependencies\s*\{", lambda m: m.group(0) + "\n" + dep, s, count=1)
         if count == 0:
@@ -42,7 +42,7 @@ else:
     aaptOptions {
         ignoreAssetsPattern "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
     }""", 1)
-    dep = '    implementation "org.godotengine:godot:4.8.0.stable"\n    implementation files("libs/gapino-godot-proof.aar")'
+    dep = '    implementation "org.godotengine:godot:4.8.0.stable"\n    implementation "androidx.core:core-splashscreen:1.0.1"\n    implementation files("libs/gapino-godot-proof.aar")'
     if "org.godotengine:godot:4.8.0.stable" not in s:
         s, count = re.subn(r"dependencies\s*\{", lambda m: m.group(0) + "\n" + dep, s, count=1)
         if count != 1:
