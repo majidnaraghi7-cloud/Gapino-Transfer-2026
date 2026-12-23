@@ -22,6 +22,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
   String? _error;
   List<Map<String, dynamic>> _rooms = [];
   List<Map<String, dynamic>> _conversations = [];
+  List<Map<String, dynamic>> _groups = [];
   int _section = 0;
   final TextEditingController _loginPhone = TextEditingController();
   final TextEditingController _loginCode = TextEditingController();
@@ -45,11 +46,12 @@ class _ChatHubPageState extends State<ChatHubPage> {
         if (mounted) setState(() => _loading = false);
         return;
       }
-      final results = await Future.wait([_api.rooms(), _api.conversations()]);
+      final results = await Future.wait([_api.rooms(), _api.conversations(), _api.groups()]);
       if (!mounted) return;
       setState(() {
         _rooms = results[0];
         _conversations = results[1];
+        _groups = results[2];
         _loading = false;
       });
     } catch (e) {
@@ -226,6 +228,91 @@ class _ChatHubPageState extends State<ChatHubPage> {
     }
   }
 
+  Future<void> _createGroup() async {
+    final title = TextEditingController();
+    final description = TextEditingController();
+    final values = await showDialog<List<String>>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _chatPanel,
+        title: const Text('ساخت گروه جدید'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: title, maxLength: 100, decoration: const InputDecoration(labelText: 'نام گروه')),
+            const SizedBox(height: 8),
+            TextField(controller: description, maxLength: 500, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات گروه')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(context, [title.text.trim(), description.text.trim()]), child: const Text('ایجاد گروه')),
+        ],
+      ),
+    );
+    title.dispose();
+    description.dispose();
+    if (values == null || values[0].isEmpty || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final id = await _api.createGroup(values[0], values[1]);
+      await _load();
+      if (!mounted) return;
+      setState(() => _section = 2);
+      await Navigator.push(context, MaterialPageRoute(
+        builder: (_) => ChatThreadPage(destinationId: id, title: values[0], isRoom: true),
+      ));
+      await _load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _groupList() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _createGroup,
+              icon: const Icon(Icons.group_add_rounded),
+              label: const Text('ساخت گروه'),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _groups.isEmpty
+              ? _empty(icon: Icons.groups_2_outlined, title: 'هنوز عضو گروهی نیستی', body: 'می‌توانی اولین گروه خودت را بسازی و بعداً اعضا را دعوت کنی.')
+              : ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                  itemCount: _groups.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
+                  itemBuilder: (context, index) {
+                    final group = _groups[index];
+                    final title = (group['title'] ?? 'گروه گپینو').toString();
+                    return ListTile(
+                      leading: const CircleAvatar(backgroundColor: Color(0xFF263B49), child: Icon(Icons.groups_rounded, color: Color(0xFF79D7E8))),
+                      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('${group['member_count'] ?? 1} عضو • ${group['role'] == 'owner' ? 'سازنده گروه' : 'عضو گروه'}'),
+                      trailing: const Icon(Icons.chevron_left_rounded, color: _chatGold),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => ChatThreadPage(destinationId: group['id'].toString(), title: title, isRoom: true),
+                      )).then((_) => _load()),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
   @override
   void dispose() {
     _loginPhone.dispose();
@@ -256,7 +343,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
                     Text('ارتباط در گپینو',
                         style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
                     SizedBox(height: 4),
-                    Text('گفتگوهای خصوصی و اتاق‌های عمومی',
+                    Text('گفتگوی خصوصی، عمومی و گروهی',
                         style: TextStyle(color: Colors.white60, fontSize: 12)),
                   ],
                 ),
@@ -274,7 +361,8 @@ class _ChatHubPageState extends State<ChatHubPage> {
           child: SegmentedButton<int>(
             segments: const [
               ButtonSegment(value: 0, label: Text('خصوصی'), icon: Icon(Icons.person_outline_rounded)),
-              ButtonSegment(value: 1, label: Text('اتاق‌های عمومی'), icon: Icon(Icons.forum_outlined)),
+              ButtonSegment(value: 1, label: Text('عمومی'), icon: Icon(Icons.forum_outlined)),
+              ButtonSegment(value: 2, label: Text('گروه‌ها'), icon: Icon(Icons.groups_outlined)),
             ],
             selected: {_section},
             onSelectionChanged: (v) => setState(() => _section = v.first),
@@ -290,7 +378,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
                   ? _errorState()
                   : RefreshIndicator(
                       onRefresh: _load,
-                      child: _section == 0 ? _privateList() : _roomList(),
+                      child: _section == 0 ? _privateList() : (_section == 1 ? _roomList() : _groupList()),
                     ),
         ),
       ],
