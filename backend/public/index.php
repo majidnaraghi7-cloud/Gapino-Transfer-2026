@@ -74,6 +74,22 @@ try {
   if(!$found) out(['error'=>'کاربری با این شماره پیدا نشد'],404);
   out(['user'=>$found]);
  }
+ if($method==='GET' && $path==='/v1/conversations') {
+  $q=db()->prepare("SELECT c.id AS conversation_id, other.id AS user_id,
+    COALESCE(NULLIF(other.display_name,''), other.phone) AS display_name,
+    other.avatar_url, latest.body AS last_message, latest.created_at AS last_message_at
+    FROM conversations c
+    JOIN conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=:user_id
+    JOIN conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>mine.user_id
+    JOIN users other ON other.id=peer.user_id AND other.is_blocked=FALSE
+    LEFT JOIN LATERAL (
+      SELECT body, created_at FROM messages
+      WHERE conversation_id=c.id ORDER BY created_at DESC LIMIT 1
+    ) latest ON TRUE
+    ORDER BY COALESCE(latest.created_at,c.created_at) DESC LIMIT 100");
+  $q->execute(['user_id'=>$u['id']]);
+  out(['conversations'=>$q->fetchAll()]);
+ }
  if($method==='POST' && $path==='/v1/conversations') { $other=(string)(body()['user_id']??''); if($other===''||$other===$u['id']) out(['error'=>'A different user_id is required'],422); $check=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $check->execute(['id'=>$other]); if(!$check->fetch()) out(['error'=>'کاربر مقصد پیدا نشد'],404); $pdo=db(); $pdo->beginTransaction(); $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1'); $q->execute(['a'=>$u['id'],'b'=>$other]); $row=$q->fetch(); if($row){$pdo->commit();out(['conversation_id'=>$row['id']]);} $id=$pdo->query('INSERT INTO conversations DEFAULT VALUES RETURNING id')->fetchColumn(); $q=$pdo->prepare('INSERT INTO conversation_members(conversation_id,user_id) VALUES(:c,:u)'); $q->execute(['c'=>$id,'u'=>$u['id']]); $q->execute(['c'=>$id,'u'=>$other]); $pdo->commit(); out(['conversation_id'=>$id],201); }
  if($method==='POST' && $path==='/v1/messages') { $b=body(); $conv=$b['conversation_id']??null; $room=$b['room_id']??null; $msg=trim((string)($b['body']??'')); if(($conv?1:0)+($room?1:0)!==1 || ($msg==='' && empty($b['attachment_url'])) || mb_strlen($msg)>5000) out(['error'=>'Provide one destination and a message or attachment'],422);
   if($conv){$q=db()->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');$q->execute(['c'=>$conv,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Not a conversation member'],403);} else {$q=db()->prepare('SELECT 1 FROM rooms WHERE id=:r AND is_public=TRUE');$q->execute(['r'=>$room]);if(!$q->fetch())out(['error'=>'Room not found'],404);}
