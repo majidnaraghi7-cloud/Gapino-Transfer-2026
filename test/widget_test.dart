@@ -49,7 +49,7 @@ void main() {
   });
 
   testWidgets('Game hub contains only Speed Race and Mystery Case', (WidgetTester tester) async {
-    await tester.view.physicalSize = const Size(430, 900);
+    tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const MaterialApp(home: BoardGamesHubPage()));
     await tester.pumpAndSettle();
