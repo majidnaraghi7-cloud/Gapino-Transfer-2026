@@ -149,10 +149,13 @@ private class GapinoHostPlugin(godot: Godot) : GodotPlugin(godot) {
     override fun getPluginName() = "GapinoHostPlugin"
 }
 """
-    close = source.rfind("}")
-    if close < 0:
-        raise SystemExit("MainActivity class body not found")
-    source = source[:close] + body + source[close:] + "\n" + class_plugin
+    if source.rstrip().endswith("{"):
+        source = source.rstrip() + "\n" + body + "\n}\n" + class_plugin
+    else:
+        close = source.rfind("}")
+        if close < 0:
+            raise SystemExit("MainActivity class closing brace not found")
+        source = source[:close] + body + source[close:] + "\n" + class_plugin
 activity.write_text(source)
 
 print(f"Patched {gradle.relative_to(root)} and {activity.relative_to(root)}")
