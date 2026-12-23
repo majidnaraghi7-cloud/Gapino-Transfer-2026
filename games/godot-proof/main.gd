@@ -537,7 +537,7 @@ func _submit_verdict(suspect_id: String) -> void:
 	if verdict_submitted:
 		return
 	if suspect_id not in ["manager", "guest", "staff"]:
-		push_warning("Unknown Room 13 suspect verdict: " + suspect_id)
+		_report_diagnostic("R13-VERDICT-001", "اعتبارسنجی حکم", "Unknown suspect verdict ID: " + suspect_id)
 		return
 	if collected.size() != evidence_total or interview_progress.size() != 6:
 		verdict_result.text = "پرونده هنوز کامل نیست. ابتدا همه شواهد و پرسش‌ها را ثبت کنید."
