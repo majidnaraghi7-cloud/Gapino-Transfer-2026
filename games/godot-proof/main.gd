@@ -14,6 +14,12 @@ var drag_origin := Vector2.ZERO
 var drag_last := Vector2.ZERO
 var dragging := false
 var moved := false
+var interview_panel: PanelContainer
+var interview_title: Label
+var interview_detail: Label
+var interview_choices: VBoxContainer
+var active_suspect := ""
+var interview_progress: Dictionary = {}
 
 const EVIDENCE := [
 	{"id":"phone", "title":"تلفن همراه", "detail":"آخرین تماس ساعت ۲۲:۱۴ ثبت شده؛ تماس از شماره‌ای ناشناس بوده است.", "pos":Vector3(0.1, 0.88, -2.55), "color":Color(0.16,0.19,0.24)},
@@ -28,7 +34,9 @@ func _ready() -> void:
 	_build_room()
 	_build_camera()
 	_build_hud()
+	_build_interview_panel()
 	_build_evidence()
+	_build_suspects()
 	_update_hud()
 
 func _build_room() -> void:
@@ -146,6 +154,122 @@ func _build_hud() -> void:
 	status_label.add_theme_color_override("font_color",Color(0.7,0.9,0.76))
 	hud.add_child(status_label)
 
+ 
+func _build_interview_panel() -> void:
+	interview_panel = PanelContainer.new()
+	interview_panel.set_anchors_preset(Control.PRESET_CENTER)
+	interview_panel.position = Vector2(-330, -175)
+	interview_panel.size = Vector2(660, 350)
+	interview_panel.visible = false
+	hud.add_child(interview_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	interview_panel.add_child(layout)
+	interview_title = Label.new()
+	interview_title.add_theme_font_size_override("font_size", 23)
+	interview_title.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
+	layout.add_child(interview_title)
+	interview_detail = Label.new()
+	interview_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	interview_detail.custom_minimum_size = Vector2(0, 76)
+	interview_detail.add_theme_font_size_override("font_size", 17)
+	layout.add_child(interview_detail)
+	interview_choices = VBoxContainer.new()
+	layout.add_child(interview_choices)
+	var close_button := Button.new()
+	close_button.text = "بازگشت به بررسی اتاق"
+	close_button.pressed.connect(func(): interview_panel.hide())
+	layout.add_child(close_button)
+
+func _build_suspects() -> void:
+	var people := [
+		{"id":"manager", "name":"آرش — مدیر هتل", "pos":Vector3(-2.65, 0.0, -1.0), "color":Color(0.22, 0.32, 0.48)},
+		{"id":"guest", "name":"نادر — مهمان طبقه سوم", "pos":Vector3(2.65, 0.0, -1.0), "color":Color(0.42, 0.24, 0.22)},
+		{"id":"staff", "name":"لیلا — مسئول خدمات", "pos":Vector3(0.0, 0.0, -4.15), "color":Color(0.22, 0.39, 0.31)}
+	]
+	for person in people:
+		var body := StaticBody3D.new()
+		body.name = "Suspect_" + str(person.id)
+		body.position = person.pos
+		body.set_meta("suspect_id", person.id)
+		var collision := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.34
+		capsule.height = 1.75
+		collision.shape = capsule
+		collision.position.y = 0.88
+		body.add_child(collision)
+		var torso := MeshInstance3D.new()
+		var torso_mesh := CapsuleMesh.new()
+		torso_mesh.radius = 0.34
+		torso_mesh.height = 1.45
+		torso.mesh = torso_mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = person.color
+		material.roughness = 0.72
+		torso.material_override = material
+		torso.position.y = 0.78
+		body.add_child(torso)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.22
+		head_mesh.height = 0.44
+		head.mesh = head_mesh
+		var skin := StandardMaterial3D.new()
+		skin.albedo_color = Color(0.72, 0.54, 0.42)
+		head.material_override = skin
+		head.position.y = 1.68
+		body.add_child(head)
+		var name_tag := Label3D.new()
+		name_tag.text = person.name
+		name_tag.position.y = 2.12
+		name_tag.font_size = 34
+		name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		body.add_child(name_tag)
+		add_child(body)
+
+func _open_interview(suspect_id: String) -> void:
+	active_suspect = suspect_id
+	for child in interview_choices.get_children():
+		child.queue_free()
+	var names := {
+		"manager":"آرش — مدیر هتل",
+		"guest":"نادر — مهمان طبقه سوم",
+		"staff":"لیلا — مسئول خدمات"
+	}
+	interview_title.text = "بازجویی: " + str(names.get(suspect_id, "مظنون"))
+	interview_detail.text = "پرسش‌ها با پیدا کردن مدارک پرونده فعال می‌شوند. پاسخ‌ها را با شواهد تطبیق بده."
+	var options := []
+	if suspect_id == "manager":
+		options = [
+			{"id":"corridor", "evidence":"note", "label":"مواجهه با یادداشت راهروی شرقی", "reply":"آرش ابتدا حضور در راهروی شرقی را انکار می‌کند؛ اما یادداشت زمان‌بندی، ادعای او را زیر سؤال می‌برد."},
+			{"id":"key", "evidence":"key", "label":"پرسش درباره کلید یدکی", "reply":"مدیر می‌گوید کلید فقط در اختیار کارکنان بوده است؛ پس دسترسی او به اتاق قطعی است، اما هنوز دلیل جرم نیست."}
+		]
+	elif suspect_id == "guest":
+		options = [
+			{"id":"phone", "evidence":"phone", "label":"مواجهه با تماس ساعت ۲۲:۱۴", "reply":"نادر می‌گوید تماسی دریافت نکرده؛ سابقه تلفن این پاسخ را متناقض می‌کند."},
+			{"id":"photo", "evidence":"photo", "label":"پرسش درباره عکس قدیمی", "reply":"نادر حضور خود در عکس را تأیید می‌کند، اما درباره فردی که پشت به دوربین ایستاده سکوت می‌کند."}
+		]
+	else:
+		options = [
+			{"id":"case", "evidence":"case", "label":"مواجهه با چمدان دستکاری‌شده", "reply":"لیلا می‌گوید چمدان را جابه‌جا نکرده؛ قفل دستکاری‌شده نشان می‌دهد کسی به آن دسترسی داشته است."},
+			{"id":"glass", "evidence":"glass", "label":"پرسش درباره لیوان شکسته", "reply":"لیلا ادعا می‌کند اتاق را پیش از حادثه تمیز کرده؛ اثر انگشت ناقص می‌تواند زمان حضور او را روشن کند."}
+		]
+	for option in options:
+		var button := Button.new()
+		var unlocked: bool = collected.has(str(option.evidence))
+		button.text = str(option.label) if unlocked else "🔒 " + str(option.label) + " — ابتدا مدرک را پیدا کن"
+		button.disabled = not unlocked
+		var reply_text: String = str(option.reply)
+		var progress_key := suspect_id + "_" + str(option.id)
+		button.pressed.connect(func():
+			interview_progress[progress_key] = true
+			interview_detail.text = reply_text
+			status_label.text = "اظهارات ثبت شد: " + str(names.get(suspect_id, "مظنون"))
+		)
+		interview_choices.add_child(button)
+	interview_panel.show()
+
 func _build_evidence() -> void:
 	for clue in EVIDENCE:
 		var body := StaticBody3D.new()
@@ -206,6 +330,8 @@ func _inspect_center() -> void:
 	var collider: Object = hit.get("collider")
 	if collider != null and collider.has_meta("evidence_id"):
 		_collect_evidence(str(collider.get_meta("evidence_id")))
+	elif collider != null and collider.has_meta("suspect_id"):
+		_open_interview(str(collider.get_meta("suspect_id")))
 	else:
 		detail_label.text = "این بخش از اتاق فعلاً سرنخ قابل ثبت ندارد."
 
@@ -224,6 +350,6 @@ func _update_hud() -> void:
 	count_label.text = "شواهد ثبت‌شده: %d از %d   |   اتاق را کامل بررسی کنید" % [collected.size(), evidence_total]
 	if collected.size() == evidence_total:
 		status_label.text = "همه شواهد پیدا شد"
-		detail_label.text = "هر ۶ مدرک ثبت شد. مرحله بعدی: تطبیق شواهد با اظهارات سه مظنون."
+		detail_label.text = "هر ۶ مدرک ثبت شد. به سه مظنون نزدیک شوید و پرسش‌های بازشده را مطرح کنید."
 	else:
 		status_label.text = "در حال تحقیق"
