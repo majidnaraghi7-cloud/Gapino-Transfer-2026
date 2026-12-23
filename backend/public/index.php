@@ -87,6 +87,14 @@ try {
   $pdo->prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(:r,:u,'owner')")->execute(['r'=>$group['id'],'u'=>$u['id']]);
   $pdo->commit(); out(['group'=>$group,'role'=>'owner','member_count'=>1],201);
  }
+ if($method==='GET' && preg_match('#^/v1/groups/([0-9a-f-]+)/members$#i',$path,$m)) {
+  $groupId=$m[1];
+  $q=db()->prepare("SELECT rm.role FROM room_members rm JOIN rooms r ON r.id=rm.room_id WHERE rm.room_id=:r AND rm.user_id=:u AND r.is_public=FALSE");
+  $q->execute(['r'=>$groupId,'u'=>$u['id']]);
+  if(!$q->fetch()) out(['error'=>'فقط اعضای گروه به فهرست اعضا دسترسی دارند'],403);
+  $q=db()->prepare("SELECT rm.user_id,rm.role,rm.joined_at,COALESCE(NULLIF(u.display_name,''),'کاربر گپینو') AS display_name,u.avatar_url FROM room_members rm JOIN users u ON u.id=rm.user_id WHERE rm.room_id=:r ORDER BY CASE rm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,rm.joined_at ASC");
+  $q->execute(['r'=>$groupId]); out(['members'=>$q->fetchAll()]);
+ }
  if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/members$#i',$path,$m)) {
   $b=body(); $target=trim((string)($b['user_id']??''));
   if($target==='' || $target===$u['id']) out(['error'=>'یک شناسه کاربری دیگر لازم است'],422);
