@@ -1,164 +1,97 @@
+# GAPINO — Beyond a Super App
 
-🎮 GAPINO
+**Android application · Flutter/Dart · Active development**
 
-Connect • Play • Challenge
+Gapino is a modular social super-app combining conversations, discovery, games, knowledge challenges, advertisements and services, with a unified account and Gold area.
 
-Gapino – Premium Social & Gaming Experience
+> **Development status:** This repository is under active development. A successful source analysis or CI step does not mean the product is production-ready. Backend deployment, payment integration, complete messaging, both 3D games and real-device validation remain release gates.
 
-"Version" (https://img.shields.io/badge/Version-0.9.0-blue)
-"Platform" (https://img.shields.io/badge/Platform-Android-green)
-"Framework" (https://img.shields.io/badge/Framework-Flutter-02569B)
-"Status" (https://img.shields.io/badge/Development-Active-orange)
+## Product navigation
 
----
+The approved primary navigation has five destinations:
 
-🌟 About Gapino
+1. **Home** — personal dashboard and useful shortcuts.
+2. **Conversations** — private and group communication.
+3. **Discover** — Daily Challenge, the two selected games, and Knowledge.
+4. **Ads** — sponsored advertisements and service listings.
+5. **Account** — profile, privacy, settings, support and the unified Gapino Gold hub.
 
-Gapino is a modern social and entertainment application designed to combine communication, interactive games, knowledge challenges, and an engaging user experience in one platform.
+Hafez fortune content and Books/Films catalogues are not part of the launch navigation. Their source files are retained for controlled rollback and must not be presented as active launch features.
 
-The application focuses on a premium visual identity, intuitive navigation, and a growing collection of entertaining and intellectual activities.
+## Approved games
 
-✨ Main Features
+Only two games are in the active scope:
 
-🎨 Premium User Interface
+- **Speed Race** — intended as a full 3D racing game.
+- **Mystery Case** — intended as a 3D investigation and deduction game.
 
-- Modern and premium visual design.
-- Clean and intuitive navigation.
-- Consistent visual identity.
-- Responsive layouts for Android devices.
-- Custom Gapino branding and application icon.
+The current Flutter Scene code is an experiment, not a finished 3D game. Godot work in `work/gapino-godot-android-spike` is also proof-of-concept until Android export, app hand-off, full gameplay and real-device performance are verified.
 
-🎯 Games & Entertainment
+## Daily Challenge
 
-Gapino includes a collection of standalone games designed to provide an enjoyable and challenging experience.
+- Five daily questions selected from the existing question bank.
+- 20 points per correct answer; maximum 100.
+- Local completion and streak persistence.
+- Current score/streak are device-local and are **not** a trusted global leaderboard.
+- Server-side ranking, anti-cheat and cross-device progress are deferred until an authenticated challenge service exists.
 
-Current planned and established game categories:
+## Conversations and backend
 
-- General Knowledge (Danestaniha)
-- Tic-Tac-Toe
-- Word Guessing
-- Visual Memory
-- Rock Paper Scissors
+The repository contains Flutter client code and PHP backend components. Some chat, group, offline outbox, advertisement and account flows have foundations in place, but the following are still required before public production use:
 
-🧠 Knowledge Challenge
+- Production backend deployment, migrations, monitoring and security review.
+- Real SMS/OTP provider configuration and secure authentication.
+- Reliable real-time messaging, push notifications, presence, read receipts and media upload.
+- Abuse reporting, blocking, moderation and rate limits.
+- Two-account integration and Android device testing.
 
-The knowledge section is designed to include an expanded question bank of 500 questions, with challenging and varied topics.
+Never enable development OTP codes in production.
 
-The goal is to provide:
+## Gold, wallet and payments
 
-- More diverse questions.
-- Different difficulty levels.
-- Intellectual challenges.
-- Improved replayability.
+Subscription and wallet features are grouped under **Gapino Gold**. Plans and balances must come from the authenticated server. Checkout remains disabled until a real verified payment provider is integrated. Do not use local demo values as proof of purchase or entitlement.
 
-💬 Communication
+## Ads and services
 
-Gapino's communication features are designed to support social interaction.
+Advertisements and service listings are grouped under the Ads destination. Public marketplace operation requires moderation, server-side authorization, safe contact flows and clear payment/dispute rules. No real payment should be claimed until a verified gateway is integrated.
 
-The project includes development work around:
+## Technology
 
-- Messaging interface.
-- Online communication architecture.
-- Offline functionality where supported by the implemented components.
+- Flutter / Dart — Android app shell and interface.
+- PHP — backend API components.
+- PostgreSQL — planned/used backend data layer; production deployment and migration status must be verified.
+- GitHub Actions — analysis, tests and Android build workflow.
+- Godot — selected direction for the two full 3D games, pending Android integration gates.
 
-Online messaging requires a functioning backend and network connection.
+## Build and validation
 
-🛠 Technology Stack
+With Flutter stable, Java 17 and Android SDK installed:
 
-- Flutter
-- Dart
-- Android
-- GitHub
-- GitHub Actions
-- Backend integration
-
-📁 Project Structure
-
-gapino_v2/
-│
-├── assets/
-│   └── Images and application resources
-│
-├── backend/
-│   └── Backend components
-│
-├── lib/
-│   └── Application source code
-│
-├── .github/
-│   └── workflows/
-│       └── Android build automation
-│
-├── pubspec.yaml
-└── README.md
-
-🚀 Build Instructions
-
-Requirements
-
-- Flutter SDK (Stable)
-- Dart SDK
-- Java JDK 17
-- Android SDK
-
-Install Dependencies
-
+```bash
 flutter pub get
-
-Analyze Project
-
 flutter analyze
-
-Prepare Android Platform
-
-If Android platform files are missing:
-
-flutter create --platforms=android --project-name gapino .
-
-Build Release APK
-
+flutter test
 flutter build apk --release
+```
 
-The generated APK is normally located at:
+The GitHub Actions workflow is the authoritative automated build record. A release APK is not approved merely because analysis passes. Confirm the production API URL, successful tests, release build, uploaded artifact and real Android device behavior.
 
-build/app/outputs/flutter-apk/app-release.apk
+## Recovery checkpoint
 
-🔄 Automated Build
+The current working baseline and recovery instructions are maintained here:
 
-The project uses GitHub Actions to support automated Android builds.
+- [Working baseline and recovery checkpoint](docs/GAPINO_WORKING_BASELINE_2026-12-24.md)
+- [Product audit and acceptance criteria](docs/GAPINO_SUPERAPP_PRODUCT_AUDIT.md)
+- [Draft implementation PR #1](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/1)
 
-The intended workflow:
+Working branch: `work/gapino-superapp-redesign`
 
-1. Extract Gapino Project.
-2. Prepare Flutter environment.
-3. Install dependencies.
-4. Analyze the source code.
-5. Build Android APK.
-6. Publish APK as a workflow artifact.
+Do not force-push, rewrite the recovery commit or merge the draft PR before the required quality and release gates pass.
 
-📌 Development Roadmap
+## Creator
 
-- [x] Establish Flutter project structure.
-- [x] Create core application resources.
-- [x] Develop initial game modules.
-- [ ] Expand knowledge database to 500 questions.
-- [ ] Improve game complexity and replayability.
-- [ ] Complete messaging integration.
-- [ ] Verify offline functionality.
-- [ ] Complete Android release testing.
-- [ ] Publish stable APK.
-
-👨‍💻 Creator
-
-Designed and Developed by
-
-Majid Naraghizadeh
-
-Gapino – A new experience in communication, knowledge and entertainment.
+**Majid Naraghizadeh**
 
 ---
 
-Project: Gapino
-Repository: gapino_v2
-Version: 0.9.0
-Platform: Android
+Gapino — Connect, Discover, Play.
