@@ -7,6 +7,10 @@ import 'package:vector_math/vector_math.dart' as vm;
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
 
+/// Competitive race rewards are granted only for a completed run.
+int raceScoreReward({required bool completed, required int score}) =>
+    completed ? score : 0;
+
 Material _mat(Color c, {double metal = .3, double rough = .4}) =>
   PhysicallyBasedMaterial()
     ..baseColorFactor = vm.Vector4(c.r, c.g, c.b, 1)
@@ -100,11 +104,18 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
           _time--;
           _score += 5;
         }
-        if (_time <= 0) _finish('به خط پایان رسیدی!');
+        if (_time <= 0) _finish('به خط پایان رسیدی!', completed: true);
       });
     });
   }
-  void _finish(String why) { _timer?.cancel(); _running=false; _done=true; _message=why; widget.onScore(_score); }
+  void _finish(String why, {bool completed = false}) {
+    _timer?.cancel();
+    _running = false;
+    _done = true;
+    _message = why;
+    final reward = raceScoreReward(completed: completed, score: _score);
+    if (completed) widget.onScore(reward);
+  }
   void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _message='نیترو فعال شد!'; }); }
   @override void dispose() { _timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
