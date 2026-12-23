@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'api_service.dart';
+
+const _walletGold = Color(0xFFFFC857);
+const _walletBg = Color(0xFF100D1B);
+const _walletPanel = Color(0xFF211A32);
+
+class WalletPage extends StatefulWidget {
+  const WalletPage({super.key});
+  @override
+  State<WalletPage> createState() => _WalletPageState();
+}
+
+class _WalletPageState extends State<WalletPage> {
+  bool _loading = true;
+  String? _error;
+  Map<String,dynamic> _wallet = {};
+  List<Map<String,dynamic>> _packages = [];
+  List<Map<String,dynamic>> _transactions = [];
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final results = await Future.wait([
+        ApiService.instance.wallet(),
+        ApiService.instance.walletTransactions(),
+      ]);
+      if (!mounted) return;
+      final data = Map<String,dynamic>.from(results[0]['wallet'] ?? {});
+      setState(() {
+        _wallet = data;
+        _packages = List<Map<String,dynamic>>.from(results[0]['packages'] ?? []);
+        _transactions = results[1];
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
+    }
+  }
+
+  Widget _panel(Widget child) => Container(
+    width: double.infinity, margin: const EdgeInsets.symmetric(horizontal:16,vertical:8),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color:_walletPanel, borderRadius:BorderRadius.circular(22),
+      border:Border.all(color:_walletGold.withValues(alpha:.2)),
+      boxShadow:[BoxShadow(color:_walletGold.withValues(alpha:.05),blurRadius:18,spreadRadius:1)],
+    ), child:child,
+  );
+
+  String _number(dynamic value) {
+    final n=int.tryParse(value?.toString() ?? '') ?? 0;
+    return n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'),(m)=>',');
+  }
+
+  String _type(String? value) => switch(value) {
+    'purchase'=>'خرید سکه', 'bonus'=>'هدیه', 'spend'=>'مصرف سکه',
+    'refund'=>'بازگشت سکه', 'admin_adjustment'=>'اصلاح مدیریتی',
+    _=>'تراکنش',
+  };
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor:_walletBg,
+    appBar:AppBar(
+      backgroundColor:_walletBg, title:const Text('گپینو گلد | کیف پول',style:TextStyle(color:_walletGold,fontWeight:FontWeight.bold)),
+      actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh_rounded,color:_walletGold))],
+    ),
+    body:_loading ? const Center(child:CircularProgressIndicator(color:_walletGold))
+      : _error != null ? Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+        const Icon(Icons.account_balance_wallet_outlined,color:_walletGold,size:48),
+        const SizedBox(height:12),Text(_error!,textAlign:TextAlign.center),
+        const SizedBox(height:12),FilledButton(onPressed:_load,child:const Text('تلاش دوباره')),
+      ])))
+      : RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.only(top:10,bottom:28),children:[
+        _panel(Column(children:[
+          const Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+            Icon(Icons.diamond_outlined,color:_walletGold,size:26),SizedBox(width:8),
+            Text('موجودی کل سکه‌ها',style:TextStyle(color:_walletGold,fontWeight:FontWeight.bold,fontSize:17)),
+          ]),
+          const SizedBox(height:14),
+          Text(_number(_wallet['total_balance']),style:const TextStyle(color:Colors.white,fontSize:38,fontWeight:FontWeight.w800)),
+          const SizedBox(height:16),
+          Row(children:[
+            Expanded(child:Column(children:[const Text('خریداری‌شده',style:TextStyle(color:Colors.white60,fontSize:12)),const SizedBox(height:5),Text(_number(_wallet['purchased_balance']),style:const TextStyle(color:_walletGold,fontSize:19,fontWeight:FontWeight.bold))])),
+            Container(width:1,height:42,color:Colors.white12),
+            Expanded(child:Column(children:[const Text('هدیه‌ای',style:TextStyle(color:Colors.white60,fontSize:12)),const SizedBox(height:5),Text(_number(_wallet['bonus_balance']),style:const TextStyle(color:Colors.lightGreenAccent,fontSize:19,fontWeight:FontWeight.bold))])),
+          ]),
+          const SizedBox(height:12),
+          const Text('موجودی از سرور دریافت می‌شود و در گوشی قابل دستکاری نیست.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white54,fontSize:11)),
+        ])),
+        _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('بسته‌های سکه',style:TextStyle(color:_walletGold,fontWeight:FontWeight.bold,fontSize:18)),
+          const SizedBox(height:8),
+          ..._packages.map((p)=>Container(
+            margin:const EdgeInsets.symmetric(vertical:5),padding:const EdgeInsets.all(12),
+            decoration:BoxDecoration(color:_walletBg,borderRadius:BorderRadius.circular(15),border:Border.all(color:Colors.white10)),
+            child:Row(children:[
+              const Icon(Icons.toll_rounded,color:_walletGold,size:28),const SizedBox(width:10),
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text((p['title']??'بسته سکه').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+                Text('هدیه: ${_number(p['bonus'])} سکه',style:const TextStyle(color:Colors.white54,fontSize:11)),
+              ])),
+              Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
+                Text('${_number(p['coins'])} سکه',style:const TextStyle(color:_walletGold,fontWeight:FontWeight.bold)),
+                Text((int.tryParse(p['price']?.toString()??'0')??0)>0?'قیمت: ${_number(p['price'])} ریال':'درگاه پرداخت تنظیم نشده',style:const TextStyle(color:Colors.white54,fontSize:10)),
+              ]),
+            ]),
+          )),
+          const SizedBox(height:8),
+          const Text('خرید آنلاین تا اتصال درگاه امن غیرفعال است؛ هیچ مبلغی دریافت نمی‌شود.',style:TextStyle(color:Colors.orangeAccent,fontSize:11,height:1.6)),
+        ])),
+        _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('تاریخچه تراکنش‌ها',style:TextStyle(color:_walletGold,fontWeight:FontWeight.bold,fontSize:18)),
+          const SizedBox(height:8),
+          if(_transactions.isEmpty) const Padding(padding:EdgeInsets.symmetric(vertical:18),child:Center(child:Text('هنوز تراکنشی ثبت نشده است.',style:TextStyle(color:Colors.white54)))),
+          ..._transactions.map((t){
+            final purchased=int.tryParse(t['purchased_delta']?.toString()??'0')??0;
+            final bonus=int.tryParse(t['bonus_delta']?.toString()??'0')??0;
+            final delta=purchased+bonus;
+            return ListTile(
+              contentPadding:EdgeInsets.zero,
+              leading:CircleAvatar(backgroundColor:delta>=0?Colors.green.withValues(alpha:.15):Colors.red.withValues(alpha:.15),child:Icon(delta>=0?Icons.add:Icons.remove,color:delta>=0?Colors.lightGreenAccent:Colors.redAccent)),
+              title:Text(_type(t['transaction_type']?.toString()),style:const TextStyle(fontSize:13)),
+              subtitle:Text((t['description']??'').toString(),style:const TextStyle(color:Colors.white54,fontSize:11)),
+              trailing:Text('${delta>0?'+':''}${_number(delta)}',style:TextStyle(color:delta>=0?Colors.lightGreenAccent:Colors.orangeAccent,fontWeight:FontWeight.bold)),
+            );
+          }),
+        ])),
+      ])),
+  );
+}
