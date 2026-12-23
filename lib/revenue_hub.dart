@@ -12,10 +12,20 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   final gold = const Color(0xFFFFC857);
   final panel = const Color(0xFF211A32);
   bool busy = false;
+  bool _ready = false;
   late Future<List<Map<String,dynamic>>> ads;
   late Future<List<Map<String,dynamic>>> services;
   @override
-  void initState(){super.initState();reload();}
+  void initState(){super.initState();_initialize();}
+  Future<void> _initialize() async {
+    await api.restore();
+    if (!mounted) return;
+    if (api.configured && api.isLoggedIn) {
+      setState(() { reload(); _ready = true; });
+    } else {
+      setState(() => _ready = true);
+    }
+  }
   void reload(){ads=api.advertisements();services=api.services();}
   void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
   Future<void> submitAd() async {
@@ -79,6 +89,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   bool get admin=>api.currentUser?['is_admin']==true||api.currentUser?['is_admin']==1;
   @override
   Widget build(BuildContext context){
+    if(!_ready) return const Center(child:CircularProgressIndicator());
     if(!api.configured) return const AdvertisingOfflineHub(reason:'اتصال سرور هنوز برقرار نیست. می‌توانی آگهی را به‌صورت پیش‌نویس ذخیره کنی؛ برای انتشار عمومی و مدیریت تعرفه‌ها، اتصال سرور لازم است.');
     if(!api.isLoggedIn) return const AdvertisingOfflineHub(reason:'برای ثبت و انتشار عمومی آگهی، ابتدا وارد حساب کاربری شو. پیش‌نویس‌ها تا آن زمان روی همین گوشی نگهداری می‌شوند.');
     return Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:()async{setState(reload);},child:ListView(padding:const EdgeInsets.all(14),children:[
