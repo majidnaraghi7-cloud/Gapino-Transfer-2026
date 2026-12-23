@@ -49,15 +49,18 @@ class _ChatHubPageState extends State<ChatHubPage> {
         if (mounted) setState(() => _loading = false);
         return;
       }
-      final results = await Future.wait([_api.rooms(), _api.conversations(), _api.groups(), _api.chatRequests()]);
+      final rooms = await _api.rooms();
+      final conversations = await _api.conversations();
+      final groups = await _api.groups();
+      final requestData = await _api.chatRequests();
       if (!mounted) return;
       setState(() {
-        _rooms = results[0];
-        _conversations = results[1];
-        _groups = results[2];
-        _chatRequests = List<Map<String,dynamic>>.from(results[3]['requests'] ?? []);
-        _freeRequestsRemaining = int.tryParse(results[3]['free_requests_remaining']?.toString() ?? '6') ?? 6;
-        _chatRequestCoinCost = int.tryParse(results[3]['coin_cost']?.toString() ?? '0') ?? 0;
+        _rooms = rooms;
+        _conversations = conversations;
+        _groups = groups;
+        _chatRequests = List<Map<String,dynamic>>.from(requestData['requests'] ?? []);
+        _freeRequestsRemaining = int.tryParse(requestData['free_requests_remaining']?.toString() ?? '6') ?? 6;
+        _chatRequestCoinCost = int.tryParse(requestData['coin_cost']?.toString() ?? '0') ?? 0;
         _loading = false;
       });
     } catch (e) {
@@ -445,7 +448,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
               ),
               IconButton.filledTonal(
                 onPressed: _busy ? null : _startPrivateChat,
-                icon: const Icon(Icons.edit_square_rounded),
+                icon: const Icon(Icons.edit_outlined),
                 tooltip: 'گفتگوی جدید',
               ),
             ],
@@ -622,8 +625,8 @@ class _ChatHubPageState extends State<ChatHubPage> {
                 title: title,
                 isRoom: true,
               ),
-            ).then((_) => _load()),
-          ),
+            ),
+          ).then((_) => _load()),
         );
       },
     );
