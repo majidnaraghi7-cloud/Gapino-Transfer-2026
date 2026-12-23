@@ -3,11 +3,17 @@
 from pathlib import Path
 import re
 import shutil
+import sys
+
+
+def fail(stage: str, message: str) -> None:
+    print(f"[GAPINO][ANDROID-PREP][{stage}] ERROR: {message}", file=sys.stderr)
+    raise SystemExit(1)
 
 root = Path.cwd()
 aar = root / "gapino-godot-proof.aar"
 if not aar.is_file() or aar.stat().st_size < 10000:
-    raise SystemExit("Expected exported Godot AAR at workspace root")
+    fail("AAR_INPUT", "Expected exported Godot AAR at workspace root; export step may have failed.")
 
 app = root / "android/app"
 libs = app / "libs"
@@ -18,7 +24,7 @@ gradle_kts = app / "build.gradle.kts"
 gradle_groovy = app / "build.gradle"
 gradle = gradle_kts if gradle_kts.exists() else gradle_groovy
 if not gradle.exists():
-    raise SystemExit("Flutter Android app Gradle file not found")
+    fail("GRADLE_DISCOVERY", "Flutter Android app Gradle file not found.")
 s = gradle.read_text()
 
 if gradle.suffix == ".kts":
@@ -26,7 +32,7 @@ if gradle.suffix == ".kts":
                "minSdk = maxOf(flutter.minSdkVersion, 24)", s)
     if "ignoreAssetsPattern" not in s:
         if "android {" not in s:
-            raise SystemExit("Could not locate android block")
+            fail("GRADLE_ANDROID_BLOCK", "Could not locate android block in the app Gradle file.")
         s = s.replace("android {", """android {
     androidResources {
         ignoreAssetsPattern = "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
@@ -42,7 +48,7 @@ if gradle.suffix == ".kts":
         s, count = re.subn(r"dependencies\s*\{",
                            lambda m: m.group(0) + "\n" + dep, s, count=1)
         if count != 1:
-            raise SystemExit("Could not locate app dependencies block")
+            fail("GRADLE_DEPENDENCIES", "Could not locate app dependencies block.")
 else:
     s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 24", s)
     if "ignoreAssetsPattern" not in s:
@@ -66,7 +72,7 @@ gradle.write_text(s)
 
 matches = list((app / "src/main/kotlin").rglob("MainActivity.kt"))
 if len(matches) != 1:
-    raise SystemExit(f"Expected one generated MainActivity.kt, found {len(matches)}")
+    fail("ACTIVITY_DISCOVERY", f"Expected one generated MainActivity.kt, found {len(matches)}.")
 activity = matches[0]
 source = activity.read_text()
 source = re.sub(r"import io\.flutter\.embedding\.android\.FlutterActivity",
@@ -78,7 +84,7 @@ source, class_count = re.subn(
     count=1,
 )
 if class_count != 1:
-    raise SystemExit("Could not normalize generated MainActivity declaration")
+    fail("ACTIVITY_DECLARATION", "Could not normalize generated MainActivity declaration.")
 
 
 required_imports = [
@@ -165,17 +171,17 @@ class GapinoHostPlugin(godot: Godot, private val onScore: (Int) -> Unit) : Godot
     else:
         close = source.rfind("}")
         if close < 0:
-            raise SystemExit("MainActivity class closing brace not found")
+            fail("ACTIVITY_STRUCTURE", "MainActivity class closing brace not found.")
         source = source[:close] + body + source[close:] + "\n" + class_plugin
 activity.write_text(source)
 
 manifest = app / "src/main/AndroidManifest.xml"
 if not manifest.is_file():
-    raise SystemExit("Generated AndroidManifest.xml not found")
+    fail("MANIFEST_DISCOVERY", "Generated AndroidManifest.xml not found.")
 manifest_text = manifest.read_text()
 config_match = re.search(r'android:configChanges="([^"]*)"', manifest_text)
 if not config_match:
-    raise SystemExit("Could not locate MainActivity android:configChanges")
+    fail("MANIFEST_CONFIG", "Could not locate MainActivity android:configChanges.")
 config_values = config_match.group(1).split("|")
 for required in ("orientation", "screenSize", "smallestScreenSize", "density", "keyboard", "keyboardHidden", "navigation", "screenLayout", "uiMode", "locale", "layoutDirection"):
     if required not in config_values:
