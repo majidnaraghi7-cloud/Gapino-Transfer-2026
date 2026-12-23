@@ -1141,13 +1141,6 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     }
   }
 
-  @override
-  void dispose() {
-    _poll?.cancel();
-    _message.dispose();
-    _scroll.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
