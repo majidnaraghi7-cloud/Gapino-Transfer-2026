@@ -1,0 +1,32 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_vehicle"]
+size = Vector3(2.2, 0.8, 3.6)
+
+[sub_resource type="StandardMaterial3D" id="Material_vehicle"]
+albedo_color = Color(0.82, 0.12, 0.16, 1)
+metallic = 0.62
+roughness = 0.28
+
+[node name="GapinoGodotProof" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Vehicle" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Vehicle"]
+mesh = SubResource("BoxMesh_vehicle")
+surface_material_override/0 = SubResource("Material_vehicle")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 7, 5, 9)
+current = true
+fov = 52.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.75, -0.55, 0)
+light_energy = 1.35
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
