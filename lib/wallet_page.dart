@@ -24,16 +24,14 @@ class _WalletPageState extends State<WalletPage> {
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final results = await Future.wait([
-        ApiService.instance.wallet(),
-        ApiService.instance.walletTransactions(),
-      ]);
+      final walletResult = await ApiService.instance.wallet();
+      final transactions = await ApiService.instance.walletTransactions();
       if (!mounted) return;
-      final data = Map<String,dynamic>.from(results[0]['wallet'] ?? {});
+      final data = Map<String,dynamic>.from(walletResult['wallet'] ?? {});
       setState(() {
         _wallet = data;
-        _packages = List<Map<String,dynamic>>.from(results[0]['packages'] ?? []);
-        _transactions = results[1];
+        _packages = List<Map<String,dynamic>>.from(walletResult['packages'] ?? []);
+        _transactions = transactions;
         _loading = false;
       });
     } catch (e) {
