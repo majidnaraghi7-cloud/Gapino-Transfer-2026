@@ -71,6 +71,19 @@ jobs:
           unzip -l games/godot-proof/build/gapino-godot-proof.aar
           file games/godot-proof/build/gapino-godot-proof.aar
 
+      - name: Collect Godot AAR export diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          echo "::error title=Collect Godot AAR export diagnostics::A preceding validation or export stage failed. See the named step above for the first failing command."
+          echo "=== Godot project and export configuration ==="
+          find games/godot-proof -maxdepth 3 -type f \( -name "*.gd" -o -name "*.tscn" -o -name "*.cfg" -o -name "project.godot" \) -print
+          echo "=== Toolchain versions ==="
+          java -version 2>&1 || true
+          sdkmanager --list_installed 2>&1 | tail -n 80 || true
+          echo "=== Export output files ==="
+          find games/godot-proof/build -maxdepth 2 -type f -printf "%p (%s bytes)\\n" 2>/dev/null || true
+
       - name: Upload embeddable AAR artifact
         uses: actions/upload-artifact@v4
         with:
