@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
         run: find backend -name '*.php' -print0 | xargs -0 -n1 php -l
 
   flutter:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
