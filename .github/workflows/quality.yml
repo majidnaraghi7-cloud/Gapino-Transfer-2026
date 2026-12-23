@@ -1,0 +1,38 @@
+name: Gapino quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - work/gapino-superapp-redesign
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_pgsql
+          coverage: none
+      - name: Validate PHP syntax
+        run: php -l backend/public/index.php
+      - name: Validate PHP source files
+        run: find backend -name '*.php' -print0 | xargs -0 -n1 php -l
+
+  flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test
