@@ -24,24 +24,36 @@ void main() {
     expect(find.text('گفتگوها'), findsOneWidget);
   });
 
-  testWidgets('Discover is the single home for all approved content sections', (WidgetTester tester) async {
+  testWidgets('Discover prioritizes the daily challenge and two approved games', (WidgetTester tester) async {
     await tester.view.setPhysicalSize(const Size(430, 900));
     await tester.view.setDevicePixelRatio(1);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DiscoverHubPage())));
     await tester.pumpAndSettle();
 
+    expect(find.text('چالش روزانه'), findsWidgets);
     expect(find.text('بازی‌ها'), findsOneWidget);
     expect(find.text('دانستنی‌ها'), findsOneWidget);
-    expect(find.text('کتابخانه'), findsOneWidget);
-    expect(find.text('دنیای فیلم'), findsOneWidget);
-    expect(find.text('دیوان حافظ'), findsOneWidget);
+    expect(find.text('کتابخانه'), findsNothing);
+    expect(find.text('دنیای فیلم'), findsNothing);
+    expect(find.text('دیوان حافظ'), findsNothing);
 
-    await tester.tap(find.text('کتابخانه'));
+    await tester.tap(find.text('بازی‌ها'));
     await tester.pumpAndSettle();
-    expect(find.text('کتابخانه گپینو'), findsOneWidget);
+    expect(find.text('دنیای بازی‌های گپینو'), findsOneWidget);
+    expect(find.text('مسابقه سرعت'), findsOneWidget);
+    expect(find.text('پرونده مرموز'), findsOneWidget);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Daily challenge presents five questions and honest local-score notice', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DailyChallengePage())));
+    await tester.pumpAndSettle();
+
+    expect(find.text('چالش روزانه'), findsOneWidget);
+    expect(find.text('پرسش 1 از ۵'), findsOneWidget);
+    expect(find.textContaining('هر پاسخ درست ۲۰ امتیاز دارد'), findsOneWidget);
   });
 
   testWidgets('Profile exposes a clear sign-in entry when no account is connected', (WidgetTester tester) async {
