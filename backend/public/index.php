@@ -87,6 +87,52 @@ try {
   $pdo->prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(:r,:u,'owner')")->execute(['r'=>$group['id'],'u'=>$u['id']]);
   $pdo->commit(); out(['group'=>$group,'role'=>'owner','member_count'=>1],201);
  }
+ if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/members/([0-9a-f-]+)/role$#i',$path,$m)) {
+  $groupId=$m[1]; $targetId=$m[2]; $role=trim((string)(body()['role']??''));
+  if(!in_array($role,['admin','member'],true)) out(['error'=>'نقش انتخاب‌شده معتبر نیست'],422);
+  $pdo=db(); $pdo->beginTransaction();
+  $q=$pdo->prepare("SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE");
+  $q->execute(['r'=>$groupId,'u'=>$u['id']]); $actor=$q->fetch();
+  if(!$actor || $actor['role']!=='owner') { $pdo->rollBack(); out(['error'=>'فقط مالک گروه می‌تواند نقش مدیران را تغییر دهد'],403); }
+  $q=$pdo->prepare("UPDATE room_members SET role=:role WHERE room_id=:r AND user_id=:target AND role<>'owner' RETURNING user_id");
+  $q->execute(['role'=>$role,'r'=>$groupId,'target'=>$targetId]);
+  if(!$q->fetch()) { $pdo->rollBack(); out(['error'=>'عضو موردنظر پیدا نشد یا مالک گروه است'],404); }
+  $pdo->commit(); out(['updated'=>true,'role'=>$role]);
+ }
+ if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/members/([0-9a-f-]+)/remove$#i',$path,$m)) {
+  $groupId=$m[1]; $targetId=$m[2]; $pdo=db(); $pdo->beginTransaction();
+  $q=$pdo->prepare("SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE");
+  $q->execute(['r'=>$groupId,'u'=>$u['id']]); $actor=$q->fetch();
+  if(!$actor || !in_array($actor['role'],['owner','admin'],true)) { $pdo->rollBack(); out(['error'=>'اجازه حذف عضو را ندارید'],403); }
+  $q=$pdo->prepare("SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE");
+  $q->execute(['r'=>$groupId,'u'=>$targetId]); $target=$q->fetch();
+  if(!$target) { $pdo->rollBack(); out(['error'=>'عضو موردنظر پیدا نشد'],404); }
+  if($target['role']==='owner' || ($actor['role']==='admin' && $target['role']!=='member')) { $pdo->rollBack(); out(['error'=>'مدیر فقط می‌تواند اعضای عادی را حذف کند؛ مالک اختیار کامل‌تری دارد'],403); }
+  $q=$pdo->prepare('DELETE FROM room_members WHERE room_id=:r AND user_id=:u');
+  $q->execute(['r'=>$groupId,'u'=>$targetId]); $pdo->commit(); out(['removed'=>true]);
+ }
+ if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/leave$#i',$path,$m)) {
+  $groupId=$m[1]; $q=db()->prepare('SELECT role FROM room_members WHERE room_id=:r AND user_id=:u');
+  $q->execute(['r'=>$groupId,'u'=>$u['id']]); $membership=$q->fetch();
+  if(!$membership) out(['error'=>'شما عضو این گروه نیستید'],404);
+  if($membership['role']==='owner') out(['error'=>'مالک گروه پیش از خروج باید مالکیت را به عضو دیگری منتقل کند'],409);
+  db()->prepare('DELETE FROM room_members WHERE room_id=:r AND user_id=:u')->execute(['r'=>$groupId,'u'=>$u['id']]);
+  out(['left'=>true]);
+ }
+ if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/transfer-owner$#i',$path,$m)) {
+  $groupId=$m[1]; $targetId=trim((string)(body()['user_id']??''));
+  if($targetId==='' || $targetId===$u['id']) out(['error'=>'یک عضو دیگر را برای انتقال مالکیت انتخاب کنید'],422);
+  $pdo=db(); $pdo->beginTransaction();
+  $q=$pdo->prepare("SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE");
+  $q->execute(['r'=>$groupId,'u'=>$u['id']]); $actor=$q->fetch();
+  if(!$actor || $actor['role']!=='owner') { $pdo->rollBack(); out(['error'=>'فقط مالک فعلی می‌تواند مالکیت را منتقل کند'],403); }
+  $q=$pdo->prepare("SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE");
+  $q->execute(['r'=>$groupId,'u'=>$targetId]); $target=$q->fetch();
+  if(!$target) { $pdo->rollBack(); out(['error'=>'مالک جدید باید از اعضای فعلی گروه باشد'],404); }
+  $pdo->prepare("UPDATE room_members SET role='admin' WHERE room_id=:r AND user_id=:u")->execute(['r'=>$groupId,'u'=>$u['id']]);
+  $pdo->prepare("UPDATE room_members SET role='owner' WHERE room_id=:r AND user_id=:u")->execute(['r'=>$groupId,'u'=>$targetId]);
+  $pdo->commit(); out(['transferred'=>true,'new_owner_id'=>$targetId]);
+ }
  if($method==='GET' && preg_match('#^/v1/groups/([0-9a-f-]+)/members$#i',$path,$m)) {
   $groupId=$m[1];
   $q=db()->prepare("SELECT rm.role FROM room_members rm JOIN rooms r ON r.id=rm.room_id WHERE rm.room_id=:r AND rm.user_id=:u AND r.is_public=FALSE");
