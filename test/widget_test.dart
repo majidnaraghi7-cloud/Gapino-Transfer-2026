@@ -57,6 +57,27 @@ void main() {
     expect(find.textContaining('هر پاسخ درست ۲۰ امتیاز دارد'), findsOneWidget);
   });
 
+  testWidgets('Daily challenge accepts only one answer per question', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: DailyChallengePage()),
+    ));
+    await tester.pumpAndSettle();
+
+    final options = find.byType(PremiumCard);
+    expect(options, findsAtLeastNWidgets(4));
+    await tester.tap(options.at(2));
+    await tester.pumpAndSettle();
+    final scoreAfterFirstAnswer = tester.widget<Text>(
+      find.textContaining('امتیاز:'),
+    ).data;
+
+    await tester.tap(options.at(3));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.textContaining('امتیاز:')).data,
+        scoreAfterFirstAnswer);
+    expect(find.text('پرسش 1 از ۵'), findsOneWidget);
+  });
+
   testWidgets('Daily challenge restores a completed same-day result', (WidgetTester tester) async {
     final now = DateTime.now();
     final dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
