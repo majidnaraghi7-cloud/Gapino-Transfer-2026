@@ -222,6 +222,15 @@ class ApiService {
         .toList();
   }
 
+  Future<Map<String, dynamic>> createChatRequest(String userId) =>
+      _request('POST', '/v1/chat-requests', auth: true, data: {'user_id': userId});
+
+  Future<Map<String, dynamic>> chatRequests() =>
+      _request('GET', '/v1/chat-requests', auth: true);
+
+  Future<Map<String, dynamic>> respondChatRequest(String requestId, String decision) =>
+      _request('POST', '/v1/chat-requests/$requestId/respond', auth: true, data: {'decision': decision});
+
   Future<String> createConversation(String userId) async {
     final result = await _request('POST', '/v1/conversations', auth: true, data: {'user_id': userId});
     return result['conversation_id'].toString();
