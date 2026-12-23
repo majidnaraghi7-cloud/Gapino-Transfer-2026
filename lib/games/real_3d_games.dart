@@ -123,7 +123,6 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
         }
         if (boosting) {
           _boostTicks--;
-          if (_tickCount % 2 == 0) _nitro = math.max(0, _nitro - 1);
         } else if (_tickCount % 4 == 0) {
           _nitro = math.min(100, _nitro + 1);
         }
@@ -136,7 +135,14 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     });
   }
   void _finish(String why) { _timer?.cancel(); _running=false; _done=true; _message=why; widget.onScore(_score); }
-  void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _message='نیترو فعال شد!'; }); }
+  void _nitroPress() {
+    if (!_running || _nitro < 20 || _boostTicks > 0) return;
+    setState(() {
+      _nitro = math.max(0, _nitro - 20);
+      _boostTicks = 10;
+      _message = 'نیترو فعال شد؛ ۲۰٪ انرژی مصرف شد.';
+    });
+  }
   @override void dispose() { _timer?.cancel(); _clearGodotScoreHandler(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
