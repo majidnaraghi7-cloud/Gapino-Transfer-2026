@@ -22,6 +22,8 @@ var active_suspect := ""
 var interview_progress: Dictionary = {}
 var case_board_panel: PanelContainer
 var case_board_label: Label
+var verdict_panel: PanelContainer
+var verdict_result: Label
 
 const EVIDENCE := [
 	{"id":"phone", "title":"تلفن همراه", "detail":"آخرین تماس ساعت ۲۲:۱۴ ثبت شده؛ تماس از شماره‌ای ناشناس بوده است.", "pos":Vector3(0.1, 0.88, -2.55), "color":Color(0.16,0.19,0.24)},
@@ -38,6 +40,7 @@ func _ready() -> void:
 	_build_hud()
 	_build_interview_panel()
 	_build_case_board()
+	_build_verdict_panel()
 	_build_evidence()
 	_build_suspects()
 	_update_hud()
@@ -302,6 +305,11 @@ func _build_case_board() -> void:
 	case_board_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	case_board_label.add_theme_font_size_override("font_size", 17)
 	layout.add_child(case_board_label)
+
+	var verdict_button := Button.new()
+	verdict_button.text = "صدور حکم نهایی"
+	verdict_button.pressed.connect(_open_verdict)
+	layout.add_child(verdict_button)
 	var close_button := Button.new()
 	close_button.text = "بازگشت به صحنه"
 	close_button.pressed.connect(func(): case_board_panel.hide())
@@ -335,6 +343,64 @@ func _refresh_case_board() -> void:
 	lines.append("• پیش از نیمه‌شب — اشاره یادداشت به راهروی شرقی")
 	lines.append("• زمان سایر رویدادها هنوز با مدرک قطعی مشخص نشده است.")
 	case_board_label.text = "\n".join(lines)
+
+
+func _build_verdict_panel() -> void:
+	verdict_panel = PanelContainer.new()
+	verdict_panel.set_anchors_preset(Control.PRESET_CENTER)
+	verdict_panel.position = Vector2(-310, -190)
+	verdict_panel.size = Vector2(620, 380)
+	verdict_panel.visible = false
+	hud.add_child(verdict_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	verdict_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "جمع‌بندی پرونده و صدور حکم"
+	heading.add_theme_font_size_override("font_size", 23)
+	heading.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
+	layout.add_child(heading)
+	verdict_result = Label.new()
+	verdict_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	verdict_result.custom_minimum_size = Vector2(0, 100)
+	layout.add_child(verdict_result)
+	for suspect in [
+		{"id":"manager", "label":"متهم کردن آرش، مدیر هتل"},
+		{"id":"guest", "label":"متهم کردن نادر، مهمان"},
+		{"id":"staff", "label":"متهم کردن لیلا، مسئول خدمات"}
+	]:
+		var button := Button.new()
+		button.text = str(suspect.label)
+		var suspect_id := str(suspect.id)
+		button.pressed.connect(func(): _submit_verdict(suspect_id))
+		layout.add_child(button)
+	var close_button := Button.new()
+	close_button.text = "بازگشت به تخته پرونده"
+	close_button.pressed.connect(func(): verdict_panel.hide())
+	layout.add_child(close_button)
+
+func _open_verdict() -> void:
+	var all_evidence := collected.size() == evidence_total
+	var all_interviews := interview_progress.size() == 6
+	if not all_evidence or not all_interviews:
+		verdict_result.text = "برای صدور حکم باید هر ۶ مدرک را پیدا و هر ۶ پرسش را از سه مظنون مطرح کنید. شواهد ناقص می‌تواند به نتیجه اشتباه منجر شود."
+	else:
+		verdict_result.text = "همه شواهد و اظهارات ثبت شده‌اند. بر اساس تناقض‌ها، مظنون نهایی را انتخاب کنید."
+	verdict_panel.show()
+
+func _submit_verdict(suspect_id: String) -> void:
+	if collected.size() != evidence_total or interview_progress.size() != 6:
+		verdict_result.text = "پرونده هنوز کامل نیست. ابتدا همه شواهد و پرسش‌ها را ثبت کنید."
+		return
+	if suspect_id == "manager":
+		verdict_result.text = "پایان موفق — آرش در برابر یادداشت راهروی شرقی و کلید یدکی، تناقض اظهاراتش را نمی‌تواند توضیح دهد. با کنار هم گذاشتن شواهد، حقیقت پرونده آشکار می‌شود."
+		status_label.text = "پرونده حل شد"
+	else:
+		var wrong_name := "نادر" if suspect_id == "guest" else "لیلا"
+		verdict_result.text = "پایان اشتباه — اتهام به %s با شواهد کلیدی پرونده سازگار نیست. بازبینی تناقض‌های مربوط به کلید اتاق و یادداشت راهرو ضروری بود." % wrong_name
+		status_label.text = "نتیجه‌گیری نادرست"
+	interview_detail.text = verdict_result.text
+	verdict_panel.show()
 
 func _build_evidence() -> void:
 	for clue in EVIDENCE:
