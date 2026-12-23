@@ -113,6 +113,39 @@ class ApiService {
         auth: true, data: {'user_id': newOwnerUserId});
   }
 
+  Future<void> blockUser(String userId) async {
+    await _request('POST', '/v1/users/$userId/block', auth: true);
+  }
+
+  Future<void> unblockUser(String userId) async {
+    await _request('POST', '/v1/users/$userId/unblock', auth: true);
+  }
+
+  Future<void> reportUser({required String userId, String? messageId, required String reason}) async {
+    await _request('POST', '/v1/reports', auth: true, data: {
+      'target_user_id': userId,
+      if (messageId != null) 'message_id': messageId,
+      'reason': reason,
+    });
+  }
+
+  Future<void> reportMessage({required String messageId, required String reason}) async {
+    await _request('POST', '/v1/reports', auth: true, data: {
+      'message_id': messageId,
+      'reason': reason,
+    });
+  }
+
+  Future<Map<String, dynamic>> editMessage(String messageId, String text) async {
+    final result = await _request('POST', '/v1/messages/$messageId/edit',
+        auth: true, data: {'body': text});
+    return Map<String, dynamic>.from(result['message'] as Map);
+  }
+
+  Future<void> deleteMessage(String messageId) async {
+    await _request('POST', '/v1/messages/$messageId/delete', auth: true);
+  }
+
   String _cacheKey(String kind, String id) => 'gapino_cache_${kind}_$id';
   Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
     final prefs = await SharedPreferences.getInstance();
