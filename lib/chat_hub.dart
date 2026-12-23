@@ -23,6 +23,9 @@ class _ChatHubPageState extends State<ChatHubPage> {
   List<Map<String, dynamic>> _rooms = [];
   List<Map<String, dynamic>> _conversations = [];
   List<Map<String, dynamic>> _groups = [];
+  List<Map<String, dynamic>> _chatRequests = [];
+  int _freeRequestsRemaining = 6;
+  int _chatRequestCoinCost = 0;
   int _section = 0;
   final TextEditingController _loginPhone = TextEditingController();
   final TextEditingController _loginCode = TextEditingController();
@@ -46,12 +49,15 @@ class _ChatHubPageState extends State<ChatHubPage> {
         if (mounted) setState(() => _loading = false);
         return;
       }
-      final results = await Future.wait([_api.rooms(), _api.conversations(), _api.groups()]);
+      final results = await Future.wait([_api.rooms(), _api.conversations(), _api.groups(), _api.chatRequests()]);
       if (!mounted) return;
       setState(() {
         _rooms = results[0];
         _conversations = results[1];
         _groups = results[2];
+        _chatRequests = List<Map<String,dynamic>>.from(results[3]['requests'] ?? []);
+        _freeRequestsRemaining = int.tryParse(results[3]['free_requests_remaining']?.toString() ?? '6') ?? 6;
+        _chatRequestCoinCost = int.tryParse(results[3]['coin_cost']?.toString() ?? '0') ?? 0;
         _loading = false;
       });
     } catch (e) {
@@ -203,20 +209,24 @@ class _ChatHubPageState extends State<ChatHubPage> {
       final user = await _api.findUserByPhone(selectedPhone);
       final id = user['id']?.toString();
       if (id == null || id.isEmpty) throw Exception('شناسه کاربر معتبر نیست.');
-      final conversationId = await _api.createConversation(id);
+      final result = await _api.createChatRequest(id);
       await _load();
       if (!mounted) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ChatThreadPage(
-            destinationId: conversationId,
-            title: (user['display_name'] ?? 'گفتگوی خصوصی').toString(),
-            isRoom: false,
-          ),
-        ),
-      );
-      await _load();
+      final conversationId = result['conversation_id']?.toString();
+      if (conversationId != null && conversationId.isNotEmpty) {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => ChatThreadPage(
+          destinationId: conversationId,
+          title: (user['display_name'] ?? 'گفتگوی خصوصی').toString(),
+          isRoom: false,
+        )));
+        await _load();
+      } else {
+        final charged = int.tryParse(result['coins_charged']?.toString() ?? '0') ?? 0;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          result['duplicate'] == true ? 'درخواست قبلی شما هنوز در انتظار پاسخ است.' :
+          charged > 0 ? 'درخواست ارسال شد؛ $charged سکه مصرف شد.' : 'درخواست گفتگو ارسال شد؛ پس از پذیرش، چت فعال می‌شود.'
+        )));
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -470,21 +480,86 @@ class _ChatHubPageState extends State<ChatHubPage> {
     );
   }
 
+  Future<void> _respondToChatRequest(Map<String,dynamic> request, String decision) async {
+    if (_busy) return;
+    setState(()=>_busy=true);
+    try {
+      final result=await _api.respondChatRequest(request['id'].toString(),decision);
+      await _load();
+      final conversationId=result['conversation_id']?.toString();
+      if(decision=='accepted' && conversationId!=null && mounted) {
+        final title=(request['peer_name']??'گفتگوی خصوصی').toString();
+        await Navigator.push(context,MaterialPageRoute(builder:(_)=>ChatThreadPage(
+          destinationId:conversationId,title:title,isRoom:false,
+        )));
+        await _load();
+      }
+    } catch(e) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+    } finally { if(mounted) setState(()=>_busy=false); }
+  }
+
+  Widget _requestCard(Map<String,dynamic> request) {
+    final received=request['direction']=='received';
+    final status=request['status'].toString();
+    final title=(request['peer_name']??'کاربر گپینو').toString();
+    final pending=status=='pending';
+    return Card(
+      color:_chatPanel, margin:const EdgeInsets.symmetric(horizontal:14,vertical:5),
+      child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[
+          CircleAvatar(backgroundColor:const Color(0xFF37304F),foregroundColor:_chatGold,child:Text(title.isNotEmpty?title.characters.first:'گ')),
+          const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),
+            Text(received?'درخواست گفتگوی دریافتی':'درخواست ارسال‌شده',style:const TextStyle(color:Colors.white54,fontSize:11)),
+          ])),
+          Text(status=='pending'?'در انتظار':status=='accepted'?'پذیرفته‌شده':status=='declined'?'ردشده':'لغوشده',
+            style:const TextStyle(color:_chatGold,fontSize:11)),
+        ]),
+        if(received && pending) Align(alignment:Alignment.centerLeft,child:Wrap(spacing:8,children:[
+          TextButton(onPressed:_busy?null:()=>_respondToChatRequest(request,'declined'),child:const Text('رد درخواست')),
+          FilledButton(onPressed:_busy?null:()=>_respondToChatRequest(request,'accepted'),child:const Text('پذیرش و شروع گفتگو')),
+        ])),
+        if(!received && pending) const Padding(padding:EdgeInsets.only(top:8),child:Text('با پذیرش مخاطب، گفتگوی خصوصی فعال می‌شود.',style:TextStyle(color:Colors.white54,fontSize:11))),
+        if(status=='accepted' && request['conversation_id']!=null) Align(alignment:Alignment.centerLeft,child:TextButton(
+          onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ChatThreadPage(
+            destinationId:request['conversation_id'].toString(),title:title,isRoom:false,
+          ))).then((_)=>_load()),
+          child:const Text('بازکردن گفتگو'),
+        )),
+      ])),
+    );
+  }
+
   Widget _privateList() {
-    if (_conversations.isEmpty) {
+    final requests=_chatRequests;
+    final pendingReceived=requests.where((r)=>r['direction']=='received'&&r['status']=='pending').toList();
+    final otherRequests=requests.where((r)=>!(r['direction']=='received'&&r['status']=='pending')).toList();
+    if (_conversations.isEmpty && requests.isEmpty) {
       return _empty(
         icon: Icons.forum_outlined,
         title: 'هنوز گفتگوی خصوصی نداری',
-        body: 'با دکمه بالای صفحه و شماره موبایل مخاطب، اولین گفتگو را شروع کن.',
+        body: 'برای شروع، درخواست گفتگو بفرست یا درخواست‌های دریافتی را بررسی کن.',
       );
     }
-    return ListView.separated(
+    return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
-      itemCount: _conversations.length,
-      separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
-      itemBuilder: (context, index) {
-        final item = _conversations[index];
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
+      children: [
+        Card(color:_chatPanel,margin:const EdgeInsets.symmetric(horizontal:6,vertical:5),child:Padding(
+          padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('درخواست‌های گفتگوی خصوصی',style:TextStyle(color:_chatGold,fontWeight:FontWeight.bold)),
+            const SizedBox(height:5),
+            Text('درخواست رایگان باقی‌مانده امروز: $_freeRequestsRemaining از ۶',style:const TextStyle(color:Colors.white70,fontSize:12)),
+            if(_freeRequestsRemaining==0) Text(_chatRequestCoinCost>0?'هزینه هر درخواست اضافه: $_chatRequestCoinCost سکه':'هزینه درخواست اضافه هنوز توسط مدیر تنظیم نشده است.',
+              style:const TextStyle(color:Colors.orangeAccent,fontSize:11)),
+          ]),
+        )),
+        ...pendingReceived.map(_requestCard),
+        if(otherRequests.isNotEmpty) Padding(padding:const EdgeInsets.fromLTRB(12,12,12,4),child:Text('سوابق درخواست‌ها',style:TextStyle(color:_chatGold,fontWeight:FontWeight.bold))),
+        ...otherRequests.map(_requestCard),
+        if(_conversations.isNotEmpty) const Padding(padding:EdgeInsets.fromLTRB(12,14,12,4),child:Text('گفتگوهای فعال',style:TextStyle(color:_chatGold,fontWeight:FontWeight.bold))),
+        ..._conversations.map((item) {
         final title = (item['display_name'] ?? 'کاربر گپینو').toString();
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -511,7 +586,8 @@ class _ChatHubPageState extends State<ChatHubPage> {
             ),
           ).then((_) => _load()),
         );
-      },
+        }),
+      ],
     );
   }
 
