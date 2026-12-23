@@ -219,6 +219,39 @@ func _build_suspects() -> void:
 		torso.material_override = material
 		torso.position.y = 0.78
 		body.add_child(torso)
+
+		# Simple articulated silhouette: arms, legs and a subtle hair cap
+		# make each suspect read as a person rather than a floating capsule.
+		for side in [-1.0, 1.0]:
+			var arm := MeshInstance3D.new()
+			var arm_mesh := CapsuleMesh.new()
+			arm_mesh.radius = 0.12
+			arm_mesh.height = 0.78
+			arm.mesh = arm_mesh
+			arm.material_override = material
+			arm.position = Vector3(side * 0.39, 0.76, 0.0)
+			arm.rotation.z = -side * 0.16
+			body.add_child(arm)
+
+			var leg := MeshInstance3D.new()
+			var leg_mesh := CapsuleMesh.new()
+			leg_mesh.radius = 0.145
+			leg_mesh.height = 0.72
+			leg.mesh = leg_mesh
+			leg.material_override = material
+			leg.position = Vector3(side * 0.17, 0.19, 0.015)
+			body.add_child(leg)
+
+			var shoe := MeshInstance3D.new()
+			var shoe_mesh := BoxMesh.new()
+			shoe_mesh.size = Vector3(0.27, 0.12, 0.42)
+			shoe.mesh = shoe_mesh
+			var shoe_material := StandardMaterial3D.new()
+			shoe_material.albedo_color = Color(0.055, 0.06, 0.075)
+			shoe.material_override = shoe_material
+			shoe.position = Vector3(side * 0.17, 0.055, 0.09)
+			body.add_child(shoe)
+
 		var head := MeshInstance3D.new()
 		var head_mesh := SphereMesh.new()
 		head_mesh.radius = 0.22
@@ -229,6 +262,17 @@ func _build_suspects() -> void:
 		head.material_override = skin
 		head.position.y = 1.68
 		body.add_child(head)
+		var hair := MeshInstance3D.new()
+		var hair_mesh := SphereMesh.new()
+		hair_mesh.radius = 0.225
+		hair_mesh.height = 0.16
+		hair.mesh = hair_mesh
+		var hair_material := StandardMaterial3D.new()
+		hair_material.albedo_color = Color(0.075, 0.065, 0.06)
+		hair_material.roughness = 0.88
+		hair.material_override = hair_material
+		hair.position.y = 1.84
+		body.add_child(hair)
 		var name_tag := Label3D.new()
 		name_tag.text = person.name
 		name_tag.position.y = 2.12
