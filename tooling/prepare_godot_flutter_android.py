@@ -71,16 +71,15 @@ activity = matches[0]
 source = activity.read_text()
 source = re.sub(r"import io\.flutter\.embedding\.android\.FlutterActivity",
                 "import io.flutter.embedding.android.FlutterFragmentActivity", source)
-source = re.sub(r"class MainActivity\s*:\s*FlutterActivity\s*\(\s*\)",
-                "class MainActivity : FlutterFragmentActivity(), GodotHost", source)
-if "class MainActivity : FlutterFragmentActivity(), GodotHost" not in source:
-    raise SystemExit("Could not convert generated MainActivity to FlutterFragmentActivity")
-if "class MainActivity : FlutterFragmentActivity(), GodotHost {" not in source:
-    source = source.replace(
-        "class MainActivity : FlutterFragmentActivity(), GodotHost",
-        "class MainActivity : FlutterFragmentActivity(), GodotHost {",
-        1,
-    )
+source, class_count = re.subn(
+    r"(?m)^\s*class MainActivity\s*:\s*(?:FlutterActivity|FlutterFragmentActivity)\s*\(\s*\)\s*(?:,\s*GodotHost)?\s*\{?\s*$",
+    "class MainActivity : FlutterFragmentActivity(), GodotHost {",
+    source,
+    count=1,
+)
+if class_count != 1:
+    raise SystemExit("Could not normalize generated MainActivity declaration")
+
 
 required_imports = [
     "import org.godotengine.godot.Godot",
