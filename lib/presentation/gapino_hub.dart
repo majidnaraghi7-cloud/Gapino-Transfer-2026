@@ -284,16 +284,16 @@ class _WorldCard extends StatelessWidget {
             Positioned(left: -18, bottom: -23, child: Icon(icon, size: 102, color: accent.withValues(alpha: .10))),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
-                width: 43, height: 43,
-                decoration: BoxDecoration(color: accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(14), border: Border.all(color: accent.withValues(alpha: .25))),
-                child: Icon(icon, color: accent, size: 23),
+                width: 38, height: 38,
+                decoration: BoxDecoration(color: accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(13), border: Border.all(color: accent.withValues(alpha: .25))),
+                child: Icon(icon, color: accent, size: 21),
               ),
               const Spacer(),
-              Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
-              const SizedBox(height: 5),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, height: 1.15)),
+              const SizedBox(height: 3),
               Row(children: [
-                Expanded(child: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 10))),
-                Icon(Icons.arrow_outward_rounded, color: accent, size: 15),
+                Expanded(child: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 9, height: 1.1))),
+                Icon(Icons.arrow_outward_rounded, color: accent, size: 14),
               ]),
             ]),
           ]),
