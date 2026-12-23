@@ -1,0 +1,516 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'api_service.dart';
+
+const _chatGold = Color(0xFFFFD27A);
+const _chatPanel = Color(0xFF171B2A);
+const _chatSurface = Color(0xFF22283A);
+
+class ChatHubPage extends StatefulWidget {
+  const ChatHubPage({super.key});
+
+  @override
+  State<ChatHubPage> createState() => _ChatHubPageState();
+}
+
+class _ChatHubPageState extends State<ChatHubPage> {
+  final ApiService _api = ApiService.instance;
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+  List<Map<String, dynamic>> _rooms = [];
+  List<Map<String, dynamic>> _conversations = [];
+  int _section = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await _api.restore();
+      if (!_api.isLoggedIn) {
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
+      final results = await Future.wait([_api.rooms(), _api.conversations()]);
+      if (!mounted) return;
+      setState(() {
+        _rooms = results[0];
+        _conversations = results[1];
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _startPrivateChat() async {
+    final phone = TextEditingController();
+    final selectedPhone = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _chatPanel,
+        title: const Text('گفتگوی خصوصی جدید'),
+        content: TextField(
+          controller: phone,
+          keyboardType: TextInputType.phone,
+          textDirection: TextDirection.ltr,
+          decoration: const InputDecoration(
+            labelText: 'شماره موبایل کاربر',
+            hintText: '09xxxxxxxxx',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, phone.text.trim()),
+            child: const Text('ادامه'),
+          ),
+        ],
+      ),
+    );
+    if (selectedPhone == null || selectedPhone.isEmpty || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final user = await _api.findUserByPhone(selectedPhone);
+      final id = user['id']?.toString();
+      if (id == null || id.isEmpty) throw Exception('شناسه کاربر معتبر نیست.');
+      final conversationId = await _api.createConversation(id);
+      await _load();
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatThreadPage(
+            destinationId: conversationId,
+            title: (user['display_name'] ?? 'گفتگوی خصوصی').toString(),
+            isRoom: false,
+          ),
+        ),
+      );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_api.configured) {
+      return _notice(
+        icon: Icons.cloud_off_rounded,
+        title: 'اتصال پیام‌رسان آماده نیست',
+        body: 'برای فعال‌شدن گفتگوها، نشانی امن سرور گپینو باید تنظیم شود.',
+      );
+    }
+    if (!_api.isLoggedIn && !_loading) {
+      return _notice(
+        icon: Icons.lock_outline_rounded,
+        title: 'برای گفتگو وارد حساب شو',
+        body: 'ابتدا از بخش حساب من با شماره موبایل وارد شو؛ سپس گفتگوهای خصوصی و اتاق‌های عمومی در دسترس خواهند بود.',
+      );
+    }
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('ارتباط در گپینو',
+                        style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 4),
+                    Text('گفتگوهای خصوصی و اتاق‌های عمومی',
+                        style: TextStyle(color: Colors.white60, fontSize: 12)),
+                  ],
+                ),
+              ),
+              IconButton.filledTonal(
+                onPressed: _busy ? null : _startPrivateChat,
+                icon: const Icon(Icons.edit_square_rounded),
+                tooltip: 'گفتگوی جدید',
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 0, label: Text('خصوصی'), icon: Icon(Icons.person_outline_rounded)),
+              ButtonSegment(value: 1, label: Text('اتاق‌های عمومی'), icon: Icon(Icons.forum_outlined)),
+            ],
+            selected: {_section},
+            onSelectionChanged: (v) => setState(() => _section = v.first),
+            showSelectedIcon: false,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (_busy) const LinearProgressIndicator(minHeight: 2),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? _errorState()
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: _section == 0 ? _privateList() : _roomList(),
+                    ),
+        ),
+      ],
+    );
+  }
+
+  Widget _privateList() {
+    if (_conversations.isEmpty) {
+      return _empty(
+        icon: Icons.forum_outlined,
+        title: 'هنوز گفتگوی خصوصی نداری',
+        body: 'با دکمه بالای صفحه و شماره موبایل مخاطب، اولین گفتگو را شروع کن.',
+      );
+    }
+    return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+      itemCount: _conversations.length,
+      separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
+      itemBuilder: (context, index) {
+        final item = _conversations[index];
+        final title = (item['display_name'] ?? 'کاربر گپینو').toString();
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          leading: CircleAvatar(
+            backgroundColor: const Color(0xFF37304F),
+            foregroundColor: _chatGold,
+            child: Text(title.isNotEmpty ? title.characters.first : 'گ'),
+          ),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(
+            (item['last_message'] ?? 'شروع گفتگو').toString(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.chevron_left_rounded, color: _chatGold),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChatThreadPage(
+                destinationId: item['conversation_id'].toString(),
+                title: title,
+                isRoom: false,
+              ),
+            ),
+          ).then((_) => _load()),
+        );
+      },
+    );
+  }
+
+  Widget _roomList() {
+    if (_rooms.isEmpty) {
+      return _empty(
+        icon: Icons.public_off_rounded,
+        title: 'اتاق عمومی فعالی نیست',
+        body: 'برای دیدن اتاق‌های گفتگو، صفحه را دوباره بارگذاری کن.',
+      );
+    }
+    return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+      itemCount: _rooms.length,
+      separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
+      itemBuilder: (context, index) {
+        final room = _rooms[index];
+        final title = room['title'].toString();
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          leading: const CircleAvatar(
+            backgroundColor: Color(0xFF263B49),
+            child: Icon(Icons.forum_rounded, color: Color(0xFF79D7E8)),
+          ),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(
+            (room['description'] ?? 'اتاق گفتگوی عمومی').toString(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.chevron_left_rounded, color: _chatGold),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChatThreadPage(
+                destinationId: room['id'].toString(),
+                title: title,
+                isRoom: true,
+              ),
+            ).then((_) => _load()),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _errorState() => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(28),
+        children: [
+          const Icon(Icons.cloud_off_rounded, size: 44, color: Colors.orangeAccent),
+          const SizedBox(height: 12),
+          Text(_error!, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          Center(child: OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('تلاش دوباره'))),
+        ],
+      );
+
+  Widget _notice({required IconData icon, required String title, required String body}) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 48, color: _chatGold),
+              const SizedBox(height: 14),
+              Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900), textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, height: 1.8)),
+            ],
+          ),
+        ),
+      );
+
+  Widget _empty({required IconData icon, required String title, required String body}) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 65),
+        children: [
+          Icon(icon, size: 42, color: _chatGold),
+          const SizedBox(height: 14),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+          const SizedBox(height: 7),
+          Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, height: 1.8)),
+        ],
+      );
+}
+
+class ChatThreadPage extends StatefulWidget {
+  const ChatThreadPage({
+    super.key,
+    required this.destinationId,
+    required this.title,
+    required this.isRoom,
+  });
+
+  final String destinationId;
+  final String title;
+  final bool isRoom;
+
+  @override
+  State<ChatThreadPage> createState() => _ChatThreadPageState();
+}
+
+class _ChatThreadPageState extends State<ChatThreadPage> {
+  final ApiService _api = ApiService.instance;
+  final TextEditingController _message = TextEditingController();
+  final ScrollController _scroll = ScrollController();
+  Timer? _poll;
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+    _poll = Timer.periodic(const Duration(seconds: 6), (_) => _refresh(silent: true));
+  }
+
+  Future<void> _refresh({bool silent = false}) async {
+    try {
+      final items = widget.isRoom
+          ? await _api.messages(widget.destinationId)
+          : await _api.conversationMessages(widget.destinationId);
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        if (!silent) _error = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _send() async {
+    final value = _message.text.trim();
+    if (value.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    _message.clear();
+    try {
+      if (widget.isRoom) {
+        await _api.sendRoomMessage(widget.destinationId, value);
+      } else {
+        await _api.sendPrivateMessage(widget.destinationId, value);
+      }
+      await _refresh();
+      if (_scroll.hasClients) {
+        await _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    } catch (e) {
+      _message.text = value;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _message.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFF0D111B),
+        appBar: AppBar(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              Text(widget.isRoom ? 'اتاق عمومی' : 'گفتگوی خصوصی',
+                  style: const TextStyle(fontSize: 10, color: Colors.white54)),
+            ],
+          ),
+          actions: [
+            IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'به‌روزرسانی'),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _error != null
+                        ? Center(child: Text(_error!, textAlign: TextAlign.center))
+                        : _items.isEmpty
+                            ? const Center(child: Text('اولین پیام این گفتگو را بفرست.', style: TextStyle(color: Colors.white54)))
+                            : ListView.builder(
+                                controller: _scroll,
+                                reverse: true,
+                                padding: const EdgeInsets.all(14),
+                                itemCount: _items.length,
+                                itemBuilder: (context, index) {
+                                  final item = _items[index];
+                                  final mine = item['sender_id']?.toString() == _api.currentUser?['id']?.toString();
+                                  return Align(
+                                    alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
+                                    child: Container(
+                                      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
+                                      margin: const EdgeInsets.symmetric(vertical: 4),
+                                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: mine ? const Color(0xFF39305C) : _chatSurface,
+                                        borderRadius: BorderRadius.circular(17),
+                                        border: Border.all(color: mine ? _chatGold.withValues(alpha: .18) : Colors.white10),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text((item['body'] ?? '').toString(), style: const TextStyle(height: 1.65)),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            item['status'] == 'pending' ? 'در صف ارسال' : _timeLabel(item['created_at']),
+                                            style: const TextStyle(fontSize: 9, color: Colors.white38),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                decoration: const BoxDecoration(color: _chatPanel, border: Border(top: BorderSide(color: Colors.white10))),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _message,
+                        minLines: 1,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        decoration: const InputDecoration(
+                          hintText: 'پیامت را بنویس...',
+                          filled: true,
+                          fillColor: _chatSurface,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(22)), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      onPressed: _sending ? null : _send,
+                      icon: _sending
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.send_rounded),
+                      color: Colors.black,
+                      style: IconButton.styleFrom(backgroundColor: _chatGold),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  String _timeLabel(dynamic value) {
+    final parsed = DateTime.tryParse(value?.toString() ?? '');
+    if (parsed == null) return '';
+    final local = parsed.toLocal();
+    return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  }
+}
