@@ -1,0 +1,122 @@
+# Gapino — Full-Structure Defect Audit & Repair Register
+
+- Audit opened: 2026-12-23
+- Audited working branch: `work/gapino-superapp-redesign`
+- Audited branch head at register creation: `86398688862b470dc6addd00e130bb0f00050674`
+- Product rule: repair and complete only the previously approved Gapino scope. Do not add product features.
+- Release rule: no APK is release-ready until automated checks, Android build, backend/database validation and physical-device tests pass.
+
+## 1. Audit coverage
+
+The audit covers the full current source tree and its development history, including:
+- Flutter app shell, navigation, Persian/RTL presentation and lifecycle handling.
+- API client, login/session restore, message cache and offline outbox.
+- PHP API, authentication/OTP, authorization, chat requests, messaging, groups, moderation and revenue routes.
+- PostgreSQL base schema and migrations 002–008.
+- Admin, Gold/wallet, ads/services and payment state transitions.
+- Speed Race and Mystery Case source, plus Flutter/Godot Android embedding proof.
+- GitHub Actions, branch ancestry, pull-request chain and APK artifact generation.
+
+This register is a living record. A source change is not marked verified until its relevant automated checks and runtime/device checks have actually completed.
+
+## 2. Confirmed repairs already committed on the working branch
+
+| Area | Repair | Commit | Verification |
+|---|---|---|---|
+| API transport | Remote API endpoints must use HTTPS; cleartext HTTP is limited to localhost/127.0.0.1 | `8317bcf70e16db47925d725b3b42aded7f9d9c04` | Read-back verified; no successful CI run yet |
+| Session recovery | Corrupt or incomplete cached user data no longer leaves a token active or crashes restore; invalid session cache is cleared | `dd9c47593ed9dc3442fda49e5f10b4be438bdf1f` | Read-back verified; runtime test pending |
+| Offline outbox ownership | Queued messages are tagged to their originating account; messages without an owner are quarantined instead of being sent under an arbitrary active account | `dd9c47593ed9dc3442fda49e5f10b4be438bdf1f` | Read-back verified; account-switch test pending |
+| Conversation cache isolation | Message cache keys include account identity; asynchronous refresh stores data under the account that initiated the request | `86398688862b470dc6addd00e130bb0f00050674` | Read-back verified; account-switch test pending |
+
+## 3. Confirmed defects and release risks
+
+### P0 — Must be resolved before release
+
+1. **Build/test infrastructure is not producing executable evidence.**
+   - Recent quality and APK workflow jobs terminate with `failure`, `steps=null`, `logs_url=null`; the runner never starts.
+   - This is not evidence that the source compiles or fails to compile.
+   - Required: restore GitHub Actions runner execution, then run PHP syntax checks, Flutter analyze/tests and Android release build on the current head.
+
+2. **Production integrations are not complete.**
+   - Real SMS provider configuration and successful OTP delivery are not verified.
+   - Payment checkout deliberately returns HTTP 501; signed provider callbacks and reconciliation are absent.
+   - Managed image/file upload and ownership validation are absent; message attachments currently accept any syntactically valid HTTPS URL.
+   - Production deployment, HTTPS termination, secret management, backups/restore and load tests are not evidenced.
+   - These are existing approved capabilities that must be completed, not new features.
+
+3. **Godot integration is still experimental.**
+   - PR #9 is a draft and has no current successful Android build or device evidence for the Fragment host, score callback, lifecycle, touch, back navigation or performance.
+   - Keep the architecture decision gate: one bounded end-to-end validation; if embedding is unstable or blocks delivery, consolidate the two approved games on the simpler reliable runtime without dropping their approved gameplay scope.
+
+### P1 — Functional, security and data-integrity work
+
+1. **General API abuse controls are incomplete.**
+   - OTP request has a per-phone request limit, but a general rate-limit policy for message sending, user lookup, reports, group invitations, chat requests and ad/service submissions was not found in the reviewed API routes.
+   - Add server-side limits and abuse tests without changing user-visible product scope.
+
+2. **Message attachment trust is incomplete.**
+   - HTTPS syntax validation does not establish that the URL belongs to Gapino, that the file is owned by the sender, or that its MIME type/size is safe.
+   - Complete the already-planned storage flow and enforce ownership, allowed content types, size limits and access controls before enabling attachments for public use.
+
+3. **Message history is capped, not paginated.**
+   - Conversation and room message endpoints return at most the latest 100 messages and do not expose cursor/older-page retrieval.
+   - The client currently refreshes by replacing its local cache with the returned page; history beyond the returned window needs a verified retention/loading strategy.
+
+4. **Offline outbox failure handling needs an end-to-end pass.**
+   - The current queue stops processing later messages after the first failed send. Transient network errors should preserve ordering, but permanent authorization/validation failures can keep later messages waiting indefinitely.
+   - Define and test retryable vs permanent failure handling, visible failed-message state and recovery after reconnect. Do not silently discard unsent user messages.
+
+5. **Database deployment/migration discipline needs verification.**
+   - A consolidated `schema.sql` and incremental migrations 002–008 both exist.
+   - No migration runner or applied-migration ledger was found in the reviewed tree.
+   - Establish one deterministic fresh-install and upgrade procedure, verify every migration against a real PostgreSQL instance, and test upgrades from the earliest supported schema.
+
+6. **Branch ancestry and integration are fragmented.**
+   - The current working branch is 263 commits ahead and 3 commits behind `main` at the audit comparison.
+   - Draft PR chain currently includes #3 → #4 → #7 → #8; PR #9 is a separate Godot spike targeting the working branch.
+   - PR #8 currently targets `feature/gapino-real-3d-games`, not `main`. Do not merge out of order or bypass validation.
+   - PR #5 (Ludo prototype) and alternate legacy game branches are outside the approved two-game launch scope and must not be pulled into the active product.
+
+7. **Product documentation is stale in places.**
+   - The root README on `main` still describes the older collection of games and does not reflect the approved two-game scope.
+   - The existing product audit has sections that predate implemented group membership, read receipts, message actions and moderation.
+   - Reconcile docs after code and behaviour are verified; documentation must not claim unfinished integrations are live.
+
+### P2 — Reliability, usability and maintainability
+
+- Expand automated coverage beyond the current small widget-test set to include API contract tests, database migration tests, authorization matrix, two-account chat, duplicate/idempotency behaviour, offline queue and account-switch scenarios.
+- Review all async UI paths for disposal races, mounted checks, overlapping polling, duplicate submissions and actionable errors.
+- Review image/network failure states, Persian/RTL text overflow, small-screen layout, accessibility/touch targets and low-memory Android performance.
+- Audit local game score/coin state against the server-backed wallet so local demo balances are never confused with purchased or monetized balances.
+- Review admin action auditability, transaction boundaries and concurrent status updates.
+- Review dependency versions, Android manifest/network configuration, release signing and artifact provenance.
+
+## 4. Branch and pull-request controls
+
+- Keep `main` unchanged until the validated integration chain is ready.
+- Continue repairs on `work/gapino-superapp-redesign`.
+- Reconcile the three commits currently on `main` but not yet incorporated into the working branch before any final merge sequence.
+- Keep PRs Draft until all required checks are green and reviewable.
+- Do not merge PR #9 merely to make the branch graph look complete.
+- Do not reintroduce Ludo, chess, card games or other unapproved game modules into the launch experience.
+
+## 5. Verification gates
+
+A defect is closed only with the applicable evidence:
+
+1. **Static:** PHP lint, Flutter analyze, formatting and dependency checks.
+2. **Automated:** Flutter unit/widget tests, backend contract tests, PostgreSQL migration/integration tests and concurrency/idempotency tests.
+3. **Build:** reproducible Android release APK from the exact candidate commit; artifact hash and source SHA recorded.
+4. **Backend:** real OTP provider, database migrations, authorization, payment callback sandbox, upload/storage and backup/restore verified.
+5. **Device:** install/upgrade, login/logout/account switch, offline/online messaging, two-account chat, group permissions, moderation, both approved games, orientation/back/lifecycle and performance on the target Honor Magic5 plus a lower-spec Android device.
+6. **Release:** no unresolved P0/P1 defects, no placeholder checkout presented as live, and no unverified feature represented as complete.
+
+## 6. Current status
+
+- Whole-project audit: **in progress**.
+- Source-only repairs above: committed and read-back verified.
+- Automated checks: **blocked by GitHub Actions jobs failing before runner steps**.
+- Android APK: **not built or verified for the current candidate**.
+- Physical-device tests: **not yet performed for the current candidate**.
+- Release readiness: **not approved**.
+
