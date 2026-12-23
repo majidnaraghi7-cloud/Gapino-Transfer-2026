@@ -126,3 +126,10 @@ These changes establish navigation and presentation consistency only. They do no
 - Preserve backward-compatible API contracts and database migrations; document breaking changes and provide rollback paths.
 - Require automated tests for navigation, domain logic, API contracts and authorization, followed by Android build and real-device validation.
 - Do not merge a release candidate while required checks are failing or production configuration is absent.
+
+
+## Visual identity implementation update — 2026-12-24
+
+- The approved dark, red, white and gold identity is being applied consistently to the app theme, primary navigation and cinematic discovery dashboard.
+- Red replaces the previous dominant violet accent; warm gold remains the premium highlight. Secondary cyan/violet decoration is being reduced in favor of restrained warm neutrals.
+- This is a visual-system pass only. It does not imply that gameplay, payment, messaging or production services are complete; those retain their separate acceptance gates.
