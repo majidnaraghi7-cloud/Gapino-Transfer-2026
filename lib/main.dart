@@ -1118,6 +1118,120 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 }
 
+class _AccountIdentityCard extends StatefulWidget {
+  const _AccountIdentityCard();
+
+  @override
+  State<_AccountIdentityCard> createState() => _AccountIdentityCardState();
+}
+
+class _AccountIdentityCardState extends State<_AccountIdentityCard> {
+  Future<Map<String, dynamic>?>? _account;
+
+  @override
+  void initState() {
+    super.initState();
+    _account = _loadAccount();
+  }
+
+  Future<Map<String, dynamic>?> _loadAccount() async {
+    final api = ApiService.instance;
+    await api.restore();
+    if (!api.isLoggedIn) return null;
+    try {
+      return await api.me();
+    } catch (_) {
+      return api.currentUser;
+    }
+  }
+
+  Future<void> _logout() async {
+    await ApiService.instance.logout();
+    if (!mounted) return;
+    setState(() => _account = _loadAccount());
+  }
+
+  void _openSignIn() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ChatHubPage()),
+    ).then((_) {
+      if (mounted) setState(() => _account = _loadAccount());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>?>(
+    future: _account,
+    builder: (context, snapshot) {
+      final user = snapshot.data;
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Card(child: Padding(
+            padding: EdgeInsets.all(18),
+            child: Row(children: [
+              SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+              SizedBox(width: 12),
+              Expanded(child: Text('در حال بررسی حساب کاربری...')),
+            ]),
+          )),
+        );
+      }
+      if (user == null) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: PremiumCard(
+            child: Row(children: [
+              const Icon(Icons.person_outline_rounded, color: gold, size: 30),
+              const SizedBox(width: 12),
+              const Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('حساب کاربری گپینو', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+                  SizedBox(height: 4),
+                  Text('برای همگام‌سازی گفتگوها و اطلاعات حساب وارد شو.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.6)),
+                ],
+              )),
+              TextButton(onPressed: _openSignIn, child: const Text('ورود')),
+            ]),
+          ),
+        );
+      }
+      final name = (user['display_name'] ?? 'کاربر گپینو').toString();
+      final phone = (user['phone'] ?? '').toString();
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: PremiumCard(
+          child: Row(children: [
+            const CircleAvatar(
+              radius: 25,
+              backgroundColor: Color(0xFF4A252D),
+              child: Icon(Icons.person_rounded, color: gold, size: 27),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+                if (phone.isNotEmpty) Text(phone, textDirection: TextDirection.ltr,
+                    style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                const Text('حساب متصل', style: TextStyle(color: Colors.greenAccent, fontSize: 11)),
+              ],
+            )),
+            IconButton(
+              tooltip: 'خروج از حساب',
+              onPressed: _logout,
+              icon: const Icon(Icons.logout_rounded, color: Colors.white70),
+            ),
+          ]),
+        ),
+      );
+    },
+  );
+}
+
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
@@ -1142,6 +1256,7 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
+    const _AccountIdentityCard(),
     if (ApiService.instance.currentUser?['is_admin'] == true ||
         ApiService.instance.currentUser?['is_admin'] == 1 ||
         ApiService.instance.currentUser?['is_admin']?.toString() == '1')
