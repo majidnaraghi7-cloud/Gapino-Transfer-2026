@@ -4,7 +4,7 @@
 **Purpose:** Preserve a known starting point for future debugging, rollback, and continuation.  
 **Repository:** `majidnaraghi7-cloud/Gapino-Transfer-2026`  
 **Working branch:** `work/gapino-superapp-redesign`  
-**Checkpoint commit (branch HEAD):** `f96c586b57e46c2424c51383b8bfeb192ed21bed`  
+**Checkpoint commit (branch HEAD):** `6587b78bb754265ac51c0772882e3b7399eef66c`  
 **Main branch commit observed at checkpoint:** `429958764418c7fac6ffd80b05d3c167c581b353`  
 **Pull request:** [PR #1 — Rebuild main as the approved Gapino super-app](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/1)  
 **PR state:** Open, Draft, not merged.  
@@ -132,3 +132,11 @@ This checkpoint is a recovery note, not a backup archive of every repository fil
 
 - Commit `f96c586b57e46c2424c51383b8bfeb192ed21bed` adds the missing `gold_hub.dart` import to `test/widget_test.dart` and replaces unsupported `setPhysicalSize` / `setDevicePixelRatio` calls with `physicalSize` / `devicePixelRatio` property assignments.
 - The correction has been committed but is not yet confirmed by CI. The previous run tested commit `5ef2526fb65e5b7faa1b6785744773ec763259ea`, not this amended head.
+
+
+## Checkpoint amendment — documentation alignment
+
+- Commit `43a33d4b4ae951a4c03d90c2fa328bc0b2805a7e` rewrites the repository README to reflect the approved five-destination navigation, two-game scope, local-only Daily Challenge, and verified release blockers. It removes stale claims about old game categories and marks the app as active development rather than production-ready.
+- Commit `6587b78bb754265ac51c0772882e3b7399eef66c` marks the earlier five-section Discover description as superseded and explicitly points to the current three-section launch scope.
+- Current branch head at this amendment: `6587b78bb754265ac51c0772882e3b7399eef66c`.
+- The latest CI run `51437607588` was started for commit `f96c586b57e46c2424c51383b8bfeb192ed21bed`, before these documentation-only commits. Its result must be recorded separately and must not be interpreted as validating the newer head.
