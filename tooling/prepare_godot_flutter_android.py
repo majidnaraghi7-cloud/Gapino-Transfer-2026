@@ -3,7 +3,6 @@
 from pathlib import Path
 import re
 import shutil
-import sys
 
 root = Path.cwd()
 aar = root / "gapino-godot-proof.aar"
@@ -23,42 +22,43 @@ if not gradle.exists():
 s = gradle.read_text()
 
 if gradle.suffix == ".kts":
-    s = re.sub(r"minSdk\\s*=\\s*flutter\\.minSdkVersion", "minSdk = maxOf(flutter.minSdkVersion, 24)", s)
+    s = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = maxOf(flutter.minSdkVersion, 24)", s)
     if "ignoreAssetsPattern" not in s:
-        marker = "android {"
-        if marker not in s:
-            raise SystemExit("Could not locate android block for Godot asset configuration")
-        s = s.replace(marker, marker + '''
+        if "android {" not in s:
+            raise SystemExit("Could not locate android block")
+        s = s.replace("android {", """android {
     androidResources {
         ignoreAssetsPattern = "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
-    }
-''', 1)
-    dep = '    implementation("org.godotengine:godot:4.8.0.stable")\\n    implementation(files("libs/gapino-godot-proof.aar"))'
+    }""", 1)
+    dep = '    implementation("org.godotengine:godot:4.8.0.stable")\n    implementation(files("libs/gapino-godot-proof.aar"))'
     if "org.godotengine:godot:4.8.0.stable" not in s:
-        s = re.sub(r"dependencies\\s*\\{", lambda m: m.group(0) + "\\n" + dep, s, count=1)
+        s, count = re.subn(r"dependencies\s*\{", lambda m: m.group(0) + "\n" + dep, s, count=1)
+        if count != 1:
+            raise SystemExit("Could not locate app dependencies block")
 else:
-    s = re.sub(r"minSdkVersion\\s+flutter\\.minSdkVersion", "minSdkVersion 24", s)
+    s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 24", s)
     if "ignoreAssetsPattern" not in s:
-        s = s.replace("android {", '''android {
+        s = s.replace("android {", """android {
     aaptOptions {
         ignoreAssetsPattern "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
-    }''', 1)
-    dep = '    implementation "org.godotengine:godot:4.8.0.stable"\\n    implementation files("libs/gapino-godot-proof.aar")'
+    }""", 1)
+    dep = '    implementation "org.godotengine:godot:4.8.0.stable"\n    implementation files("libs/gapino-godot-proof.aar")'
     if "org.godotengine:godot:4.8.0.stable" not in s:
-        s = re.sub(r"dependencies\\s*\\{", lambda m: m.group(0) + "\\n" + dep, s, count=1)
+        s, count = re.subn(r"dependencies\s*\{", lambda m: m.group(0) + "\n" + dep, s, count=1)
+        if count != 1:
+            raise SystemExit("Could not locate app dependencies block")
 gradle.write_text(s)
 
-# Locate the generated Kotlin MainActivity rather than assuming an application ID.
 matches = list((app / "src/main/kotlin").rglob("MainActivity.kt"))
 if len(matches) != 1:
     raise SystemExit(f"Expected one generated MainActivity.kt, found {len(matches)}")
 activity = matches[0]
 k = activity.read_text()
 if "gapino/godot" not in k:
-    imports = "import android.content.Intent\\nimport io.flutter.plugin.common.MethodChannel\\n"
-    package_end = k.find("\\n")
-    k = k[:package_end + 1] + "\\n" + imports + k[package_end + 1:]
-    body = '''
+    imports = "import android.content.Intent\nimport io.flutter.plugin.common.MethodChannel\n"
+    package_end = k.find("\n")
+    k = k[:package_end + 1] + "\n" + imports + k[package_end + 1:]
+    body = """
     override fun configureFlutterEngine(flutterEngine: io.flutter.embedding.engine.FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gapino/godot")
@@ -75,7 +75,7 @@ if "gapino/godot" not in k:
                 }
             }
     }
-'''
+"""
     close = k.rfind("}")
     if close < 0:
         raise SystemExit("MainActivity class closing brace not found")
