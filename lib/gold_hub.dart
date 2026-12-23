@@ -58,11 +58,6 @@ class _GoldPlansTab extends StatelessWidget {
             icon: Icons.cloud_off_rounded,
             title: 'طرح‌ها در دسترس نیستند',
             message: 'اتصال امن به سرور برقرار نشد. لطفاً بعداً دوباره تلاش کنید.',
-            action: TextButton.icon(
-              onPressed: () => (context as Element).markNeedsBuild(),
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('تلاش دوباره'),
-            ),
           );
         }
         final plans = snapshot.data ?? const <Map<String, dynamic>>[];
