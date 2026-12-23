@@ -10,7 +10,15 @@ class ApiService {
   String? _token;
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
-  bool get configured => baseUrl.startsWith('https://') || baseUrl.startsWith('http://');
+  bool get configured {
+    final uri = Uri.tryParse(baseUrl);
+    if (uri == null || !uri.hasAuthority) return false;
+    if (uri.scheme == 'https') return true;
+    // Permit cleartext only for local development; never send a bearer token
+    // to a remote HTTP endpoint.
+    return uri.scheme == 'http' &&
+        (uri.host == 'localhost' || uri.host == '127.0.0.1');
+  }
   bool get isLoggedIn => _token != null && _token!.isNotEmpty;
 
   Future<void> restore() async {
