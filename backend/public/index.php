@@ -237,7 +237,89 @@ try {
   $q=db()->prepare('INSERT INTO reports(reporter_id,target_user_id,message_id,reason) VALUES(:r,:t,:m,:reason) RETURNING id,status,created_at');
   $q->execute(['r'=>$u['id'],'t'=>$target,'m'=>$message!==''?$message:null,'reason'=>$reason]); out(['report'=>$q->fetch()],201);
  }
+ if($method==='GET' && $path==='/v1/chat-requests') {
+  $q=db()->prepare("SELECT r.id,r.sender_id,r.recipient_id,r.status,r.coins_charged,r.created_at,r.responded_at,
+    CASE WHEN r.sender_id=:me THEN 'sent' ELSE 'received' END AS direction,
+    COALESCE(NULLIF(peer.display_name,''),peer.phone) AS peer_name,peer.avatar_url
+    FROM chat_requests r
+    JOIN users peer ON peer.id=CASE WHEN r.sender_id=:me2 THEN r.recipient_id ELSE r.sender_id END
+    WHERE r.sender_id=:me3 OR r.recipient_id=:me4
+    ORDER BY r.created_at DESC LIMIT 100");
+  $q->execute(['me'=>$u['id'],'me2'=>$u['id'],'me3'=>$u['id'],'me4'=>$u['id']]);
+  out(['requests'=>$q->fetchAll()]);
+ }
+ if($method==='POST' && $path==='/v1/chat-requests') {
+  $b=body(); $other=trim((string)($b['user_id']??''));
+  if($other===''||$other===$u['id']) out(['error'=>'کاربر مقصد معتبر نیست'],422);
+  $pdo=db(); $pdo->beginTransaction();
+  try {
+   $pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:u))')->execute(['u'=>$u['id']]);
+   $q=$pdo->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$other]);
+   if(!$q->fetch()) { $pdo->rollBack(); out(['error'=>'کاربر مقصد پیدا نشد'],404); }
+   $q=$pdo->prepare('SELECT 1 FROM user_blocks WHERE (blocker_id=:me AND blocked_id=:other) OR (blocker_id=:other2 AND blocked_id=:me2)');
+   $q->execute(['me'=>$u['id'],'other'=>$other,'other2'=>$other,'me2'=>$u['id']]);
+   if($q->fetch()) { $pdo->rollBack(); out(['error'=>'امکان شروع گفتگو به‌دلیل تنظیمات مسدودسازی وجود ندارد'],403); }
+   $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1');
+   $q->execute(['a'=>$u['id'],'b'=>$other]); $existing=$q->fetchColumn();
+   if($existing) { $pdo->commit(); out(['conversation_id'=>$existing,'already_connected'=>true,'coins_charged'=>0]); }
+   $q=$pdo->prepare("SELECT id,status FROM chat_requests WHERE sender_id=:s AND recipient_id=:r AND status='pending' LIMIT 1");
+   $q->execute(['s'=>$u['id'],'r'=>$other]); $pending=$q->fetch();
+   if($pending) { $pdo->commit(); out(['request_id'=>$pending['id'],'status'=>'pending','duplicate'=>true,'coins_charged'=>0]); }
+   $q=$pdo->prepare("SELECT COUNT(*) FROM chat_requests WHERE sender_id=:u AND created_at>=date_trunc('day',NOW())");
+   $q->execute(['u'=>$u['id']]); $used=(int)$q->fetchColumn();
+   $charged=0;
+   if($used>=6) {
+    $q=$pdo->query("SELECT setting_value #>> '{}' FROM revenue_settings WHERE setting_key='chat_request_coin_cost'");
+    $cost=(int)$q->fetchColumn();
+    if($cost<=0) { $pdo->rollBack(); out(['error'=>'سهمیه رایگان امروز تمام شده و هزینه درخواست اضافه هنوز توسط مدیر تنظیم نشده است.'],402); }
+    $pdo->prepare('INSERT INTO coin_wallets(user_id) VALUES(:u) ON CONFLICT(user_id) DO NOTHING')->execute(['u'=>$u['id']]);
+    $q=$pdo->prepare('SELECT purchased_balance,bonus_balance FROM coin_wallets WHERE user_id=:u FOR UPDATE');
+    $q->execute(['u'=>$u['id']]); $wallet=$q->fetch();
+    $total=(int)$wallet['purchased_balance']+(int)$wallet['bonus_balance'];
+    if($total<$cost) { $pdo->rollBack(); out(['error'=>'موجودی سکه برای این درخواست کافی نیست.'],402); }
+    $bonusSpent=min((int)$wallet['bonus_balance'],$cost); $purchasedSpent=$cost-$bonusSpent;
+    $q=$pdo->prepare('UPDATE coin_wallets SET purchased_balance=purchased_balance-:p,bonus_balance=bonus_balance-:b,updated_at=NOW() WHERE user_id=:u');
+    $q->execute(['p'=>$purchasedSpent,'b'=>$bonusSpent,'u'=>$u['id']]); $charged=$cost;
+   }
+   $q=$pdo->prepare("INSERT INTO chat_requests(sender_id,recipient_id,coins_charged) VALUES(:s,:r,:c) RETURNING id,status,coins_charged");
+   $q->execute(['s'=>$u['id'],'r'=>$other,'c'=>$charged]); $request=$q->fetch();
+   if($charged>0) {
+    $q=$pdo->prepare("INSERT INTO coin_transactions(user_id,transaction_type,purchased_delta,bonus_delta,reference_key,description) VALUES(:u,'spend',:p,:b,:ref,'هزینه درخواست گفتگوی خصوصی')");
+    $q->execute(['u'=>$u['id'],'p'=>-$purchasedSpent,'b'=>-$bonusSpent,'ref'=>'chatreq:'.$request['id']]);
+   }
+   $pdo->commit(); out(['request'=>$request,'free_requests_remaining'=>max(0,5-$used),'coins_charged'=>$charged],201);
+  } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+ }
+ if($method==='POST' && preg_match('#^/v1/chat-requests/([0-9a-f-]+)/respond$#i',$path,$m)) {
+  $b=body(); $decision=(string)($b['decision']??'');
+  if(!in_array($decision,['accepted','declined'],true)) out(['error'=>'تصمیم نامعتبر است'],422);
+  $pdo=db(); $pdo->beginTransaction();
+  try {
+   $q=$pdo->prepare('SELECT * FROM chat_requests WHERE id=:id FOR UPDATE'); $q->execute(['id'=>$m[1]]); $request=$q->fetch();
+   if(!$request || $request['recipient_id']!==$u['id']) { $pdo->rollBack(); out(['error'=>'درخواست پیدا نشد'],404); }
+   if($request['status']!=='pending') { $pdo->rollBack(); out(['error'=>'این درخواست قبلاً تعیین تکلیف شده است'],409); }
+   if($decision==='declined') {
+    $pdo->prepare("UPDATE chat_requests SET status='declined',responded_at=NOW() WHERE id=:id")->execute(['id'=>$m[1]]);
+    $pdo->commit(); out(['status'=>'declined','message'=>'درخواست رد شد.']);
+   }
+   $q=$pdo->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$request['sender_id']]);
+   if(!$q->fetch()) { $pdo->rollBack(); out(['error'=>'حساب درخواست‌دهنده در دسترس نیست'],404); }
+   $q=$pdo->prepare('SELECT 1 FROM user_blocks WHERE (blocker_id=:me AND blocked_id=:other) OR (blocker_id=:other2 AND blocked_id=:me2)');
+   $q->execute(['me'=>$u['id'],'other'=>$request['sender_id'],'other2'=>$request['sender_id'],'me2'=>$u['id']]);
+   if($q->fetch()) { $pdo->rollBack(); out(['error'=>'به‌دلیل تنظیمات مسدودسازی امکان پذیرش وجود ندارد'],403); }
+   $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1');
+   $q->execute(['a'=>$u['id'],'b'=>$request['sender_id']]); $conversation=$q->fetchColumn();
+   if(!$conversation) {
+    $conversation=$pdo->query('INSERT INTO conversations DEFAULT VALUES RETURNING id')->fetchColumn();
+    $q=$pdo->prepare('INSERT INTO conversation_members(conversation_id,user_id) VALUES(:c,:u)');
+    $q->execute(['c'=>$conversation,'u'=>$request['sender_id']]); $q->execute(['c'=>$conversation,'u'=>$u['id']]);
+   }
+   $pdo->prepare("UPDATE chat_requests SET status='accepted',conversation_id=:c,responded_at=NOW() WHERE id=:id")->execute(['c'=>$conversation,'id'=>$m[1]]);
+   $pdo->commit(); out(['status'=>'accepted','conversation_id'=>$conversation]);
+  } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+ }
  if($method==='POST' && $path==='/v1/conversations') { $other=(string)(body()['user_id']??''); if($other===''||$other===$u['id']) out(['error'=>'A different user_id is required'],422); $check=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $check->execute(['id'=>$other]); if(!$check->fetch()) out(['error'=>'کاربر مقصد پیدا نشد'],404); $blocked=db()->prepare('SELECT 1 FROM user_blocks WHERE (blocker_id=:me AND blocked_id=:other) OR (blocker_id=:other2 AND blocked_id=:me2)'); $blocked->execute(['me'=>$u['id'],'other'=>$other,'other2'=>$other,'me2'=>$u['id']]); if($blocked->fetch()) out(['error'=>'امکان شروع گفتگو به‌دلیل تنظیمات مسدودسازی وجود ندارد'],403); $pdo=db(); $pdo->beginTransaction(); $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1'); $q->execute(['a'=>$u['id'],'b'=>$other]); $row=$q->fetch(); if($row){$pdo->commit();out(['conversation_id'=>$row['id']]);} $id=$pdo->query('INSERT INTO conversations DEFAULT VALUES RETURNING id')->fetchColumn(); $q=$pdo->prepare('INSERT INTO conversation_members(conversation_id,user_id) VALUES(:c,:u)'); $q->execute(['c'=>$id,'u'=>$u['id']]); $q->execute(['c'=>$id,'u'=>$other]); $pdo->commit(); out(['conversation_id'=>$id],201); }
+
  if($method==='POST' && preg_match('#^/v1/messages/([0-9a-f-]+)/edit$#i',$path,$m)) {
   $b=body(); $text=trim((string)($b['body']??''));
   if($text==='' || mb_strlen($text)>5000) out(['error'=>'متن پیام باید بین ۱ تا ۵۰۰۰ نویسه باشد'],422);
