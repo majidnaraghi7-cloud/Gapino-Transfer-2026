@@ -318,6 +318,24 @@ class ApiService {
         if (planCode != null) 'plan_code': planCode,
       });
 
+  Future<Map<String, dynamic>> adminModeration() =>
+      _request('GET', '/v1/admin/moderation', auth: true);
+
+  Future<Map<String, dynamic>> adminUsers() =>
+      _request('GET', '/v1/admin/users', auth: true);
+
+  Future<Map<String, dynamic>> adminAudit() =>
+      _request('GET', '/v1/admin/moderation/audit', auth: true);
+
+  Future<Map<String, dynamic>> adminDecideReport(
+    String reportId, String status, {bool blockTarget = false},
+  ) => _request('POST', '/v1/admin/moderation/reports/$reportId/decision',
+      auth: true, data: {'status': status, 'block_target': blockTarget});
+
+  Future<Map<String, dynamic>> adminSetUserStatus(String userId, String status) =>
+      _request('POST', '/v1/admin/users/$userId/status',
+          auth: true, data: {'status': status});
+
   Future<Map<String, dynamic>> adminRevenue() =>
       _request('GET', '/v1/admin/revenue', auth: true);
 
