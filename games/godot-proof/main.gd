@@ -437,12 +437,19 @@ func _submit_verdict(suspect_id: String) -> void:
 	if suspect_id == "manager":
 		verdict_result.text = "پایان موفق — آرش در برابر یادداشت راهروی شرقی و کلید یدکی، تناقض اظهاراتش را نمی‌تواند توضیح دهد. با کنار هم گذاشتن شواهد، حقیقت پرونده آشکار می‌شود."
 		status_label.text = "پرونده حل شد"
+		_send_score_to_gapino(100)
 	else:
 		var wrong_name := "نادر" if suspect_id == "guest" else "لیلا"
 		verdict_result.text = "پایان اشتباه — اتهام به %s با شواهد کلیدی پرونده سازگار نیست. بازبینی تناقض‌های مربوط به کلید اتاق و یادداشت راهرو ضروری بود." % wrong_name
 		status_label.text = "نتیجه‌گیری نادرست"
+		_send_score_to_gapino(0)
 	interview_detail.text = verdict_result.text
 	verdict_panel.show()
+
+func _send_score_to_gapino(score: int) -> void:
+	if Engine.has_singleton("GapinoHostPlugin"):
+		var bridge = Engine.get_singleton("GapinoHostPlugin")
+		bridge.submitScore(score)
 
 func _build_evidence() -> void:
 	for clue in EVIDENCE:
