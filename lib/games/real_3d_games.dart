@@ -8,9 +8,20 @@ import 'package:vector_math/vector_math.dart' as vm;
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
 
-Future<void> _launchGodotProof(BuildContext context) async {
+const _godotChannel = MethodChannel('gapino/godot');
+
+void _clearGodotScoreHandler() {
+  _godotChannel.setMethodCallHandler(null);
+}
+
+Future<void> _launchGodotProof(BuildContext context, ValueChanged<int> onScore) async {
+  _godotChannel.setMethodCallHandler((call) async {
+    if (call.method == 'scoreSubmitted' && call.arguments is int) {
+      onScore(call.arguments as int);
+    }
+  });
   try {
-    await const MethodChannel('gapino/godot').invokeMethod<bool>('launchProof');
+    await _godotChannel.invokeMethod<bool>('launchProof');
   } on MissingPluginException {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -126,10 +137,10 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   }
   void _finish(String why) { _timer?.cancel(); _running=false; _done=true; _message=why; widget.onScore(_score); }
   void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _message='نیترو فعال شد!'; }); }
-  @override void dispose() { _timer?.cancel(); super.dispose(); }
+  @override void dispose() { _timer?.cancel(); _clearGodotScoreHandler(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
-    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525), actions: [IconButton(tooltip: 'آزمون موتور Godot', onPressed: () => _launchGodotProof(context), icon: const Icon(Icons.view_in_ar_rounded))]),
+    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525), actions: [IconButton(tooltip: 'آزمون موتور Godot', onPressed: () => _launchGodotProof(context, widget.onScore), icon: const Icon(Icons.view_in_ar_rounded))]),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
@@ -173,6 +184,8 @@ class Real3DMysteryCasePage extends StatefulWidget {
   @override State<Real3DMysteryCasePage> createState()=>_Real3DMysteryCasePageState();
 }
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
+  @override void dispose() { _clearGodotScoreHandler(); super.dispose(); }
+
   int _selected=-1,_found=0;
   bool _solved=false;
   double _yaw=.65,_elevation=5.5,_radius=9.5;
