@@ -178,10 +178,51 @@ try {
   $q->execute(['user_id'=>$u['id']]);
   out(['conversations'=>$q->fetchAll()]);
  }
- if($method==='POST' && $path==='/v1/conversations') { $other=(string)(body()['user_id']??''); if($other===''||$other===$u['id']) out(['error'=>'A different user_id is required'],422); $check=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $check->execute(['id'=>$other]); if(!$check->fetch()) out(['error'=>'کاربر مقصد پیدا نشد'],404); $pdo=db(); $pdo->beginTransaction(); $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1'); $q->execute(['a'=>$u['id'],'b'=>$other]); $row=$q->fetch(); if($row){$pdo->commit();out(['conversation_id'=>$row['id']]);} $id=$pdo->query('INSERT INTO conversations DEFAULT VALUES RETURNING id')->fetchColumn(); $q=$pdo->prepare('INSERT INTO conversation_members(conversation_id,user_id) VALUES(:c,:u)'); $q->execute(['c'=>$id,'u'=>$u['id']]); $q->execute(['c'=>$id,'u'=>$other]); $pdo->commit(); out(['conversation_id'=>$id],201); }
+ if($method==='POST' && preg_match('#^/v1/users/([0-9a-f-]+)/block$#i',$path,$m)) {
+  $target=$m[1]; if($target===$u['id']) out(['error'=>'نمی‌توانید خودتان را مسدود کنید'],422);
+  $q=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$target]);
+  if(!$q->fetch()) out(['error'=>'کاربر موردنظر پیدا نشد'],404);
+  db()->prepare('INSERT INTO user_blocks(blocker_id,blocked_id) VALUES(:me,:target) ON CONFLICT DO NOTHING')->execute(['me'=>$u['id'],'target'=>$target]);
+  out(['blocked'=>true]);
+ }
+ if($method==='POST' && preg_match('#^/v1/users/([0-9a-f-]+)/unblock$#i',$path,$m)) {
+  db()->prepare('DELETE FROM user_blocks WHERE blocker_id=:me AND blocked_id=:target')->execute(['me'=>$u['id'],'target'=>$m[1]]);
+  out(['unblocked'=>true]);
+ }
+ if($method==='POST' && $path==='/v1/reports') {
+  $b=body(); $target=trim((string)($b['target_user_id']??'')); $message=trim((string)($b['message_id']??'')); $reason=trim((string)($b['reason']??''));
+  if($reason==='' || mb_strlen($reason)>500 || ($target==='' && $message==='')) out(['error'=>'علت گزارش و کاربر یا پیام موردنظر الزامی است'],422);
+  if($target!=='' && $target===$u['id']) out(['error'=>'گزارش خودتان امکان‌پذیر نیست'],422);
+  if($message!=='') {
+   $q=db()->prepare('SELECT sender_id,conversation_id,room_id FROM messages WHERE id=:id AND (conversation_id IN (SELECT conversation_id FROM conversation_members WHERE user_id=:u) OR room_id IN (SELECT room_id FROM room_members WHERE user_id=:u2) OR room_id IN (SELECT id FROM rooms WHERE is_public=TRUE))');
+   $q->execute(['id'=>$message,'u'=>$u['id'],'u2'=>$u['id']]); $msg=$q->fetch();
+   if(!$msg) out(['error'=>'پیام برای گزارش پیدا نشد'],404);
+   if($target==='' && $msg['sender_id']===$u['id']) out(['error'=>'گزارش پیام خودتان امکان‌پذیر نیست'],422);
+   if($target==='' ) $target=$msg['sender_id'];
+  }
+  $q=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$target]);
+  if(!$q->fetch()) out(['error'=>'کاربر گزارش‌شده پیدا نشد'],404);
+  $q=db()->prepare('INSERT INTO reports(reporter_id,target_user_id,message_id,reason) VALUES(:r,:t,:m,:reason) RETURNING id,status,created_at');
+  $q->execute(['r'=>$u['id'],'t'=>$target,'m'=>$message!==''?$message:null,'reason'=>$reason]); out(['report'=>$q->fetch()],201);
+ }
+ if($method==='POST' && $path==='/v1/conversations') { $other=(string)(body()['user_id']??''); if($other===''||$other===$u['id']) out(['error'=>'A different user_id is required'],422); $check=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $check->execute(['id'=>$other]); if(!$check->fetch()) out(['error'=>'کاربر مقصد پیدا نشد'],404); $blocked=db()->prepare('SELECT 1 FROM user_blocks WHERE (blocker_id=:me AND blocked_id=:other) OR (blocker_id=:other2 AND blocked_id=:me2)'); $blocked->execute(['me'=>$u['id'],'other'=>$other,'other2'=>$other,'me2'=>$u['id']]); if($blocked->fetch()) out(['error'=>'امکان شروع گفتگو به‌دلیل تنظیمات مسدودسازی وجود ندارد'],403); $pdo=db(); $pdo->beginTransaction(); $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1'); $q->execute(['a'=>$u['id'],'b'=>$other]); $row=$q->fetch(); if($row){$pdo->commit();out(['conversation_id'=>$row['id']]);} $id=$pdo->query('INSERT INTO conversations DEFAULT VALUES RETURNING id')->fetchColumn(); $q=$pdo->prepare('INSERT INTO conversation_members(conversation_id,user_id) VALUES(:c,:u)'); $q->execute(['c'=>$id,'u'=>$u['id']]); $q->execute(['c'=>$id,'u'=>$other]); $pdo->commit(); out(['conversation_id'=>$id],201); }
+ if($method==='POST' && preg_match('#^/v1/messages/([0-9a-f-]+)/edit$#i',$path,$m)) {
+  $b=body(); $text=trim((string)($b['body']??''));
+  if($text==='' || mb_strlen($text)>5000) out(['error'=>'متن پیام باید بین ۱ تا ۵۰۰۰ نویسه باشد'],422);
+  $q=db()->prepare("UPDATE messages SET body=:body,edited_at=NOW() WHERE id=:id AND sender_id=:sender AND deleted_at IS NULL RETURNING *");
+  $q->execute(['body'=>$text,'id'=>$m[1],'sender'=>$u['id']]); $updated=$q->fetch();
+  if(!$updated) out(['error'=>'فقط می‌توانید پیام حذف‌نشده خودتان را ویرایش کنید'],404);
+  out(['message'=>$updated]);
+ }
+ if($method==='POST' && preg_match('#^/v1/messages/([0-9a-f-]+)/delete$#i',$path,$m)) {
+  $q=db()->prepare("UPDATE messages SET body='این پیام حذف شده است',attachment_url=NULL,deleted_at=NOW(),edited_at=NULL WHERE id=:id AND sender_id=:sender AND deleted_at IS NULL RETURNING id,deleted_at");
+  $q->execute(['id'=>$m[1],'sender'=>$u['id']]); $deleted=$q->fetch();
+  if(!$deleted) out(['error'=>'فقط می‌توانید پیام حذف‌نشده خودتان را حذف کنید'],404);
+  out(['message'=>$deleted]);
+ }
  if($method==='POST' && $path==='/v1/messages') { $b=body(); $conv=$b['conversation_id']??null; $room=$b['room_id']??null; $msg=trim((string)($b['body']??'')); if(($conv?1:0)+($room?1:0)!==1 || ($msg==='' && empty($b['attachment_url'])) || mb_strlen($msg)>5000) out(['error'=>'Provide one destination and a message or attachment'],422);
   if($conv){$q=db()->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');$q->execute(['c'=>$conv,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Not a conversation member'],403);} else {$q=db()->prepare('SELECT 1 FROM rooms r WHERE r.id=:r AND (r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=r.id AND rm.user_id=:u))');$q->execute(['r'=>$room,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Room not found or membership required'],403);}
-  $clientId=trim((string)($b['client_message_id']??'')); if($clientId!=='' && strlen($clientId)>100) out(['error'=>'Invalid client message id'],422); if($clientId!==''){$q=db()->prepare('INSERT INTO messages(sender_id,conversation_id,room_id,body,attachment_url,client_message_id) VALUES(:u,:c,:r,:b,:a,:k) ON CONFLICT (sender_id,client_message_id) WHERE client_message_id IS NOT NULL DO UPDATE SET client_message_id=EXCLUDED.client_message_id RETURNING *');$q->execute(['u'=>$u['id'],'c'=>$conv,'r'=>$room,'b'=>$msg?:null,'a'=>$b['attachment_url']??null,'k'=>$clientId]);}else{$q=db()->prepare('INSERT INTO messages(sender_id,conversation_id,room_id,body,attachment_url) VALUES(:u,:c,:r,:b,:a) RETURNING *');$q->execute(['u'=>$u['id'],'c'=>$conv,'r'=>$room,'b'=>$msg?:null,'a'=>$b['attachment_url']??null]);}out(['message'=>$q->fetch()],201);
+  $clientId=trim((string)($b['client_message_id']??'')); if($clientId!=='' && strlen($clientId)>100) out(['error'=>'Invalid client message id'],422); if($clientId!==''){$q=db()->prepare('INSERT INTO messages(sender_id,conversation_id,room_id,body,attachment_url,client_message_id,reply_to) VALUES(:u,:c,:r,:b,:a,:k,:reply) ON CONFLICT (sender_id,client_message_id) WHERE client_message_id IS NOT NULL DO UPDATE SET client_message_id=EXCLUDED.client_message_id RETURNING *');$q->execute(['u'=>$u['id'],'c'=>$conv,'r'=>$room,'b'=>$msg?:null,'a'=>$b['attachment_url']??null,'k'=>$clientId,'reply'=>$b['reply_to']??null]);}else{$q=db()->prepare('INSERT INTO messages(sender_id,conversation_id,room_id,body,attachment_url,reply_to) VALUES(:u,:c,:r,:b,:a,:reply) RETURNING *');$q->execute(['u'=>$u['id'],'c'=>$conv,'r'=>$room,'b'=>$msg?:null,'a'=>$b['attachment_url']??null,'reply'=>$b['reply_to']??null]);}out(['message'=>$q->fetch()],201);
  }
  if($method==='GET' && preg_match('#^/v1/(conversations|rooms)/([0-9a-f-]+)/messages$#i',$path,$m)) {
   $kind=$m[1]; $id=$m[2]; $pdo=db(); $pdo->beginTransaction();
