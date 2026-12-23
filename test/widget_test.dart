@@ -71,8 +71,12 @@ void main() {
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('شطرنج کلاسیک').first);
-    await tester.tap(find.text('شطرنج کلاسیک').first);
+    final chessCard = find.ancestor(
+      of: find.text('شطرنج کلاسیک').first,
+      matching: find.byType(InkWell),
+    ).first;
+    await tester.ensureVisible(chessCard);
+    await tester.tap(chessCard);
     await tester.pumpAndSettle();
     expect(find.text('صفحه تمرینی دونفره؛ مهره و خانه مقصد را لمس کن.'), findsOneWidget);
 
