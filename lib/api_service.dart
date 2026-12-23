@@ -192,8 +192,8 @@ class ApiService {
     return _withPending('room', roomId, cached);
   }
 
-  Future<void> sendRoomMessage(String roomId, String text) async {
-    await _enqueue('room', roomId, text);
+  Future<void> sendRoomMessage(String roomId, String text, {String? replyTo}) async {
+    await _enqueue('room', roomId, text, replyTo: replyTo);
     unawaited(flushOutbox());
   }
 
@@ -221,8 +221,8 @@ class ApiService {
     return _withPending('conversation', conversationId, cached);
   }
 
-  Future<void> sendPrivateMessage(String conversationId, String text) async {
-    await _enqueue('conversation', conversationId, text);
+  Future<void> sendPrivateMessage(String conversationId, String text, {String? replyTo}) async {
+    await _enqueue('conversation', conversationId, text, replyTo: replyTo);
     unawaited(flushOutbox());
   }
 
@@ -233,12 +233,13 @@ class ApiService {
     catch (_) { return []; }
   }
 
-  Future<void> _enqueue(String kind, String destinationId, String text) async {
+  Future<void> _enqueue(String kind, String destinationId, String text, {String? replyTo}) async {
     final prefs = await SharedPreferences.getInstance();
     final queue = _readQueue(prefs);
     final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
     queue.add({'kind': kind, 'destination_id': destinationId, 'body': text,
-      'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String()});
+      'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String(),
+      if (replyTo != null) 'reply_to': replyTo});
     await prefs.setString('gapino_outbox', jsonEncode(queue));
   }
 
@@ -254,7 +255,7 @@ class ApiService {
         try {
           final kind = item['kind'];
           final destination = item['destination_id'].toString();
-          final payload = <String, dynamic>{'body': item['body'], 'client_message_id': item['client_message_id']};
+          final payload = <String, dynamic>{'body': item['body'], 'client_message_id': item['client_message_id'], if (item['reply_to'] != null) 'reply_to': item['reply_to']};
           payload[kind == 'room' ? 'room_id' : 'conversation_id'] = destination;
           await _request('POST', '/v1/messages', auth: true, data: payload);
         } catch (_) {
