@@ -795,6 +795,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       } else {
         await _api.sendPrivateMessage(widget.destinationId, value, replyTo: _replyingTo?['id']?.toString());
       }
+      if (!mounted) return;
       setState(() => _replyingTo = null);
       await _refresh();
       if (_scroll.hasClients) {
@@ -805,12 +806,11 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       _message.text = value;
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -1286,6 +1286,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           ),
         ),
       );
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _message.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
 
   String _timeLabel(dynamic value) {
     final parsed = DateTime.tryParse(value?.toString() ?? '');
