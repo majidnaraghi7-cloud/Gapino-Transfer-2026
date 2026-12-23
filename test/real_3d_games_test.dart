@@ -110,6 +110,18 @@ void main() {
       expect(await store.load(), isNull);
     });
 
+    test('drops impossible progress when a save contains invalid dependencies', () {
+      final restored = MysteryCaseEngine.fromMap({
+        'collectedEvidence': ['brass_key'],
+        'connectedLinks': ['timeline', 'access'],
+        'interviewedSuspects': ['archivist', 'guard'],
+        'suspectId': 'archivist',
+      });
+      expect(restored.connectedLinks, {'access'});
+      expect(restored.interviewedSuspects, {'archivist'});
+      expect(restored.suspectId, 'archivist');
+    });
+
     test('rejects an unsupported accusation without awarding points', () {
       var engine = const MysteryCaseEngine();
       for (final clue in MysteryCaseEngine.evidenceIds) { engine = engine.collectEvidence(clue); }

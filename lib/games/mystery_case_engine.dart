@@ -105,14 +105,20 @@ class MysteryCaseEngine {
       return value.whereType<String>().where(allowed.contains).toSet();
     }
 
+    final evidence = readSet('collectedEvidence', evidenceIds);
+    final links = readSet('connectedLinks', linkRequirements.keys.toSet())
+        .where((id) => evidence.containsAll(linkRequirements[id]!))
+        .toSet();
+    final interviews = readSet(
+      'interviewedSuspects', interviewRequirements.keys.toSet(),
+    ).where((id) => evidence.contains(interviewRequirements[id])).toSet();
+    final selected = map['suspectId'];
     return MysteryCaseEngine(
-      collectedEvidence: readSet('collectedEvidence', evidenceIds),
-      connectedLinks: readSet('connectedLinks', linkRequirements.keys.toSet()),
-      interviewedSuspects: readSet(
-        'interviewedSuspects', interviewRequirements.keys.toSet(),
-      ),
-      suspectId: interviewRequirements.containsKey(map['suspectId'])
-          ? map['suspectId'] as String
+      collectedEvidence: evidence,
+      connectedLinks: links,
+      interviewedSuspects: interviews,
+      suspectId: selected is String && interviews.contains(selected)
+          ? selected
           : null,
     );
   }
