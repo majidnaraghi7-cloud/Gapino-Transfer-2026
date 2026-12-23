@@ -126,11 +126,10 @@ class _GoldPlansTab extends StatelessWidget {
 }
 
 class _GoldMessage extends StatelessWidget {
-  const _GoldMessage({required this.icon, required this.title, required this.message, this.action});
+  const _GoldMessage({required this.icon, required this.title, required this.message});
   final IconData icon;
   final String title;
   final String message;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -142,7 +141,6 @@ class _GoldMessage extends StatelessWidget {
         Text(title, style: const TextStyle(color: _goldAccent, fontSize: 17, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8),
         Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, height: 1.8)),
-        if (action != null) ...[const SizedBox(height: 12), action!],
       ]),
     ),
   );
