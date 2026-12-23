@@ -120,3 +120,12 @@ A defect is closed only with the applicable evidence:
 - Physical-device tests: **not yet performed for the current candidate**.
 - Release readiness: **not approved**.
 
+
+
+## 7. Additional repair recorded after the initial register
+
+- **OTP transport hardening** — commit `56931fa0903b5110c5c3d82637d588069d3fd202`.
+  - Production SMS provider configuration now requires a valid HTTPS URL and a non-empty provider token.
+  - SMS cURL connection and total request timeouts are bounded (5 and 15 seconds), and HTTPS is enforced at the transport layer.
+  - OTP verification rejects malformed phone numbers and non-six-digit codes before querying the database.
+  - Source read-back verified. Automated PHP lint and real SMS-provider verification remain pending because the latest GitHub Actions jobs have not started runner steps.
