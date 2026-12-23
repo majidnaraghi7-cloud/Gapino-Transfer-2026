@@ -12,14 +12,14 @@ const _muted = Color(0xFFA8B1C5);
 class GapinoDashboard extends StatelessWidget {
   const GapinoDashboard({
     super.key,
-    required this.coins,
+    required this.onOpenChat,
     required this.onOpenGames,
     required this.onOpenBooks,
     required this.onOpenFilms,
     required this.onOpenFortune,
   });
 
-  final ValueListenable<int> coins;
+  final VoidCallback onOpenChat;
   final VoidCallback onOpenGames;
   final VoidCallback onOpenBooks;
   final VoidCallback onOpenFilms;
@@ -33,11 +33,24 @@ class GapinoDashboard extends StatelessWidget {
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            sliver: SliverToBoxAdapter(child: _TopBar(coins: coins)),
+            sliver: SliverToBoxAdapter(child: _TopBar()),
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
             sliver: SliverToBoxAdapter(child: _CinematicHero(onTap: onOpenGames)),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            sliver: SliverToBoxAdapter(
+              child: _WorldCard(
+                title: 'گفتگوها',
+                subtitle: 'ارتباط با دوستان و جامعه گپینو',
+                icon: Icons.forum_rounded,
+                accent: _violet,
+                height: 118,
+                onTap: onOpenChat,
+              ),
+            ),
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
@@ -165,8 +178,7 @@ class _StarFieldPainter extends CustomPainter {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.coins});
-  final ValueListenable<int> coins;
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) => Row(children: [
@@ -188,22 +200,6 @@ class _TopBar extends StatelessWidget {
         Text('PLAY  •  DISCOVER  •  CONNECT', style: TextStyle(fontSize: 8, letterSpacing: 1.15, color: _muted, fontWeight: FontWeight.w600)),
       ],
     )),
-    ValueListenableBuilder<int>(
-      valueListenable: coins,
-      builder: (_, value, __) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .055),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: _gold.withValues(alpha: .35)),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.toll_rounded, color: _gold, size: 17),
-          const SizedBox(width: 6),
-          Text('$value', style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 13)),
-        ]),
-      ),
-    ),
   ]);
 }
 
