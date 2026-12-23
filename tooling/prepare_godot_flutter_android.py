@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch the generated Flutter Android host for the Gapino Godot embedding proof."""
+"""Prepare a FlutterFragmentActivity host with an in-process GodotFragment."""
 from pathlib import Path
 import re
 import shutil
@@ -22,7 +22,8 @@ if not gradle.exists():
 s = gradle.read_text()
 
 if gradle.suffix == ".kts":
-    s = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = maxOf(flutter.minSdkVersion, 24)", s)
+    s = re.sub(r"minSdk\\s*=\\s*flutter\\.minSdkVersion",
+               "minSdk = maxOf(flutter.minSdkVersion, 24)", s)
     if "ignoreAssetsPattern" not in s:
         if "android {" not in s:
             raise SystemExit("Could not locate android block")
@@ -30,21 +31,35 @@ if gradle.suffix == ".kts":
     androidResources {
         ignoreAssetsPattern = "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
     }""", 1)
-    dep = '    implementation("org.godotengine:godot:4.8.0.stable")\n    implementation("androidx.core:core-splashscreen:1.2.0")\n    implementation("androidx.fragment:fragment:1.9.1")\n    implementation(files("libs/gapino-godot-proof.aar"))'
+    deps = [
+        'implementation("org.godotengine:godot:4.8.0.stable")',
+        'implementation("androidx.core:core-splashscreen:1.2.0")',
+        'implementation("androidx.fragment:fragment:1.9.1")',
+        'implementation(files("libs/gapino-godot-proof.aar"))',
+    ]
     if "org.godotengine:godot:4.8.0.stable" not in s:
-        s, count = re.subn(r"dependencies\s*\{", lambda m: m.group(0) + "\n" + dep, s, count=1)
-        if count == 0:
-            s += "\n\ndependencies {\n" + dep + "\n}\n"
+        dep = "\\n".join("    " + item for item in deps)
+        s, count = re.subn(r"dependencies\\s*\\{",
+                           lambda m: m.group(0) + "\\n" + dep, s, count=1)
+        if count != 1:
+            raise SystemExit("Could not locate app dependencies block")
 else:
-    s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 24", s)
+    s = re.sub(r"minSdkVersion\\s+flutter\\.minSdkVersion", "minSdkVersion 24", s)
     if "ignoreAssetsPattern" not in s:
         s = s.replace("android {", """android {
     aaptOptions {
         ignoreAssetsPattern "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
     }""", 1)
-    dep = '    implementation "org.godotengine:godot:4.8.0.stable"\n    implementation "androidx.core:core-splashscreen:1.2.0"\n    implementation "androidx.fragment:fragment:1.9.1"\n    implementation files("libs/gapino-godot-proof.aar")'
+    deps = [
+        'implementation "org.godotengine:godot:4.8.0.stable"',
+        'implementation "androidx.core:core-splashscreen:1.2.0"',
+        'implementation "androidx.fragment:fragment:1.9.1"',
+        'implementation files("libs/gapino-godot-proof.aar")',
+    ]
     if "org.godotengine:godot:4.8.0.stable" not in s:
-        s, count = re.subn(r"dependencies\s*\{", lambda m: m.group(0) + "\n" + dep, s, count=1)
+        dep = "\\n".join("    " + item for item in deps)
+        s, count = re.subn(r"dependencies\\s*\\{",
+                           lambda m: m.group(0) + "\\n" + dep, s, count=1)
         if count != 1:
             raise SystemExit("Could not locate app dependencies block")
 gradle.write_text(s)
@@ -53,42 +68,85 @@ matches = list((app / "src/main/kotlin").rglob("MainActivity.kt"))
 if len(matches) != 1:
     raise SystemExit(f"Expected one generated MainActivity.kt, found {len(matches)}")
 activity = matches[0]
-k = activity.read_text()
-if "gapino/godot" not in k:
-    imports = "import android.content.Intent\nimport io.flutter.plugin.common.MethodChannel\n"
-    package_end = k.find("\n")
-    k = k[:package_end + 1] + "\n" + imports + k[package_end + 1:]
+source = activity.read_text()
+source = re.sub(r"import io\\.flutter\\.embedding\\.android\\.FlutterActivity",
+                "import io.flutter.embedding.android.FlutterFragmentActivity", source)
+source = re.sub(r"class MainActivity\\s*:\\s*FlutterActivity\\s*\\(\\s*\\)",
+                "class MainActivity : FlutterFragmentActivity(), GodotHost", source)
+if "class MainActivity : FlutterFragmentActivity(), GodotHost" not in source:
+    raise SystemExit("Could not convert generated MainActivity to FlutterFragmentActivity")
+
+required_imports = [
+    "import org.godotengine.godot.Godot",
+    "import org.godotengine.godot.GodotFragment",
+    "import org.godotengine.godot.GodotHost",
+    "import org.godotengine.godot.plugin.GodotPlugin",
+    "import io.flutter.plugin.common.MethodChannel",
+]
+for item in required_imports:
+    if item not in source:
+        source = source.replace("import io.flutter.embedding.android.FlutterFragmentActivity",
+                                "import io.flutter.embedding.android.FlutterFragmentActivity\\n" + item, 1)
+
+if "gapino/godot" not in source:
     body = """
+    private var godotFragment: GodotFragment? = null
+    private var gapinoPlugin: GapinoHostPlugin? = null
+
     override fun configureFlutterEngine(flutterEngine: io.flutter.embedding.engine.FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gapino/godot")
             .setMethodCallHandler { call, result ->
-                if (call.method == "launchProof") {
-                    try {
-                        startActivity(Intent(this, com.godot.game.GodotApp::class.java))
-                        result.success(true)
-                    } catch (error: Exception) {
-                        result.error("GODOT_LAUNCH_FAILED", error.message, null)
+                when (call.method) {
+                    "launchProof" -> {
+                        try {
+                            val existing = supportFragmentManager.findFragmentByTag("gapino_godot")
+                            if (existing == null) {
+                                val fragment = GodotFragment()
+                                godotFragment = fragment
+                                supportFragmentManager.beginTransaction()
+                                    .setReorderingAllowed(true)
+                                    .add(android.R.id.content, fragment, "gapino_godot")
+                                    .addToBackStack("gapino_godot")
+                                    .commit()
+                            } else {
+                                godotFragment = existing as? GodotFragment
+                            }
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("GODOT_FRAGMENT_FAILED", error.message, null)
+                        }
                     }
-                } else {
-                    result.notImplemented()
+                    "closeProof" -> {
+                        if (supportFragmentManager.backStackEntryCount > 0) {
+                            supportFragmentManager.popBackStack()
+                        }
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
                 }
             }
     }
+
+    override fun getActivity() = this
+
+    override fun getGodot() = godotFragment?.godot
+
+    override fun getHostPlugins(godot: Godot): Set<GodotPlugin> {
+        if (gapinoPlugin == null) gapinoPlugin = GapinoHostPlugin(godot)
+        return setOf(gapinoPlugin!!)
+    }
 """
-    # Flutter's generated Kotlin template may use the concise
-    # "class MainActivity : FlutterActivity()" form with no class braces.
-    if re.search(r"class\s+MainActivity\s*:\s*FlutterActivity\s*\(\s*\)\s*\{", k):
-        close = k.rfind("}")
-        if close < 0:
-            raise SystemExit("MainActivity class closing brace not found")
-        k = k[:close] + body + k[close:]
-    else:
-        concise = re.search(r"(?m)^(\s*class\s+MainActivity\s*:\s*FlutterActivity\s*\(\s*\)\s*)$", k)
-        if not concise:
-            raise SystemExit("Could not recognize generated MainActivity class declaration")
-        k = k[:concise.start()] + concise.group(1) + " {\n" + body + "}\n" + k[concise.end():]
-    activity.write_text(k)
+    class_plugin = """
+private class GapinoHostPlugin(godot: Godot) : GodotPlugin(godot) {
+    override fun getPluginName() = "GapinoHostPlugin"
+}
+"""
+    close = source.rfind("}")
+    if close < 0:
+        raise SystemExit("MainActivity class body not found")
+    source = source[:close] + body + source[close:] + "\\n" + class_plugin
+activity.write_text(source)
 
 print(f"Patched {gradle.relative_to(root)} and {activity.relative_to(root)}")
-print("Installed local AAR and declared Godot 4.8.0.stable runtime dependency")
+print("Godot now launches as a GodotFragment in the FlutterFragmentActivity host; no GodotApp Activity launch is used.")
