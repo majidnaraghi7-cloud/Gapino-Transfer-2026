@@ -318,6 +318,15 @@ class ApiService {
         if (planCode != null) 'plan_code': planCode,
       });
 
+  Future<Map<String, dynamic>> wallet() =>
+      _request('GET', '/v1/wallet', auth: true);
+
+  Future<List<Map<String, dynamic>>> walletTransactions() async {
+    final result = await _request('GET', '/v1/wallet/transactions', auth: true);
+    return (result['transactions'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
   Future<Map<String, dynamic>> adminModeration() =>
       _request('GET', '/v1/admin/moderation', auth: true);
 
