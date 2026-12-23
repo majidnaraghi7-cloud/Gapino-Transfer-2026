@@ -713,10 +713,20 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                         children: [
                                           Text((item['body'] ?? '').toString(), style: const TextStyle(height: 1.65)),
                                           const SizedBox(height: 3),
-                                          Text(
-                                            item['status'] == 'pending' ? 'در صف ارسال' : _timeLabel(item['created_at']),
-                                            style: const TextStyle(fontSize: 9, color: Colors.white38),
-                                          ),
+                                          Builder(builder: (context) {
+                                            final readCount = int.tryParse(item['read_count']?.toString() ?? '0') ?? 0;
+                                            final statusLabel = item['status'] == 'pending'
+                                                ? 'در صف ارسال'
+                                                : (mine && !widget.isRoom && item['is_read_by_peer'] == true
+                                                    ? 'خوانده شد'
+                                                    : (mine && widget.isRoom && readCount > 0
+                                                        ? 'خوانده شد توسط $readCount نفر'
+                                                        : (mine ? 'ارسال شد • ${_timeLabel(item['created_at'])}' : _timeLabel(item['created_at']))));
+                                            return Text(statusLabel,
+                                              style: TextStyle(fontSize: 9,
+                                                color: mine && (item['is_read_by_peer'] == true || readCount > 0)
+                                                    ? _chatGold : Colors.white38));
+                                          }),
                                         ],
                                       ),
                                     ),
