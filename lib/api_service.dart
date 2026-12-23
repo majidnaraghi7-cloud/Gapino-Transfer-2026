@@ -41,9 +41,8 @@ class ApiService {
     return body;
   }
 
-  Future<String?> requestOtp(String phone) async {
-    final result = await _request('POST', '/v1/auth/request-otp', data: {'phone': phone});
-    return result['debug_code']?.toString();
+  Future<void> requestOtp(String phone) async {
+    await _request('POST', '/v1/auth/request-otp', data: {'phone': phone});
   }
 
   Future<void> verifyOtp(String phone, String code) async {
