@@ -23,6 +23,10 @@ class _ChatHubPageState extends State<ChatHubPage> {
   List<Map<String, dynamic>> _rooms = [];
   List<Map<String, dynamic>> _conversations = [];
   int _section = 0;
+  final TextEditingController _loginPhone = TextEditingController();
+  final TextEditingController _loginCode = TextEditingController();
+  bool _otpRequested = false;
+  String? _debugOtp;
 
   @override
   void initState() {
@@ -56,6 +60,110 @@ class _ChatHubPageState extends State<ChatHubPage> {
       });
     }
   }
+
+  Future<void> _requestLoginCode() async {
+    final phone = _loginPhone.text.trim();
+    if (phone.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final debugCode = await _api.requestOtp(phone);
+      if (!mounted) return;
+      setState(() {
+        _otpRequested = true;
+        _debugOtp = debugCode;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(debugCode == null
+            ? 'کد ورود ارسال شد؛ پیامک را بررسی کن.'
+            : 'کد آزمایشی محیط توسعه: $debugCode')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _verifyLoginCode() async {
+    final phone = _loginPhone.text.trim();
+    final code = _loginCode.text.trim();
+    if (phone.isEmpty || code.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await _api.verifyOtp(phone, code);
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _loginPrompt() => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.lock_person_rounded, color: _chatGold, size: 52),
+            const SizedBox(height: 14),
+            const Text('ورود امن به گفتگوها',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            const Text('برای شروع گفتگو، شماره موبایلت را وارد کن تا کد یک‌بارمصرف دریافت کنی.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white60, height: 1.8)),
+            const SizedBox(height: 18),
+            TextField(
+              controller: _loginPhone,
+              keyboardType: TextInputType.phone,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(labelText: 'شماره موبایل', hintText: '09xxxxxxxxx'),
+            ),
+            if (_otpRequested) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _loginCode,
+                keyboardType: TextInputType.number,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(labelText: 'کد یک‌بارمصرف'),
+              ),
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _busy ? null : (_otpRequested ? _verifyLoginCode : _requestLoginCode),
+                child: Text(_busy ? 'لطفاً صبر کن...' : (_otpRequested ? 'تأیید و ورود' : 'دریافت کد ورود')),
+              ),
+            ),
+            if (_otpRequested)
+              TextButton(
+                onPressed: _busy ? null : () => setState(() {
+                  _otpRequested = false;
+                  _debugOtp = null;
+                  _loginCode.clear();
+                }),
+                child: const Text('تغییر شماره موبایل'),
+              ),
+            if (_debugOtp != null)
+              const Text('کد آزمایشی فقط در محیط توسعه نمایش داده می‌شود.',
+                  style: TextStyle(color: Colors.orangeAccent, fontSize: 10)),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Future<void> _startPrivateChat() async {
     final phone = TextEditingController();
@@ -118,6 +226,13 @@ class _ChatHubPageState extends State<ChatHubPage> {
   }
 
   @override
+  void dispose() {
+    _loginPhone.dispose();
+    _loginCode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (!_api.configured) {
       return _notice(
@@ -126,13 +241,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
         body: 'برای فعال‌شدن گفتگوها، نشانی امن سرور گپینو باید تنظیم شود.',
       );
     }
-    if (!_api.isLoggedIn && !_loading) {
-      return _notice(
-        icon: Icons.lock_outline_rounded,
-        title: 'برای گفتگو وارد حساب شو',
-        body: 'ابتدا از بخش حساب من با شماره موبایل وارد شو؛ سپس گفتگوهای خصوصی و اتاق‌های عمومی در دسترس خواهند بود.',
-      );
-    }
+    if (!_api.isLoggedIn && !_loading) return _loginPrompt();
     return Column(
       children: [
         Padding(
