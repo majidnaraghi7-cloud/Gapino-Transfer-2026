@@ -140,3 +140,13 @@ This checkpoint is a recovery note, not a backup archive of every repository fil
 - Commit `6587b78bb754265ac51c0772882e3b7399eef66c` marks the earlier five-section Discover description as superseded and explicitly points to the current three-section launch scope.
 - Current branch head at this amendment: `6587b78bb754265ac51c0772882e3b7399eef66c`.
 - The latest CI run `51437607588` was started for commit `f96c586b57e46c2424c51383b8bfeb192ed21bed`, before these documentation-only commits. Its result must be recorded separately and must not be interpreted as validating the newer head.
+
+
+## Checkpoint amendment — repository hygiene and documentation
+
+- Commit `43a33d4b4ae951a4c03d90c2fa328bc0b2805a7e`: README rewritten to match the current product scope and explicitly state unfinished release gates.
+- Commit `6587b78bb754265ac51c0772882e3b7399eef66c`: earlier conflicting five-section Discover wording marked as superseded; current launch scope is Daily Challenge, Games, Knowledge.
+- Commit `9eb5a22e5fc1907e54309d713df39a0714e1679b`: backend environment example cleaned up (duplicate ADMIN_PHONE removed, HTTPS example URL and explicit CORS origin placeholder added).
+- Commit `45cfb6523442b368602af406dec8629067b9ffd8`: duplicate owner/admin bootstrap instructions removed from backend README.
+- Branch head before this checkpoint amendment: `45cfb6523442b368602af406dec8629067b9ffd8`.
+- Validation run `51437607588` was still running against the test-fix commit `f96c586b57e46c2424c51383b8bfeb192ed21bed`; PHP validation and Flutter analysis passed, and Flutter tests were in progress. Documentation-only commits and backend environment documentation changes after that commit were not covered by this run. Run `51437923422` for the backend-path commit was cancelled and is not a pass.
