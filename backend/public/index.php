@@ -359,6 +359,10 @@ try {
    $q=$pdo->prepare('SELECT 1 FROM user_blocks WHERE (blocker_id=:me AND blocked_id=:other) OR (blocker_id=:other2 AND blocked_id=:me2)');
    $q->execute(['me'=>$u['id'],'other'=>$request['sender_id'],'other2'=>$request['sender_id'],'me2'=>$u['id']]);
    if($q->fetch()) { $pdo->rollBack(); out(['error'=>'به‌دلیل تنظیمات مسدودسازی امکان پذیرش وجود ندارد'],403); }
+   // Serialize acceptance for this user pair, preventing duplicate conversations
+   // when reciprocal pending requests are accepted concurrently.
+   $pdo->prepare("SELECT pg_advisory_xact_lock(hashtext(LEAST(:a,:b)||':'||GREATEST(:a2,:b2)))")
+       ->execute(['a'=>$u['id'],'b'=>$request['sender_id'],'a2'=>$u['id'],'b2'=>$request['sender_id']]);
    $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1');
    $q->execute(['a'=>$u['id'],'b'=>$request['sender_id']]); $conversation=$q->fetchColumn();
    if(!$conversation) {
