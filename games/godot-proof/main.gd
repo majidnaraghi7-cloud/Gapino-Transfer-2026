@@ -350,7 +350,24 @@ func _refresh_case_board() -> void:
 	lines.append("• ساعت ۲۲:۱۴ — تماس ثبت‌شده در تلفن همراه")
 	lines.append("• پیش از نیمه‌شب — اشاره یادداشت به راهروی شرقی")
 	lines.append("• زمان سایر رویدادها هنوز با مدرک قطعی مشخص نشده است.")
-	case_board_label.text = "\n".join(lines)
+	lines.append("")
+	lines.append("تناقض‌های ثبت‌شده:")
+	var contradiction_lines := {
+		"manager_corridor":"• آرش: انکار حضور در راهروی شرقی ↔ یادداشتِ راهرو",
+		"manager_key":"• آرش: ادعای محدود بودن دسترسی به کلید ↔ وجود کلید یدکی اتاق",
+		"guest_phone":"• نادر: انکار تماس ↔ سابقه تماس ساعت ۲۲:۱۴",
+		"guest_photo":"• نادر: حضور در عکس را تأیید می‌کند؛ نقش فرد پشت به دوربین هنوز مبهم است",
+		"staff_case":"• لیلا: انکار جابه‌جایی چمدان ↔ قفل دستکاری‌شده",
+		"staff_glass":"• لیلا: ادعای نظافت پیش از حادثه ↔ اثر انگشت ناقص روی لیوان"
+	}
+	var contradiction_count := 0
+	for key in contradiction_lines:
+		if interview_progress.has(key):
+			lines.append(str(contradiction_lines[key]))
+			contradiction_count += 1
+	if contradiction_count == 0:
+		lines.append("• هنوز بازجویی ثبت نشده است.")
+	case_board_label.text = "\\n".join(lines)
 
 
 
@@ -503,7 +520,7 @@ func _inspect_center() -> void:
 	var center := get_viewport().get_visible_rect().size * 0.5
 	var origin := camera.project_ray_origin(center)
 	var direction := camera.project_ray_normal(center)
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 7.0)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 9.0)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		detail_label.text = "مدرکی در مرکز دید نیست. محیط را با کشیدن انگشت بررسی کنید."
