@@ -523,3 +523,4 @@ func _update_hud() -> void:
 		detail_label.text = "هر ۶ مدرک ثبت شد. به سه مظنون نزدیک شوید و پرسش‌های بازشده را مطرح کنید."
 	else:
 		status_label.text = "در حال تحقیق"
+	_refresh_case_board()
