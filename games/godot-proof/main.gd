@@ -265,12 +265,18 @@ func _open_interview(suspect_id: String) -> void:
 	for option in options:
 		var button := Button.new()
 		var unlocked: bool = collected.has(str(option.evidence))
-		button.text = str(option.label) if unlocked else "🔒 " + str(option.label) + " — ابتدا مدرک را پیدا کن"
-		button.disabled = not unlocked
-		var reply_text: String = str(option.reply)
 		var progress_key := suspect_id + "_" + str(option.id)
+		var already_answered: bool = interview_progress.has(progress_key)
+		if already_answered:
+			button.text = "✓ " + str(option.label) + " — ثبت شده"
+		else:
+			button.text = str(option.label) if unlocked else "🔒 " + str(option.label) + " — ابتدا مدرک را پیدا کن"
+		button.disabled = not unlocked or already_answered
+		var reply_text: String = str(option.reply)
 		button.pressed.connect(func():
 			interview_progress[progress_key] = true
+			button.disabled = true
+			button.text = "✓ " + str(option.label) + " — ثبت شده"
 			interview_detail.text = reply_text
 			_refresh_case_board()
 			_save_case_progress()
