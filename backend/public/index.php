@@ -246,7 +246,12 @@ try {
     WHERE r.sender_id=:me3 OR r.recipient_id=:me4
     ORDER BY r.created_at DESC LIMIT 100");
   $q->execute(['me'=>$u['id'],'me2'=>$u['id'],'me3'=>$u['id'],'me4'=>$u['id']]);
-  out(['requests'=>$q->fetchAll()]);
+  $requests=$q->fetchAll();
+  $q=db()->prepare("SELECT COUNT(*) FROM chat_requests WHERE sender_id=:u AND created_at>=date_trunc('day',NOW())");
+  $q->execute(['u'=>$u['id']]); $used=(int)$q->fetchColumn();
+  $q=db()->query("SELECT setting_value #>> '{}' FROM revenue_settings WHERE setting_key='chat_request_coin_cost'");
+  $cost=(int)$q->fetchColumn();
+  out(['requests'=>$requests,'free_requests_remaining'=>max(0,6-$used),'coin_cost'=>$cost]);
  }
  if($method==='POST' && $path==='/v1/chat-requests') {
   $b=body(); $other=trim((string)($b['user_id']??''));
@@ -318,7 +323,7 @@ try {
    $pdo->commit(); out(['status'=>'accepted','conversation_id'=>$conversation]);
   } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
  }
- if($method==='POST' && $path==='/v1/conversations') { $other=(string)(body()['user_id']??''); if($other===''||$other===$u['id']) out(['error'=>'A different user_id is required'],422); $check=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $check->execute(['id'=>$other]); if(!$check->fetch()) out(['error'=>'کاربر مقصد پیدا نشد'],404); $blocked=db()->prepare('SELECT 1 FROM user_blocks WHERE (blocker_id=:me AND blocked_id=:other) OR (blocker_id=:other2 AND blocked_id=:me2)'); $blocked->execute(['me'=>$u['id'],'other'=>$other,'other2'=>$other,'me2'=>$u['id']]); if($blocked->fetch()) out(['error'=>'امکان شروع گفتگو به‌دلیل تنظیمات مسدودسازی وجود ندارد'],403); $pdo=db(); $pdo->beginTransaction(); $q=$pdo->prepare('SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=:a JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=:b LIMIT 1'); $q->execute(['a'=>$u['id'],'b'=>$other]); $row=$q->fetch(); if($row){$pdo->commit();out(['conversation_id'=>$row['id']]);} $id=$pdo->query('INSERT INTO conversations DEFAULT VALUES RETURNING id')->fetchColumn(); $q=$pdo->prepare('INSERT INTO conversation_members(conversation_id,user_id) VALUES(:c,:u)'); $q->execute(['c'=>$id,'u'=>$u['id']]); $q->execute(['c'=>$id,'u'=>$other]); $pdo->commit(); out(['conversation_id'=>$id],201); }
+ if($method==='POST' && $path==='/v1/conversations') out(['error'=>'شروع گفتگوی خصوصی باید از مسیر درخواست و پذیرش انجام شود.'],410);
 
  if($method==='POST' && preg_match('#^/v1/messages/([0-9a-f-]+)/edit$#i',$path,$m)) {
   $b=body(); $text=trim((string)($b['body']??''));
