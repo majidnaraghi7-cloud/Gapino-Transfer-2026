@@ -734,6 +734,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           break;
       }
       if (!mounted) return;
+      if (action == 'transfer') {
+        Navigator.pop(this.context);
+        return;
+      }
       ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content: Text('تغییرات گروه ثبت شد.')));
       await _showGroupMembers();
     } catch (e) {
