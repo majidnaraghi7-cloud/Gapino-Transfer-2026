@@ -12,6 +12,7 @@ on:
       - feature/premium-gapino-redesign
       - feature/gapino-cinematic-ui
       - feature/gapino-real-3d-games
+      - work/gapino-superapp-redesign
     paths:
       - 'backend/**'
       - 'lib/**'
