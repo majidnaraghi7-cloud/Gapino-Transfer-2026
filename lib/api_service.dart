@@ -231,6 +231,9 @@ class ApiService {
   Future<Map<String, dynamic>> respondChatRequest(String requestId, String decision) =>
       _request('POST', '/v1/chat-requests/$requestId/respond', auth: true, data: {'decision': decision});
 
+  Future<Map<String, dynamic>> cancelChatRequest(String requestId) =>
+      _request('POST', '/v1/chat-requests/$requestId/cancel', auth: true);
+
   Future<String> createConversation(String userId) async {
     final result = await _request('POST', '/v1/conversations', auth: true, data: {'user_id': userId});
     return result['conversation_id'].toString();
