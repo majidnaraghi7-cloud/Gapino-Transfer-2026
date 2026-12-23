@@ -27,6 +27,20 @@ var verdict_result: Label
 var verdict_submitted := false
 var verdict_suspect_id := ""
 
+const DIAGNOSTIC_PREFIX := "[GAPINO][ROOM13]"
+
+func _report_diagnostic(code: String, stage: String, message: String, fatal := false) -> void:
+	var entry := "%s[%s][%s] %s" % [DIAGNOSTIC_PREFIX, code, stage, message]
+	if fatal:
+		push_error(entry)
+	else:
+		push_warning(entry)
+	if is_instance_valid(status_label):
+		status_label.text = "خطا در %s — کد %s" % [stage, code]
+	if is_instance_valid(detail_label):
+		detail_label.text = "عملیات کامل نشد. کد گزارش: %s. جزئیات فنی در گزارش خطا ثبت شد." % code
+
+
 const EVIDENCE := [
 	{"id":"phone", "title":"تلفن همراه", "detail":"آخرین تماس ساعت ۲۲:۱۴ ثبت شده؛ تماس از شماره‌ای ناشناس بوده است.", "pos":Vector3(-1.75, 0.88, -3.05), "color":Color(0.16,0.19,0.24)},
 	{"id":"glass", "title":"لیوان شکسته", "detail":"اثر انگشت ناقصی روی لبه لیوان دیده می‌شود؛ لیوان پیش از حادثه جابه‌جا شده است.", "pos":Vector3(2.2, 0.72, -3.35), "color":Color(0.42,0.8,0.88)},
@@ -427,7 +441,7 @@ func _save_case_progress() -> void:
 	}
 	var file := FileAccess.open("user://room13_progress.json", FileAccess.WRITE)
 	if file == null:
-		push_warning("Could not save Room 13 progress: " + str(FileAccess.get_open_error()))
+		_report_diagnostic("R13-SAVE-001", "ذخیره پیشرفت", "FileAccess.open failed: " + str(FileAccess.get_open_error()), true)
 		return
 	file.store_string(JSON.stringify(payload))
 	file.close()
@@ -437,12 +451,12 @@ func _load_case_progress() -> void:
 		return
 	var file := FileAccess.open("user://room13_progress.json", FileAccess.READ)
 	if file == null:
-		push_warning("Could not load Room 13 progress: " + str(FileAccess.get_open_error()))
+		_report_diagnostic("R13-LOAD-001", "بازیابی پیشرفت", "FileAccess.open failed: " + str(FileAccess.get_open_error()), true)
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
 	if typeof(parsed) != TYPE_DICTIONARY:
-		push_warning("Room 13 save file is invalid; starting a fresh case.")
+		_report_diagnostic("R13-LOAD-002", "اعتبارسنجی فایل ذخیره", "Save root is not a Dictionary; a fresh case will be started.")
 		return
 
 	# Validate collection types before iterating. A damaged or older save must
@@ -450,10 +464,10 @@ func _load_case_progress() -> void:
 	var saved_evidence: Variant = parsed.get("collected", [])
 	var saved_interviews: Variant = parsed.get("interviews", [])
 	if typeof(saved_evidence) != TYPE_ARRAY:
-		push_warning("Room 13 evidence save data is invalid; ignoring saved evidence.")
+		_report_diagnostic("R13-LOAD-003", "اعتبارسنجی مدارک", "Saved evidence collection is not an Array; saved evidence was ignored.")
 		saved_evidence = []
 	if typeof(saved_interviews) != TYPE_ARRAY:
-		push_warning("Room 13 interview save data is invalid; ignoring saved interviews.")
+		_report_diagnostic("R13-LOAD-004", "اعتبارسنجی بازجویی‌ها", "Saved interview collection is not an Array; saved interviews were ignored.")
 		saved_interviews = []
 
 	for evidence_id in saved_evidence:
@@ -544,9 +558,14 @@ func _submit_verdict(suspect_id: String) -> void:
 	verdict_panel.show()
 
 func _send_score_to_gapino(score: int) -> void:
-	if Engine.has_singleton("GapinoHostPlugin"):
-		var bridge = Engine.get_singleton("GapinoHostPlugin")
-		bridge.submitScore(score)
+	if not Engine.has_singleton("GapinoHostPlugin"):
+		_report_diagnostic("R13-BRIDGE-001", "ارسال امتیاز", "GapinoHostPlugin singleton is unavailable; score was not delivered.", true)
+		return
+	var bridge = Engine.get_singleton("GapinoHostPlugin")
+	if bridge == null or not bridge.has_method("submitScore"):
+		_report_diagnostic("R13-BRIDGE-002", "ارسال امتیاز", "Bridge singleton does not expose submitScore(score).", true)
+		return
+	bridge.submitScore(score)
 
 func _build_evidence() -> void:
 	for clue in EVIDENCE:
