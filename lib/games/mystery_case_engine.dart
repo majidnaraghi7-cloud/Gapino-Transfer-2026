@@ -91,6 +91,32 @@ class MysteryCaseEngine {
         ? MysteryOutcome.correct : MysteryOutcome.partial;
   }
 
+  Map<String, Object?> toMap() => {
+    'collectedEvidence': collectedEvidence.toList(),
+    'connectedLinks': connectedLinks.toList(),
+    'interviewedSuspects': interviewedSuspects.toList(),
+    'suspectId': suspectId,
+  };
+
+  factory MysteryCaseEngine.fromMap(Map<String, dynamic> map) {
+    Set<String> readSet(String key, Set<String> allowed) {
+      final value = map[key];
+      if (value is! List) return <String>{};
+      return value.whereType<String>().where(allowed.contains).toSet();
+    }
+
+    return MysteryCaseEngine(
+      collectedEvidence: readSet('collectedEvidence', evidenceIds),
+      connectedLinks: readSet('connectedLinks', linkRequirements.keys.toSet()),
+      interviewedSuspects: readSet(
+        'interviewedSuspects', interviewRequirements.keys.toSet(),
+      ),
+      suspectId: interviewRequirements.containsKey(map['suspectId'])
+          ? map['suspectId'] as String
+          : null,
+    );
+  }
+
   int get outcomeScore {
     switch (evaluate()) {
       case MysteryOutcome.correct: return 100;

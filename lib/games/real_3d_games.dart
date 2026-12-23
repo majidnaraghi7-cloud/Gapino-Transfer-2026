@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide Material;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 import 'mystery_case_engine.dart';
+import 'mystery_case_progress_store.dart';
 
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
@@ -165,6 +166,7 @@ class Real3DMysteryCasePage extends StatefulWidget {
   @override State<Real3DMysteryCasePage> createState()=>_Real3DMysteryCasePageState();
 }
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
+  final _progressStore = MysteryCaseProgressStore();
   int _selected=-1,_found=0;
   bool _solved=false;
   MysteryCaseEngine _engine = const MysteryCaseEngine();
@@ -193,6 +195,53 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   late final _key=CylinderGeometry(bottomRadius:.11,topRadius:.11,height:.5);
   late final _cup=CylinderGeometry(bottomRadius:.19,topRadius:.13,height:.45);
   late final _orb=SphereGeometry(radius:.24);
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreProgress());
+  }
+
+  Future<void> _restoreProgress() async {
+    final saved = await _progressStore.load();
+    if (!mounted || saved == null || saved['version'] != 1) return;
+    final rawEngine = saved['engine'];
+    if (rawEngine is! Map<String, dynamic>) return;
+    final restored = MysteryCaseEngine.fromMap(rawEngine);
+    final rawOutcome = saved['outcome'];
+    MysteryOutcome? restoredOutcome;
+    for (final value in MysteryOutcome.values) {
+      if (value.name == rawOutcome) {
+        restoredOutcome = value;
+        break;
+      }
+    }
+    setState(() {
+      _engine = restored;
+      _found = _clueIds.asMap().entries.fold<int>(
+        0,
+        (mask, entry) => restored.collectedEvidence.contains(entry.value)
+            ? mask | (1 << entry.key)
+            : mask,
+      );
+      _solved = saved['solved'] == true &&
+          restored.evaluate() != MysteryOutcome.incomplete;
+      _outcome = _solved ? restoredOutcome ?? restored.evaluate() : null;
+    });
+  }
+
+  Future<void> _saveProgress() async {
+    await _progressStore.save(
+      engine: _engine,
+      solved: _solved,
+      outcome: _outcome,
+    );
+  }
+
+  void _updateEngine(MysteryCaseEngine next) {
+    setState(() => _engine = next);
+    unawaited(_saveProgress());
+  }
+
   List<Widget> _scene()=>[
     SceneNode(components:[DirectionalLightComponent(DirectionalLight(
       direction:vm.Vector3(-.6,-1,-.45),color:vm.Vector3(1,.78,.55),intensity:3.1,
@@ -215,6 +264,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       _found|=1<<i;
       _engine=_engine.collectEvidence(_clueIds[i]);
     });
+    _saveProgress();
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
@@ -268,7 +318,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 selected:_engine.connectedLinks.contains(item.$1),
                 label:Text(item.$2),
                 onSelected:_engine.availableLinks.contains(item.$1)
-                    ? (_) => setState(()=>_engine=_engine.connectEvidence(item.$1))
+                    ? (_) => _updateEngine(_engine.connectEvidence(item.$1))
                     : null,
                 selectedColor:const Color(0xFF51406F),
                 backgroundColor:const Color(0xFF211C30),
@@ -283,7 +333,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 selected:_engine.interviewedSuspects.contains(person.$1),
                 label:Text(person.$2),
                 onSelected:_engine.availableInterviews.contains(person.$1)
-                    ? (_) => setState(()=>_engine=_engine.interviewSuspect(person.$1))
+                    ? (_) => _updateEngine(_engine.interviewSuspect(person.$1))
                     : null,
                 selectedColor:const Color(0xFF51406F),
                 backgroundColor:const Color(0xFF211C30),
@@ -305,7 +355,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 selected:_engine.suspectId==person.$1,
                 label:Text(person.$2),
                 onSelected:_engine.interviewedSuspects.contains(person.$1)
-                    ? (_) => setState(()=>_engine=_engine.selectSuspect(person.$1))
+                    ? (_) => _updateEngine(_engine.selectSuspect(person.$1))
                     : null,
                 selectedColor:const Color(0xFF51406F),
                 backgroundColor:const Color(0xFF211C30),
@@ -319,6 +369,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 _outcome=_engine.evaluate();
                 _solved=true;
               });
+              _saveProgress();
               if(_engine.outcomeScore>0) widget.onScore(_engine.outcomeScore);
             },
             icon:const Icon(Icons.gavel_rounded),

@@ -58,6 +58,34 @@ void main() {
       expect(engine.evaluate(), MysteryOutcome.partial);
       expect(engine.outcomeScore, 45);
     });
+    test('round-trips saved evidence, links, interviews, and suspect choice', () {
+      var engine = const MysteryCaseEngine();
+      for (final clue in MysteryCaseEngine.evidenceIds) {
+        engine = engine.collectEvidence(clue);
+      }
+      engine = engine.connectEvidence('timeline')
+          .interviewSuspect('archivist').selectSuspect('archivist');
+      final restored = MysteryCaseEngine.fromMap(engine.toMap());
+      expect(restored.collectedEvidence, engine.collectedEvidence);
+      expect(restored.connectedLinks, engine.connectedLinks);
+      expect(restored.interviewedSuspects, engine.interviewedSuspects);
+      expect(restored.suspectId, engine.suspectId);
+      expect(restored.evaluate(), engine.evaluate());
+    });
+
+    test('ignores unknown values when restoring an old or damaged save', () {
+      final restored = MysteryCaseEngine.fromMap({
+        'collectedEvidence': ['brass_key', 'unknown_clue'],
+        'connectedLinks': ['access', 'unknown_link'],
+        'interviewedSuspects': ['guard', 'unknown_person'],
+        'suspectId': 'unknown_person',
+      });
+      expect(restored.collectedEvidence, {'brass_key'});
+      expect(restored.connectedLinks, {'access'});
+      expect(restored.interviewedSuspects, {'guard'});
+      expect(restored.suspectId, isNull);
+    });
+
     test('rejects an unsupported accusation without awarding points', () {
       var engine = const MysteryCaseEngine();
       for (final clue in MysteryCaseEngine.evidenceIds) { engine = engine.collectEvidence(clue); }
