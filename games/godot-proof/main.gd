@@ -533,7 +533,7 @@ func _build_evidence() -> void:
 				_add_evidence_mesh(body, _evidence_box(Vector3(0.12, 0.014, 0.018)), Color(0.22, 0.18, 0.14), Vector3(-0.035, 0.014, -0.025))
 			"key":
 				_add_evidence_mesh(body, _evidence_cylinder(0.035, 0.035, 0.22), Color(0.88, 0.66, 0.22), Vector3(0.045, 0, 0), 0.9, 0.22)
-				_add_evidence_mesh(body, _evidence_torus(0.07, 0.025), Color(0.88, 0.66, 0.22), Vector3(-0.09, 0, 0), 0.9, 0.22)
+				_add_evidence_mesh(body, _evidence_torus(0.025, 0.07), Color(0.88, 0.66, 0.22), Vector3(-0.09, 0, 0), 0.9, 0.22)
 			"photo":
 				_add_evidence_mesh(body, _evidence_box(Vector3(0.34, 0.025, 0.24)), Color(0.24, 0.16, 0.11), Vector3.ZERO, 0.15)
 				_add_evidence_mesh(body, _evidence_box(Vector3(0.29, 0.008, 0.19)), Color(0.72, 0.65, 0.48), Vector3(0, 0.017, 0), 0.05)
@@ -549,6 +549,8 @@ func _add_evidence_mesh(parent: Node3D, mesh: Mesh, tint: Color, local_pos: Vect
 	visual.position = local_pos
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
+	if tint.a < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.metallic = metal
 	material.roughness = rough
 	visual.material_override = material
