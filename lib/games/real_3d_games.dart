@@ -57,6 +57,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   bool _running = false, _done = false;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
   double _yaw = 0;
+  double _swipeDx = 0;
   late final _road = _mat(const Color(0xFF202633), rough: .8);
   late final _goldMat = _mat(_gold, metal: .9, rough: .2);
   late final _red = _mat(const Color(0xFFE83F5B), metal: .8, rough: .2);
@@ -154,10 +155,15 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: ColoredBox(color: const Color(0xFF141A27), child: GestureDetector(
-          onPanUpdate: (d) => setState(() => _yaw=(_yaw+d.delta.dx*.003).clamp(-.25,.25).toDouble()),
-          onPanEnd: (details) {
-            final dx = details.velocity.pixelsPerSecond.dx;
-            if (!_running || dx.abs() < 250) return;
+          onPanStart: (_) => _swipeDx = 0,
+          onPanUpdate: (d) {
+            _swipeDx += d.delta.dx;
+            setState(() => _yaw = (_yaw + d.delta.dx * .003).clamp(-.25, .25).toDouble());
+          },
+          onPanEnd: (_) {
+            final dx = _swipeDx;
+            _swipeDx = 0;
+            if (!_running || dx.abs() < 45) return;
             setState(() {
               _lane = (_lane + (dx < 0 ? 1 : -1)).clamp(0, 2).toInt();
               _message = 'مسیر ${_lane + 1} انتخاب شد؛ مراقب مانع بعدی باش.';
