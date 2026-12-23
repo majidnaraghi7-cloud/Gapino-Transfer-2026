@@ -323,7 +323,7 @@ func _refresh_case_board() -> void:
 	lines.append("")
 	lines.append("اظهارات ثبت‌شده: %d از ۶" % interview_progress.size())
 	for suspect_id in ["manager", "guest", "staff"]:
-		var suspect_name := {"manager":"آرش، مدیر هتل", "guest":"نادر، مهمان", "staff":"لیلا، مسئول خدمات"}[suspect_id]
+		var suspect_name: String = {"manager":"آرش، مدیر هتل", "guest":"نادر، مهمان", "staff":"لیلا، مسئول خدمات"}[suspect_id]
 		var count := 0
 		for key in interview_progress:
 			if str(key).begins_with(suspect_id + "_"):
