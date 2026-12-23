@@ -17,9 +17,9 @@ import 'api_service.dart';
 void main() => runApp(const GapinoApp());
 
 const gold = Color(0xFFFFC857);
-const purple = Color(0xFF8B45FF);
-const bg = Color(0xFF100D1B);
-const panel = Color(0xFF211A32);
+const purple = Color(0xFFE0444F);
+const bg = Color(0xFF100D16);
+const panel = Color(0xFF24171D);
 
 class GapinoApp extends StatelessWidget {
   const GapinoApp({super.key});
@@ -33,7 +33,7 @@ class GapinoApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: bg,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: purple,
+          seedColor: const Color(0xFFE0444F),
           brightness: Brightness.dark,
           surface: panel,
         ),
@@ -310,8 +310,8 @@ class _PremiumNavigationBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(17),
-                  gradient: selected ? const LinearGradient(colors: [Color(0xFF4C3B86), Color(0xFF292545)]) : null,
-                  border: selected ? Border.all(color: const Color(0xFF9C84FF).withValues(alpha: .32)) : null,
+                  gradient: selected ? const LinearGradient(colors: [Color(0xFF8E2937), Color(0xFF3A202B)]) : null,
+                  border: selected ? Border.all(color: const Color(0xFFE56B72).withValues(alpha: .34)) : null,
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(item.$1, size: 20, color: selected ? const Color(0xFFFFD27A) : Colors.white54),
