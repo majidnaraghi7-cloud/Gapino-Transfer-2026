@@ -555,6 +555,8 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   bool completed = false;
   int streak = 0;
   int? savedScore;
+  bool loadingProgress = true;
+  bool savingResult = false;
 
   @override
   void initState() {
@@ -577,6 +579,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
         completed = true;
         savedScore = prefs.getInt('gapino_challenge_score') ?? 0;
       }
+      loadingProgress = false;
     });
   }
 
@@ -589,10 +592,12 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   }
 
   Future<void> _next() async {
+    if (savingResult || selected == null || completed) return;
     if (index < questions.length - 1) {
       setState(() { index++; selected = null; });
       return;
     }
+    setState(() => savingResult = true);
     final prefs = await SharedPreferences.getInstance();
     final now = DateTime.now();
     final yesterday = DateTime(now.year, now.month, now.day)
@@ -605,11 +610,14 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     await prefs.setInt('gapino_challenge_score', score);
     await prefs.setInt('gapino_challenge_streak', nextStreak);
     if (!mounted) return;
-    setState(() { completed = true; savedScore = score; streak = nextStreak; });
+    setState(() { completed = true; savedScore = score; streak = nextStreak; savingResult = false; });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (loadingProgress) {
+      return const Center(child: CircularProgressIndicator(color: gold));
+    }
     if (completed) {
       return ListView(children: [
         const PageTitle('چالش روزانه', 'پنج پرسش تازه؛ هر روز یک فرصت جدید'),
