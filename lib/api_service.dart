@@ -10,6 +10,7 @@ class ApiService {
   String? _token;
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
+  Future<void> _outboxLock = Future<void>.value();
   bool get configured {
     final uri = Uri.tryParse(baseUrl);
     if (uri == null || !uri.hasAuthority) return false;
@@ -291,6 +292,19 @@ class ApiService {
     unawaited(flushOutbox());
   }
 
+  // Serialize local queue mutations so an enqueue cannot race with a flush commit.
+  Future<T> _withOutboxLock<T>(Future<T> Function() action) async {
+    final previous = _outboxLock;
+    final release = Completer<void>();
+    _outboxLock = release.future;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      release.complete();
+    }
+  }
+
   List<Map<String, dynamic>> _readQueue(SharedPreferences prefs) {
     final raw = prefs.getString('gapino_outbox');
     if (raw == null) return [];
@@ -303,14 +317,16 @@ class ApiService {
     if (ownerId == null || ownerId.isEmpty || !isLoggedIn) {
       throw StateError('برای ذخیره پیام، ورود معتبر لازم است.');
     }
-    final prefs = await SharedPreferences.getInstance();
-    final queue = _readQueue(prefs);
-    final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
-    queue.add({'owner_user_id': ownerId, 'kind': kind,
-      'destination_id': destinationId, 'body': text,
-      'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String(),
-      if (replyTo != null) 'reply_to': replyTo});
-    await prefs.setString('gapino_outbox', jsonEncode(queue));
+    await _withOutboxLock(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final queue = _readQueue(prefs);
+      final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
+      queue.add({'owner_user_id': ownerId, 'kind': kind,
+        'destination_id': destinationId, 'body': text,
+        'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String(),
+        if (replyTo != null) 'reply_to': replyTo});
+      await prefs.setString('gapino_outbox', jsonEncode(queue));
+    });
   }
 
   Future<void> flushOutbox() async {
@@ -319,22 +335,22 @@ class ApiService {
         ownerId.isEmpty || !configured) return;
     _flushingOutbox = true;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final queue = _readQueue(prefs);
-      final remaining = <Map<String, dynamic>>[];
+      final snapshot = await _withOutboxLock(() async {
+        final prefs = await SharedPreferences.getInstance();
+        return _readQueue(prefs);
+      });
+      final deliveredIds = <String>{};
       var pauseCurrentAccount = false;
-      for (final item in queue) {
+      for (final item in snapshot) {
         if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
           pauseCurrentAccount = true;
         }
         // Never send another account's queued messages with the active token.
         // Legacy entries without an owner are quarantined rather than guessed.
         if (item['owner_user_id']?.toString() != ownerId) {
-          remaining.add(item);
           continue;
         }
         if (pauseCurrentAccount) {
-          remaining.add(item);
           continue;
         }
         try {
@@ -347,12 +363,23 @@ class ApiService {
           };
           payload[kind == 'room' ? 'room_id' : 'conversation_id'] = destination;
           await _request('POST', '/v1/messages', auth: true, data: payload);
+          final deliveredId = item['client_message_id']?.toString();
+          if (deliveredId != null && deliveredId.isNotEmpty) deliveredIds.add(deliveredId);
         } catch (_) {
-          remaining.add(item);
           pauseCurrentAccount = true;
         }
       }
-      await prefs.setString('gapino_outbox', jsonEncode(remaining));
+      // Re-read under the same lock and remove only acknowledged IDs.
+      // Messages enqueued while the network requests were running stay queued.
+      await _withOutboxLock(() async {
+        final prefs = await SharedPreferences.getInstance();
+        final latest = _readQueue(prefs);
+        final remaining = latest.where((item) {
+          final id = item['client_message_id']?.toString();
+          return id == null || !deliveredIds.contains(id);
+        }).toList();
+        await prefs.setString('gapino_outbox', jsonEncode(remaining));
+      });
     } finally {
       _flushingOutbox = false;
     }
