@@ -272,18 +272,103 @@ class _ChatHubPageState extends State<ChatHubPage> {
     }
   }
 
+  Future<void> _showGroupInvitations() async {
+    try {
+      final invitations = await _api.groupInvitations();
+      if (!mounted) return;
+      if (invitations.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('دعوت در انتظار پاسخی وجود ندارد.')));
+        return;
+      }
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: _chatPanel,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (sheetContext) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height * .62,
+            child: Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Text('دعوت‌های گروهی', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                ),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: invitations.length,
+                    separatorBuilder: (_, __) => const Divider(color: Colors.white10, height: 1),
+                    itemBuilder: (context, index) {
+                      final invitation = invitations[index];
+                      final invitationId = invitation['id'].toString();
+                      return ListTile(
+                        title: Text((invitation['group_title'] ?? 'گروه گپینو').toString()),
+                        subtitle: Text('دعوت از طرف ${(invitation['inviter_name'] ?? 'کاربر گپینو').toString()}'),
+                        trailing: Wrap(
+                          spacing: 4,
+                          children: [
+                            IconButton(
+                              tooltip: 'رد دعوت',
+                              onPressed: () async {
+                                try {
+                                  await _api.respondGroupInvitation(invitationId, accept: false);
+                                  if (mounted) Navigator.pop(sheetContext);
+                                  await _load();
+                                } catch (e) {
+                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+                                }
+                              },
+                              icon: const Icon(Icons.close_rounded, color: Colors.white54),
+                            ),
+                            IconButton(
+                              tooltip: 'پذیرش دعوت',
+                              onPressed: () async {
+                                try {
+                                  await _api.respondGroupInvitation(invitationId, accept: true);
+                                  if (mounted) Navigator.pop(sheetContext);
+                                  await _load();
+                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('با موفقیت به گروه پیوستی.')));
+                                } catch (e) {
+                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+                                }
+                              },
+                              icon: const Icon(Icons.check_circle_rounded, color: _chatGold),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    }
+  }
+
   Widget _groupList() {
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: _busy ? null : _createGroup,
-              icon: const Icon(Icons.group_add_rounded),
-              label: const Text('ساخت گروه'),
-            ),
+          child: Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _createGroup,
+                icon: const Icon(Icons.group_add_rounded),
+                label: const Text('ساخت گروه'),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: _busy ? null : _showGroupInvitations,
+                icon: const Icon(Icons.mail_outline_rounded),
+                label: const Text('دعوت‌ها'),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -922,7 +1007,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       );
       if (confirmed != true || !mounted) return;
       await _api.addGroupMember(widget.destinationId, userId);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عضو با موفقیت به گروه اضافه شد.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('دعوت برای کاربر ارسال شد؛ عضویت پس از پذیرش او انجام می‌شود.')));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
