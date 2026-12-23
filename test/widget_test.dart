@@ -62,6 +62,9 @@ void main() {
     expect(find.text('باشگاه بازی‌های رومیزی'), findsOneWidget);
     expect(find.text('منچ سلطنتی'), findsOneWidget);
     expect(find.text('شطرنج کلاسیک'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -520));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('حکم چهارنفره'));
     expect(find.text('حکم چهارنفره'), findsOneWidget);
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await tester.pumpAndSettle();
