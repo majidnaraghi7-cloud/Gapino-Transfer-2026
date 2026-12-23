@@ -260,7 +260,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
       if (!mounted) return;
       setState(() => _section = 2);
       await Navigator.push(context, MaterialPageRoute(
-        builder: (_) => ChatThreadPage(destinationId: id, title: values[0], isRoom: true, canManageGroup: true),
+        builder: (_) => ChatThreadPage(destinationId: id, title: values[0], isRoom: true, canManageGroup: true, isGroup: true, currentUserRole: 'owner'),
       ));
       await _load();
     } catch (e) {
@@ -303,7 +303,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
                       subtitle: Text('${group['member_count'] ?? 1} عضو • ${group['role'] == 'owner' ? 'سازنده گروه' : 'عضو گروه'}'),
                       trailing: const Icon(Icons.chevron_left_rounded, color: _chatGold),
                       onTap: () => Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => ChatThreadPage(destinationId: group['id'].toString(), title: title, isRoom: true, canManageGroup: ['owner', 'admin'].contains(group['role']), isGroup: true), 
+                        builder: (_) => ChatThreadPage(destinationId: group['id'].toString(), title: title, isRoom: true, canManageGroup: ['owner', 'admin'].contains(group['role']), isGroup: true, currentUserRole: (group['role'] ?? 'member').toString()), 
                       )).then((_) => _load()),
                     );
                   },
@@ -523,6 +523,7 @@ class ChatThreadPage extends StatefulWidget {
     required this.isRoom,
     this.canManageGroup = false,
     this.isGroup = false,
+    this.currentUserRole = 'member',
   });
 
   final String destinationId;
@@ -530,6 +531,7 @@ class ChatThreadPage extends StatefulWidget {
   final bool isRoom;
   final bool canManageGroup;
   final bool isGroup;
+  final String currentUserRole;
 
   @override
   State<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -650,7 +652,29 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                 ),
                                 title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
                                 subtitle: Text(roleLabel, style: const TextStyle(color: Colors.white54, fontSize: 11)),
-                                trailing: role == 'owner' ? const Icon(Icons.workspace_premium_rounded, color: _chatGold) : null,
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (role == 'owner')
+                                      const Icon(Icons.workspace_premium_rounded, color: _chatGold),
+                                    if ((widget.currentUserRole == 'owner' && role != 'owner') ||
+                                        (widget.currentUserRole == 'admin' && role == 'member'))
+                                      PopupMenuButton<String>(
+                                        tooltip: 'مدیریت عضو',
+                                        onSelected: (action) => _handleMemberAction(
+                                          action: action, member: member, sheetContext: context),
+                                        itemBuilder: (_) => [
+                                          if (widget.currentUserRole == 'owner' && role == 'member')
+                                            const PopupMenuItem(value: 'make_admin', child: Text('ارتقا به مدیر')),
+                                          if (widget.currentUserRole == 'owner' && role == 'admin')
+                                            const PopupMenuItem(value: 'make_member', child: Text('لغو مدیریت')),
+                                          if (widget.currentUserRole == 'owner')
+                                            const PopupMenuItem(value: 'transfer', child: Text('انتقال مالکیت')),
+                                          const PopupMenuItem(value: 'remove', child: Text('حذف از گروه')),
+                                        ],
+                                      ),
+                                  ],
+                                ),
                               );
                             },
                           ),
@@ -663,6 +687,83 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    }
+  }
+
+  Future<void> _handleMemberAction({
+    required String action,
+    required Map<String, dynamic> member,
+    required BuildContext sheetContext,
+  }) async {
+    final userId = member['user_id']?.toString() ?? '';
+    if (userId.isEmpty) return;
+    final name = (member['display_name'] ?? 'این عضو').toString();
+    final labels = {
+      'make_admin': 'این عضو به مدیر گروه ارتقا یابد؟',
+      'make_member': 'دسترسی مدیریتی این عضو لغو شود؟',
+      'transfer': 'مالکیت گروه به «$name» منتقل شود؟ شما پس از انتقال مدیر خواهید بود.',
+      'remove': '«$name» از گروه حذف شود؟',
+    };
+    final confirmed = await showDialog<bool>(
+      context: this.context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _chatPanel,
+        title: const Text('تأیید عملیات'),
+        content: Text(labels[action] ?? 'ادامه می‌دهی؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تأیید')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    Navigator.pop(sheetContext);
+    try {
+      switch (action) {
+        case 'make_admin':
+          await _api.setGroupMemberRole(widget.destinationId, userId, 'admin');
+          break;
+        case 'make_member':
+          await _api.setGroupMemberRole(widget.destinationId, userId, 'member');
+          break;
+        case 'transfer':
+          await _api.transferGroupOwnership(widget.destinationId, userId);
+          break;
+        case 'remove':
+          await _api.removeGroupMember(widget.destinationId, userId);
+          break;
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content: Text('تغییرات گروه ثبت شد.')));
+      await _showGroupMembers();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _leaveGroup() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _chatPanel,
+        title: const Text('خروج از گروه'),
+        content: const Text('از این گروه خارج می‌شوی؟ برای بازگشت باید دوباره دعوت شوی.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('خروج')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _api.leaveGroup(widget.destinationId);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
     }
   }
 
@@ -741,6 +842,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           actions: [
             if (widget.isGroup)
               IconButton(onPressed: _showGroupMembers, icon: const Icon(Icons.groups_2_rounded), tooltip: 'اعضای گروه'),
+            if (widget.isGroup && widget.currentUserRole != 'owner')
+              IconButton(onPressed: _sending ? null : _leaveGroup, icon: const Icon(Icons.logout_rounded), tooltip: 'خروج از گروه'),
             if (widget.isRoom && widget.canManageGroup)
               IconButton(onPressed: _sending ? null : _inviteGroupMember, icon: const Icon(Icons.person_add_alt_1_rounded), tooltip: 'دعوت عضو'),
             IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'به‌روزرسانی'),
