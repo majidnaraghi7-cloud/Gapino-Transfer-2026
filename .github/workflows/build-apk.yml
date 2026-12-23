@@ -76,3 +76,5 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+# Triggered rebuild requested from ChatGPT-assisted repository maintenance.
