@@ -11,7 +11,6 @@ import 'presentation/gapino_hub.dart';
 import 'revenue_hub.dart';
 import 'chat_hub.dart';
 import 'admin_center.dart';
-import 'wallet_page.dart';
 import 'gold_hub.dart';
 import 'api_service.dart';
 
