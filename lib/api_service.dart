@@ -25,8 +25,29 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString('gapino_token');
     final raw = prefs.getString('gapino_user');
-    if (raw != null) currentUser = Map<String, dynamic>.from(jsonDecode(raw));
-    if (isLoggedIn) unawaited(flushOutbox());
+    if (raw != null) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic> &&
+            decoded['id'] != null &&
+            decoded['id'].toString().isNotEmpty) {
+          currentUser = decoded;
+        } else {
+          throw const FormatException('Invalid cached user profile');
+        }
+      } catch (_) {
+        // A corrupt local profile must not crash app startup or leave a
+        // token active without a known account identity.
+        _token = null;
+        currentUser = null;
+        await prefs.remove('gapino_token');
+        await prefs.remove('gapino_user');
+      }
+    } else if (_token != null) {
+      _token = null;
+      await prefs.remove('gapino_token');
+    }
+    if (isLoggedIn && currentUser != null) unawaited(flushOutbox());
   }
 
   Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false}) async {
@@ -181,7 +202,13 @@ class ApiService {
   Future<List<Map<String, dynamic>>> _withPending(String kind, String id, List<Map<String, dynamic>> serverItems) async {
     final prefs = await SharedPreferences.getInstance();
     final queue = _readQueue(prefs);
-    final pending = queue.where((m) => m['kind'] == kind && m['destination_id'].toString() == id).map((m) => <String, dynamic>{
+    final ownerId = currentUser?['id']?.toString();
+    final pending = queue.where((m) =>
+      ownerId != null &&
+      m['owner_user_id']?.toString() == ownerId &&
+      m['kind'] == kind &&
+      m['destination_id'].toString() == id
+    ).map((m) => <String, dynamic>{
       'id': m['client_message_id'], 'client_message_id': m['client_message_id'],
       'body': m['body'], 'created_at': m['created_at'], 'status': 'pending',
       'sender_id': currentUser?['id'],
@@ -265,37 +292,60 @@ class ApiService {
   }
 
   Future<void> _enqueue(String kind, String destinationId, String text, {String? replyTo}) async {
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !isLoggedIn) {
+      throw StateError('برای ذخیره پیام، ورود معتبر لازم است.');
+    }
     final prefs = await SharedPreferences.getInstance();
     final queue = _readQueue(prefs);
     final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
-    queue.add({'kind': kind, 'destination_id': destinationId, 'body': text,
+    queue.add({'owner_user_id': ownerId, 'kind': kind,
+      'destination_id': destinationId, 'body': text,
       'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String(),
       if (replyTo != null) 'reply_to': replyTo});
     await prefs.setString('gapino_outbox', jsonEncode(queue));
   }
 
   Future<void> flushOutbox() async {
-    if (_flushingOutbox || !isLoggedIn || !configured) return;
+    final ownerId = currentUser?['id']?.toString();
+    if (_flushingOutbox || !isLoggedIn || ownerId == null ||
+        ownerId.isEmpty || !configured) return;
     _flushingOutbox = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       final queue = _readQueue(prefs);
       final remaining = <Map<String, dynamic>>[];
-      for (var i = 0; i < queue.length; i++) {
-        final item = queue[i];
+      var pauseCurrentAccount = false;
+      for (final item in queue) {
+        // Never send another account's queued messages with the active token.
+        // Legacy entries without an owner are quarantined rather than guessed.
+        if (item['owner_user_id']?.toString() != ownerId) {
+          remaining.add(item);
+          continue;
+        }
+        if (pauseCurrentAccount) {
+          remaining.add(item);
+          continue;
+        }
         try {
           final kind = item['kind'];
           final destination = item['destination_id'].toString();
-          final payload = <String, dynamic>{'body': item['body'], 'client_message_id': item['client_message_id'], if (item['reply_to'] != null) 'reply_to': item['reply_to']};
+          final payload = <String, dynamic>{
+            'body': item['body'],
+            'client_message_id': item['client_message_id'],
+            if (item['reply_to'] != null) 'reply_to': item['reply_to'],
+          };
           payload[kind == 'room' ? 'room_id' : 'conversation_id'] = destination;
           await _request('POST', '/v1/messages', auth: true, data: payload);
         } catch (_) {
-          remaining.addAll(queue.skip(i));
-          break;
+          remaining.add(item);
+          pauseCurrentAccount = true;
         }
       }
       await prefs.setString('gapino_outbox', jsonEncode(remaining));
-    } finally { _flushingOutbox = false; }
+    } finally {
+      _flushingOutbox = false;
+    }
   }
 
 
