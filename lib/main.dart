@@ -10,6 +10,8 @@ import 'board_games_hub.dart';
 import 'presentation/gapino_hub.dart';
 import 'revenue_hub.dart';
 import 'chat_hub.dart';
+import 'admin_center.dart';
+import 'api_service.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -1130,6 +1132,25 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
+    if (ApiService.instance.currentUser?['is_admin'] == true ||
+        ApiService.instance.currentUser?['is_admin'] == 1 ||
+        ApiService.instance.currentUser?['is_admin']?.toString() == '1')
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: PremiumCard(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminCenterPage())),
+          child: const Row(children: [
+            Icon(Icons.admin_panel_settings_rounded, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('مرکز مدیریت گپینو', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+              SizedBox(height: 4),
+              Text('نظارت، گزارش‌ها، کاربران و سوابق مدیریتی', style: TextStyle(color: Colors.white60, fontSize: 11)),
+            ])),
+            Icon(Icons.arrow_forward_ios_rounded, color: gold, size: 16),
+          ]),
+        ),
+      ),
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
     const SizedBox(height: 12),
     Padding(
