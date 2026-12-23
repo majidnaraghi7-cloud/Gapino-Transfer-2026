@@ -6,6 +6,7 @@ import 'package:gapino/content_hub.dart';
 import 'package:gapino/entertainment_page.dart';
 import 'package:gapino/games/mystery_case.dart';
 import 'package:gapino/games/speed_race.dart';
+import 'package:gapino/chat_hub.dart';
 
 void main() {
   setUp(() {
@@ -18,8 +19,16 @@ void main() {
 
     expect(find.byType(GapinoApp), findsOneWidget);
     expect(find.text('GAPINO'), findsWidgets);
-    expect(find.text('پیام‌ها'), findsNothing);
-    expect(find.text('تبلیغات'), findsNothing);
+    expect(find.text('گفتگو'), findsOneWidget);
+    expect(find.text('آگهی‌ها'), findsOneWidget);
+  });
+
+  testWidgets('Chat hub explains that server configuration is required', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ChatHubPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اتصال پیام‌رسان آماده نیست'), findsOneWidget);
+    expect(find.textContaining('نشانی امن سرور گپینو'), findsOneWidget);
   });
 
   testWidgets('Film library renders genre filters and saved filter', (WidgetTester tester) async {
@@ -45,7 +54,9 @@ void main() {
     await tester.pumpWidget(const GapinoApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('بازی').first);
+    await tester.tap(find.text('کشف').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('بازی‌ها').first);
     await tester.pumpAndSettle();
 
     expect(find.text('باشگاه بازی‌های رومیزی'), findsOneWidget);
