@@ -28,12 +28,12 @@ var verdict_submitted := false
 var verdict_suspect_id := ""
 
 const EVIDENCE := [
-	{"id":"phone", "title":"تلفن همراه", "detail":"آخرین تماس ساعت ۲۲:۱۴ ثبت شده؛ تماس از شماره‌ای ناشناس بوده است.", "pos":Vector3(0.1, 0.88, -2.55), "color":Color(0.16,0.19,0.24)},
-	{"id":"glass", "title":"لیوان شکسته", "detail":"اثر انگشت ناقصی روی لبه لیوان دیده می‌شود؛ لیوان پیش از حادثه جابه‌جا شده است.", "pos":Vector3(1.65, 0.92, -3.0), "color":Color(0.42,0.8,0.88)},
-	{"id":"note", "title":"یادداشت پاره‌شده", "detail":"روی کاغذ نوشته شده: «قبل از نیمه‌شب، راهروی شرقی».", "pos":Vector3(0.9, 0.82, -2.15), "color":Color(0.88,0.76,0.52)},
-	{"id":"key", "title":"کلید اتاق", "detail":"کلید یدکی اتاق است؛ روی آن لکه‌ای تازه و تیره دیده می‌شود.", "pos":Vector3(-1.55, 0.86, -2.75), "color":Color(0.88,0.68,0.2)},
-	{"id":"photo", "title":"عکس قدیمی", "detail":"سه مظنون در عکس حضور دارند؛ یکی از آن‌ها پشت به دوربین ایستاده است.", "pos":Vector3(-2.55, 1.55, -3.7), "color":Color(0.72,0.62,0.48)},
-	{"id":"case", "title":"چمدان قفل‌شده", "detail":"قفل چمدان دست‌کاری شده؛ شماره حک‌شده روی آن ۱۳ است.", "pos":Vector3(2.15, 0.42, -1.55), "color":Color(0.34,0.22,0.16)}
+	{"id":"phone", "title":"تلفن همراه", "detail":"آخرین تماس ساعت ۲۲:۱۴ ثبت شده؛ تماس از شماره‌ای ناشناس بوده است.", "pos":Vector3(-1.75, 0.88, -3.05), "color":Color(0.16,0.19,0.24)},
+	{"id":"glass", "title":"لیوان شکسته", "detail":"اثر انگشت ناقصی روی لبه لیوان دیده می‌شود؛ لیوان پیش از حادثه جابه‌جا شده است.", "pos":Vector3(2.2, 0.72, -3.35), "color":Color(0.42,0.8,0.88)},
+	{"id":"note", "title":"یادداشت پاره‌شده", "detail":"روی کاغذ نوشته شده: «قبل از نیمه‌شب، راهروی شرقی».", "pos":Vector3(-0.85, 0.88, -3.05), "color":Color(0.88,0.76,0.52)},
+	{"id":"key", "title":"کلید اتاق", "detail":"کلید یدکی اتاق است؛ روی آن لکه‌ای تازه و تیره دیده می‌شود.", "pos":Vector3(-1.2, 0.88, -2.78), "color":Color(0.88,0.68,0.2)},
+	{"id":"photo", "title":"عکس قدیمی", "detail":"سه مظنون در عکس حضور دارند؛ یکی از آن‌ها پشت به دوربین ایستاده است.", "pos":Vector3(-2.7, 1.55, -4.87), "color":Color(0.72,0.62,0.48)},
+	{"id":"case", "title":"چمدان قفل‌شده", "detail":"قفل چمدان دست‌کاری شده؛ شماره حک‌شده روی آن ۱۳ است.", "pos":Vector3(2.15, 0.14, -1.55), "color":Color(0.34,0.22,0.16)}
 ]
 
 func _ready() -> void:
@@ -554,6 +554,8 @@ func _build_evidence() -> void:
 		var body := StaticBody3D.new()
 		body.name = "Evidence_" + evidence_id
 		body.position = clue.pos
+		if evidence_id == "photo":
+			body.rotation.x = PI * 0.5
 		body.set_meta("evidence_id", evidence_id)
 
 		# Keep a forgiving interaction volume while giving every clue a
