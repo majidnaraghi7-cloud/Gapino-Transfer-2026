@@ -20,6 +20,7 @@ void main() {
     expect(find.text('GAPINO'), findsWidgets);
     expect(find.text('گفتگو'), findsOneWidget);
     expect(find.text('آگهی‌ها'), findsOneWidget);
+    expect(find.text('گفتگوها'), findsOneWidget);
   });
 
   testWidgets('Discover is the single home for all approved content sections', (WidgetTester tester) async {
