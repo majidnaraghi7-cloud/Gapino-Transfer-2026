@@ -194,7 +194,6 @@ class Real3DMysteryCasePage extends StatefulWidget {
 
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   bool _launching = false;
-  String? _launchError;
 
   @override
   void dispose() {
@@ -206,7 +205,6 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     if (_launching) return;
     setState(() {
       _launching = true;
-      _launchError = null;
     });
     try {
       await _launchGodotProof(context, widget.onScore);
