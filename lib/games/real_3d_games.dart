@@ -154,12 +154,12 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: ColoredBox(color: const Color(0xFF141A27), child: GestureDetector(
-          onPanUpdate: (d) => setState(() => _yaw=(_yaw+d.delta.dx*.003).clamp(-.25,.25)),
+          onPanUpdate: (d) => setState(() => _yaw=(_yaw+d.delta.dx*.003).clamp(-.25,.25).toDouble()),
           onPanEnd: (details) {
             final dx = details.velocity.pixelsPerSecond.dx;
             if (!_running || dx.abs() < 250) return;
             setState(() {
-              _lane = (_lane + (dx < 0 ? 1 : -1)).clamp(0, 2);
+              _lane = (_lane + (dx < 0 ? 1 : -1)).clamp(0, 2).toInt();
               _message = 'مسیر ${_lane + 1} انتخاب شد؛ مراقب مانع بعدی باش.';
             });
           },
