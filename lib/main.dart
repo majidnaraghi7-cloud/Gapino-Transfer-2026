@@ -11,6 +11,7 @@ import 'presentation/gapino_hub.dart';
 import 'revenue_hub.dart';
 import 'chat_hub.dart';
 import 'admin_center.dart';
+import 'wallet_page.dart';
 import 'api_service.dart';
 
 void main() => runApp(const GapinoApp());
@@ -1151,6 +1152,22 @@ class ProfilePage extends StatelessWidget {
           ]),
         ),
       ),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: PremiumCard(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletPage())),
+        child: const Row(children: [
+          Icon(Icons.account_balance_wallet_rounded, color: gold, size: 30),
+          SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('گپینو گلد | کیف پول', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+            SizedBox(height: 4),
+            Text('موجودی سکه‌ها، بسته‌ها و تاریخچه تراکنش‌ها', style: TextStyle(color: Colors.white60, fontSize: 11)),
+          ])),
+          Icon(Icons.arrow_forward_ios_rounded, color: gold, size: 16),
+        ]),
+      ),
+    ),
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
     const SizedBox(height: 12),
     Padding(
