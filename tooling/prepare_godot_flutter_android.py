@@ -75,15 +75,12 @@ source = re.sub(r"class MainActivity\s*:\s*FlutterActivity\s*\(\s*\)",
                 "class MainActivity : FlutterFragmentActivity(), GodotHost", source)
 if "class MainActivity : FlutterFragmentActivity(), GodotHost" not in source:
     raise SystemExit("Could not convert generated MainActivity to FlutterFragmentActivity")
-if not re.search(r"class MainActivity\\s*:\\s*FlutterFragmentActivity\\(\\),\\s*GodotHost\\s*\\{", source):
-    source = re.sub(
-        r"(?m)^(\\s*class MainActivity : FlutterFragmentActivity\\(\\), GodotHost)\\s*$",
-        r"\\1 {",
-        source,
-        count=1,
+if "class MainActivity : FlutterFragmentActivity(), GodotHost {" not in source:
+    source = source.replace(
+        "class MainActivity : FlutterFragmentActivity(), GodotHost",
+        "class MainActivity : FlutterFragmentActivity(), GodotHost {",
+        1,
     )
-if not re.search(r"class MainActivity\\s*:\\s*FlutterFragmentActivity\\(\\),\\s*GodotHost\\s*\\{", source):
-    raise SystemExit("Could not open generated MainActivity class body")
 
 required_imports = [
     "import org.godotengine.godot.Godot",
