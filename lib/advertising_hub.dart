@@ -14,7 +14,7 @@ class AdvertisingOfflineHub extends StatefulWidget {
 
 class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   static const _gold = Color(0xFFFFC857);
-  static const _panel = Color(0xFF211A32);
+  static const _panel = Color(0xFF24171D);
   List<Map<String, dynamic>> _drafts = [];
   bool _loading = true;
 
@@ -105,7 +105,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      backgroundColor: const Color(0xFF100D1B),
+      backgroundColor: const Color(0xFF100D16),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
@@ -113,10 +113,10 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF6946A0), Color(0xFF302342), Color(0xFF171323)]),
+                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF713039), Color(0xFF382128), Color(0xFF171116)]),
                 borderRadius: BorderRadius.circular(26),
                 border: Border.all(color: _gold.withValues(alpha: .42)),
-                boxShadow: [BoxShadow(color: const Color(0xFF8B45FF).withValues(alpha: .18), blurRadius: 28, offset: const Offset(0, 12))],
+                boxShadow: [BoxShadow(color: const Color(0xFFE0444F).withValues(alpha: .16), blurRadius: 28, offset: const Offset(0, 12))],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
