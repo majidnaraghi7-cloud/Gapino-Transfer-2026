@@ -502,6 +502,37 @@ class _ChatHubPageState extends State<ChatHubPage> {
     } finally { if(mounted) setState(()=>_busy=false); }
   }
 
+  Future<void> _cancelChatRequest(Map<String,dynamic> request) async {
+    if (_busy) return;
+    final charged=int.tryParse(request['coins_charged']?.toString()??'0')??0;
+    final confirmed=await showDialog<bool>(
+      context:context,
+      builder:(context)=>AlertDialog(
+        title:const Text('لغو درخواست گفتگو'),
+        content:Text(charged>0
+          ? 'درخواست لغو می‌شود؛ $charged سکه مصرف‌شده به‌صورت خودکار بازگردانده نمی‌شود. ادامه می‌دهی؟'
+          : 'درخواست در انتظار پاسخ لغو شود؟'),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('انصراف')),
+          FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('لغو درخواست')),
+        ],
+      ),
+    );
+    if(confirmed!=true || !mounted) return;
+    setState(()=>_busy=true);
+    try {
+      await _api.cancelChatRequest(request['id'].toString());
+      await _load();
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('درخواست گفتگو لغو شد.')),
+      );
+    } catch(e) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))),
+      );
+    } finally { if(mounted) setState(()=>_busy=false); }
+  }
+
   Widget _requestCard(Map<String,dynamic> request) {
     final received=request['direction']=='received';
     final status=request['status'].toString();
@@ -523,7 +554,18 @@ class _ChatHubPageState extends State<ChatHubPage> {
           TextButton(onPressed:_busy?null:()=>_respondToChatRequest(request,'declined'),child:const Text('رد درخواست')),
           FilledButton(onPressed:_busy?null:()=>_respondToChatRequest(request,'accepted'),child:const Text('پذیرش و شروع گفتگو')),
         ])),
-        if(!received && pending) const Padding(padding:EdgeInsets.only(top:8),child:Text('با پذیرش مخاطب، گفتگوی خصوصی فعال می‌شود.',style:TextStyle(color:Colors.white54,fontSize:11))),
+        if(!received && pending) Padding(padding:const EdgeInsets.only(top:8),child:Wrap(
+          alignment:WrapAlignment.end,
+          crossAxisAlignment:WrapCrossAlignment.center,
+          spacing:8,
+          children:[
+            const Text('با پذیرش مخاطب، گفتگوی خصوصی فعال می‌شود.',style:TextStyle(color:Colors.white54,fontSize:11)),
+            TextButton(
+              onPressed:_busy?null:()=>_cancelChatRequest(request),
+              child:const Text('لغو درخواست'),
+            ),
+          ],
+        )),
         if(status=='accepted' && request['conversation_id']!=null) Align(alignment:Alignment.centerLeft,child:TextButton(
           onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ChatThreadPage(
             destinationId:request['conversation_id'].toString(),title:title,isRoom:false,
