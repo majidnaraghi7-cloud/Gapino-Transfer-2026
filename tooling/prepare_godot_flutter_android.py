@@ -76,10 +76,18 @@ if "gapino/godot" not in k:
             }
     }
 """
-    close = k.rfind("}")
-    if close < 0:
-        raise SystemExit("MainActivity class closing brace not found")
-    k = k[:close] + body + k[close:]
+    # Flutter's generated Kotlin template may use the concise
+    # "class MainActivity : FlutterActivity()" form with no class braces.
+    if re.search(r"class\\s+MainActivity\\s*:\\s*FlutterActivity\\s*\\(\\s*\\)\\s*\\{", k):
+        close = k.rfind("}")
+        if close < 0:
+            raise SystemExit("MainActivity class closing brace not found")
+        k = k[:close] + body + k[close:]
+    else:
+        concise = re.search(r"(?m)^(\\s*class\\s+MainActivity\\s*:\\s*FlutterActivity\\s*\\(\\s*\\)\\s*)$", k)
+        if not concise:
+            raise SystemExit("Could not recognize generated MainActivity class declaration")
+        k = k[:concise.start()] + concise.group(1) + " {\\n" + body + "}\\n" + k[concise.end():]
     activity.write_text(k)
 
 print(f"Patched {gradle.relative_to(root)} and {activity.relative_to(root)}")
