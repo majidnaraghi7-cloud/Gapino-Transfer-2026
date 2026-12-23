@@ -409,11 +409,11 @@ class _ChatHubPageState extends State<ChatHubPage> {
                           Text('${group['member_count'] ?? 1} عضو • ${group['role'] == 'owner' ? 'سازنده گروه' : 'عضو گروه'}'),
                           if (group['role'] == 'owner')
                             Text(
-                              group['benefit_status'] == 'free'
-                                  ? 'امتیاز رایگان Gold فعال • ${group['active_member_count'] ?? 0}/100 عضو فعال'
+                              group['benefit_status'] == 'eligible'
+                                  ? 'شرایط مزیت Gold برقرار است • ${group['active_member_count'] ?? 0}/100 عضو فعال'
                                   : group['benefit_status'] == 'grace'
-                                      ? 'مهلت حفظ امتیاز رایگان • ${group['active_member_count'] ?? 0}/100 عضو فعال'
-                                      : 'برای رایگان‌شدن: ${group['active_member_count'] ?? 0}/100 عضو فعال و اشتراک Gold',
+                                      ? 'مهلت ۱۴روزه حفظ شرایط • ${group['active_member_count'] ?? 0}/100 عضو فعال'
+                                      : 'برای احراز مزیت: ${group['active_member_count'] ?? 0}/100 عضو فعال و اشتراک Gold',
                               style: TextStyle(
                                 color: group['benefit_status'] == 'free' ? const Color(0xFF2E9D72) : _chatGold,
                                 fontSize: 11,

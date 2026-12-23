@@ -34,34 +34,25 @@ function groupBenefitSnapshot(PDO $pdo, string $groupId): array {
  if(!$row) out(['error'=>'گروه پیدا نشد'],404);
  $isGold=pgBool($row['owner_is_gold']); $active=(int)$row['active_member_count'];
  $qualified=$isGold && $active>=100;
+ // Qualification is refreshed here; loss-of-qualification timing is owned by the
+ // scheduled CLI evaluator so ordinary API traffic cannot start the grace clock late.
  if($qualified) {
   $q=$pdo->prepare("INSERT INTO group_benefit_state(room_id,last_qualified_at,grace_until,updated_at)
     VALUES(:r,NOW(),NULL,NOW())
     ON CONFLICT(room_id) DO UPDATE SET last_qualified_at=NOW(),grace_until=NULL,updated_at=NOW()");
-  $q->execute(['r'=>$groupId]);
- } else {
-  $q=$pdo->prepare("INSERT INTO group_benefit_state(room_id,updated_at) VALUES(:r,NOW())
-    ON CONFLICT(room_id) DO UPDATE SET
-      grace_until=CASE
-        WHEN group_benefit_state.last_qualified_at IS NOT NULL AND group_benefit_state.grace_until IS NULL
-          THEN NOW()+INTERVAL '14 days'
-        ELSE group_benefit_state.grace_until
-      END,
-      updated_at=NOW()");
   $q->execute(['r'=>$groupId]);
  }
  $q=$pdo->prepare('SELECT last_qualified_at,grace_until FROM group_benefit_state WHERE room_id=:r');
  $q->execute(['r'=>$groupId]); $state=$q->fetch() ?: [];
  $graceUntil=$state['grace_until']??null;
  $inGrace=$graceUntil!==null && strtotime((string)$graceUntil)>time();
- $status=$qualified?'free':($inGrace?'grace':'not_qualified');
  return [
   'owner_is_gold'=>$isGold,
   'active_member_count'=>$active,
   'required_active_members'=>100,
   'activity_window_days'=>30,
-  'benefit_status'=>$status,
-  'group_fee_waived'=>$qualified || $inGrace,
+  'benefit_status'=>$qualified?'eligible':($inGrace?'grace':'not_qualified'),
+  'benefit_eligible'=>$qualified || $inGrace,
   'grace_until'=>$graceUntil,
  ];
 }

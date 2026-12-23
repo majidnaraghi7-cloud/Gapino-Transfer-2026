@@ -48,3 +48,23 @@ Still required before launch: image upload/storage (the current form accepts an 
 3. From the backend directory run `php bin/promote-admin.php` once.
 4. Remove `ADMIN_PHONE` from `.env` immediately after the script succeeds.
 The script is CLI-only, updates an existing registered user, and exposes no public admin-promotion API. Never grant admin status based on a client-supplied field.
+
+
+## Gold group benefit evaluator
+
+The Gold group benefit requires an active Gold subscription for the group owner and at least 100
+members who each sent at least one message in the rolling 30-day window. When qualification is
+lost, the persisted 14-day grace period is started by the scheduled evaluator, not by a user
+request. Install a server cron entry that runs every five minutes:
+
+```cron
+*/5 * * * * cd /path/to/backend && /usr/bin/php bin/evaluate-group-benefits.php >> /var/log/gapino-group-benefits.log 2>&1
+```
+
+Replace `/path/to/backend` with the deployed backend directory and verify the log and database
+after installation. The CLI script uses the same `.env` and database connection settings as the
+API. It is safe to run repeatedly and takes a PostgreSQL advisory lock to prevent overlapping
+runs. The API reports benefit eligibility only; **no group fee or payment exemption is currently
+implemented**, so do not describe this as a live monetary waiver until group pricing and billing
+are built and tested. A deployment without this cron job does not provide a reliable 14-day grace
+clock.

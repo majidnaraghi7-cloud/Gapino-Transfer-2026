@@ -53,6 +53,7 @@ jobs:
           php -l backend/public/index.php
           php -l backend/public/revenue.php
           php -l backend/bin/promote-admin.php
+          php -l backend/bin/evaluate-group-benefits.php
 
       - name: Set up Java
         uses: actions/setup-java@v4
