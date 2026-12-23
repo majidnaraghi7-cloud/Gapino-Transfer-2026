@@ -158,3 +158,14 @@ A defect is closed only with the applicable evidence:
 - Repository-side duplicate workflow execution: **corrected in source and read-back verified**.
 - External GitHub Actions runner allocation: **not yet repaired; account billing/policy evidence is inaccessible from the connected API**.
 - No successful Flutter analysis, PHP lint, Android build or APK artifact is claimed.
+
+## 9. Recheck after the account-level escalation decision (2026-12-23)
+
+- Re-inspected the two newest quality runs after the workflow deduplication and audit-register commits:
+  - Run `51324194088`, commit `1127a314148996350eb689c53c7fb7c9d5997fa1`: Flutter job `158554756850`, backend job `158554757210`.
+  - Run `51324171386`, commit `1065ff594f3304c48ae077efeb7433b392a7ce4f`: Flutter job `158554681847`, backend job `158554682484`.
+- Raw GitHub Actions Jobs API confirms all four jobs have `runner_id=0`, empty `runner_name`, `steps=[]`, and fail within approximately 5–8 seconds. The latest run is therefore a second independent confirmation that no runner has been allocated.
+- The jobs API exposes no step logs because no step started. The connected GitHub integration also rejects access to the repository Actions runner/settings endpoints and cannot read account billing details. This is a hard visibility boundary, not evidence that billing is definitely the cause.
+- **Decision:** stop making speculative workflow edits or triggering repeat runs. The next repair must be account-side: inspect the failed run's annotations in the GitHub web UI, Actions billing/budget/payment state, and repository/owner Actions policy. If those are clear, ask GitHub Support to investigate runner allocation for run `51324194088` and jobs `158554756850` / `158554757210`.
+- Self-hosted runner remains a fallback, not an automatic switch: it requires a continuously available Linux host, secure registration, network access and ongoing maintenance. Do not incur hosting costs or expose a registration token without first choosing and authorizing the host.
+- No source lint, test, Android build or APK is claimed as successful.
