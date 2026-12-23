@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import 'api_service.dart';
+
+const _gold = Color(0xFFFFC857);
+const _bg = Color(0xFF100D1B);
+const _panel = Color(0xFF211A32);
+
+class AdminCenterPage extends StatefulWidget {
+  const AdminCenterPage({super.key});
+  @override
+  State<AdminCenterPage> createState() => _AdminCenterPageState();
+}
+
+class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 4, vsync: this);
+  bool _loading = true;
+  String? _error;
+  List<Map<String,dynamic>> _reports = [], _users = [], _audit = [];
+  Map<String,dynamic> _revenue = {};
+
+  @override
+  void initState() { super.initState(); _load(); }
+  @override
+  void dispose() { _tabs.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final results = await Future.wait([
+        ApiService.instance.adminModeration(),
+        ApiService.instance.adminUsers(),
+        ApiService.instance.adminAudit(),
+        ApiService.instance.adminRevenue(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _reports = List<Map<String,dynamic>>.from(results[0]['reports'] ?? []);
+        _users = List<Map<String,dynamic>>.from(results[1]['users'] ?? []);
+        _audit = List<Map<String,dynamic>>.from(results[2]['audit_logs'] ?? []);
+        _revenue = Map<String,dynamic>.from(results[3]);
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
+    }
+  }
+
+  Future<void> _decision(Map<String,dynamic> report, String status, {bool block = false}) async {
+    try {
+      await ApiService.instance.adminDecideReport(report['id'].toString(), status, blockTarget: block);
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تصمیم ثبت شد.')));
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+  }
+
+  Future<void> _toggleUser(Map<String,dynamic> user, bool blocked) async {
+    try {
+      await ApiService.instance.adminSetUserStatus(user['id'].toString(), blocked ? 'active' : 'blocked');
+      await _load();
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+  }
+
+  Widget _surface(Widget child) => Container(
+    margin: const EdgeInsets.fromLTRB(14, 7, 14, 7), padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: _gold.withValues(alpha:.18))),
+    child: child,
+  );
+
+  Widget _empty(String text) => _surface(Center(child: Padding(
+    padding: const EdgeInsets.all(20), child: Text(text, style: const TextStyle(color: Colors.white60)))));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _bg,
+    appBar: AppBar(
+      backgroundColor: _bg, title: const Text('مرکز مدیریت گپینو', style: TextStyle(color:_gold, fontWeight:FontWeight.bold)),
+      actions: [IconButton(onPressed:_load, icon:const Icon(Icons.refresh_rounded))],
+      bottom: TabBar(controller:_tabs, isScrollable:true, indicatorColor:_gold, labelColor:_gold,
+        tabs: const [Tab(icon:Icon(Icons.flag_outlined),text:'گزارش‌ها'),Tab(icon:Icon(Icons.people_outline),text:'کاربران'),Tab(icon:Icon(Icons.receipt_long),text:'درآمد'),Tab(icon:Icon(Icons.history),text:'سوابق')]),
+    ),
+    body: _loading ? const Center(child:CircularProgressIndicator(color:_gold))
+      : _error != null ? Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+        const Icon(Icons.cloud_off,color:_gold,size:42),const SizedBox(height:12),Text(_error!,textAlign:TextAlign.center),
+        const SizedBox(height:12),FilledButton(onPressed:_load,child:const Text('تلاش دوباره'))
+      ])))
+      : TabBarView(controller:_tabs, children:[
+        RefreshIndicator(onRefresh:_load, child:_reports.isEmpty ? ListView(children:[_empty('گزارش بازی برای رسیدگی وجود ندارد.')]) : ListView(children:_reports.map((r)=>_surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Row(children:[Expanded(child:Text((r['target_name']??'کاربر ناشناس').toString(),style:const TextStyle(color:_gold,fontWeight:FontWeight.bold))),Text((r['status']??'open').toString(),style:const TextStyle(color:Colors.white54,fontSize:11))]),
+          const SizedBox(height:7),Text('دلیل: ${r['reason']??'ثبت نشده'}'),
+          if((r['message_excerpt']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:6),child:Text('«${r['message_excerpt']}»',style:const TextStyle(color:Colors.white60))),
+          const SizedBox(height:10),Wrap(spacing:8,children:[
+            OutlinedButton(onPressed:()=>_decision(r,'resolved'),child:const Text('رسیدگی شد')),
+            OutlinedButton(onPressed:()=>_decision(r,'dismissed'),child:const Text('رد گزارش')),
+            FilledButton.tonal(onPressed:()=>_decision(r,'resolved',block:true),child:const Text('مسدودسازی و رسیدگی'))
+          ])
+        ])).toList())),
+        RefreshIndicator(onRefresh:_load,child:_users.isEmpty?ListView(children:[_empty('کاربری برای نمایش نیست.')]):ListView(children:_users.map((u)=>_surface(Row(children:[
+          const CircleAvatar(backgroundColor:_gold,child:Icon(Icons.person,color:_bg)),const SizedBox(width:12),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((u['display_name']??'بدون نام').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text('${u['phone']??''} • گزارش‌ها: ${u['report_count']??0}',style:const TextStyle(color:Colors.white54,fontSize:11))])),
+          TextButton(onPressed:()=>_toggleUser(u,u['is_blocked']==true),child:Text(u['is_blocked']==true?'رفع مسدودی':'مسدودسازی',style:TextStyle(color:u['is_blocked']==true?Colors.lightGreenAccent:Colors.redAccent)))
+        ])).toList())),
+        RefreshIndicator(onRefresh:_load,child:ListView(children:[
+          _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('خلاصه مالی',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
+            const SizedBox(height:12),
+            Text('سفارش‌ها: ${_revenue['orders_count']??'—'}'),
+            Text('پرداخت‌های موفق: ${_revenue['paid_count']??'—'}'),
+            Text('مجموع دریافتی: ${_revenue['total_paid']??'—'}'),
+            const SizedBox(height:8),const Text('این ارقام فقط در صورت پشتیبانی API از این فیلدها نمایش داده می‌شوند.',style:TextStyle(color:Colors.white54,fontSize:11))
+          ])
+        ])),
+        RefreshIndicator(onRefresh:_load,child:_audit.isEmpty?ListView(children:[_empty('هنوز سابقه مدیریتی ثبت نشده است.')]):ListView(children:_audit.map((a)=>_surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text((a['action']??'اقدام مدیریتی').toString(),style:const TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+          Text('مدیر: ${a['admin_name']??'—'} • هدف: ${a['target_name']??'—'}'),
+          Text((a['created_at']??'').toString(),style:const TextStyle(color:Colors.white54,fontSize:11))
+        ])).toList()))
+      ]),
+  );
+}
