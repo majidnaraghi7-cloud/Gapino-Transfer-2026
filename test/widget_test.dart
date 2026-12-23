@@ -56,6 +56,24 @@ void main() {
     expect(find.textContaining('هر پاسخ درست ۲۰ امتیاز دارد'), findsOneWidget);
   });
 
+  testWidgets('Daily challenge restores a completed same-day result', (WidgetTester tester) async {
+    final now = DateTime.now();
+    final dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    SharedPreferences.setMockInitialValues({
+      'gapino_challenge_day': dayKey,
+      'gapino_challenge_score': 80,
+      'gapino_challenge_streak': 3,
+    });
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: DailyChallengePage()),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('چالش امروز کامل شد'), findsOneWidget);
+    expect(find.text('80 از ۱۰۰ امتیاز'), findsOneWidget);
+    expect(find.text('روزهای پیاپی شرکت: 3'), findsOneWidget);
+  });
+
   testWidgets('Profile exposes a clear sign-in entry when no account is connected', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
     await tester.pumpAndSettle();
