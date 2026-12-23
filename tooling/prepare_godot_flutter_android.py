@@ -87,6 +87,7 @@ required_imports = [
     "import org.godotengine.godot.GodotFragment",
     "import org.godotengine.godot.GodotHost",
     "import org.godotengine.godot.plugin.GodotPlugin",
+    "import org.godotengine.godot.plugin.UsedByGodot",
     "import io.flutter.plugin.common.MethodChannel",
 ]
 for item in required_imports:
@@ -99,11 +100,13 @@ if "gapino/godot" not in source:
     body = """
     private var godotFragment: GodotFragment? = null
     private var gapinoPlugin: GapinoHostPlugin? = null
+    private var gapinoChannel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: io.flutter.embedding.engine.FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gapino/godot")
-            .setMethodCallHandler { call, result ->
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gapino/godot")
+        gapinoChannel = channel
+        channel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "launchProof" -> {
                         try {
@@ -140,13 +143,22 @@ if "gapino/godot" not in source:
     override fun getGodot() = godotFragment?.godot
 
     override fun getHostPlugins(godot: Godot): Set<GodotPlugin> {
-        if (gapinoPlugin == null) gapinoPlugin = GapinoHostPlugin(godot)
+        if (gapinoPlugin == null) {
+            gapinoPlugin = GapinoHostPlugin(godot) { score ->
+                runOnUiThread { gapinoChannel?.invokeMethod("scoreSubmitted", score) }
+            }
+        }
         return setOf(gapinoPlugin!!)
     }
 """
     class_plugin = """
-private class GapinoHostPlugin(godot: Godot) : GodotPlugin(godot) {
+class GapinoHostPlugin(godot: Godot, private val onScore: (Int) -> Unit) : GodotPlugin(godot) {
     override fun getPluginName() = "GapinoHostPlugin"
+
+    @UsedByGodot
+    fun submitScore(score: Int) {
+        onScore(score)
+    }
 }
 """
     if source.rstrip().endswith("{"):
