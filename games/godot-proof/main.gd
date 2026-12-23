@@ -367,7 +367,7 @@ func _refresh_case_board() -> void:
 			contradiction_count += 1
 	if contradiction_count == 0:
 		lines.append("• هنوز بازجویی ثبت نشده است.")
-	case_board_label.text = "\\n".join(lines)
+	case_board_label.text = "\n".join(lines)
 
 
 
