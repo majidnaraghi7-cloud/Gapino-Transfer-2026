@@ -557,6 +557,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   int? savedScore;
   bool loadingProgress = true;
   bool savingResult = false;
+  String? storageError;
 
   @override
   void initState() {
@@ -571,16 +572,25 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   }
 
   Future<void> _restoreProgress() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      streak = prefs.getInt('gapino_challenge_streak') ?? 0;
-      if (prefs.getString('gapino_challenge_day') == dayKey) {
-        completed = true;
-        savedScore = prefs.getInt('gapino_challenge_score') ?? 0;
-      }
-      loadingProgress = false;
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        streak = prefs.getInt('gapino_challenge_streak') ?? 0;
+        if (prefs.getString('gapino_challenge_day') == dayKey) {
+          completed = true;
+          savedScore = prefs.getInt('gapino_challenge_score') ?? 0;
+        }
+        loadingProgress = false;
+        storageError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        loadingProgress = false;
+        storageError = 'بازیابی سابقه چالش ممکن نشد؛ می‌توانی چالش را ادامه بدهی.';
+      });
+    }
   }
 
   void _answer(int choice) {
@@ -597,20 +607,36 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       setState(() { index++; selected = null; });
       return;
     }
-    setState(() => savingResult = true);
-    final prefs = await SharedPreferences.getInstance();
-    final now = DateTime.now();
-    final yesterday = DateTime(now.year, now.month, now.day)
-        .subtract(const Duration(days: 1));
-    final yesterdayKey = '${yesterday.year.toString().padLeft(4, '0')}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
-    final lastDay = prefs.getString('gapino_challenge_day');
-    final previousStreak = prefs.getInt('gapino_challenge_streak') ?? 0;
-    final nextStreak = lastDay == yesterdayKey ? previousStreak + 1 : 1;
-    await prefs.setString('gapino_challenge_day', dayKey);
-    await prefs.setInt('gapino_challenge_score', score);
-    await prefs.setInt('gapino_challenge_streak', nextStreak);
-    if (!mounted) return;
-    setState(() { completed = true; savedScore = score; streak = nextStreak; savingResult = false; });
+    setState(() { savingResult = true; storageError = null; });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final yesterday = DateTime(now.year, now.month, now.day)
+          .subtract(const Duration(days: 1));
+      final yesterdayKey = '${yesterday.year.toString().padLeft(4, '0')}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
+      final lastDay = prefs.getString('gapino_challenge_day');
+      final previousStreak = prefs.getInt('gapino_challenge_streak') ?? 0;
+      final nextStreak = lastDay == yesterdayKey ? previousStreak + 1 : 1;
+      final daySaved = await prefs.setString('gapino_challenge_day', dayKey);
+      final scoreSaved = await prefs.setInt('gapino_challenge_score', score);
+      final streakSaved = await prefs.setInt('gapino_challenge_streak', nextStreak);
+      if (!daySaved || !scoreSaved || !streakSaved) {
+        throw StateError('Daily challenge progress could not be persisted.');
+      }
+      if (!mounted) return;
+      setState(() {
+        completed = true;
+        savedScore = score;
+        streak = nextStreak;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        storageError = 'ثبت نتیجه انجام نشد؛ اتصال ذخیره‌سازی را بررسی و دوباره تلاش کن.';
+      });
+    } finally {
+      if (mounted) setState(() => savingResult = false);
+    }
   }
 
   @override
@@ -664,9 +690,18 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       }),
       if (selected != null)
         Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: FilledButton(
-          onPressed: _next,
-          child: Text(index == 4 ? 'ثبت نتیجه امروز' : 'پرسش بعدی'),
+          onPressed: savingResult ? null : _next,
+          child: Text(savingResult
+              ? 'در حال ثبت نتیجه...'
+              : index == 4 ? 'ثبت نتیجه امروز' : 'پرسش بعدی'),
         )),
+      if (storageError != null)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          child: Text(storageError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+        ),
       const Padding(padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Text('هر پاسخ درست ۲۰ امتیاز دارد. هر روز فقط یک بار می‌توانی نتیجه چالش روز را ثبت کنی.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11))),
     ]);
   }
