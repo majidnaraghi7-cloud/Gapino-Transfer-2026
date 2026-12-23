@@ -78,8 +78,8 @@ class GapinoApp extends StatelessWidget {
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17), borderSide: const BorderSide(color: gold, width: 1.4)),
         ),
         chipTheme: ChipThemeData(
-          backgroundColor: const Color(0xFF211A32),
-          selectedColor: const Color(0xFF49356F),
+          backgroundColor: const Color(0xFF2A1B21),
+          selectedColor: const Color(0xFF713039),
           side: BorderSide(color: gold.withValues(alpha: .22)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
           labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -97,7 +97,7 @@ class GapinoApp extends StatelessWidget {
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF6F4BC3),
+            backgroundColor: const Color(0xFFE0444F),
             foregroundColor: Colors.white,
             elevation: 5,
             shadowColor: purple.withValues(alpha: .25),
@@ -291,7 +291,7 @@ class _PremiumNavigationBar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 9),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
       decoration: BoxDecoration(
-        color: const Color(0xF0121725),
+        color: const Color(0xF01B1419),
         borderRadius: BorderRadius.circular(23),
         border: Border.all(color: Colors.white.withValues(alpha: .10)),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 8))],
