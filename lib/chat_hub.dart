@@ -193,6 +193,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
         ],
       ),
     );
+    phone.dispose();
     if (selectedPhone == null || selectedPhone.isEmpty || !mounted) return;
 
     setState(() => _busy = true);
