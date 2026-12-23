@@ -253,6 +253,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     });
     try {
       await _launchGodotProof(context, widget.onScore);
+    } catch (error, stackTrace) {
+      debugPrint('[GAPINO][GODOT-ENTRY-001] Room 13 entry failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
     } finally {
       if (mounted) {
         setState(() => _launching = false);
