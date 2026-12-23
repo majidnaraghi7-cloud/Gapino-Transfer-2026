@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Material;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
+import 'mystery_case_engine.dart';
 
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
@@ -166,12 +167,17 @@ class Real3DMysteryCasePage extends StatefulWidget {
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   int _selected=-1,_found=0;
   bool _solved=false;
+  MysteryCaseEngine _engine = const MysteryCaseEngine();
+  MysteryOutcome? _outcome;
   double _yaw=.65,_elevation=5.5,_radius=9.5;
+  static const _clueIds = [
+    'broken_glass', 'brass_key', 'burned_letter', 'hidden_box',
+  ];
   final _clues=[
-    ('جام شکسته','لبه جام اثر انگشت ناقص دارد.',Icons.local_bar_rounded),
-    ('کلید برنجی','کلید به قفل اتاق بایگانی می‌خورد.',Icons.key_rounded),
-    ('نامه سوخته','بخشی از زمان‌بندی ورود باقی مانده است.',Icons.mail_rounded),
-    ('جعبه مخفی','داخل جعبه الیاف پارچه تیره پیدا شد.',Icons.inventory_2_rounded),
+    ('جام شکسته','روی لبه جام اثر انگشت ناقص و تازه ثبت شده است.',Icons.local_bar_rounded),
+    ('کلید برنجی','کلید با قفل اتاق بایگانی تطبیق دارد.',Icons.key_rounded),
+    ('نامه سوخته','بخش باقی‌مانده، ورود ساعت ۲۱:۴۰ را ثبت کرده است.',Icons.mail_rounded),
+    ('جعبه مخفی','الیاف پارچه تیره با لباس مسئول بایگانی هم‌خوانی دارد.',Icons.inventory_2_rounded),
   ];
   late final _floor=_mat(const Color(0xFF1A202B),rough:.8);
   late final _wood=_mat(const Color(0xFF4B3025));
@@ -204,8 +210,11 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   ];
   void _inspect(int i) {
     if (_solved || (_found & (1<<i))!=0) return;
-    setState(() { _selected=i; _found|=1<<i; });
-    if (_found==15) { setState(()=>_solved=true); widget.onScore(100); }
+    setState(() {
+      _selected=i;
+      _found|=1<<i;
+      _engine=_engine.collectEvidence(_clueIds[i]);
+    });
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
@@ -227,8 +236,14 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           children:_scene(),
         )),
       ))),
-      Padding(padding:const EdgeInsets.all(14),child:Column(children:[
-        Text(_solved?'همه شواهد ثبت شد.':'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.',
+      SingleChildScrollView(child:Padding(padding:const EdgeInsets.all(14),child:Column(children:[
+        Text(_solved
+            ? (_outcome==MysteryOutcome.correct
+                ? 'پرونده با استدلال کامل حل شد؛ امتیاز کامل.'
+                : _outcome==MysteryOutcome.partial
+                    ? 'نتیجه درست است، اما بخشی از ارتباط شواهد جا مانده.'
+                    : 'اتهام با شواهد پرونده سازگار نیست.')
+            : 'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.',
           textAlign:TextAlign.center,style:const TextStyle(color:_gold,fontWeight:FontWeight.w700)),
         const SizedBox(height:8),
         Wrap(spacing:7,runSpacing:7,children:List.generate(_clues.length,(i){
@@ -244,8 +259,58 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           );
         })),
         if(_selected>=0) Padding(padding:const EdgeInsets.only(top:8),child:Text(_clues[_selected].$2,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white70))),
-        if(_solved) const Text('مرحله بازجویی و نتیجه‌گیری در مرحله بعد تکمیل می‌شود.',style:TextStyle(color:_gold)),
-      ])),
+        if(_found==15 && !_solved) ...[
+          const SizedBox(height:10),
+          const Text('اتاق بررسی شواهد • ارتباط مدارک',style:TextStyle(color:_gold,fontWeight:FontWeight.w800)),
+          Wrap(spacing:6,runSpacing:4,children:[
+            for(final item in const [('timeline','زمان‌بندی'),('access','دسترسی'),('trace','ردپا')])
+              ChoiceChip(
+                selected:_engine.connectedLinks.contains(item.$1),
+                label:Text(item.$2),
+                onSelected:_engine.availableLinks.contains(item.$1)
+                    ? (_) => setState(()=>_engine=_engine.connectEvidence(item.$1))
+                    : null,
+                selectedColor:const Color(0xFF51406F),
+                backgroundColor:const Color(0xFF211C30),
+                labelStyle:const TextStyle(color:Colors.white),
+              ),
+          ]),
+          const SizedBox(height:6),
+          const Text('پس از بررسی مدارک، فرد مسئول را انتخاب کن:',style:TextStyle(color:Colors.white70)),
+          Wrap(spacing:6,children:[
+            for(final person in const [('archivist','امین • مسئول بایگانی'),('analyst','لیلا • کارشناس'),('guard','سامان • نگهبان')])
+              ChoiceChip(
+                selected:_engine.suspectId==person.$1,
+                label:Text(person.$2),
+                onSelected:(_)=>setState(()=>_engine=_engine.selectSuspect(person.$1)),
+                selectedColor:const Color(0xFF51406F),
+                backgroundColor:const Color(0xFF211C30),
+                labelStyle:const TextStyle(color:Colors.white),
+              ),
+          ]),
+          const SizedBox(height:6),
+          FilledButton.icon(
+            onPressed:_engine.evaluate()==MysteryOutcome.incomplete ? null : (){
+              setState(() {
+                _outcome=_engine.evaluate();
+                _solved=true;
+              });
+              if(_engine.outcomeScore>0) widget.onScore(_engine.outcomeScore);
+            },
+            icon:const Icon(Icons.gavel_rounded),
+            label:const Text('ثبت نتیجه پرونده'),
+          ),
+        ],
+        if(_solved) Text(
+          _outcome==MysteryOutcome.correct
+              ? 'سه ارتباط شواهد تأیید شد؛ بازجویی و نتیجه‌گیری کامل.'
+              : _outcome==MysteryOutcome.partial
+                  ? 'مسئول درست شناسایی شد؛ برای امتیاز کامل همه ارتباط‌ها لازم بود.'
+                  : 'نتیجه با شواهد موجود تناقض دارد؛ امتیازی ثبت نشد.',
+          textAlign:TextAlign.center,
+          style:const TextStyle(color:_gold),
+        ),
+      ]))),
     ])),
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gapino/games/mystery_case_engine.dart';
 import 'package:gapino/games/real_3d_games.dart';
 
 void main() {
@@ -13,6 +14,65 @@ void main() {
 
     test('does not create a reward when no score was earned', () {
       expect(raceScoreReward(completed: true, score: 0), 0);
+    });
+  });
+
+  group('MysteryCaseEngine', () {
+    test('does not allow connecting evidence before both clues are found', () {
+      const engine = MysteryCaseEngine();
+      expect(engine.connectEvidence('timeline').connectedLinks, isEmpty);
+      expect(engine.evaluate(), MysteryOutcome.incomplete);
+    });
+
+    test('unlocks a link only after its required evidence is collected', () {
+      final engine = const MysteryCaseEngine()
+          .collectEvidence('broken_glass')
+          .collectEvidence('burned_letter');
+      expect(engine.availableLinks, contains('timeline'));
+      expect(engine.connectEvidence('timeline').connectedLinks,
+          contains('timeline'));
+    });
+
+    test('requires a conclusion and at least one evidence link', () {
+      var engine = const MysteryCaseEngine();
+      for (final clue in MysteryCaseEngine.evidenceIds) {
+        engine = engine.collectEvidence(clue);
+      }
+      engine = engine.selectSuspect('archivist');
+      expect(engine.evaluate(), MysteryOutcome.incomplete);
+    });
+
+    test('awards full score only for correct suspect and all evidence links', () {
+      var engine = const MysteryCaseEngine();
+      for (final clue in MysteryCaseEngine.evidenceIds) {
+        engine = engine.collectEvidence(clue);
+      }
+      for (final link in MysteryCaseEngine.linkRequirements.keys) {
+        engine = engine.connectEvidence(link);
+      }
+      engine = engine.selectSuspect('archivist');
+      expect(engine.evaluate(), MysteryOutcome.correct);
+      expect(engine.outcomeScore, 100);
+    });
+
+    test('gives partial score for a correct but incomplete deduction', () {
+      var engine = const MysteryCaseEngine();
+      for (final clue in MysteryCaseEngine.evidenceIds) {
+        engine = engine.collectEvidence(clue);
+      }
+      engine = engine.connectEvidence('timeline').selectSuspect('archivist');
+      expect(engine.evaluate(), MysteryOutcome.partial);
+      expect(engine.outcomeScore, 45);
+    });
+
+    test('rejects an unsupported accusation without awarding points', () {
+      var engine = const MysteryCaseEngine();
+      for (final clue in MysteryCaseEngine.evidenceIds) {
+        engine = engine.collectEvidence(clue);
+      }
+      engine = engine.connectEvidence('timeline').selectSuspect('guard');
+      expect(engine.evaluate(), MysteryOutcome.incorrect);
+      expect(engine.outcomeScore, 0);
     });
   });
 }
