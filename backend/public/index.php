@@ -45,14 +45,30 @@ try {
  }
  if($method==='POST' && $path==='/v1/auth/request-otp') {
   $b=body(); $phone=trim((string)($b['phone']??'')); if(!preg_match('/^\+?[0-9]{10,15}$/',$phone)) out(['error'=>'Invalid phone number'],422);
-  $recent=db()->prepare("SELECT COUNT(*) FROM otp_codes WHERE phone=:p AND created_at>NOW()-INTERVAL '15 minutes'"); $recent->execute(['p'=>$phone]); if((int)$recent->fetchColumn()>=3) out(['error'=>'Too many code requests. Try again later.'],429);
-  $code=(string)random_int(100000,999999); $ttl=max(60,(int)($_ENV['OTP_TTL_SECONDS']??300));
-  db()->prepare('INSERT INTO otp_codes(phone,code_hash,expires_at) VALUES(:p,:h,NOW()+(:ttl || \' seconds\')::interval)')->execute(['p'=>$phone,'h'=>password_hash($code,PASSWORD_DEFAULT),'ttl'=>$ttl]);
-  // SMS delivery must be connected to a real provider before production use.
-  if(($_ENV['APP_ENV']??'production')==='local') out(['message'=>'Local development OTP created','debug_code'=>$code]);
-  if(empty($_ENV['SMS_PROVIDER_URL']) || empty($_ENV['SMS_PROVIDER_TOKEN'])) out(['error'=>'SMS provider is not configured'],503);
-  $ch=curl_init($_ENV['SMS_PROVIDER_URL']); curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$_ENV['SMS_PROVIDER_TOKEN'],'Content-Type: application/json'],CURLOPT_POSTFIELDS=>json_encode(['to'=>$phone,'code'=>$code,'sender'=>$_ENV['SMS_SENDER']??''])]); $res=curl_exec($ch); $status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE); curl_close($ch);
-  if($res===false || $status>=300) out(['error'=>'SMS delivery failed'],502); out(['message'=>'Verification code sent']);
+  $isLocal=(($_ENV['APP_ENV']??'production')==='local');
+  // Never create a usable OTP if production SMS delivery is not configured.
+  if(!$isLocal && (empty($_ENV['SMS_PROVIDER_URL']) || empty($_ENV['SMS_PROVIDER_TOKEN']))) out(['error'=>'SMS provider is not configured'],503);
+  $pdo=db(); $pdo->beginTransaction();
+  try {
+   // Serialize requests per phone so concurrent calls cannot bypass the 3-per-15-minute limit.
+   $pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:phone))')->execute(['phone'=>$phone]);
+   $recent=$pdo->prepare("SELECT COUNT(*) FROM otp_codes WHERE phone=:p AND created_at>NOW()-INTERVAL '15 minutes'");
+   $recent->execute(['p'=>$phone]);
+   if((int)$recent->fetchColumn()>=3) { $pdo->rollBack(); out(['error'=>'Too many code requests. Try again later.'],429); }
+   $code=(string)random_int(100000,999999); $ttl=max(60,(int)($_ENV['OTP_TTL_SECONDS']??300));
+   $insert=$pdo->prepare('INSERT INTO otp_codes(phone,code_hash,expires_at) VALUES(:p,:h,NOW()+(:ttl || \' seconds\')::interval) RETURNING id');
+   $insert->execute(['p'=>$phone,'h'=>password_hash($code,PASSWORD_DEFAULT),'ttl'=>$ttl]);
+   $otpId=$insert->fetchColumn(); $pdo->commit();
+  } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+  if($isLocal) out(['message'=>'Local development OTP created','debug_code'=>$code]);
+  $ch=curl_init($_ENV['SMS_PROVIDER_URL']);
+  curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$_ENV['SMS_PROVIDER_TOKEN'],'Content-Type: application/json'],CURLOPT_POSTFIELDS=>json_encode(['to'=>$phone,'code'=>$code,'sender'=>$_ENV['SMS_SENDER']??''])]);
+  $res=curl_exec($ch); $status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE); curl_close($ch);
+  if($res===false || $status>=300) {
+   db()->prepare('UPDATE otp_codes SET consumed_at=NOW() WHERE id=:id AND consumed_at IS NULL')->execute(['id'=>$otpId]);
+   out(['error'=>'SMS delivery failed'],502);
+  }
+  out(['message'=>'Verification code sent']);
  }
  if($method==='POST' && $path==='/v1/auth/verify-otp') {
   $b=body(); $phone=trim((string)($b['phone']??'')); $code=(string)($b['code']??'');
