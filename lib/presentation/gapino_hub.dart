@@ -2,11 +2,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
-const _ink = Color(0xFF080A13);
-const _surface2 = Color(0xFF1A2032);
+const _ink = Color(0xFF100D16);
+const _surface2 = Color(0xFF24171D);
 const _gold = Color(0xFFFFD27A);
-const _violet = Color(0xFF8C6BFF);
-const _cyan = Color(0xFF62D8E8);
+const _violet = Color(0xFFE0444F);
+const _cyan = Color(0xFFF0D7A0);
 const _muted = Color(0xFFA8B1C5);
 
 class GapinoDashboard extends StatelessWidget {
@@ -219,7 +219,7 @@ class _CinematicHero extends StatelessWidget {
       borderRadius: BorderRadius.circular(30),
       gradient: const LinearGradient(
         begin: Alignment.topRight, end: Alignment.bottomLeft,
-        colors: [Color(0xFF343064), Color(0xFF171B36), Color(0xFF111521)],
+        colors: [Color(0xFF54232F), Color(0xFF281923), Color(0xFF111018)],
       ),
       border: Border.all(color: Colors.white.withValues(alpha: .13)),
       boxShadow: [BoxShadow(color: _violet.withValues(alpha: .17), blurRadius: 34, offset: const Offset(0, 15))],
