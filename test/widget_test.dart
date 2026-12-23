@@ -6,6 +6,7 @@ import 'package:gapino/content_hub.dart';
 import 'package:gapino/entertainment_page.dart';
 import 'package:gapino/chat_hub.dart';
 import 'package:gapino/revenue_hub.dart';
+import 'package:gapino/gold_hub.dart';
 import 'package:gapino/board_games_hub.dart';
 
 void main() {
@@ -25,8 +26,8 @@ void main() {
   });
 
   testWidgets('Discover prioritizes the daily challenge and two approved games', (WidgetTester tester) async {
-    await tester.view.setPhysicalSize(const Size(430, 900));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DiscoverHubPage())));
     await tester.pumpAndSettle();
 
