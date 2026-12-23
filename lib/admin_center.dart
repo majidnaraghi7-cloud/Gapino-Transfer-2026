@@ -180,12 +180,12 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
             OutlinedButton(onPressed:()=>_decision(r,'dismissed'),child:const Text('رد گزارش')),
             FilledButton.tonal(onPressed:()=>_decision(r,'resolved',block:true),child:const Text('مسدودسازی و رسیدگی'))
           ])
-        ])).toList())),
+        ]))).toList())),
         RefreshIndicator(onRefresh:_load,child:_users.isEmpty?ListView(children:[_empty('کاربری برای نمایش نیست.')]):ListView(children:_users.map((u)=>_surface(Row(children:[
           const CircleAvatar(backgroundColor:_gold,child:Icon(Icons.person,color:_bg)),const SizedBox(width:12),
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((u['display_name']??'بدون نام').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text('${u['phone']??''} • گزارش‌ها: ${u['report_count']??0}',style:const TextStyle(color:Colors.white54,fontSize:11))])),
           TextButton(onPressed:()=>_toggleUser(u,u['is_blocked']==true),child:Text(u['is_blocked']==true?'رفع مسدودی':'مسدودسازی',style:TextStyle(color:u['is_blocked']==true?Colors.lightGreenAccent:Colors.redAccent)))
-        ])).toList())),
+        ]))).toList())),
         RefreshIndicator(onRefresh:_load,child:ListView(children:[
           _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             const Text('تعرفه تبلیغات و اشتراک Gold',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
@@ -244,7 +244,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
           Text((a['action']??'اقدام مدیریتی').toString(),style:const TextStyle(color:_gold,fontWeight:FontWeight.bold)),
           Text('مدیر: ${a['admin_name']??'—'} • هدف: ${a['target_name']??'—'}'),
           Text((a['created_at']??'').toString(),style:const TextStyle(color:Colors.white54,fontSize:11))
-        ])).toList()))
+        ]))).toList()))
       ]),
   );
 }
