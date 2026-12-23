@@ -346,7 +346,7 @@ class ApiService {
       _request('GET', '/v1/admin/moderation/audit', auth: true);
 
   Future<Map<String, dynamic>> adminDecideReport(
-    String reportId, String status, {bool blockTarget = false},
+    String reportId, String status, {bool blockTarget = false}
   ) => _request('POST', '/v1/admin/moderation/reports/$reportId/decision',
       auth: true, data: {'status': status, 'block_target': blockTarget});
 
