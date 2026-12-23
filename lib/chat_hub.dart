@@ -752,6 +752,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   bool _sending = false;
+  bool _refreshing = false;
   String? _error;
   Map<String, dynamic>? _replyingTo;
 
@@ -763,6 +764,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   }
 
   Future<void> _refresh({bool silent = false}) async {
+    if (_refreshing) return;
+    _refreshing = true;
     try {
       final items = widget.isRoom
           ? await _api.messages(widget.destinationId)
@@ -779,6 +782,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         _loading = false;
         if (!silent) _error = e.toString().replaceFirst('Exception: ', '');
       });
+    } finally {
+      _refreshing = false;
     }
   }
 
