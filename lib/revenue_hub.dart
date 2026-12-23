@@ -14,10 +14,9 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   bool busy = false;
   late Future<List<Map<String,dynamic>>> ads;
   late Future<List<Map<String,dynamic>>> services;
-  late Future<List<Map<String,dynamic>>> plans;
   @override
   void initState(){super.initState();reload();}
-  void reload(){ads=api.advertisements();services=api.services();plans=api.goldPlans();}
+  void reload(){ads=api.advertisements();services=api.services();}
   void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
   Future<void> submitAd() async {
     final t=TextEditingController(),d=TextEditingController(),i=TextEditingController();
@@ -86,7 +85,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       Container(
         padding: const EdgeInsets.all(19),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF60418C), Color(0xFF2B203D), Color(0xFF171323)]),
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF713039), Color(0xFF382128), Color(0xFF171116)]),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: gold.withValues(alpha: .34)),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .25), blurRadius: 20, offset: const Offset(0, 8))],
@@ -96,23 +95,15 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
             child: Icon(Icons.auto_graph_rounded, color: gold, size: 25)),
           const SizedBox(width: 13),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مرکز درآمد گپینو',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:gold)),
+            Text('مرکز آگهی‌ها و خدمات',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:gold)),
             const SizedBox(height: 4),
-            const Text('تبلیغات، اشتراک ویژه و بازار خدمات', style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12)),
+            const Text('آگهی‌های حمایت‌شده و معرفی خدمات', style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12)),
           ])),
         ]),
       ),
       const SizedBox(height:14),
       card(Icons.campaign,'تبلیغات تصویری','ثبت آگهی با مدت ۱۲، ۲۴ یا ۳۶ ساعت',submitAd),
       card(Icons.storefront,'بازار خدمات','معرفی مشاغل و خدمات؛ انتشار پس از بررسی مدیر',submitService),
-      FutureBuilder<List<Map<String,dynamic>>>(future:plans,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('اشتراک Gold',style:TextStyle(color:gold,fontSize:18,fontWeight:FontWeight.bold)),
-        if(s.hasError)Text(s.error.toString()),
-        if(s.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),
-        if(s.hasData&&s.data!.isEmpty)const Text('تعرفه اشتراک هنوز توسط مدیر تعیین نشده است.'),
-        ...?s.data?.map((p)=>ListTile(title:Text(p['title'].toString()),subtitle:Text(p['days'].toString()+' روز • '+p['price'].toString()+' ریال'),trailing:TextButton(onPressed:()=>checkout(p['code'].toString()),child:const Text('خرید')))),
-      ])))),
-      card(Icons.sports_esports,'بسته‌های ویژه بازی','بسته‌های مراحل و امکانات اختصاصی؛ پرداخت پس از اتصال درگاه',()=>checkout('game_pack')),
       adsSection(),
       section('خدمات منتشرشده',services,'title'),
       if(admin)adminPanel(),
