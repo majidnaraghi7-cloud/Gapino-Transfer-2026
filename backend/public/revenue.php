@@ -83,3 +83,95 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
     out(['message'=>'وضعیت به‌روزرسانی شد']);
   }
 }
+
+
+// Trust & Safety admin center. Every privileged mutation is recorded for review.
+if (str_starts_with($path, '/v1/admin/moderation') || str_starts_with($path, '/v1/admin/users')) {
+  if (empty($u['is_admin'])) out(['error'=>'دسترسی مدیر لازم است'],403);
+
+  if ($method==='GET' && $path==='/v1/admin/moderation') {
+    $reports=db()->query("
+      SELECT r.id,r.reason,r.status,r.created_at,
+             r.reporter_id,reporter.display_name AS reporter_name,
+             r.target_user_id,target.display_name AS target_name,
+             target.phone AS target_phone,r.message_id,
+             LEFT(COALESCE(msg.body,''),500) AS message_excerpt,
+             msg.sender_id AS message_sender_id
+      FROM reports r
+      LEFT JOIN users reporter ON reporter.id=r.reporter_id
+      LEFT JOIN users target ON target.id=r.target_user_id
+      LEFT JOIN messages msg ON msg.id=r.message_id
+      ORDER BY CASE WHEN r.status='open' THEN 0 ELSE 1 END,r.created_at DESC
+      LIMIT 100
+    ")->fetchAll();
+    $counts=db()->query("SELECT status,COUNT(*)::int AS count FROM reports GROUP BY status ORDER BY status")->fetchAll();
+    out(['reports'=>$reports,'counts'=>$counts]);
+  }
+
+  if ($method==='POST' && preg_match('#^/v1/admin/moderation/reports/([0-9a-f-]+)/decision$#i',$path,$m)) {
+    $b=body();
+    $status=(string)($b['status']??'');
+    $blockTarget=($b['block_target']??false)===true;
+    if(!in_array($status,['resolved','dismissed'],true)) out(['error'=>'تصمیم گزارش باید رسیدگی‌شده یا ردشده باشد'],422);
+    $pdo=db(); $pdo->beginTransaction();
+    try {
+      $q=$pdo->prepare("SELECT id,target_user_id,status FROM reports WHERE id=:id FOR UPDATE");
+      $q->execute(['id'=>$m[1]]); $report=$q->fetch();
+      if(!$report) { $pdo->rollBack(); out(['error'=>'گزارش پیدا نشد'],404); }
+      $target=$report['target_user_id'];
+      if($blockTarget) {
+        if(!$target || $target===$u['id']) { $pdo->rollBack(); out(['error'=>'کاربر هدف برای مسدودسازی معتبر نیست'],422); }
+        $q=$pdo->prepare("UPDATE users SET is_blocked=TRUE,updated_at=NOW() WHERE id=:id AND is_admin=FALSE");
+        $q->execute(['id'=>$target]);
+        if($q->rowCount()===0) { $pdo->rollBack(); out(['error'=>'کاربر هدف وجود ندارد یا حساب مدیر قابل مسدودسازی نیست'],409); }
+      }
+      $q=$pdo->prepare("UPDATE reports SET status=:status WHERE id=:id RETURNING id,status,target_user_id");
+      $q->execute(['status'=>$status,'id'=>$m[1]]); $updated=$q->fetch();
+      $q=$pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,report_id,details) VALUES(:admin,:action,:target,:report,CAST(:details AS jsonb))");
+      $q->execute([
+        'admin'=>$u['id'],'action'=>$blockTarget?'report_'.$status.'_and_block':'report_'.$status,
+        'target'=>$target,'report'=>$m[1],
+        'details'=>json_encode(['previous_status'=>$report['status'],'new_status'=>$status,'block_target'=>$blockTarget],JSON_UNESCAPED_UNICODE)
+      ]);
+      $pdo->commit(); out(['report'=>$updated,'message'=>'تصمیم ثبت و در گزارش ممیزی ذخیره شد.']);
+    } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+  }
+
+  if ($method==='GET' && $path==='/v1/admin/users') {
+    $q=db()->query("
+      SELECT u.id,u.display_name,u.phone,u.is_blocked,u.created_at,
+             (SELECT COUNT(*)::int FROM reports r WHERE r.target_user_id=u.id) AS report_count
+      FROM users u ORDER BY u.created_at DESC LIMIT 100
+    ");
+    out(['users'=>$q->fetchAll()]);
+  }
+
+  if ($method==='POST' && preg_match('#^/v1/admin/users/([0-9a-f-]+)/status$#i',$path,$m)) {
+    $b=body(); $status=(string)($b['status']??'');
+    if(!in_array($status,['blocked','active'],true)) out(['error'=>'وضعیت حساب نامعتبر است'],422);
+    if($m[1]===$u['id']) out(['error'=>'مدیر نمی‌تواند حساب خودش را از این مسیر مسدود کند'],409);
+    $blocked=$status==='blocked';
+    $pdo=db(); $pdo->beginTransaction();
+    try {
+      $q=$pdo->prepare("UPDATE users SET is_blocked=:blocked,updated_at=NOW() WHERE id=:id AND is_admin=FALSE RETURNING id,is_blocked");
+      $q->execute(['blocked'=>$blocked,'id'=>$m[1]]); $target=$q->fetch();
+      if(!$target) { $pdo->rollBack(); out(['error'=>'کاربر پیدا نشد یا حساب مدیر قابل تغییر نیست'],404); }
+      $q=$pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,:action,:target,CAST(:details AS jsonb))");
+      $q->execute(['admin'=>$u['id'],'action'=>$blocked?'user_blocked':'user_unblocked','target'=>$m[1],
+        'details'=>json_encode(['new_status'=>$status],JSON_UNESCAPED_UNICODE)]);
+      $pdo->commit(); out(['user'=>$target,'message'=>'وضعیت حساب تغییر کرد و اقدام ثبت شد.']);
+    } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+  }
+
+  if ($method==='GET' && $path==='/v1/admin/moderation/audit') {
+    $q=db()->query("
+      SELECT l.id,l.action,l.target_user_id,l.report_id,l.details,l.created_at,
+             a.display_name AS admin_name,t.display_name AS target_name
+      FROM admin_audit_logs l
+      JOIN users a ON a.id=l.admin_id
+      LEFT JOIN users t ON t.id=l.target_user_id
+      ORDER BY l.created_at DESC LIMIT 100
+    ");
+    out(['audit_logs'=>$q->fetchAll()]);
+  }
+}
