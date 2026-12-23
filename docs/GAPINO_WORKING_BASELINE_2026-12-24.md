@@ -150,3 +150,10 @@ This checkpoint is a recovery note, not a backup archive of every repository fil
 - Commit `45cfb6523442b368602af406dec8629067b9ffd8`: duplicate owner/admin bootstrap instructions removed from backend README.
 - Branch head before this checkpoint amendment: `45cfb6523442b368602af406dec8629067b9ffd8`.
 - Validation run `51437607588` was still running against the test-fix commit `f96c586b57e46c2424c51383b8bfeb192ed21bed`; PHP validation and Flutter analysis passed, and Flutter tests were in progress. Documentation-only commits and backend environment documentation changes after that commit were not covered by this run. Run `51437923422` for the backend-path commit was cancelled and is not a pass.
+
+
+## Checkpoint amendment — single-answer regression coverage
+
+- Commit `6225c8aeffb57f0b4914fdde76f8f78dbd53ac17` adds a widget regression test verifying that a Daily Challenge question accepts only the first selected answer and does not award points twice.
+- Current branch head before this amendment: `6225c8aeffb57f0b4914fdde76f8f78dbd53ac17`.
+- The latest known CI run `51437929636` is running on commit `45cfb6523442b368602af406dec8629067b9ffd8`; it does not include this newest regression test. A fresh run against the current head is still required.
