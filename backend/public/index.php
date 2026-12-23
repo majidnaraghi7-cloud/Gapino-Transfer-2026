@@ -133,6 +133,47 @@ try {
   $pdo->prepare("UPDATE room_members SET role='owner' WHERE room_id=:r AND user_id=:u")->execute(['r'=>$groupId,'u'=>$targetId]);
   $pdo->commit(); out(['transferred'=>true,'new_owner_id'=>$targetId]);
  }
+ if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/invitations$#i',$path,$m)) {
+  $groupId=$m[1]; $target=trim((string)(body()['user_id']??''));
+  if($target==='' || $target===$u['id']) out(['error'=>'یک کاربر دیگر را برای دعوت انتخاب کنید'],422);
+  $pdo=db();
+  $q=$pdo->prepare("SELECT role FROM room_members WHERE room_id=:r AND user_id=:u");
+  $q->execute(['r'=>$groupId,'u'=>$u['id']]); $actor=$q->fetch();
+  if(!$actor || !in_array($actor['role'],['owner','admin'],true)) out(['error'=>'فقط مالک یا مدیر گروه می‌تواند دعوت ارسال کند'],403);
+  $q=$pdo->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$target]);
+  if(!$q->fetch()) out(['error'=>'کاربر مقصد پیدا نشد'],404);
+  $q=$pdo->prepare('SELECT 1 FROM rooms WHERE id=:r AND is_public=FALSE'); $q->execute(['r'=>$groupId]);
+  if(!$q->fetch()) out(['error'=>'گروه خصوصی پیدا نشد'],404);
+  $q=$pdo->prepare('SELECT 1 FROM room_members WHERE room_id=:r AND user_id=:u'); $q->execute(['r'=>$groupId,'u'=>$target]);
+  if($q->fetch()) out(['error'=>'این کاربر از قبل عضو گروه است'],409);
+  $q=$pdo->prepare('SELECT 1 FROM user_blocks WHERE (blocker_id=:a AND blocked_id=:b) OR (blocker_id=:b2 AND blocked_id=:a2)');
+  $q->execute(['a'=>$u['id'],'b'=>$target,'b2'=>$target,'a2'=>$u['id']]);
+  if($q->fetch()) out(['error'=>'به‌دلیل تنظیمات مسدودسازی امکان دعوت وجود ندارد'],403);
+  $q=$pdo->prepare("INSERT INTO group_invitations(room_id,inviter_id,invitee_id) VALUES(:r,:i,:u) ON CONFLICT(room_id,invitee_id) WHERE status='pending' DO NOTHING RETURNING id,status,created_at");
+  $q->execute(['r'=>$groupId,'i'=>$u['id'],'u'=>$target]); $invitation=$q->fetch();
+  if(!$invitation) out(['error'=>'برای این کاربر دعوت در انتظار پاسخ وجود دارد'],409);
+  out(['invitation'=>$invitation],201);
+ }
+ if($method==='GET' && $path==='/v1/group-invitations') {
+  $q=db()->prepare("SELECT gi.id,gi.room_id,gi.inviter_id,gi.created_at,r.title AS group_title,COALESCE(NULLIF(u.display_name,''),'کاربر گپینو') AS inviter_name FROM group_invitations gi JOIN rooms r ON r.id=gi.room_id JOIN users u ON u.id=gi.inviter_id WHERE gi.invitee_id=:u AND gi.status='pending' AND r.is_public=FALSE ORDER BY gi.created_at DESC LIMIT 100");
+  $q->execute(['u'=>$u['id']]); out(['invitations'=>$q->fetchAll()]);
+ }
+ if($method==='POST' && preg_match('#^/v1/group-invitations/([0-9a-f-]+)/respond$#i',$path,$m)) {
+  $accept=filter_var(body()['accept']??false,FILTER_VALIDATE_BOOLEAN);
+  $pdo=db(); $pdo->beginTransaction();
+  $q=$pdo->prepare("SELECT gi.*,r.is_public FROM group_invitations gi JOIN rooms r ON r.id=gi.room_id WHERE gi.id=:id AND gi.invitee_id=:u FOR UPDATE");
+  $q->execute(['id'=>$m[1],'u'=>$u['id']]); $inv=$q->fetch();
+  if(!$inv || $inv['status']!=='pending' || pgBool($inv['is_public'])) { $pdo->rollBack(); out(['error'=>'دعوت معتبر یا فعالی پیدا نشد'],404); }
+  if($accept) {
+   $blocked=$pdo->prepare('SELECT 1 FROM user_blocks WHERE (blocker_id=:a AND blocked_id=:b) OR (blocker_id=:b2 AND blocked_id=:a2)');
+   $blocked->execute(['a'=>$u['id'],'b'=>$inv['inviter_id'],'b2'=>$inv['inviter_id'],'a2'=>$u['id']]);
+   if($blocked->fetch()) { $pdo->rollBack(); out(['error'=>'به‌دلیل تنظیمات مسدودسازی امکان پیوستن وجود ندارد'],403); }
+   $pdo->prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(:r,:u,'member') ON CONFLICT(room_id,user_id) DO NOTHING")->execute(['r'=>$inv['room_id'],'u'=>$u['id']]);
+  }
+  $status=$accept?'accepted':'declined';
+  $pdo->prepare('UPDATE group_invitations SET status=:s,responded_at=NOW() WHERE id=:id')->execute(['s'=>$status,'id'=>$inv['id']]);
+  $pdo->commit(); out(['responded'=>true,'status'=>$status,'room_id'=>$inv['room_id']]);
+ }
  if($method==='GET' && preg_match('#^/v1/groups/([0-9a-f-]+)/members$#i',$path,$m)) {
   $groupId=$m[1];
   $q=db()->prepare("SELECT rm.role FROM room_members rm JOIN rooms r ON r.id=rm.room_id WHERE rm.room_id=:r AND rm.user_id=:u AND r.is_public=FALSE");
@@ -142,18 +183,9 @@ try {
   $q->execute(['r'=>$groupId]); out(['members'=>$q->fetchAll()]);
  }
  if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/members$#i',$path,$m)) {
-  $b=body(); $target=trim((string)($b['user_id']??''));
-  if($target==='' || $target===$u['id']) out(['error'=>'یک شناسه کاربری دیگر لازم است'],422);
-  $q=db()->prepare("SELECT role FROM room_members WHERE room_id=:r AND user_id=:u");
-  $q->execute(['r'=>$m[1],'u'=>$u['id']]); $membership=$q->fetch();
-  if(!$membership || !in_array($membership['role'],['owner','admin'],true)) out(['error'=>'فقط مدیر گروه می‌تواند عضو اضافه کند'],403);
-  $q=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$target]);
-  if(!$q->fetch()) out(['error'=>'کاربر مقصد پیدا نشد'],404);
-  $q=db()->prepare("INSERT INTO room_members(room_id,user_id,role) SELECT :r,:u,'member' WHERE EXISTS(SELECT 1 FROM rooms WHERE id=:r2 AND is_public=FALSE) ON CONFLICT(room_id,user_id) DO NOTHING RETURNING user_id");
-  $q->execute(['r'=>$m[1],'u'=>$target,'r2'=>$m[1]]);
-  if(!$q->fetch()) out(['error'=>'گروه پیدا نشد یا کاربر از قبل عضو است'],409);
-  out(['added'=>true],201);
+  out(['error'=>'افزودن مستقیم عضو غیرفعال است؛ برای پیوستن باید دعوت ارسال و توسط کاربر پذیرفته شود'],410);
  }
+
  if($method==='GET' && $path==='/v1/users/lookup') {
   $phone=trim((string)($_GET['phone']??''));
   if(!preg_match('/^\+?[0-9]{10,15}$/',$phone)) out(['error'=>'شماره موبایل معتبر نیست'],422);
