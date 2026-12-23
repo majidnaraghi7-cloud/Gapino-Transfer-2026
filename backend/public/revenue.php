@@ -1,5 +1,20 @@
 <?php
 // Revenue endpoints. Included by index.php after authentication ($u is available).
+// Wallet read APIs. All balances come from server-side wallet tables.
+if ($method === 'GET' && $path === '/v1/wallet') {
+  $pdo=db();
+  $pdo->prepare('INSERT INTO coin_wallets(user_id) VALUES(:u) ON CONFLICT(user_id) DO NOTHING')->execute(['u'=>$u['id']]);
+  $q=$pdo->prepare('SELECT purchased_balance,bonus_balance,(purchased_balance+bonus_balance) AS total_balance,updated_at FROM coin_wallets WHERE user_id=:u');
+  $q->execute(['u'=>$u['id']]); $wallet=$q->fetch();
+  $q=$pdo->query("SELECT setting_value FROM revenue_settings WHERE setting_key='coin_packages'");
+  $packages=$q->fetchColumn(); $packages=$packages ? json_decode($packages,true) : [];
+  out(['wallet'=>$wallet,'packages'=>$packages ?: []]);
+}
+if ($method === 'GET' && $path === '/v1/wallet/transactions') {
+  $q=db()->prepare('SELECT id,transaction_type,purchased_delta,bonus_delta,reference_key,description,created_at FROM coin_transactions WHERE user_id=:u ORDER BY created_at DESC LIMIT 100');
+  $q->execute(['u'=>$u['id']]); out(['transactions'=>$q->fetchAll()]);
+}
+
 if ($method === 'GET' && $path === '/v1/ads') {
   $q = db()->query("SELECT id,title,description,image_url,duration_hours,price,expires_at FROM advertisements WHERE status='active' AND expires_at>NOW() ORDER BY created_at DESC LIMIT 50");
   out(['ads'=>$q->fetchAll()]);
