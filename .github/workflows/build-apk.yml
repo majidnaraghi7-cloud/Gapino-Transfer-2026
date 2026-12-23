@@ -24,7 +24,7 @@ on:
       - '.github/workflows/build-apk.yml'
 
 concurrency:
-  group: gapino-android-${{ github.ref }}
+  group: gapino-android-\${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -33,11 +33,11 @@ permissions:
 jobs:
   build:
     name: Build Android APK
-    runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
+    runs-on: \${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
     timeout-minutes: 45
     env:
       # Configure this repository variable only after the production API is deployed.
-      GAPINO_API_BASE_URL: ${{ vars.GAPINO_API_BASE_URL }}
+      GAPINO_API_BASE_URL: \${{ vars.GAPINO_API_BASE_URL }}
 
     steps:
       - name: Checkout source
@@ -78,7 +78,7 @@ jobs:
       - name: Initialize Flutter Scene asset pipeline
         run: |
           set -o pipefail
-          printf 'n\\n' | timeout 5m dart run flutter_scene:init
+          printf 'n\n' | timeout 5m dart run flutter_scene:init
           flutter pub get
 
       - name: Enable Flutter GPU on Android
@@ -95,7 +95,7 @@ jobs:
               end = s.find('>', start)
               if end < 0:
                   raise SystemExit('Malformed <application> opening tag')
-              metadata = '\\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />'
+              metadata = '\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />'
               s = s[:end + 1] + metadata + s[end + 1:]
               p.write_text(s)
           PY
@@ -119,7 +119,7 @@ jobs:
             https://*) ;;
             *) echo "::error::GAPINO_API_BASE_URL must use HTTPS."; exit 1 ;;
           esac
-          API_BASE_URL="${GAPINO_API_BASE_URL%/}"
+          API_BASE_URL="\${GAPINO_API_BASE_URL%/}"
           echo "API_BASE_URL=$API_BASE_URL" >> "$GITHUB_ENV"
 
       - name: Build release APK
