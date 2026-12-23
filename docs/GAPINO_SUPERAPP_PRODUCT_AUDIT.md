@@ -133,3 +133,16 @@ These changes establish navigation and presentation consistency only. They do no
 - The approved dark, red, white and gold identity is being applied consistently to the app theme, primary navigation and cinematic discovery dashboard.
 - Red replaces the previous dominant violet accent; warm gold remains the premium highlight. Secondary cyan/violet decoration is being reduced in favor of restrained warm neutrals.
 - This is a visual-system pass only. It does not imply that gameplay, payment, messaging or production services are complete; those retain their separate acceptance gates.
+
+## Daily Challenge and launch-content refinement — 2026-12-24
+
+The launch Discover experience is now intentionally focused on three destinations:
+- **چالش روزانه**: five deterministic questions per local calendar day, 20 points per correct answer, persisted daily result and consecutive-day streak on the device.
+- **بازی‌ها**: only Speed Race and Mystery Case remain featured.
+- **دانستنی‌ها**: the existing topic-based quiz remains available as a separate practice experience.
+
+The daily challenge currently uses the existing local question bank and SharedPreferences. Its score and streak are device-local convenience data, not a trusted competitive ranking. Global leaderboards, friend comparisons, anti-cheat validation and cross-device streaks must wait for an authenticated server-side challenge service. The UI explicitly communicates this limitation; no fake global ranking is shown.
+
+Books, film recommendations and the Hafez/fortune area are removed from launch navigation and dashboard shortcuts for focus. Their source files are deliberately retained for dependency safety and possible rollback; they are not promoted as active launch features. The previous five-section Discover test has been replaced with coverage for the focused three-section structure and daily challenge entry.
+
+This is a product-scope and local interaction implementation, not a claim of production-ready social competition. Automated checks and Android device validation remain required.
