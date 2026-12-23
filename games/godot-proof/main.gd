@@ -43,6 +43,7 @@ func _ready() -> void:
 	_build_verdict_panel()
 	_build_evidence()
 	_build_suspects()
+	_load_case_progress()
 	_update_hud()
 
 func _build_room() -> void:
@@ -272,6 +273,7 @@ func _open_interview(suspect_id: String) -> void:
 			interview_progress[progress_key] = true
 			interview_detail.text = reply_text
 			_refresh_case_board()
+			_save_case_progress()
 			status_label.text = "اظهارات ثبت شد: " + str(names.get(suspect_id, "مظنون"))
 		)
 		interview_choices.add_child(button)
@@ -344,6 +346,40 @@ func _refresh_case_board() -> void:
 	lines.append("• زمان سایر رویدادها هنوز با مدرک قطعی مشخص نشده است.")
 	case_board_label.text = "\n".join(lines)
 
+
+
+func _save_case_progress() -> void:
+	var payload := {
+		"collected": collected.keys(),
+		"interviews": interview_progress.keys()
+	}
+	var file := FileAccess.open("user://room13_progress.json", FileAccess.WRITE)
+	if file == null:
+		push_warning("Could not save Room 13 progress: " + str(FileAccess.get_open_error()))
+		return
+	file.store_string(JSON.stringify(payload))
+	file.close()
+
+func _load_case_progress() -> void:
+	if not FileAccess.file_exists("user://room13_progress.json"):
+		return
+	var file := FileAccess.open("user://room13_progress.json", FileAccess.READ)
+	if file == null:
+		push_warning("Could not load Room 13 progress: " + str(FileAccess.get_open_error()))
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_warning("Room 13 save file is invalid; starting a fresh case.")
+		return
+	for evidence_id in parsed.get("collected", []):
+		for clue in EVIDENCE:
+			if str(clue.id) == str(evidence_id):
+				collected[str(evidence_id)] = true
+	for interview_id in parsed.get("interviews", []):
+		var key := str(interview_id)
+		if key in ["manager_corridor", "manager_key", "guest_phone", "guest_photo", "staff_case", "staff_glass"]:
+			interview_progress[key] = true
 
 func _build_verdict_panel() -> void:
 	verdict_panel = PanelContainer.new()
@@ -477,6 +513,7 @@ func _collect_evidence(evidence_id: String) -> void:
 				detail_label.text = "مدرک ثبت شد: " + str(clue.title) + " — " + str(clue.detail)
 				_update_hud()
 				_refresh_case_board()
+				_save_case_progress()
 			return
 
 func _update_hud() -> void:
