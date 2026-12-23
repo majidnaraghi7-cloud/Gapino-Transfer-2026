@@ -9,6 +9,7 @@ import 'entertainment_page.dart';
 import 'board_games_hub.dart';
 import 'presentation/gapino_hub.dart';
 import 'revenue_hub.dart';
+import 'chat_hub.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -220,10 +221,10 @@ class _HomePageState extends State<HomePage> {
 
   final pages = const [
     Dashboard(),
-    GamesPage(),
-    KnowledgePage(),
-    ProfilePage(),
+    ChatHubPage(),
+    DiscoverHubPage(),
     RevenueHubPage(),
+    ProfilePage(),
   ];
 
   @override
@@ -248,7 +249,7 @@ class _HomePageState extends State<HomePage> {
               child: tab == 0
                   ? GapinoDashboard(
                       coins: GameScore.coinBalance,
-                      onOpenGames: () => setState(() => tab = 1),
+                      onOpenGames: () => setState(() => tab = 2),
                       onOpenBooks: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksPage())),
                       onOpenFilms: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilmsPage())),
                       onOpenFortune: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntertainmentHubPage())),
@@ -273,10 +274,10 @@ class _PremiumNavigationBar extends StatelessWidget {
 
   static const _items = <(IconData, String)>[
     (Icons.grid_view_rounded, 'خانه'),
-    (Icons.sports_esports_rounded, 'بازی'),
-    (Icons.auto_awesome_rounded, 'کشف'),
-    (Icons.person_rounded, 'من'),
-    (Icons.workspace_premium_rounded, 'ویژه'),
+    (Icons.forum_rounded, 'گفتگو'),
+    (Icons.explore_rounded, 'کشف'),
+    (Icons.campaign_rounded, 'آگهی‌ها'),
+    (Icons.person_rounded, 'حساب من'),
   ];
 
   @override
@@ -506,6 +507,50 @@ class GamePage extends StatelessWidget {
   );
 }
 
+
+class DiscoverHubPage extends StatelessWidget {
+  const DiscoverHubPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 2,
+    child: Column(
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(18, 16, 18, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('دنیای کشف گپینو', style: TextStyle(color: gold, fontSize: 23, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 4),
+                    Text('بازی، دانستنی و تجربه‌های تازه', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const TabBar(
+          tabs: [
+            Tab(text: 'بازی‌ها', icon: Icon(Icons.sports_esports_rounded)),
+            Tab(text: 'دانستنی‌ها', icon: Icon(Icons.psychology_alt_rounded)),
+          ],
+          indicatorColor: gold,
+          labelColor: gold,
+          unselectedLabelColor: Colors.white54,
+        ),
+        const Expanded(
+          child: TabBarView(
+            children: [GamesPage(), KnowledgePage()],
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
