@@ -165,7 +165,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
             _swipeDx = 0;
             if (!_running || dx.abs() < 45) return;
             setState(() {
-              _lane = (_lane + (dx < 0 ? 1 : -1)).clamp(0, 2).toInt();
+              _lane = (_lane + (dx < 0 ? -1 : 1)).clamp(0, 2).toInt();
               _message = 'مسیر ${_lane + 1} انتخاب شد؛ مراقب مانع بعدی باش.';
             });
           },
