@@ -25,6 +25,7 @@ var case_board_label: Label
 var verdict_panel: PanelContainer
 var verdict_result: Label
 var verdict_submitted := false
+var verdict_suspect_id := ""
 
 const EVIDENCE := [
 	{"id":"phone", "title":"تلفن همراه", "detail":"آخرین تماس ساعت ۲۲:۱۴ ثبت شده؛ تماس از شماره‌ای ناشناس بوده است.", "pos":Vector3(0.1, 0.88, -2.55), "color":Color(0.16,0.19,0.24)},
@@ -376,7 +377,9 @@ func _save_case_progress() -> void:
 	var payload := {
 		"version": 2,
 		"collected": collected.keys(),
-		"interviews": interview_progress.keys()
+		"interviews": interview_progress.keys(),
+		"verdict_submitted": verdict_submitted,
+		"verdict_suspect": verdict_suspect_id
 	}
 	var file := FileAccess.open("user://room13_progress.json", FileAccess.WRITE)
 	if file == null:
@@ -418,6 +421,12 @@ func _load_case_progress() -> void:
 		if key in ["manager_corridor", "manager_key", "guest_phone", "guest_photo", "staff_case", "staff_glass"]:
 			interview_progress[key] = true
 
+	var saved_verdict_submitted: Variant = parsed.get("verdict_submitted", false)
+	var saved_verdict_suspect: Variant = parsed.get("verdict_suspect", "")
+	if typeof(saved_verdict_submitted) == TYPE_BOOL and saved_verdict_submitted and str(saved_verdict_suspect) in ["manager", "guest", "staff"]:
+		verdict_submitted = true
+		verdict_suspect_id = str(saved_verdict_suspect)
+
 func _build_verdict_panel() -> void:
 	verdict_panel = PanelContainer.new()
 	verdict_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -453,6 +462,11 @@ func _build_verdict_panel() -> void:
 	layout.add_child(close_button)
 
 func _open_verdict() -> void:
+	if verdict_submitted:
+		var saved_name := {"manager":"آرش، مدیر هتل", "guest":"نادر، مهمان طبقه سوم", "staff":"لیلا، مسئول خدمات"}.get(verdict_suspect_id, "نامشخص")
+		verdict_result.text = "این پرونده قبلاً بررسی و حکم آن ثبت شده است. مظنون انتخاب‌شده: " + str(saved_name) + ". برای جلوگیری از ثبت امتیاز تکراری، امکان صدور حکم مجدد وجود ندارد."
+		verdict_panel.show()
+		return
 	var all_evidence := collected.size() == evidence_total
 	var all_interviews := interview_progress.size() == 6
 	if not all_evidence or not all_interviews:
@@ -471,6 +485,8 @@ func _submit_verdict(suspect_id: String) -> void:
 		verdict_result.text = "پرونده هنوز کامل نیست. ابتدا همه شواهد و پرسش‌ها را ثبت کنید."
 		return
 	verdict_submitted = true
+	verdict_suspect_id = suspect_id
+	_save_case_progress()
 	if suspect_id == "manager":
 		verdict_result.text = "پایان موفق — آرش در برابر یادداشت راهروی شرقی و کلید یدکی، تناقض اظهاراتش را نمی‌تواند توضیح دهد. با کنار هم گذاشتن شواهد، حقیقت پرونده آشکار می‌شود."
 		status_label.text = "پرونده حل شد"
