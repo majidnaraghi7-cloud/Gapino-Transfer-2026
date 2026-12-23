@@ -535,13 +535,6 @@ class _ChatHubPageState extends State<ChatHubPage> {
     final requests=_chatRequests;
     final pendingReceived=requests.where((r)=>r['direction']=='received'&&r['status']=='pending').toList();
     final otherRequests=requests.where((r)=>!(r['direction']=='received'&&r['status']=='pending')).toList();
-    if (_conversations.isEmpty && requests.isEmpty) {
-      return _empty(
-        icon: Icons.forum_outlined,
-        title: 'هنوز گفتگوی خصوصی نداری',
-        body: 'برای شروع، درخواست گفتگو بفرست یا درخواست‌های دریافتی را بررسی کن.',
-      );
-    }
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
@@ -555,6 +548,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
               style:const TextStyle(color:Colors.orangeAccent,fontSize:11)),
           ]),
         )),
+        if(_conversations.isEmpty && requests.isEmpty) const Padding(padding:EdgeInsets.symmetric(vertical:28),child:Center(child:Text('هنوز گفتگوی خصوصی یا درخواست دریافتی نداری.',style:TextStyle(color:Colors.white54)))),
         ...pendingReceived.map(_requestCard),
         if(otherRequests.isNotEmpty) Padding(padding:const EdgeInsets.fromLTRB(12,12,12,4),child:Text('سوابق درخواست‌ها',style:TextStyle(color:_chatGold,fontWeight:FontWeight.bold))),
         ...otherRequests.map(_requestCard),
