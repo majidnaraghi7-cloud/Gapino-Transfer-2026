@@ -35,6 +35,10 @@ ALTER TABLE messages ADD COLUMN IF NOT EXISTS client_message_id VARCHAR(100);
 CREATE UNIQUE INDEX IF NOT EXISTS messages_sender_client_id_idx ON messages(sender_id, client_message_id) WHERE client_message_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages(conversation_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS messages_room_idx ON messages(room_id, created_at DESC);
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to UUID REFERENCES messages(id) ON DELETE SET NULL;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS messages_reply_to_idx ON messages(reply_to) WHERE reply_to IS NOT NULL;
 CREATE TABLE IF NOT EXISTS subscriptions (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id),
  plan VARCHAR(30) NOT NULL DEFAULT 'free', status VARCHAR(20) NOT NULL DEFAULT 'inactive',
@@ -51,6 +55,16 @@ CREATE TABLE IF NOT EXISTS reports (
  target_user_id UUID REFERENCES users(id), message_id UUID REFERENCES messages(id),
  reason VARCHAR(500) NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'open', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS user_blocks (
+ blocker_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ blocked_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ PRIMARY KEY(blocker_id, blocked_id),
+ CHECK(blocker_id <> blocked_id)
+);
+CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON user_blocks(blocked_id, blocker_id);
+CREATE INDEX IF NOT EXISTS reports_status_created_idx ON reports(status, created_at DESC);
 
 -- Default public rooms are inserted only once on a fresh database.
 INSERT INTO rooms(title, description) VALUES
@@ -119,3 +133,84 @@ CREATE TABLE IF NOT EXISTS revenue_orders (
 );
 CREATE INDEX IF NOT EXISTS revenue_orders_user_idx ON revenue_orders(user_id, created_at DESC);
 
+
+-- Server-authoritative Gapino coin wallet. Balances are split by source.
+CREATE TABLE IF NOT EXISTS coin_wallets (
+ user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ purchased_balance BIGINT NOT NULL DEFAULT 0 CHECK(purchased_balance >= 0),
+ bonus_balance BIGINT NOT NULL DEFAULT 0 CHECK(bonus_balance >= 0),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS coin_transactions (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ transaction_type VARCHAR(24) NOT NULL CHECK(transaction_type IN ('purchase','bonus','spend','refund','admin_adjustment')),
+ purchased_delta BIGINT NOT NULL DEFAULT 0,
+ bonus_delta BIGINT NOT NULL DEFAULT 0,
+ reference_key VARCHAR(120) UNIQUE,
+ description VARCHAR(240) NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ CHECK(purchased_delta <> 0 OR bonus_delta <> 0)
+);
+CREATE INDEX IF NOT EXISTS coin_transactions_user_created_idx ON coin_transactions(user_id, created_at DESC);
+INSERT INTO revenue_settings(setting_key,setting_value) VALUES
+ ('coin_packages','[{"code":"coins_500","title":"۵۰۰ سکه","coins":500,"bonus":0,"price":0},{"code":"coins_1500","title":"۱۵۰۰ سکه","coins":1500,"bonus":100,"price":0},{"code":"coins_4000","title":"۴۰۰۰ سکه","coins":4000,"bonus":400,"price":0},{"code":"coins_10000","title":"۱۰۰۰۰ سکه","coins":10000,"bonus":1500,"price":0}]'::jsonb)
+ON CONFLICT(setting_key) DO NOTHING;
+
+-- Private groups share the room message stream but require explicit membership.
+CREATE TABLE IF NOT EXISTS room_members (
+ room_id UUID NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+ user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ role VARCHAR(16) NOT NULL DEFAULT 'member' CHECK(role IN ('owner','admin','member')),
+ joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ PRIMARY KEY(room_id,user_id)
+);
+CREATE INDEX IF NOT EXISTS room_members_user_idx ON room_members(user_id, joined_at DESC);
+
+-- Explicit consent workflow for private group invitations.
+CREATE TABLE IF NOT EXISTS group_invitations (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ room_id UUID NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+ inviter_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ invitee_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ status VARCHAR(16) NOT NULL DEFAULT 'pending'
+   CHECK(status IN ('pending','accepted','declined','cancelled')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ responded_at TIMESTAMPTZ,
+ CHECK(inviter_id <> invitee_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS group_invitations_pending_unique
+ ON group_invitations(room_id, invitee_id) WHERE status='pending';
+CREATE INDEX IF NOT EXISTS group_invitations_inbox_idx
+ ON group_invitations(invitee_id, created_at DESC) WHERE status='pending';
+
+-- Private chat requests, daily free quota and auditable coin charging.
+CREATE TABLE IF NOT EXISTS chat_requests (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ recipient_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined','cancelled')),
+ conversation_id UUID REFERENCES conversations(id) ON DELETE SET NULL,
+ coins_charged BIGINT NOT NULL DEFAULT 0 CHECK(coins_charged>=0),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ responded_at TIMESTAMPTZ,
+ CHECK(sender_id<>recipient_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS chat_requests_pending_pair_unique
+ ON chat_requests(sender_id,recipient_id) WHERE status='pending';
+CREATE INDEX IF NOT EXISTS chat_requests_inbox_idx
+ ON chat_requests(recipient_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS chat_requests_sender_idx
+ ON chat_requests(sender_id,created_at DESC);
+INSERT INTO revenue_settings(setting_key,setting_value)
+ VALUES('chat_request_coin_cost','0'::jsonb)
+ ON CONFLICT(setting_key) DO NOTHING;
+
+-- Per-user read receipts for private conversations and rooms.
+CREATE TABLE IF NOT EXISTS message_reads (
+ message_id UUID NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+ user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ PRIMARY KEY(message_id,user_id)
+);
+CREATE INDEX IF NOT EXISTS message_reads_user_idx ON message_reads(user_id, read_at DESC);

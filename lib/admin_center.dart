@@ -1,0 +1,250 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'api_service.dart';
+
+const _gold = Color(0xFFFFC857);
+const _bg = Color(0xFF100D1B);
+const _panel = Color(0xFF211A32);
+
+class AdminCenterPage extends StatefulWidget {
+  const AdminCenterPage({super.key});
+  @override
+  State<AdminCenterPage> createState() => _AdminCenterPageState();
+}
+
+class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 4, vsync: this);
+  bool _loading = true;
+  String? _error;
+  List<Map<String,dynamic>> _reports = [], _users = [], _audit = [];
+  Map<String,dynamic> _revenue = {};
+  final _price12 = TextEditingController();
+  final _price24 = TextEditingController();
+  final _price36 = TextEditingController();
+  final _goldMonthly = TextEditingController();
+  final _goldYearly = TextEditingController();
+  final _coin500 = TextEditingController();
+  final _coin1500 = TextEditingController();
+  final _coin4000 = TextEditingController();
+  final _coin10000 = TextEditingController();
+  final _chatRequestCost = TextEditingController();
+
+  @override
+  void initState() { super.initState(); _load(); }
+  @override
+  void dispose() { _tabs.dispose(); _price12.dispose(); _price24.dispose(); _price36.dispose(); _goldMonthly.dispose(); _goldYearly.dispose(); _coin500.dispose(); _coin1500.dispose(); _coin4000.dispose(); _coin10000.dispose(); _chatRequestCost.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final results = await Future.wait([
+        ApiService.instance.adminModeration(),
+        ApiService.instance.adminUsers(),
+        ApiService.instance.adminAudit(),
+        ApiService.instance.adminRevenue(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _reports = List<Map<String,dynamic>>.from(results[0]['reports'] ?? []);
+        _users = List<Map<String,dynamic>>.from(results[1]['users'] ?? []);
+        _audit = List<Map<String,dynamic>>.from(results[2]['audit_logs'] ?? []);
+        _revenue = Map<String,dynamic>.from(results[3]);
+        dynamic decodeSetting(dynamic value) {
+          if (value is String) { try { return jsonDecode(value); } catch (_) { return value; } }
+          return value;
+        }
+        final settings = Map<String,dynamic>.fromEntries(
+          (_revenue['settings'] as List? ?? []).map((e) => MapEntry(e['setting_key'].toString(), decodeSetting(e['setting_value']))));
+        final rawPrices = settings['ad_prices'];
+        final prices = rawPrices is Map ? Map<String,dynamic>.from(rawPrices) : <String,dynamic>{};
+        _price12.text = (prices['12'] ?? '').toString();
+        _price24.text = (prices['24'] ?? '').toString();
+        _price36.text = (prices['36'] ?? '').toString();
+        _chatRequestCost.text = (settings['chat_request_coin_cost'] ?? '0').toString();
+        final rawCoinPackages = settings['coin_packages'];
+        final coinPackages = rawCoinPackages is List ? rawCoinPackages.whereType<Map>().toList() : <Map>[];
+        String coinPrice(String code) {
+          final matches = coinPackages.where((p)=>p['code']==code).toList();
+          return matches.isEmpty ? '' : (matches.first['price'] ?? '').toString();
+        }
+        _coin500.text = coinPrice('coins_500');
+        _coin1500.text = coinPrice('coins_1500');
+        _coin4000.text = coinPrice('coins_4000');
+        _coin10000.text = coinPrice('coins_10000');
+        final rawPlans = settings['gold_plans'];
+        final plans = rawPlans is List ? rawPlans.whereType<Map>().toList() : <Map>[];
+        final monthlyMatches = plans.where((p)=>p['code']=='gold_monthly').toList();
+        final yearlyMatches = plans.where((p)=>p['code']=='gold_yearly').toList();
+        final monthly = monthlyMatches.isEmpty ? null : monthlyMatches.first;
+        final yearly = yearlyMatches.isEmpty ? null : yearlyMatches.first;
+        _goldMonthly.text = (monthly?['price'] ?? '').toString();
+        _goldYearly.text = (yearly?['price'] ?? '').toString();
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
+    }
+  }
+
+  Future<void> _decision(Map<String,dynamic> report, String status, {bool block = false}) async {
+    try {
+      await ApiService.instance.adminDecideReport(report['id'].toString(), status, blockTarget: block);
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تصمیم ثبت شد.')));
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+  }
+
+  Future<void> _toggleUser(Map<String,dynamic> user, bool blocked) async {
+    try {
+      await ApiService.instance.adminSetUserStatus(user['id'].toString(), blocked ? 'active' : 'blocked');
+      await _load();
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+  }
+
+
+  Future<void> _savePrices() async {
+    int? p12=int.tryParse(_price12.text), p24=int.tryParse(_price24.text), p36=int.tryParse(_price36.text);
+    int? monthly=int.tryParse(_goldMonthly.text), yearly=int.tryParse(_goldYearly.text);
+    int? c500=int.tryParse(_coin500.text), c1500=int.tryParse(_coin1500.text), c4000=int.tryParse(_coin4000.text), c10000=int.tryParse(_coin10000.text);
+    int? chatCost=int.tryParse(_chatRequestCost.text);
+    if([p12,p24,p36,monthly,yearly,c500,c1500,c4000,c10000,chatCost].any((v)=>v==null || v<0) || [p12,p24,p36,monthly,yearly,c500,c1500,c4000,c10000].any((v)=>v==null || v<=0)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('همه تعرفه‌ها باید عدد مثبت باشند.'))); return;
+    }
+    try {
+      await ApiService.instance.adminSaveRevenuePrices(
+        adPrices:{'12':p12!,'24':p24!,'36':p36!},
+        goldPlans:[
+          {'code':'gold_monthly','title':'Gold ماهانه','days':30,'price':monthly!},
+          {'code':'gold_yearly','title':'Gold سالانه','days':365,'price':yearly!},
+        ],
+        coinPackages:[
+          {'code':'coins_500','title':'۵۰۰ سکه','coins':500,'bonus':0,'price':c500!},
+          {'code':'coins_1500','title':'۱۵۰۰ سکه','coins':1500,'bonus':100,'price':c1500!},
+          {'code':'coins_4000','title':'۴۰۰۰ سکه','coins':4000,'bonus':400,'price':c4000!},
+          {'code':'coins_10000','title':'۱۰۰۰۰ سکه','coins':10000,'bonus':1500,'price':c10000!},
+        ],
+        chatRequestCoinCost:chatCost!,
+      );
+      await _load();
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعرفه‌ها ذخیره شدند.')));
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString()))); }
+  }
+
+  Future<void> _setRevenueStatus(String kind, Map<String,dynamic> item, String status) async {
+    try {
+      await ApiService.instance.adminSetRevenueStatus(kind,item['id'].toString(),status);
+      await _load();
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('وضعیت با موفقیت تغییر کرد.')));
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString()))); }
+  }
+
+  Widget _priceField(String label, TextEditingController controller) => Padding(
+    padding:const EdgeInsets.symmetric(vertical:5),
+    child:TextField(controller:controller,keyboardType:TextInputType.number,
+      style:const TextStyle(color:Colors.white),decoration:InputDecoration(
+        labelText:label,labelStyle:const TextStyle(color:Colors.white60),
+        filled:true,fillColor:_bg,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12)))));
+
+  Widget _surface(Widget child) => Container(
+    margin: const EdgeInsets.fromLTRB(14, 7, 14, 7), padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: _gold.withValues(alpha:.18))),
+    child: child,
+  );
+
+  Widget _empty(String text) => _surface(Center(child: Padding(
+    padding: const EdgeInsets.all(20), child: Text(text, style: const TextStyle(color: Colors.white60)))));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _bg,
+    appBar: AppBar(
+      backgroundColor: _bg, title: const Text('مرکز مدیریت گپینو', style: TextStyle(color:_gold, fontWeight:FontWeight.bold)),
+      actions: [IconButton(onPressed:_load, icon:const Icon(Icons.refresh_rounded))],
+      bottom: TabBar(controller:_tabs, isScrollable:true, indicatorColor:_gold, labelColor:_gold,
+        tabs: const [Tab(icon:Icon(Icons.flag_outlined),text:'گزارش‌ها'),Tab(icon:Icon(Icons.people_outline),text:'کاربران'),Tab(icon:Icon(Icons.receipt_long),text:'درآمد'),Tab(icon:Icon(Icons.history),text:'سوابق')]),
+    ),
+    body: _loading ? const Center(child:CircularProgressIndicator(color:_gold))
+      : _error != null ? Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+        const Icon(Icons.cloud_off,color:_gold,size:42),const SizedBox(height:12),Text(_error!,textAlign:TextAlign.center),
+        const SizedBox(height:12),FilledButton(onPressed:_load,child:const Text('تلاش دوباره'))
+      ])))
+      : TabBarView(controller:_tabs, children:[
+        RefreshIndicator(onRefresh:_load, child:_reports.isEmpty ? ListView(children:[_empty('گزارش بازی برای رسیدگی وجود ندارد.')]) : ListView(children:_reports.map((r)=>_surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Row(children:[Expanded(child:Text((r['target_name']??'کاربر ناشناس').toString(),style:const TextStyle(color:_gold,fontWeight:FontWeight.bold))),Text((r['status']??'open').toString(),style:const TextStyle(color:Colors.white54,fontSize:11))]),
+          const SizedBox(height:7),Text('دلیل: ${r['reason']??'ثبت نشده'}'),
+          if((r['message_excerpt']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:6),child:Text('«${r['message_excerpt']}»',style:const TextStyle(color:Colors.white60))),
+          const SizedBox(height:10),Wrap(spacing:8,children:[
+            OutlinedButton(onPressed:()=>_decision(r,'resolved'),child:const Text('رسیدگی شد')),
+            OutlinedButton(onPressed:()=>_decision(r,'dismissed'),child:const Text('رد گزارش')),
+            FilledButton.tonal(onPressed:()=>_decision(r,'resolved',block:true),child:const Text('مسدودسازی و رسیدگی'))
+          ])
+        ]))).toList())),
+        RefreshIndicator(onRefresh:_load,child:_users.isEmpty?ListView(children:[_empty('کاربری برای نمایش نیست.')]):ListView(children:_users.map((u)=>_surface(Row(children:[
+          const CircleAvatar(backgroundColor:_gold,child:Icon(Icons.person,color:_bg)),const SizedBox(width:12),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((u['display_name']??'بدون نام').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text('${u['phone']??''} • گزارش‌ها: ${u['report_count']??0}',style:const TextStyle(color:Colors.white54,fontSize:11))])),
+          TextButton(onPressed:()=>_toggleUser(u,u['is_blocked']==true),child:Text(u['is_blocked']==true?'رفع مسدودی':'مسدودسازی',style:TextStyle(color:u['is_blocked']==true?Colors.lightGreenAccent:Colors.redAccent)))
+        ]))).toList())),
+        RefreshIndicator(onRefresh:_load,child:ListView(children:[
+          _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('تعرفه تبلیغات و اشتراک Gold',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
+            _priceField('آگهی ۱۲ ساعته (ریال)',_price12),
+            _priceField('آگهی ۲۴ ساعته (ریال)',_price24),
+            _priceField('آگهی ۳۶ ساعته (ریال)',_price36),
+            _priceField('Gold ماهانه (ریال)',_goldMonthly),
+            _priceField('Gold سالانه (ریال)',_goldYearly),
+            const Divider(color:Colors.white12,height:24),
+            const Text('قیمت بسته‌های سکه (ریال)',style:TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+            _priceField('۵۰۰ سکه',_coin500),
+            _priceField('۱۵۰۰ سکه',_coin1500),
+            _priceField('۴۰۰۰ سکه',_coin4000),
+            _priceField('۱۰۰۰۰ سکه',_coin10000),
+            const Divider(color:Colors.white12,height:24),
+            const Text('هزینه درخواست خصوصی پس از سهمیه رایگان',style:TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+            _priceField('تعداد سکه برای هر درخواست (۰ = غیرفعال)',_chatRequestCost),
+            const SizedBox(height:8),
+            SizedBox(width:double.infinity,child:FilledButton(onPressed:_savePrices,child:const Text('ذخیره تعرفه‌ها'))),
+          ])),
+          _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('مدیریت آگهی‌ها',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
+            ...((_revenue['ads'] as List? ?? []).map((a)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text((a['title']??'بدون عنوان').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+              Text('مدت: ${a['duration_hours']??'—'} ساعت • قیمت: ${a['price']??'—'} • وضعیت: ${a['status']??'—'}',style:const TextStyle(color:Colors.white54,fontSize:11)),
+              Wrap(spacing:6,children:[
+                if(a['status']=='pending_review') OutlinedButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'active'),child:const Text('تأیید انتشار')),
+                if(a['status']!='rejected') TextButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'rejected'),child:const Text('رد آگهی')),
+                if(a['status']=='active') TextButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'paused'),child:const Text('توقف')),
+              ])
+            ])))),
+            if((_revenue['ads'] as List? ?? []).isEmpty) const Text('آگهی‌ای ثبت نشده است.',style:TextStyle(color:Colors.white54))
+          ])),
+          _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('مدیریت خدمات',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
+            ...((_revenue['services'] as List? ?? []).map((s)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text((s['title']??'بدون عنوان').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+              Text('دسته: ${s['category']??'—'} • وضعیت: ${s['status']??'—'}',style:const TextStyle(color:Colors.white54,fontSize:11)),
+              Wrap(spacing:6,children:[
+                if(s['status']=='pending_review') OutlinedButton(onPressed:()=>_setRevenueStatus('services',Map<String,dynamic>.from(s),'active'),child:const Text('تأیید خدمت')),
+                if(s['status']!='rejected') TextButton(onPressed:()=>_setRevenueStatus('services',Map<String,dynamic>.from(s),'rejected'),child:const Text('رد خدمت')),
+                if(s['status']=='active') TextButton(onPressed:()=>_setRevenueStatus('services',Map<String,dynamic>.from(s),'paused'),child:const Text('توقف')),
+              ])
+            ])))),
+            if((_revenue['services'] as List? ?? []).isEmpty) const Text('خدمتی ثبت نشده است.',style:TextStyle(color:Colors.white54))
+          ])),
+          _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('خلاصه سفارش‌ها',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
+            ...((_revenue['orders'] as List? ?? []).map((o)=>Padding(
+              padding:const EdgeInsets.symmetric(vertical:4),
+              child:Text('${o['item_type']??'—'} • ${o['status']??'—'}: ${o['count']??0} سفارش | جمع: ${o['total']??0} ریال'),
+            ))),
+          ]))
+        ])),
+        RefreshIndicator(onRefresh:_load,child:_audit.isEmpty?ListView(children:[_empty('هنوز سابقه مدیریتی ثبت نشده است.')]):ListView(children:_audit.map((a)=>_surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text((a['action']??'اقدام مدیریتی').toString(),style:const TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+          Text('مدیر: ${a['admin_name']??'—'} • هدف: ${a['target_name']??'—'}'),
+          Text((a['created_at']??'').toString(),style:const TextStyle(color:Colors.white54,fontSize:11))
+        ]))).toList()))
+      ]),
+  );
+}

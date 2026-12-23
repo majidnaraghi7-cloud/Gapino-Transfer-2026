@@ -1,0 +1,23 @@
+name: Gapino runner allocation diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/gapino-superapp-redesign
+    paths:
+      - '.github/workflows/runner-diagnostic.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  runner-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm runner allocation
+        run: |
+          echo "RUNNER_ALLOCATION_OK"
+          echo "Runner: $RUNNER_NAME"
+          uname -a

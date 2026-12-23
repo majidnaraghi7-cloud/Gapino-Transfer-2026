@@ -10,15 +10,44 @@ class ApiService {
   String? _token;
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
-  bool get configured => baseUrl.startsWith('https://') || baseUrl.startsWith('http://');
+  bool get configured {
+    final uri = Uri.tryParse(baseUrl);
+    if (uri == null || !uri.hasAuthority) return false;
+    if (uri.scheme == 'https') return true;
+    // Permit cleartext only for local development; never send a bearer token
+    // to a remote HTTP endpoint.
+    return uri.scheme == 'http' &&
+        (uri.host == 'localhost' || uri.host == '127.0.0.1');
+  }
   bool get isLoggedIn => _token != null && _token!.isNotEmpty;
 
   Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString('gapino_token');
     final raw = prefs.getString('gapino_user');
-    if (raw != null) currentUser = Map<String, dynamic>.from(jsonDecode(raw));
-    if (isLoggedIn) unawaited(flushOutbox());
+    if (raw != null) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic> &&
+            decoded['id'] != null &&
+            decoded['id'].toString().isNotEmpty) {
+          currentUser = decoded;
+        } else {
+          throw const FormatException('Invalid cached user profile');
+        }
+      } catch (_) {
+        // A corrupt local profile must not crash app startup or leave a
+        // token active without a known account identity.
+        _token = null;
+        currentUser = null;
+        await prefs.remove('gapino_token');
+        await prefs.remove('gapino_user');
+      }
+    } else if (_token != null) {
+      _token = null;
+      await prefs.remove('gapino_token');
+    }
+    if (isLoggedIn && currentUser != null) unawaited(flushOutbox());
   }
 
   Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false}) async {
@@ -41,9 +70,8 @@ class ApiService {
     return body;
   }
 
-  Future<String?> requestOtp(String phone) async {
-    final result = await _request('POST', '/v1/auth/request-otp', data: {'phone': phone});
-    return result['debug_code']?.toString();
+  Future<void> requestOtp(String phone) async {
+    await _request('POST', '/v1/auth/request-otp', data: {'phone': phone});
   }
 
   Future<void> verifyOtp(String phone, String code) async {
@@ -67,23 +95,123 @@ class ApiService {
     return (result['rooms'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  String _cacheKey(String kind, String id) => 'gapino_cache_${kind}_$id';
+  Future<List<Map<String, dynamic>>> groups() async {
+    final result = await _request('GET', '/v1/groups', auth: true);
+    return (result['groups'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<String> createGroup(String title, String description) async {
+    final result = await _request('POST', '/v1/groups', auth: true,
+        data: {'title': title, 'description': description});
+    return Map<String, dynamic>.from(result['group'] as Map)['id'].toString();
+  }
+
+  Future<void> addGroupMember(String groupId, String userId) async {
+    await _request('POST', '/v1/groups/$groupId/invitations',
+        auth: true, data: {'user_id': userId});
+  }
+
+  Future<List<Map<String, dynamic>>> groupInvitations() async {
+    final result = await _request('GET', '/v1/group-invitations', auth: true);
+    return (result['invitations'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<void> respondGroupInvitation(String invitationId, {required bool accept}) async {
+    await _request('POST', '/v1/group-invitations/$invitationId/respond',
+        auth: true, data: {'accept': accept});
+  }
+
+  Future<List<Map<String, dynamic>>> groupMembers(String groupId) async {
+    final result = await _request('GET', '/v1/groups/$groupId/members', auth: true);
+    return (result['members'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<void> setGroupMemberRole(String groupId, String userId, String role) async {
+    if (role != 'admin' && role != 'member') {
+      throw ArgumentError.value(role, 'role', 'Only admin or member roles can be assigned.');
+    }
+    await _request('POST', '/v1/groups/$groupId/members/$userId/role',
+        auth: true, data: {'role': role});
+  }
+
+  Future<void> removeGroupMember(String groupId, String userId) async {
+    await _request('POST', '/v1/groups/$groupId/members/$userId/remove', auth: true);
+  }
+
+  Future<void> leaveGroup(String groupId) async {
+    await _request('POST', '/v1/groups/$groupId/leave', auth: true);
+  }
+
+  Future<void> transferGroupOwnership(String groupId, String newOwnerUserId) async {
+    await _request('POST', '/v1/groups/$groupId/transfer-owner',
+        auth: true, data: {'user_id': newOwnerUserId});
+  }
+
+  Future<void> blockUser(String userId) async {
+    await _request('POST', '/v1/users/$userId/block', auth: true);
+  }
+
+  Future<void> unblockUser(String userId) async {
+    await _request('POST', '/v1/users/$userId/unblock', auth: true);
+  }
+
+  Future<void> reportUser({required String userId, String? messageId, required String reason}) async {
+    await _request('POST', '/v1/reports', auth: true, data: {
+      'target_user_id': userId,
+      if (messageId != null) 'message_id': messageId,
+      'reason': reason,
+    });
+  }
+
+  Future<void> reportMessage({required String messageId, required String reason}) async {
+    await _request('POST', '/v1/reports', auth: true, data: {
+      'message_id': messageId,
+      'reason': reason,
+    });
+  }
+
+  Future<Map<String, dynamic>> editMessage(String messageId, String text) async {
+    final result = await _request('POST', '/v1/messages/$messageId/edit',
+        auth: true, data: {'body': text});
+    return Map<String, dynamic>.from(result['message'] as Map);
+  }
+
+  Future<void> deleteMessage(String messageId) async {
+    await _request('POST', '/v1/messages/$messageId/delete', auth: true);
+  }
+
+  String _cacheKey(String kind, String id, String ownerId) =>
+      'gapino_cache_${ownerId}_${kind}_$id';
   Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty) return [];
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_cacheKey(kind, id));
+    final raw = prefs.getString(_cacheKey(kind, id, ownerId));
     if (raw == null) return [];
     try { return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList(); }
     catch (_) { return []; }
   }
-  Future<void> _saveMessages(String kind, String id, List<Map<String, dynamic>> items) async {
+  Future<void> _saveMessages(String kind, String id, String ownerId, List<Map<String, dynamic>> items) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cacheKey(kind, id), jsonEncode(items));
+    await prefs.setString(_cacheKey(kind, id, ownerId), jsonEncode(items));
   }
 
   Future<List<Map<String, dynamic>>> _withPending(String kind, String id, List<Map<String, dynamic>> serverItems) async {
     final prefs = await SharedPreferences.getInstance();
     final queue = _readQueue(prefs);
-    final pending = queue.where((m) => m['kind'] == kind && m['destination_id'].toString() == id).map((m) => <String, dynamic>{
+    final ownerId = currentUser?['id']?.toString();
+    final pending = queue.where((m) =>
+      ownerId != null &&
+      m['owner_user_id']?.toString() == ownerId &&
+      m['kind'] == kind &&
+      m['destination_id'].toString() == id
+    ).map((m) => <String, dynamic>{
       'id': m['client_message_id'], 'client_message_id': m['client_message_id'],
       'body': m['body'], 'created_at': m['created_at'], 'status': 'pending',
       'sender_id': currentUser?['id'],
@@ -98,11 +226,15 @@ class ApiService {
   }
 
   Future<void> _refreshRemoteMessages(String kind, String id) async {
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !isLoggedIn) return;
     final path = kind == 'room' ? '/v1/rooms/$id/messages' : '/v1/conversations/$id/messages';
     try {
       final result = await _request('GET', path, auth: true);
       final server = (result['messages'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
-      await _saveMessages(kind, id, server);
+      // The response belongs to the account that initiated the request, even
+      // if the user signs out or switches accounts before it completes.
+      await _saveMessages(kind, id, ownerId, server);
       unawaited(flushOutbox());
     } catch (_) { unawaited(flushOutbox()); }
   }
@@ -113,8 +245,8 @@ class ApiService {
     return _withPending('room', roomId, cached);
   }
 
-  Future<void> sendRoomMessage(String roomId, String text) async {
-    await _enqueue('room', roomId, text);
+  Future<void> sendRoomMessage(String roomId, String text, {String? replyTo}) async {
+    await _enqueue('room', roomId, text, replyTo: replyTo);
     unawaited(flushOutbox());
   }
 
@@ -123,6 +255,25 @@ class ApiService {
     final result = await _request('GET', '/v1/users/lookup?phone=${Uri.encodeQueryComponent(normalized)}', auth: true);
     return Map<String, dynamic>.from(result['user'] as Map);
   }
+
+  Future<List<Map<String, dynamic>>> conversations() async {
+    final result = await _request('GET', '/v1/conversations', auth: true);
+    return (result['conversations'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> createChatRequest(String userId) =>
+      _request('POST', '/v1/chat-requests', auth: true, data: {'user_id': userId});
+
+  Future<Map<String, dynamic>> chatRequests() =>
+      _request('GET', '/v1/chat-requests', auth: true);
+
+  Future<Map<String, dynamic>> respondChatRequest(String requestId, String decision) =>
+      _request('POST', '/v1/chat-requests/$requestId/respond', auth: true, data: {'decision': decision});
+
+  Future<Map<String, dynamic>> cancelChatRequest(String requestId) =>
+      _request('POST', '/v1/chat-requests/$requestId/cancel', auth: true);
 
   Future<String> createConversation(String userId) async {
     final result = await _request('POST', '/v1/conversations', auth: true, data: {'user_id': userId});
@@ -135,8 +286,8 @@ class ApiService {
     return _withPending('conversation', conversationId, cached);
   }
 
-  Future<void> sendPrivateMessage(String conversationId, String text) async {
-    await _enqueue('conversation', conversationId, text);
+  Future<void> sendPrivateMessage(String conversationId, String text, {String? replyTo}) async {
+    await _enqueue('conversation', conversationId, text, replyTo: replyTo);
     unawaited(flushOutbox());
   }
 
@@ -147,37 +298,64 @@ class ApiService {
     catch (_) { return []; }
   }
 
-  Future<void> _enqueue(String kind, String destinationId, String text) async {
+  Future<void> _enqueue(String kind, String destinationId, String text, {String? replyTo}) async {
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !isLoggedIn) {
+      throw StateError('برای ذخیره پیام، ورود معتبر لازم است.');
+    }
     final prefs = await SharedPreferences.getInstance();
     final queue = _readQueue(prefs);
     final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
-    queue.add({'kind': kind, 'destination_id': destinationId, 'body': text,
-      'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String()});
+    queue.add({'owner_user_id': ownerId, 'kind': kind,
+      'destination_id': destinationId, 'body': text,
+      'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String(),
+      if (replyTo != null) 'reply_to': replyTo});
     await prefs.setString('gapino_outbox', jsonEncode(queue));
   }
 
   Future<void> flushOutbox() async {
-    if (_flushingOutbox || !isLoggedIn || !configured) return;
+    final ownerId = currentUser?['id']?.toString();
+    if (_flushingOutbox || !isLoggedIn || ownerId == null ||
+        ownerId.isEmpty || !configured) return;
     _flushingOutbox = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       final queue = _readQueue(prefs);
       final remaining = <Map<String, dynamic>>[];
-      for (var i = 0; i < queue.length; i++) {
-        final item = queue[i];
+      var pauseCurrentAccount = false;
+      for (final item in queue) {
+        if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
+          pauseCurrentAccount = true;
+        }
+        // Never send another account's queued messages with the active token.
+        // Legacy entries without an owner are quarantined rather than guessed.
+        if (item['owner_user_id']?.toString() != ownerId) {
+          remaining.add(item);
+          continue;
+        }
+        if (pauseCurrentAccount) {
+          remaining.add(item);
+          continue;
+        }
         try {
           final kind = item['kind'];
           final destination = item['destination_id'].toString();
-          final payload = <String, dynamic>{'body': item['body'], 'client_message_id': item['client_message_id']};
+          final payload = <String, dynamic>{
+            'body': item['body'],
+            'client_message_id': item['client_message_id'],
+            if (item['reply_to'] != null) 'reply_to': item['reply_to'],
+          };
           payload[kind == 'room' ? 'room_id' : 'conversation_id'] = destination;
           await _request('POST', '/v1/messages', auth: true, data: payload);
         } catch (_) {
-          remaining.addAll(queue.skip(i));
-          break;
+          remaining.add(item);
+          pauseCurrentAccount = true;
         }
       }
       await prefs.setString('gapino_outbox', jsonEncode(remaining));
-    } finally { _flushingOutbox = false; }
+    } finally {
+      _flushingOutbox = false;
+    }
   }
 
 
@@ -219,6 +397,33 @@ class ApiService {
         if (planCode != null) 'plan_code': planCode,
       });
 
+  Future<Map<String, dynamic>> wallet() =>
+      _request('GET', '/v1/wallet', auth: true);
+
+  Future<List<Map<String, dynamic>>> walletTransactions() async {
+    final result = await _request('GET', '/v1/wallet/transactions', auth: true);
+    return (result['transactions'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> adminModeration() =>
+      _request('GET', '/v1/admin/moderation', auth: true);
+
+  Future<Map<String, dynamic>> adminUsers() =>
+      _request('GET', '/v1/admin/users', auth: true);
+
+  Future<Map<String, dynamic>> adminAudit() =>
+      _request('GET', '/v1/admin/moderation/audit', auth: true);
+
+  Future<Map<String, dynamic>> adminDecideReport(
+    String reportId, String status, {bool blockTarget = false}
+  ) => _request('POST', '/v1/admin/moderation/reports/$reportId/decision',
+      auth: true, data: {'status': status, 'block_target': blockTarget});
+
+  Future<Map<String, dynamic>> adminSetUserStatus(String userId, String status) =>
+      _request('POST', '/v1/admin/users/$userId/status',
+          auth: true, data: {'status': status});
+
   Future<Map<String, dynamic>> adminRevenue() =>
       _request('GET', '/v1/admin/revenue', auth: true);
 
@@ -230,8 +435,12 @@ class ApiService {
   Future<Map<String, dynamic>> adminSaveRevenuePrices({
     required Map<String, int> adPrices,
     required List<Map<String, dynamic>> goldPlans,
+    List<Map<String, dynamic>>? coinPackages,
+    int? chatRequestCoinCost,
   }) => _request('POST', '/v1/admin/revenue/prices', auth: true, data: {
     'ad_prices': adPrices, 'gold_plans': goldPlans,
+    if (coinPackages != null) 'coin_packages': coinPackages,
+    if (chatRequestCoinCost != null) 'chat_request_coin_cost': chatRequestCoinCost,
   });
 
   Future<Map<String, dynamic>> me() async {

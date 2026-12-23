@@ -1,5 +1,20 @@
 <?php
 // Revenue endpoints. Included by index.php after authentication ($u is available).
+// Wallet read APIs. All balances come from server-side wallet tables.
+if ($method === 'GET' && $path === '/v1/wallet') {
+  $pdo=db();
+  $pdo->prepare('INSERT INTO coin_wallets(user_id) VALUES(:u) ON CONFLICT(user_id) DO NOTHING')->execute(['u'=>$u['id']]);
+  $q=$pdo->prepare('SELECT purchased_balance,bonus_balance,(purchased_balance+bonus_balance) AS total_balance,updated_at FROM coin_wallets WHERE user_id=:u');
+  $q->execute(['u'=>$u['id']]); $wallet=$q->fetch();
+  $q=$pdo->query("SELECT setting_value FROM revenue_settings WHERE setting_key='coin_packages'");
+  $packages=$q->fetchColumn(); $packages=$packages ? json_decode($packages,true) : [];
+  out(['wallet'=>$wallet,'packages'=>$packages ?: []]);
+}
+if ($method === 'GET' && $path === '/v1/wallet/transactions') {
+  $q=db()->prepare('SELECT id,transaction_type,purchased_delta,bonus_delta,reference_key,description,created_at FROM coin_transactions WHERE user_id=:u ORDER BY created_at DESC LIMIT 100');
+  $q->execute(['u'=>$u['id']]); out(['transactions'=>$q->fetchAll()]);
+}
+
 if ($method === 'GET' && $path === '/v1/ads') {
   $q = db()->query("SELECT id,title,description,image_url,duration_hours,price,expires_at FROM advertisements WHERE status='active' AND expires_at>NOW() ORDER BY created_at DESC LIMIT 50");
   out(['ads'=>$q->fetchAll()]);
@@ -44,14 +59,30 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
     out(['ads'=>$ads,'services'=>$services,'orders'=>$orders,'settings'=>$settings]);
   }
   if ($method==='POST' && $path==='/v1/admin/revenue/prices') {
-    $b=body(); $prices=$b['ad_prices']??null; $plans=$b['gold_plans']??null;
+    $b=body(); $prices=$b['ad_prices']??null; $plans=$b['gold_plans']??null; $chatCost=$b['chat_request_coin_cost']??null;
     if(!is_array($prices)||!isset($prices['12'],$prices['24'],$prices['36'])||!is_array($plans)) out(['error'=>'تعرفه‌ها و طرح‌های Gold نامعتبرند'],422);
     foreach(['12','24','36'] as $h) if(!is_numeric($prices[$h])||(int)$prices[$h]<=0) out(['error'=>'تعرفه هر بازه باید بیشتر از صفر باشد'],422);
     foreach($plans as $plan) if(!is_array($plan)||empty($plan['code'])||empty($plan['title'])||!isset($plan['days'],$plan['price'])||(int)$plan['days']<1||(int)$plan['price']<=0) out(['error'=>'طرح Gold باید عنوان، شناسه، مدت و قیمت مثبت داشته باشد'],422);
+    if($chatCost!==null && (!is_numeric($chatCost)||(int)$chatCost<0)) out(['error'=>'هزینه درخواست چت باید صفر یا عدد مثبت باشد'],422);
+    $coinPackages=$b['coin_packages']??null;
+    if($coinPackages!==null) {
+      if(!is_array($coinPackages)||count($coinPackages)<1||count($coinPackages)>20) out(['error'=>'بسته‌های سکه نامعتبرند'],422);
+      foreach($coinPackages as $pack) if(!is_array($pack)||empty($pack['code'])||empty($pack['title'])||!isset($pack['coins'],$pack['bonus'],$pack['price'])||(int)$pack['coins']<1||(int)$pack['bonus']<0||(int)$pack['price']<=0) out(['error'=>'هر بسته باید شناسه، عنوان، سکه و قیمت مثبت داشته باشد'],422);
+    }
     $q=db()->prepare("INSERT INTO revenue_settings(setting_key,setting_value,updated_by) VALUES('ad_prices',CAST(:v AS jsonb),:u) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()");
     $q->execute(['v'=>json_encode(array_map('intval',$prices)),'u'=>$u['id']]);
     $q=db()->prepare("INSERT INTO revenue_settings(setting_key,setting_value,updated_by) VALUES('gold_plans',CAST(:v AS jsonb),:u) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()");
     $q->execute(['v'=>json_encode($plans,JSON_UNESCAPED_UNICODE),'u'=>$u['id']]);
+    if($coinPackages!==null) {
+      $q=db()->prepare("INSERT INTO revenue_settings(setting_key,setting_value,updated_by) VALUES('coin_packages',CAST(:v AS jsonb),:u) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()");
+      $q->execute(['v'=>json_encode($coinPackages,JSON_UNESCAPED_UNICODE),'u'=>$u['id']]);
+    }
+    if($chatCost!==null) {
+      $q=db()->prepare("INSERT INTO revenue_settings(setting_key,setting_value,updated_by) VALUES('chat_request_coin_cost',CAST(:v AS jsonb),:u) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()");
+      $q->execute(['v'=>json_encode((int)$chatCost),'u'=>$u['id']]);
+    }
+    $audit=db()->prepare("INSERT INTO admin_audit_logs(admin_id,action,details) VALUES(:admin,'revenue_prices_updated',CAST(:details AS jsonb))");
+    $audit->execute(['admin'=>$u['id'],'details'=>json_encode(['ad_prices'=>array_map('intval',$prices),'gold_plan_count'=>count($plans),'coin_package_count'=>$coinPackages===null?null:count($coinPackages),'chat_request_coin_cost'=>$chatCost===null?null:(int)$chatCost],JSON_UNESCAPED_UNICODE)]);
     out(['message'=>'تعرفه‌ها ذخیره شدند']);
   }
   if ($method==='POST' && preg_match('#^/v1/admin/revenue/(ads|services)/([0-9a-f-]+)/status$#i',$path,$m)) {
@@ -80,6 +111,103 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
       $q->execute(['s'=>$status,'id'=>$m[2]]);
       if($q->rowCount()===0) out(['error'=>'مورد پیدا نشد یا تغییر نکرد'],404);
     }
+    $audit=db()->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,:action,:target,CAST(:details AS jsonb))");
+    $audit->execute([
+      'admin'=>$u['id'],'action'=>$m[1]==='ads'?'advertisement_status_changed':'service_status_changed',
+      'target'=>null,'details'=>json_encode(['item_id'=>$m[2],'kind'=>$m[1],'new_status'=>$status],JSON_UNESCAPED_UNICODE)
+    ]);
     out(['message'=>'وضعیت به‌روزرسانی شد']);
+  }
+}
+
+
+// Trust & Safety admin center. Every privileged mutation is recorded for review.
+if (str_starts_with($path, '/v1/admin/moderation') || str_starts_with($path, '/v1/admin/users')) {
+  if (empty($u['is_admin'])) out(['error'=>'دسترسی مدیر لازم است'],403);
+
+  if ($method==='GET' && $path==='/v1/admin/moderation') {
+    $reports=db()->query("
+      SELECT r.id,r.reason,r.status,r.created_at,
+             r.reporter_id,reporter.display_name AS reporter_name,
+             r.target_user_id,target.display_name AS target_name,
+             target.phone AS target_phone,r.message_id,
+             LEFT(COALESCE(msg.body,''),500) AS message_excerpt,
+             msg.sender_id AS message_sender_id
+      FROM reports r
+      LEFT JOIN users reporter ON reporter.id=r.reporter_id
+      LEFT JOIN users target ON target.id=r.target_user_id
+      LEFT JOIN messages msg ON msg.id=r.message_id
+      ORDER BY CASE WHEN r.status='open' THEN 0 ELSE 1 END,r.created_at DESC
+      LIMIT 100
+    ")->fetchAll();
+    $counts=db()->query("SELECT status,COUNT(*)::int AS count FROM reports GROUP BY status ORDER BY status")->fetchAll();
+    out(['reports'=>$reports,'counts'=>$counts]);
+  }
+
+  if ($method==='POST' && preg_match('#^/v1/admin/moderation/reports/([0-9a-f-]+)/decision$#i',$path,$m)) {
+    $b=body();
+    $status=(string)($b['status']??'');
+    $blockTarget=($b['block_target']??false)===true;
+    if(!in_array($status,['resolved','dismissed'],true)) out(['error'=>'تصمیم گزارش باید رسیدگی‌شده یا ردشده باشد'],422);
+    $pdo=db(); $pdo->beginTransaction();
+    try {
+      $q=$pdo->prepare("SELECT id,target_user_id,status FROM reports WHERE id=:id FOR UPDATE");
+      $q->execute(['id'=>$m[1]]); $report=$q->fetch();
+      if(!$report) { $pdo->rollBack(); out(['error'=>'گزارش پیدا نشد'],404); }
+      $target=$report['target_user_id'];
+      if($blockTarget) {
+        if(!$target || $target===$u['id']) { $pdo->rollBack(); out(['error'=>'کاربر هدف برای مسدودسازی معتبر نیست'],422); }
+        $q=$pdo->prepare("UPDATE users SET is_blocked=TRUE,updated_at=NOW() WHERE id=:id AND is_admin=FALSE");
+        $q->execute(['id'=>$target]);
+        if($q->rowCount()===0) { $pdo->rollBack(); out(['error'=>'کاربر هدف وجود ندارد یا حساب مدیر قابل مسدودسازی نیست'],409); }
+      }
+      $q=$pdo->prepare("UPDATE reports SET status=:status WHERE id=:id RETURNING id,status,target_user_id");
+      $q->execute(['status'=>$status,'id'=>$m[1]]); $updated=$q->fetch();
+      $q=$pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,report_id,details) VALUES(:admin,:action,:target,:report,CAST(:details AS jsonb))");
+      $q->execute([
+        'admin'=>$u['id'],'action'=>$blockTarget?'report_'.$status.'_and_block':'report_'.$status,
+        'target'=>$target,'report'=>$m[1],
+        'details'=>json_encode(['previous_status'=>$report['status'],'new_status'=>$status,'block_target'=>$blockTarget],JSON_UNESCAPED_UNICODE)
+      ]);
+      $pdo->commit(); out(['report'=>$updated,'message'=>'تصمیم ثبت و در گزارش ممیزی ذخیره شد.']);
+    } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+  }
+
+  if ($method==='GET' && $path==='/v1/admin/users') {
+    $q=db()->query("
+      SELECT u.id,u.display_name,u.phone,u.is_blocked,u.created_at,
+             (SELECT COUNT(*)::int FROM reports r WHERE r.target_user_id=u.id) AS report_count
+      FROM users u ORDER BY u.created_at DESC LIMIT 100
+    ");
+    out(['users'=>$q->fetchAll()]);
+  }
+
+  if ($method==='POST' && preg_match('#^/v1/admin/users/([0-9a-f-]+)/status$#i',$path,$m)) {
+    $b=body(); $status=(string)($b['status']??'');
+    if(!in_array($status,['blocked','active'],true)) out(['error'=>'وضعیت حساب نامعتبر است'],422);
+    if($m[1]===$u['id']) out(['error'=>'مدیر نمی‌تواند حساب خودش را از این مسیر مسدود کند'],409);
+    $blocked=$status==='blocked';
+    $pdo=db(); $pdo->beginTransaction();
+    try {
+      $q=$pdo->prepare("UPDATE users SET is_blocked=:blocked,updated_at=NOW() WHERE id=:id AND is_admin=FALSE RETURNING id,is_blocked");
+      $q->execute(['blocked'=>$blocked,'id'=>$m[1]]); $target=$q->fetch();
+      if(!$target) { $pdo->rollBack(); out(['error'=>'کاربر پیدا نشد یا حساب مدیر قابل تغییر نیست'],404); }
+      $q=$pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,:action,:target,CAST(:details AS jsonb))");
+      $q->execute(['admin'=>$u['id'],'action'=>$blocked?'user_blocked':'user_unblocked','target'=>$m[1],
+        'details'=>json_encode(['new_status'=>$status],JSON_UNESCAPED_UNICODE)]);
+      $pdo->commit(); out(['user'=>$target,'message'=>'وضعیت حساب تغییر کرد و اقدام ثبت شد.']);
+    } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+  }
+
+  if ($method==='GET' && $path==='/v1/admin/moderation/audit') {
+    $q=db()->query("
+      SELECT l.id,l.action,l.target_user_id,l.report_id,l.details,l.created_at,
+             a.display_name AS admin_name,t.display_name AS target_name
+      FROM admin_audit_logs l
+      JOIN users a ON a.id=l.admin_id
+      LEFT JOIN users t ON t.id=l.target_user_id
+      ORDER BY l.created_at DESC LIMIT 100
+    ");
+    out(['audit_logs'=>$q->fetchAll()]);
   }
 }

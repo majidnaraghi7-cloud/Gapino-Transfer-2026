@@ -23,7 +23,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
   int _tickCount = 0, _boostTicks = 0;
   double _hazardZ = -13;
-  bool _running = false, _done = false, _boost = false;
+  bool _running = false, _done = false;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
   double _yaw = 0;
   late final _road = _mat(const Color(0xFF202633), rough: .8);
@@ -76,7 +76,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   }
   void _start() {
     _timer?.cancel();
-    setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _boost=false; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
+    setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
     _timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (!mounted || !_running) return;
       setState(() {
@@ -96,7 +96,6 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
         } else if (_tickCount % 4 == 0) {
           _nitro = math.min(100, _nitro + 1);
         }
-        _boost = _boostTicks > 0;
         if (_tickCount % 20 == 0) {
           _time--;
           _score += 5;
@@ -106,7 +105,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     });
   }
   void _finish(String why) { _timer?.cancel(); _running=false; _done=true; _message=why; widget.onScore(_score); }
-  void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _boost=true; _message='نیترو فعال شد!'; }); }
+  void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _message='نیترو فعال شد!'; }); }
   @override void dispose() { _timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,

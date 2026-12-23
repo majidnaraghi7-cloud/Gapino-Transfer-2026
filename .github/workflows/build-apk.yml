@@ -12,6 +12,7 @@ on:
       - feature/premium-gapino-redesign
       - feature/gapino-cinematic-ui
       - feature/gapino-real-3d-games
+      - work/gapino-superapp-redesign
     paths:
       - 'backend/**'
       - 'lib/**'
@@ -32,7 +33,7 @@ permissions:
 jobs:
   build:
     name: Build Android APK
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
     timeout-minutes: 45
 
     steps:
