@@ -27,11 +27,12 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   final _coin1500 = TextEditingController();
   final _coin4000 = TextEditingController();
   final _coin10000 = TextEditingController();
+  final _chatRequestCost = TextEditingController();
 
   @override
   void initState() { super.initState(); _load(); }
   @override
-  void dispose() { _tabs.dispose(); _price12.dispose(); _price24.dispose(); _price36.dispose(); _goldMonthly.dispose(); _goldYearly.dispose(); _coin500.dispose(); _coin1500.dispose(); _coin4000.dispose(); _coin10000.dispose(); super.dispose(); }
+  void dispose() { _tabs.dispose(); _price12.dispose(); _price24.dispose(); _price36.dispose(); _goldMonthly.dispose(); _goldYearly.dispose(); _coin500.dispose(); _coin1500.dispose(); _coin4000.dispose(); _coin10000.dispose(); _chatRequestCost.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
@@ -59,6 +60,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         _price12.text = (prices['12'] ?? '').toString();
         _price24.text = (prices['24'] ?? '').toString();
         _price36.text = (prices['36'] ?? '').toString();
+        _chatRequestCost.text = (settings['chat_request_coin_cost'] ?? '0').toString();
         final rawCoinPackages = settings['coin_packages'];
         final coinPackages = rawCoinPackages is List ? rawCoinPackages.whereType<Map>().toList() : <Map>[];
         String coinPrice(String code) {
@@ -105,7 +107,8 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
     int? p12=int.tryParse(_price12.text), p24=int.tryParse(_price24.text), p36=int.tryParse(_price36.text);
     int? monthly=int.tryParse(_goldMonthly.text), yearly=int.tryParse(_goldYearly.text);
     int? c500=int.tryParse(_coin500.text), c1500=int.tryParse(_coin1500.text), c4000=int.tryParse(_coin4000.text), c10000=int.tryParse(_coin10000.text);
-    if([p12,p24,p36,monthly,yearly,c500,c1500,c4000,c10000].any((v)=>v==null || v<=0)) {
+    int? chatCost=int.tryParse(_chatRequestCost.text);
+    if([p12,p24,p36,monthly,yearly,c500,c1500,c4000,c10000,chatCost].any((v)=>v==null || v<0) || [p12,p24,p36,monthly,yearly,c500,c1500,c4000,c10000].any((v)=>v==null || v<=0)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('همه تعرفه‌ها باید عدد مثبت باشند.'))); return;
     }
     try {
@@ -121,6 +124,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
           {'code':'coins_4000','title':'۴۰۰۰ سکه','coins':4000,'bonus':400,'price':c4000!},
           {'code':'coins_10000','title':'۱۰۰۰۰ سکه','coins':10000,'bonus':1500,'price':c10000!},
         ],
+        chatRequestCoinCost:chatCost!,
       );
       await _load();
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعرفه‌ها ذخیره شدند.')));
@@ -196,6 +200,9 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
             _priceField('۱۵۰۰ سکه',_coin1500),
             _priceField('۴۰۰۰ سکه',_coin4000),
             _priceField('۱۰۰۰۰ سکه',_coin10000),
+            const Divider(color:Colors.white12,height:24),
+            const Text('هزینه درخواست خصوصی پس از سهمیه رایگان',style:TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+            _priceField('تعداد سکه برای هر درخواست (۰ = غیرفعال)',_chatRequestCost),
             const SizedBox(height:8),
             SizedBox(width:double.infinity,child:FilledButton(onPressed:_savePrices,child:const Text('ذخیره تعرفه‌ها'))),
           ])),
