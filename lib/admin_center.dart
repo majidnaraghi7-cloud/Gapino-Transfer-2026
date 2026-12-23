@@ -23,11 +23,15 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   final _price36 = TextEditingController();
   final _goldMonthly = TextEditingController();
   final _goldYearly = TextEditingController();
+  final _coin500 = TextEditingController();
+  final _coin1500 = TextEditingController();
+  final _coin4000 = TextEditingController();
+  final _coin10000 = TextEditingController();
 
   @override
   void initState() { super.initState(); _load(); }
   @override
-  void dispose() { _tabs.dispose(); _price12.dispose(); _price24.dispose(); _price36.dispose(); _goldMonthly.dispose(); _goldYearly.dispose(); super.dispose(); }
+  void dispose() { _tabs.dispose(); _price12.dispose(); _price24.dispose(); _price36.dispose(); _goldMonthly.dispose(); _goldYearly.dispose(); _coin500.dispose(); _coin1500.dispose(); _coin4000.dispose(); _coin10000.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
@@ -55,6 +59,16 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         _price12.text = (prices['12'] ?? '').toString();
         _price24.text = (prices['24'] ?? '').toString();
         _price36.text = (prices['36'] ?? '').toString();
+        final rawCoinPackages = settings['coin_packages'];
+        final coinPackages = rawCoinPackages is List ? rawCoinPackages.whereType<Map>().toList() : <Map>[];
+        String coinPrice(String code) {
+          final matches = coinPackages.where((p)=>p['code']==code).toList();
+          return matches.isEmpty ? '' : (matches.first['price'] ?? '').toString();
+        }
+        _coin500.text = coinPrice('coins_500');
+        _coin1500.text = coinPrice('coins_1500');
+        _coin4000.text = coinPrice('coins_4000');
+        _coin10000.text = coinPrice('coins_10000');
         final rawPlans = settings['gold_plans'];
         final plans = rawPlans is List ? rawPlans.whereType<Map>().toList() : <Map>[];
         final monthlyMatches = plans.where((p)=>p['code']=='gold_monthly').toList();
@@ -90,7 +104,8 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   Future<void> _savePrices() async {
     int? p12=int.tryParse(_price12.text), p24=int.tryParse(_price24.text), p36=int.tryParse(_price36.text);
     int? monthly=int.tryParse(_goldMonthly.text), yearly=int.tryParse(_goldYearly.text);
-    if([p12,p24,p36,monthly,yearly].any((v)=>v==null || v<=0)) {
+    int? c500=int.tryParse(_coin500.text), c1500=int.tryParse(_coin1500.text), c4000=int.tryParse(_coin4000.text), c10000=int.tryParse(_coin10000.text);
+    if([p12,p24,p36,monthly,yearly,c500,c1500,c4000,c10000].any((v)=>v==null || v<=0)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('همه تعرفه‌ها باید عدد مثبت باشند.'))); return;
     }
     try {
@@ -99,6 +114,12 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         goldPlans:[
           {'code':'gold_monthly','title':'Gold ماهانه','days':30,'price':monthly!},
           {'code':'gold_yearly','title':'Gold سالانه','days':365,'price':yearly!},
+        ],
+        coinPackages:[
+          {'code':'coins_500','title':'۵۰۰ سکه','coins':500,'bonus':0,'price':c500!},
+          {'code':'coins_1500','title':'۱۵۰۰ سکه','coins':1500,'bonus':100,'price':c1500!},
+          {'code':'coins_4000','title':'۴۰۰۰ سکه','coins':4000,'bonus':400,'price':c4000!},
+          {'code':'coins_10000','title':'۱۰۰۰۰ سکه','coins':10000,'bonus':1500,'price':c10000!},
         ],
       );
       await _load();
@@ -169,6 +190,12 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
             _priceField('آگهی ۳۶ ساعته (ریال)',_price36),
             _priceField('Gold ماهانه (ریال)',_goldMonthly),
             _priceField('Gold سالانه (ریال)',_goldYearly),
+            const Divider(color:Colors.white12,height:24),
+            const Text('قیمت بسته‌های سکه (ریال)',style:TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+            _priceField('۵۰۰ سکه',_coin500),
+            _priceField('۱۵۰۰ سکه',_coin1500),
+            _priceField('۴۰۰۰ سکه',_coin4000),
+            _priceField('۱۰۰۰۰ سکه',_coin10000),
             const SizedBox(height:8),
             SizedBox(width:double.infinity,child:FilledButton(onPressed:_savePrices,child:const Text('ذخیره تعرفه‌ها'))),
           ])),
