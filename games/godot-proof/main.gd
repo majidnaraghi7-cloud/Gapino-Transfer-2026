@@ -373,6 +373,7 @@ func _refresh_case_board() -> void:
 
 func _save_case_progress() -> void:
 	var payload := {
+		"version": 2,
 		"collected": collected.keys(),
 		"interviews": interview_progress.keys()
 	}
@@ -395,11 +396,23 @@ func _load_case_progress() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_warning("Room 13 save file is invalid; starting a fresh case.")
 		return
-	for evidence_id in parsed.get("collected", []):
+
+	# Validate collection types before iterating. A damaged or older save must
+	# never crash the investigation scene during startup.
+	var saved_evidence: Variant = parsed.get("collected", [])
+	var saved_interviews: Variant = parsed.get("interviews", [])
+	if typeof(saved_evidence) != TYPE_ARRAY:
+		push_warning("Room 13 evidence save data is invalid; ignoring saved evidence.")
+		saved_evidence = []
+	if typeof(saved_interviews) != TYPE_ARRAY:
+		push_warning("Room 13 interview save data is invalid; ignoring saved interviews.")
+		saved_interviews = []
+
+	for evidence_id in saved_evidence:
 		for clue in EVIDENCE:
 			if str(clue.id) == str(evidence_id):
 				collected[str(evidence_id)] = true
-	for interview_id in parsed.get("interviews", []):
+	for interview_id in saved_interviews:
 		var key := str(interview_id)
 		if key in ["manager_corridor", "manager_key", "guest_phone", "guest_photo", "staff_case", "staff_glass"]:
 			interview_progress[key] = true
