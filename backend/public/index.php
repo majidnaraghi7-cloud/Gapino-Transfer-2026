@@ -93,7 +93,7 @@ try {
  }
  if($method==='POST' && $path==='/v1/auth/verify-otp') {
   $b=body(); $phone=trim((string)($b['phone']??'')); $code=(string)($b['code']??'');
-  if(!preg_match('/^\\+?[0-9]{10,15}$/',$phone) || !preg_match('/^[0-9]{6}$/',$code)) {
+  if(!preg_match('/^\+?[0-9]{10,15}$/',$phone) || !preg_match('/^[0-9]{6}$/',$code)) {
    out(['error'=>'Invalid phone number or verification code format'],422);
   }
   $pdo=db(); $pdo->beginTransaction();
