@@ -61,7 +61,7 @@ class GapinoApp extends StatelessWidget {
           labelLarge: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.4),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF171323),
+          backgroundColor: Color(0xFF21171C),
           foregroundColor: Color(0xFFFFD27A),
           centerTitle: false,
           elevation: 0,
