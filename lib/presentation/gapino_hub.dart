@@ -14,16 +14,12 @@ class GapinoDashboard extends StatelessWidget {
     super.key,
     required this.onOpenChat,
     required this.onOpenGames,
-    required this.onOpenBooks,
-    required this.onOpenFilms,
-    required this.onOpenFortune,
+    required this.onOpenChallenge,
   });
 
   final VoidCallback onOpenChat;
   final VoidCallback onOpenGames;
-  final VoidCallback onOpenBooks;
-  final VoidCallback onOpenFilms;
-  final VoidCallback onOpenFortune;
+  final VoidCallback onOpenChallenge;
 
   @override
   Widget build(BuildContext context) {
@@ -69,41 +65,21 @@ class GapinoDashboard extends StatelessWidget {
                 children: [
                   Row(children: [
                     Expanded(child: _WorldCard(
+                      title: 'چالش روزانه',
+                      subtitle: '۵ پرسش؛ امتیاز و رکورد',
+                      icon: Icons.bolt_rounded,
+                      accent: _gold,
+                      height: 170,
+                      onTap: onOpenChallenge,
+                    )),
+                    const SizedBox(width: 12),
+                    Expanded(child: _WorldCard(
                       title: 'بازی‌ها',
                       subtitle: 'وارد میدان شو',
                       icon: Icons.sports_esports_rounded,
                       accent: const Color(0xFFE0444F),
                       height: 170,
                       onTap: onOpenGames,
-                    )),
-                    const SizedBox(width: 12),
-                    Expanded(child: _WorldCard(
-                      title: 'دیوان حافظ',
-                      subtitle: 'غزل و خوانش ادبی',
-                      icon: Icons.auto_awesome_rounded,
-                      accent: const Color(0xFFFFD27A),
-                      height: 150,
-                      onTap: onOpenFortune,
-                    )),
-                  ]),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(child: _WorldCard(
-                      title: 'کتابخانه',
-                      subtitle: 'برای ذهن کنجکاو',
-                      icon: Icons.auto_stories_rounded,
-                      accent: _cyan,
-                      height: 150,
-                      onTap: onOpenBooks,
-                    )),
-                    const SizedBox(width: 12),
-                    Expanded(child: _WorldCard(
-                      title: 'دنیای فیلم',
-                      subtitle: 'تماشا و کشف',
-                      icon: Icons.movie_filter_rounded,
-                      accent: _gold,
-                      height: 150,
-                      onTap: onOpenFilms,
                     )),
                   ]),
                 ],
