@@ -72,7 +72,7 @@ class GapinoDashboard extends StatelessWidget {
                       title: 'بازی‌ها',
                       subtitle: 'وارد میدان شو',
                       icon: Icons.sports_esports_rounded,
-                      accent: const Color(0xFF9B7BFF),
+                      accent: const Color(0xFFE0444F),
                       height: 170,
                       onTap: onOpenGames,
                     )),
@@ -81,7 +81,7 @@ class GapinoDashboard extends StatelessWidget {
                       title: 'دیوان حافظ',
                       subtitle: 'غزل و خوانش ادبی',
                       icon: Icons.auto_awesome_rounded,
-                      accent: const Color(0xFFFF8EAD),
+                      accent: const Color(0xFFFFD27A),
                       height: 150,
                       onTap: onOpenFortune,
                     )),
@@ -140,7 +140,7 @@ class _Atmosphere extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        colors: [_ink, Color(0xFF101426), Color(0xFF090B13)],
+        colors: [_ink, Color(0xFF24171D), Color(0xFF100D16)],
       ),
     ),
     child: Stack(children: [
@@ -300,7 +300,7 @@ class _WorldCard extends StatelessWidget {
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(23),
-            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [accent.withValues(alpha: .25), const Color(0xFF151A29), const Color(0xFF101521)]),
+            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [accent.withValues(alpha: .25), const Color(0xFF24171D), const Color(0xFF100D16)]),
             border: Border.all(color: accent.withValues(alpha: .28)),
             boxShadow: [BoxShadow(color: accent.withValues(alpha: .07), blurRadius: 20, offset: const Offset(0, 8))],
           ),
