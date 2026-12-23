@@ -40,6 +40,18 @@ void main() {
     expect(prefs.getString('gapino_token'), isNull);
   });
 
+  test('restore clears an in-memory account when the cached profile is missing', () async {
+    api.currentUser = {'id': 'previous-user', 'display_name': 'Previous User'};
+    SharedPreferences.setMockInitialValues({
+      'gapino_token': 'orphaned-token',
+    });
+
+    await api.restore();
+
+    expect(api.isLoggedIn, isFalse);
+    expect(api.currentUser, isNull);
+  });
+
   test('restore preserves a valid cached account and token', () async {
     SharedPreferences.setMockInitialValues({
       'gapino_token': 'valid-test-token',

@@ -23,6 +23,8 @@ class ApiService {
   bool get isLoggedIn => _token != null && _token!.isNotEmpty;
 
   Future<void> restore() async {
+    // Never retain an in-memory account when the persisted profile is absent.
+    currentUser = null;
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString('gapino_token');
     final raw = prefs.getString('gapino_user');
