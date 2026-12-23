@@ -52,6 +52,15 @@ void main() {
     expect(find.text('ورود به حساب لازم است'), findsOneWidget);
   });
 
+  testWidgets('Ads destination stays focused on ads and services, not duplicate Gold sales', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: RevenueHubPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('مرکز تبلیغات گپینو'), findsOneWidget);
+    expect(find.text('اشتراک Gold'), findsNothing);
+    expect(find.text('کیف پول'), findsNothing);
+  });
+
   testWidgets('Chat hub explains that server configuration is required', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: ChatHubPage()));
     await tester.pumpAndSettle();
