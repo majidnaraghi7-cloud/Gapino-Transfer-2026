@@ -14,26 +14,57 @@ void _clearGodotScoreHandler() {
   _godotChannel.setMethodCallHandler(null);
 }
 
+void _showGodotError(BuildContext context, String code, String message) {
+  debugPrint('[GAPINO][$code] $message');
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('عملیات بازی ناموفق بود. کد خطا: $code')),
+    );
+  }
+}
+
 Future<void> _launchGodotProof(BuildContext context, ValueChanged<int> onScore) async {
   _godotChannel.setMethodCallHandler((call) async {
-    if (call.method == 'scoreSubmitted' && call.arguments is int) {
-      onScore(call.arguments as int);
+    if (call.method != 'scoreSubmitted') {
+      debugPrint('[GAPINO][GODOT-CHANNEL-001] Unexpected method: ${call.method}');
+      return;
+    }
+    final score = call.arguments;
+    if (score is! int || score < 0) {
+      debugPrint('[GAPINO][GODOT-SCORE-001] Invalid score payload: ${call.arguments}');
+      return;
+    }
+    try {
+      onScore(score);
+    } catch (error, stackTrace) {
+      debugPrint('[GAPINO][GODOT-SCORE-002] Score callback failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      rethrow;
     }
   });
   try {
-    await _godotChannel.invokeMethod<bool>('launchProof');
-  } on MissingPluginException {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('موتور Godot در این ساخت آزمایشی متصل نشده است.')),
+    final launched = await _godotChannel.invokeMethod<bool>('launchProof');
+    if (launched != true) {
+      throw PlatformException(
+        code: 'GODOT-LAUNCH-002',
+        message: 'Native host did not confirm that the Godot fragment was launched.',
       );
     }
-  } on PlatformException catch (error) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('اجرای موتور سه‌بعدی ناموفق بود: ${error.message ?? 'خطای نامشخص'}')),
-      );
-    }
+  } on MissingPluginException catch (error, stackTrace) {
+    debugPrint('[GAPINO][GODOT-LAUNCH-001] MethodChannel handler is missing: $error');
+    debugPrintStack(stackTrace: stackTrace);
+    _showGodotError(context, 'GODOT-LAUNCH-001', 'Native Godot host plugin is not registered.');
+    rethrow;
+  } on PlatformException catch (error, stackTrace) {
+    debugPrint('[GAPINO][${error.code}] Native launch failed: ${error.message}');
+    debugPrintStack(stackTrace: stackTrace);
+    _showGodotError(context, error.code, error.message ?? 'Native launch failed.');
+    rethrow;
+  } catch (error, stackTrace) {
+    debugPrint('[GAPINO][GODOT-LAUNCH-999] Unexpected launch failure: $error');
+    debugPrintStack(stackTrace: stackTrace);
+    _showGodotError(context, 'GODOT-LAUNCH-999', 'Unexpected launch exception.');
+    rethrow;
   }
 }
 
