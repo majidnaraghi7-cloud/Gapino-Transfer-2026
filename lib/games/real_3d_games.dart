@@ -1,11 +1,31 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Material;
+import 'package:flutter/services.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
+
+Future<void> _launchGodotProof(BuildContext context) async {
+  try {
+    await const MethodChannel('gapino/godot').invokeMethod<bool>('launchProof');
+  } on MissingPluginException {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('موتور Godot در این ساخت آزمایشی متصل نشده است.')),
+      );
+    }
+  } on PlatformException catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('اجرای موتور سه‌بعدی ناموفق بود: ${error.message ?? 'خطای نامشخص'}')),
+      );
+    }
+  }
+}
+
 
 Material _mat(Color c, {double metal = .3, double rough = .4}) =>
   PhysicallyBasedMaterial()
@@ -109,7 +129,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   @override void dispose() { _timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
-    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
+    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525), actions: [IconButton(tooltip: 'آزمون موتور Godot', onPressed: () => _launchGodotProof(context), icon: const Icon(Icons.view_in_ar_rounded))]),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
@@ -198,7 +218,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
-    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF171525)),
+    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF171525),actions:[IconButton(tooltip:'آزمون موتور Godot',onPressed:()=>_launchGodotProof(context),icon:const Icon(Icons.view_in_ar_rounded))]),
     body:SafeArea(child:Column(children:[
       const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_gold,fontWeight:FontWeight.w900))),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
