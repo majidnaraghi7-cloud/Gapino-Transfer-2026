@@ -205,6 +205,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int tab = 0;
+  int discoverIndex = 0;
 
   @override
   void initState() {
@@ -253,12 +254,12 @@ class _HomePageState extends State<HomePage> {
               child: tab == 0
                   ? GapinoDashboard(
                       coins: GameScore.coinBalance,
-                      onOpenGames: () => setState(() => tab = 2),
-                      onOpenBooks: () => setState(() => tab = 2),
-                      onOpenFilms: () => setState(() => tab = 2),
-                      onOpenFortune: () => setState(() => tab = 2),
+                      onOpenGames: () => setState(() { tab = 2; discoverIndex = 0; }),
+                      onOpenBooks: () => setState(() { tab = 2; discoverIndex = 2; }),
+                      onOpenFilms: () => setState(() { tab = 2; discoverIndex = 3; }),
+                      onOpenFortune: () => setState(() { tab = 2; discoverIndex = 4; }),
                     )
-                  : pages[tab],
+                  : tab == 2 ? DiscoverHubPage(initialIndex: discoverIndex) : pages[tab],
             ),
           ),
         ),
@@ -513,10 +514,13 @@ class GamePage extends StatelessWidget {
 
 
 class DiscoverHubPage extends StatelessWidget {
-  const DiscoverHubPage({super.key});
+  const DiscoverHubPage({super.key, this.initialIndex = 0});
+
+  final int initialIndex;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
+    initialIndex: initialIndex,
     length: 5,
     child: Column(
       children: [
