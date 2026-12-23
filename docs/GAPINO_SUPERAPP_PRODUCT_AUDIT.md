@@ -79,3 +79,27 @@ Admin tools are shown only to verified administrators and every action is author
 ## Acceptance rule
 
 A feature is complete only when its user flow works end-to-end, its server rules are enforced where needed, automated checks pass, and the behaviour has been verified on Android. A mockup, placeholder, local-only state or untested scene is not a release-ready feature.
+
+## Quality-first implementation update (2026-12-23)
+
+Implemented on `work/gapino-superapp-redesign`:
+- Added a first-class Conversations destination in the primary navigation.
+- Added a combined Discover hub for the two selected games and the knowledge quiz.
+- Added a chat entry screen with OTP sign-in, private conversation list, public room list, new private conversation flow, cached/outbox message display and periodic refresh.
+- Added authenticated `GET /v1/conversations` API and the matching Flutter client method.
+- Updated widget tests for the revised navigation and the chat server-configuration state.
+- Removed an unused state field that caused the previous Flutter analyzer run to fail.
+- PHP syntax validation passed in the latest observed GitHub Actions run.
+
+## Chat scope and remaining limitations
+
+This is an initial real API-backed chat foundation, not a finished production messenger:
+- Current backend supports one-to-one private conversations and public rooms. Full member-managed groups are not implemented yet.
+- Refresh is periodic polling, not WebSocket/push real-time delivery.
+- The current schema/API does not yet provide read receipts, typing indicators, message edit/delete, attachment upload, privacy preferences, user blocking or full abuse-report workflow.
+- SMS delivery depends on configuring a real provider. Development-only OTP codes must never be enabled in production.
+- Production release remains blocked until server deployment, security review, database migration, two-account device testing and abuse controls pass.
+
+## Current quality gate
+
+A new GitHub Actions run is being used to validate the updated branch. Do not merge this draft PR or distribute an APK until Flutter analysis, widget tests and Android release build all pass, followed by real-device rendering and chat tests.
