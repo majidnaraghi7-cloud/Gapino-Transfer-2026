@@ -103,3 +103,26 @@ This is an initial real API-backed chat foundation, not a finished production me
 ## Current quality gate
 
 A new GitHub Actions run is being used to validate the updated branch. Do not merge this draft PR or distribute an APK until Flutter analysis, widget tests and Android release build all pass, followed by real-device rendering and chat tests.
+
+
+## Super-app navigation consolidation update
+
+The following source changes were committed to `work/gapino-superapp-redesign` after the accepted product audit:
+
+- The Discover hub now owns five internal destinations: the two approved games, knowledge challenges, the editorial book catalogue, the editorial film catalogue, and the Hafez collection. These remain inside one primary navigation destination.
+- Home shortcuts now route to the corresponding Discover section rather than opening parallel top-level pages.
+- The Account area now opens a unified Gapino Gold hub with separate subscription and wallet/transaction tabs.
+- Gold plans are read from the authenticated server API. Checkout remains visibly disabled because the backend checkout endpoint is not yet connected to a verified payment gateway; no purchase is represented as completed.
+- Widget tests were added for Discover section consolidation and the unified Gold destination.
+
+These changes establish navigation and presentation consistency only. They do not certify production readiness of content licensing, payments, backend deployment, authentication, or the two 3D games. Existing release gates remain in force.
+
+## Architecture and maintainability requirements
+
+- Keep the five primary destinations stable; new capabilities belong inside their owning domain hubs unless a product decision explicitly changes the information architecture.
+- Keep UI, domain rules, API/data access, and platform/game runtime integration separated. Widgets must not become the source of truth for balances, entitlements, moderation or permissions.
+- Treat server responses as authoritative for identity, wallet balances, subscriptions, ad status, permissions and moderation.
+- Use explicit loading, empty, offline, error and retry states. Do not disguise missing backend capabilities with local demo values.
+- Preserve backward-compatible API contracts and database migrations; document breaking changes and provide rollback paths.
+- Require automated tests for navigation, domain logic, API contracts and authorization, followed by Android build and real-device validation.
+- Do not merge a release candidate while required checks are failing or production configuration is absent.
