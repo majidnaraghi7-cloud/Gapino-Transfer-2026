@@ -30,7 +30,6 @@ class _ChatHubPageState extends State<ChatHubPage> {
   final TextEditingController _loginPhone = TextEditingController();
   final TextEditingController _loginCode = TextEditingController();
   bool _otpRequested = false;
-  String? _debugOtp;
 
   @override
   void initState() {
@@ -77,16 +76,13 @@ class _ChatHubPageState extends State<ChatHubPage> {
     if (phone.isEmpty || _busy) return;
     setState(() => _busy = true);
     try {
-      final debugCode = await _api.requestOtp(phone);
+      await _api.requestOtp(phone);
       if (!mounted) return;
       setState(() {
         _otpRequested = true;
-        _debugOtp = debugCode;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(debugCode == null
-            ? 'کد ورود ارسال شد؛ پیامک را بررسی کن.'
-            : 'کد آزمایشی محیط توسعه: $debugCode')),
+        const SnackBar(content: Text('در صورت معتبر بودن شماره، کد ورود برای شما ارسال می‌شود.')),
       );
     } catch (e) {
       if (mounted) {
@@ -162,14 +158,10 @@ class _ChatHubPageState extends State<ChatHubPage> {
               TextButton(
                 onPressed: _busy ? null : () => setState(() {
                   _otpRequested = false;
-                  _debugOtp = null;
                   _loginCode.clear();
                 }),
                 child: const Text('تغییر شماره موبایل'),
               ),
-            if (_debugOtp != null)
-              const Text('کد آزمایشی فقط در محیط توسعه نمایش داده می‌شود.',
-                  style: TextStyle(color: Colors.orangeAccent, fontSize: 10)),
           ],
         ),
       ),
