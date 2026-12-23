@@ -67,7 +67,7 @@ else:
         s, count = re.subn(r"dependencies\s*\{",
                            lambda m: m.group(0) + "\n" + dep, s, count=1)
         if count != 1:
-            raise SystemExit("Could not locate app dependencies block")
+            fail("GRADLE_DEPENDENCIES", "Could not locate app dependencies block.")
 gradle.write_text(s)
 
 matches = list((app / "src/main/kotlin").rglob("MainActivity.kt"))
