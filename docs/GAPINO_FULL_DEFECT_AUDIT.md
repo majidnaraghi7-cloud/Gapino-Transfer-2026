@@ -146,7 +146,7 @@ A defect is closed only with the applicable evidence:
 - Branch pushes are no longer duplicated by a second quality run; pull-request events validate feature branches, while direct push validation remains on `main`.
 - Added path filters, read-only contents permission, bounded job timeouts and concurrency cancellation for superseded validations.
 - The workflow file was read back from GitHub and matches the committed content.
-- New PR quality run `51324078359` was created. At the last read, the backend job had again failed before runner assignment (`runner_id=0`, zero steps), while the Flutter job remained queued. This confirms the repository-side deduplication change does not itself remove the external runner-allocation blocker.
+- New PR quality run `51324078359` was created. Its backend job `158554380136` and Flutter job `158554379704` both completed with failure before runner assignment: `runner_id=0`, empty runner name and zero steps. This confirms the repository-side deduplication change does not itself remove the external runner-allocation blocker.
 
 ### Required account-owner action to finish the root-cause repair
 1. Open the failed run summary and inspect its **Annotations** for the exact rejection reason.
