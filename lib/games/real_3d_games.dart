@@ -187,93 +187,121 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
 class Real3DMysteryCasePage extends StatefulWidget {
   const Real3DMysteryCasePage({super.key, required this.onScore});
   final ValueChanged<int> onScore;
-  @override State<Real3DMysteryCasePage> createState()=>_Real3DMysteryCasePageState();
-}
-class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
-  @override void dispose() { _clearGodotScoreHandler(); super.dispose(); }
 
-  int _selected=-1,_found=0;
-  bool _solved=false;
-  double _yaw=.65,_elevation=5.5,_radius=9.5;
-  final _clues=[
-    ('جام شکسته','لبه جام اثر انگشت ناقص دارد.',Icons.local_bar_rounded),
-    ('کلید برنجی','کلید به قفل اتاق بایگانی می‌خورد.',Icons.key_rounded),
-    ('نامه سوخته','بخشی از زمان‌بندی ورود باقی مانده است.',Icons.mail_rounded),
-    ('جعبه مخفی','داخل جعبه الیاف پارچه تیره پیدا شد.',Icons.inventory_2_rounded),
-  ];
-  late final _floor=_mat(const Color(0xFF1A202B),rough:.8);
-  late final _wood=_mat(const Color(0xFF4B3025));
-  late final _brass=_mat(const Color(0xFFD7A94F),metal:.92,rough:.18);
-  late final _glass=_mat(const Color(0xFF8CD5DC),metal:.55,rough:.12);
-  late final _paper=_mat(const Color(0xFFD8C9A5),rough:.9);
-  late final _red=_mat(const Color(0xFF8B263B));
-  late final _floorGeo=CuboidGeometry(vm.Vector3(8,.25,8));
-  late final _tableGeo=CuboidGeometry(vm.Vector3(3.4,.22,2.2));
-  late final _leg=CuboidGeometry(vm.Vector3(.18,1.1,.18));
-  late final _box=CuboidGeometry(vm.Vector3(.65,.38,.55));
-  late final _sheet=CuboidGeometry(vm.Vector3(.72,.035,.52));
-  late final _key=CylinderGeometry(bottomRadius:.11,topRadius:.11,height:.5);
-  late final _cup=CylinderGeometry(bottomRadius:.19,topRadius:.13,height:.45);
-  late final _orb=SphereGeometry(radius:.24);
-  List<Widget> _scene()=>[
-    SceneNode(components:[DirectionalLightComponent(DirectionalLight(
-      direction:vm.Vector3(-.6,-1,-.45),color:vm.Vector3(1,.78,.55),intensity:3.1,
-      castsShadow:true,shadowCascadeCount:1,shadowMapResolution:768,shadowMaxDistance:20,
-    ))]),
-    SceneMesh(geometry:_floorGeo,material:_floor,position:vm.Vector3(0,-.15,0)),
-    SceneMesh(geometry:_tableGeo,material:_wood,position:vm.Vector3(0,.72,0)),
-    for(final x in [-1.48,1.48]) for(final z in [-.88,.88])
-      SceneMesh(geometry:_leg,material:_brass,position:vm.Vector3(x,.1,z)),
-    SceneMesh(geometry:_cup,material:_selected==0?_red:_glass,position:vm.Vector3(-.85,1.08,-.15)),
-    SceneMesh(geometry:_key,material:_selected==1?_red:_brass,position:vm.Vector3(.12,1.03,-.38)),
-    SceneMesh(geometry:_sheet,material:_selected==2?_red:_paper,position:vm.Vector3(.8,1.02,.25)),
-    SceneMesh(geometry:_box,material:_selected==3?_red:_wood,position:vm.Vector3(1.1,.98,-.65)),
-    SceneMesh(geometry:_orb,material:_brass,position:vm.Vector3(-.1,1.08,.45)),
-  ];
-  void _inspect(int i) {
-    if (_solved || (_found & (1<<i))!=0) return;
-    setState(() { _selected=i; _found|=1<<i; });
-    if (_found==15) { setState(()=>_solved=true); widget.onScore(100); }
+  @override
+  State<Real3DMysteryCasePage> createState() => _Real3DMysteryCasePageState();
+}
+
+class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
+  bool _launching = false;
+  String? _launchError;
+
+  @override
+  void dispose() {
+    _clearGodotScoreHandler();
+    super.dispose();
   }
-  @override Widget build(BuildContext context)=>Scaffold(
-    backgroundColor:_bg,
-    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF171525),actions:[IconButton(tooltip:'آزمون موتور Godot',onPressed:()=>_launchGodotProof(context,widget.onScore),icon:const Icon(Icons.view_in_ar_rounded))]),
-    body:SafeArea(child:Column(children:[
-      const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_gold,fontWeight:FontWeight.w900))),
-      Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
-        borderRadius:BorderRadius.circular(24),
-        child:GestureDetector(onPanUpdate:(d)=>setState((){
-          _yaw+=d.delta.dx*.008;
-          _elevation=(_elevation-d.delta.dy*.012).clamp(3.8,8.0).toDouble();
-        }),child:SceneView.declarative(
-          exposure:1.2,renderMode:SceneRenderMode.continuous,pixelRatio:.9,
-          cameraBuilder:(_)=>PerspectiveCamera(
-            fovRadiansY:58*math.pi/180,
-            position:vm.Vector3(math.sin(_yaw)*_radius,_elevation,math.cos(_yaw)*_radius),
-            target:vm.Vector3(0,.5,0),
+
+  Future<void> _startRoom13() async {
+    if (_launching) return;
+    setState(() {
+      _launching = true;
+      _launchError = null;
+    });
+    try {
+      await _launchGodotProof(context, widget.onScore);
+    } finally {
+      if (mounted) {
+        setState(() => _launching = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _bg,
+    appBar: AppBar(
+      title: const Text('پرونده مرموز • اتاق شماره ۱۳'),
+      backgroundColor: const Color(0xFF171525),
+    ),
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 112,
+                height: 112,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF332642),
+                  border: Border.all(color: _gold.withValues(alpha: .55), width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF9B64E8).withValues(alpha: .22),
+                      blurRadius: 28,
+                    ),
+                  ],
+                ),
+                child: const Icon(Icons.manage_search_rounded, color: _gold, size: 56),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'اتاق شماره ۱۳',
+                style: TextStyle(color: _gold, fontSize: 27, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'شش مدرک را در صحنه سه‌بعدی پیدا کن، سه مظنون را بازجویی کن و با تطبیق اظهارات و شواهد، حکم نهایی را صادر کن.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, height: 1.9, fontSize: 14),
+              ),
+              const SizedBox(height: 22),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF211C30),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _gold.withValues(alpha: .2)),
+                ),
+                child: const Column(
+                  children: [
+                    Text('پرونده تحقیقاتی • مرحله اول', style: TextStyle(color: _gold, fontWeight: FontWeight.w800)),
+                    SizedBox(height: 7),
+                    Text('پیشرفت پرونده روی دستگاه ذخیره می‌شود. نتیجه و امتیاز پس از صدور حکم به گپینو بازگردانده می‌شود.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, height: 1.7, fontSize: 12)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _launching ? null : _startRoom13,
+                  icon: _launching
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.play_arrow_rounded),
+                  label: Text(_launching ? 'در حال آماده‌سازی موتور بازی…' : 'ورود به صحنه تحقیق'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF6D4AA8),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 17),
+                    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'این مسیر از نسخه Godot پرونده استفاده می‌کند؛ نمونه چهارمدرکی نمایشی حذف شده است.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.6),
+              ),
+            ],
           ),
-          children:_scene(),
-        )),
-      ))),
-      Padding(padding:const EdgeInsets.all(14),child:Column(children:[
-        Text(_solved?'همه شواهد ثبت شد.':'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.',
-          textAlign:TextAlign.center,style:const TextStyle(color:_gold,fontWeight:FontWeight.w700)),
-        const SizedBox(height:8),
-        Wrap(spacing:7,runSpacing:7,children:List.generate(_clues.length,(i){
-          final found=(_found&(1<<i))!=0;
-          return ChoiceChip(
-            selected:_selected==i,
-            avatar:Icon(_clues[i].$3,size:17,color:found?_gold:Colors.white70),
-            label:Text((found?'✓ ':'')+_clues[i].$1),
-            onSelected:_solved?null:(_)=>_inspect(i),
-            selectedColor:const Color(0xFF51406F),
-            backgroundColor:const Color(0xFF211C30),
-            labelStyle:const TextStyle(color:Colors.white),
-          );
-        })),
-        if(_selected>=0) Padding(padding:const EdgeInsets.only(top:8),child:Text(_clues[_selected].$2,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white70))),
-        if(_solved) const Text('مرحله بازجویی و نتیجه‌گیری در مرحله بعد تکمیل می‌شود.',style:TextStyle(color:_gold)),
-      ])),
-    ])),
+        ),
+      ),
+    ),
   );
 }
