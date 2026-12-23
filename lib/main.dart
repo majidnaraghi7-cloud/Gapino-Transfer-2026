@@ -4,8 +4,6 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'content_hub.dart';
-import 'entertainment_page.dart';
 import 'board_games_hub.dart';
 import 'presentation/gapino_hub.dart';
 import 'revenue_hub.dart';
@@ -253,10 +251,8 @@ class _HomePageState extends State<HomePage> {
               child: tab == 0
                   ? GapinoDashboard(
                       onOpenChat: () => setState(() => tab = 1),
-                      onOpenGames: () => setState(() { tab = 2; discoverIndex = 0; }),
-                      onOpenBooks: () => setState(() { tab = 2; discoverIndex = 2; }),
-                      onOpenFilms: () => setState(() { tab = 2; discoverIndex = 3; }),
-                      onOpenFortune: () => setState(() { tab = 2; discoverIndex = 4; }),
+                      onOpenGames: () => setState(() { tab = 2; discoverIndex = 1; }),
+                      onOpenChallenge: () => setState(() { tab = 2; discoverIndex = 0; }),
                     )
                   : tab == 2 ? DiscoverHubPage(initialIndex: discoverIndex) : pages[tab],
             ),
@@ -441,29 +437,6 @@ class Dashboard extends StatelessWidget {
         const SizedBox(width: 12),
         const Expanded(child: Text('دو تجربه اصلی گپینو را در زبانه «بازی‌ها» امتحان کن: مسابقه سرعت و پرونده مرموز.')),
       ])),
-      const PageTitle('کتابخانه‌های گپینو', 'فیلم ببین، کتاب کشف کن و به فهرست شخصی‌ات اضافه کن'),
-      PremiumCard(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilmsPage())),
-        child: const Row(children: [
-          Icon(Icons.movie, color: gold, size: 30), SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('کتابخانه فیلم', style: TextStyle(fontWeight: FontWeight.bold)),
-            Text('معرفی فیلم‌ها و ذخیره آثار منتخب', style: TextStyle(color: Colors.white60)),
-          ])),
-          Icon(Icons.chevron_left, color: gold),
-        ]),
-      ),
-      PremiumCard(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksPage())),
-        child: const Row(children: [
-          Icon(Icons.menu_book, color: gold, size: 30), SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('کتابخانه هفتگی', style: TextStyle(fontWeight: FontWeight.bold)),
-            Text('سه پیشنهاد تازه با پیش‌نمایش آفلاین', style: TextStyle(color: Colors.white60)),
-          ])),
-          Icon(Icons.chevron_left, color: gold),
-        ]),
-      ),
       const SizedBox(height: 20),
     ],
   );
@@ -520,7 +493,7 @@ class DiscoverHubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DefaultTabController(
     initialIndex: initialIndex,
-    length: 5,
+    length: 3,
     child: Column(
       children: [
         const Padding(
@@ -538,11 +511,9 @@ class DiscoverHubPage extends StatelessWidget {
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           tabs: [
+            Tab(text: 'چالش روزانه', icon: Icon(Icons.bolt_rounded)),
             Tab(text: 'بازی‌ها', icon: Icon(Icons.sports_esports_rounded)),
             Tab(text: 'دانستنی‌ها', icon: Icon(Icons.psychology_alt_rounded)),
-            Tab(text: 'کتابخانه', icon: Icon(Icons.menu_book_rounded)),
-            Tab(text: 'دنیای فیلم', icon: Icon(Icons.movie_filter_rounded)),
-            Tab(text: 'دیوان حافظ', icon: Icon(Icons.auto_stories_rounded)),
           ],
           indicatorColor: gold,
           labelColor: gold,
@@ -551,11 +522,9 @@ class DiscoverHubPage extends StatelessWidget {
         const Expanded(
           child: TabBarView(
             children: [
+              DailyChallengePage(),
               GamesPage(),
               KnowledgePage(),
-              BooksPage(),
-              FilmsPage(),
-              EntertainmentHubPage(),
             ],
           ),
         ),
@@ -568,6 +537,131 @@ class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
   @override
   Widget build(BuildContext context) => BoardGamesHubPage(onScore: GameScore.add);
+}
+
+class DailyChallengePage extends StatefulWidget {
+  const DailyChallengePage({super.key});
+
+  @override
+  State<DailyChallengePage> createState() => _DailyChallengePageState();
+}
+
+class _DailyChallengePageState extends State<DailyChallengePage> {
+  late final String dayKey;
+  late final List<QuizQuestion> questions;
+  int index = 0;
+  int score = 0;
+  int? selected;
+  bool completed = false;
+  int streak = 0;
+  int? savedScore;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final seed = now.year * 10000 + now.month * 100 + now.day;
+    final pool = List<QuizQuestion>.from(QuestionBank.all)
+      ..shuffle(Random(seed));
+    questions = pool.take(5).toList(growable: false);
+    _restoreProgress();
+  }
+
+  Future<void> _restoreProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      streak = prefs.getInt('gapino_challenge_streak') ?? 0;
+      if (prefs.getString('gapino_challenge_day') == dayKey) {
+        completed = true;
+        savedScore = prefs.getInt('gapino_challenge_score') ?? 0;
+      }
+    });
+  }
+
+  void _answer(int choice) {
+    if (selected != null || completed) return;
+    setState(() {
+      selected = choice;
+      if (choice == questions[index].answer) score += 20;
+    });
+  }
+
+  Future<void> _next() async {
+    if (index < questions.length - 1) {
+      setState(() { index++; selected = null; });
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now();
+    final yesterday = DateTime(now.year, now.month, now.day)
+        .subtract(const Duration(days: 1));
+    final yesterdayKey = '${yesterday.year.toString().padLeft(4, '0')}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
+    final lastDay = prefs.getString('gapino_challenge_day');
+    final previousStreak = prefs.getInt('gapino_challenge_streak') ?? 0;
+    final nextStreak = lastDay == yesterdayKey ? previousStreak + 1 : 1;
+    await prefs.setString('gapino_challenge_day', dayKey);
+    await prefs.setInt('gapino_challenge_score', score);
+    await prefs.setInt('gapino_challenge_streak', nextStreak);
+    if (!mounted) return;
+    setState(() { completed = true; savedScore = score; streak = nextStreak; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (completed) {
+      return ListView(children: [
+        const PageTitle('چالش روزانه', 'پنج پرسش تازه؛ هر روز یک فرصت جدید'),
+        PremiumCard(child: Column(children: [
+          const Icon(Icons.emoji_events_rounded, color: gold, size: 48),
+          const SizedBox(height: 10),
+          const Text('چالش امروز کامل شد', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Text('${savedScore ?? score} از ۱۰۰ امتیاز', style: const TextStyle(color: gold, fontSize: 24, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Text('روزهای پیاپی شرکت: $streak', style: const TextStyle(color: Colors.white70)),
+          const SizedBox(height: 12),
+          const Text('فردا با پنج پرسش تازه برگرد.', style: TextStyle(color: Colors.white60)),
+        ])),
+        const PremiumCard(child: Text('رتبه‌بندی دوستان و جدول هفتگی پس از اتصال سرویس امن سمت سرور فعال می‌شود؛ امتیاز فعلی روی همین دستگاه ذخیره می‌شود.', style: TextStyle(height: 1.8))),
+      ]);
+    }
+    final q = questions[index];
+    return ListView(children: [
+      const PageTitle('چالش روزانه', 'پنج پرسش کوتاه برای سنجش دانش و سرعت عمل'),
+      PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('چالش امروز', style: TextStyle(color: gold, fontWeight: FontWeight.w900)),
+          Text('پرسش ${index + 1} از ۵', style: const TextStyle(color: Colors.white60)),
+        ]),
+        const SizedBox(height: 10),
+        ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (index + 1) / 5, minHeight: 7, backgroundColor: Colors.white12, color: gold)),
+        const SizedBox(height: 12),
+        Text('امتیاز: $score از ۱۰۰', style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      ])),
+      PremiumCard(child: Column(children: [
+        Text(q.category, style: const TextStyle(color: gold)),
+        const SizedBox(height: 14),
+        Text(q.question, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, height: 1.7)),
+      ])),
+      ...q.options.asMap().entries.map((entry) {
+        final isCorrect = entry.key == q.answer;
+        final isChosen = selected == entry.key;
+        final color = selected == null ? null : isCorrect ? Colors.green : isChosen ? Colors.red : null;
+        return PremiumCard(onTap: () => _answer(entry.key), child: Row(children: [
+          Expanded(child: Text(entry.value, style: const TextStyle(fontWeight: FontWeight.w700))),
+          if (color != null) Icon(isCorrect ? Icons.check_circle : Icons.cancel, color: color),
+        ]));
+      }),
+      if (selected != null)
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: FilledButton(
+          onPressed: _next,
+          child: Text(index == 4 ? 'ثبت نتیجه امروز' : 'پرسش بعدی'),
+        )),
+      const Padding(padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Text('هر پاسخ درست ۲۰ امتیاز دارد. هر روز فقط یک بار می‌توانی نتیجه چالش روز را ثبت کنی.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11))),
+    ]);
+  }
 }
 
 class QuizQuestion {
