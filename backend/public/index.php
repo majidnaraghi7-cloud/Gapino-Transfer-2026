@@ -129,7 +129,27 @@ try {
   if($conv){$q=db()->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');$q->execute(['c'=>$conv,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Not a conversation member'],403);} else {$q=db()->prepare('SELECT 1 FROM rooms r WHERE r.id=:r AND (r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=r.id AND rm.user_id=:u))');$q->execute(['r'=>$room,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Room not found or membership required'],403);}
   $clientId=trim((string)($b['client_message_id']??'')); if($clientId!=='' && strlen($clientId)>100) out(['error'=>'Invalid client message id'],422); if($clientId!==''){$q=db()->prepare('INSERT INTO messages(sender_id,conversation_id,room_id,body,attachment_url,client_message_id) VALUES(:u,:c,:r,:b,:a,:k) ON CONFLICT (sender_id,client_message_id) WHERE client_message_id IS NOT NULL DO UPDATE SET client_message_id=EXCLUDED.client_message_id RETURNING *');$q->execute(['u'=>$u['id'],'c'=>$conv,'r'=>$room,'b'=>$msg?:null,'a'=>$b['attachment_url']??null,'k'=>$clientId]);}else{$q=db()->prepare('INSERT INTO messages(sender_id,conversation_id,room_id,body,attachment_url) VALUES(:u,:c,:r,:b,:a) RETURNING *');$q->execute(['u'=>$u['id'],'c'=>$conv,'r'=>$room,'b'=>$msg?:null,'a'=>$b['attachment_url']??null]);}out(['message'=>$q->fetch()],201);
  }
- if($method==='GET' && preg_match('#^/v1/(conversations|rooms)/([0-9a-f-]+)/messages$#i',$path,$m)) { $kind=$m[1];$id=$m[2]; if($kind==='conversations'){$q=db()->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');$q->execute(['c'=>$id,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Forbidden'],403);$sql='SELECT * FROM messages WHERE conversation_id=:id ORDER BY created_at DESC LIMIT 100';}else{$q=db()->prepare('SELECT 1 FROM rooms r WHERE r.id=:r AND (r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=r.id AND rm.user_id=:u))');$q->execute(['r'=>$id,'u'=>$u['id']]);if(!$q->fetch())out(['error'=>'Forbidden'],403);$sql='SELECT * FROM messages WHERE room_id=:id ORDER BY created_at DESC LIMIT 100';} $q=db()->prepare($sql);$q->execute(['id'=>$id]);out(['messages'=>$q->fetchAll()]); }
+ if($method==='GET' && preg_match('#^/v1/(conversations|rooms)/([0-9a-f-]+)/messages$#i',$path,$m)) {
+  $kind=$m[1]; $id=$m[2]; $pdo=db(); $pdo->beginTransaction();
+  if($kind==='conversations') {
+   $q=$pdo->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');
+   $q->execute(['c'=>$id,'u'=>$u['id']]);
+   if(!$q->fetch()) { $pdo->rollBack(); out(['error'=>'Forbidden'],403); }
+   $mark=$pdo->prepare('INSERT INTO message_reads(message_id,user_id) SELECT id,:reader FROM messages WHERE conversation_id=:conversation_id AND sender_id<>:sender ON CONFLICT(message_id,user_id) DO NOTHING');
+   $mark->execute(['reader'=>$u['id'],'conversation_id'=>$id,'sender'=>$u['id']]);
+   $q=$pdo->prepare('SELECT m.*, EXISTS(SELECT 1 FROM message_reads mr JOIN conversation_members cm ON cm.user_id=mr.user_id AND cm.conversation_id=m.conversation_id WHERE mr.message_id=m.id AND mr.user_id<>:reader) AS is_read_by_peer, 0::int AS read_count FROM messages m WHERE m.conversation_id=:conversation_id ORDER BY m.created_at DESC LIMIT 100');
+   $q->execute(['reader'=>$u['id'],'conversation_id'=>$id]);
+  } else {
+   $q=$pdo->prepare('SELECT 1 FROM rooms r WHERE r.id=:r AND (r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=r.id AND rm.user_id=:u))');
+   $q->execute(['r'=>$id,'u'=>$u['id']]);
+   if(!$q->fetch()) { $pdo->rollBack(); out(['error'=>'Forbidden'],403); }
+   $mark=$pdo->prepare('INSERT INTO message_reads(message_id,user_id) SELECT id,:reader FROM messages WHERE room_id=:room_id AND sender_id<>:sender ON CONFLICT(message_id,user_id) DO NOTHING');
+   $mark->execute(['reader'=>$u['id'],'room_id'=>$id,'sender'=>$u['id']]);
+   $q=$pdo->prepare('SELECT m.*, COUNT(mr.user_id)::int AS read_count, FALSE AS is_read_by_peer FROM messages m LEFT JOIN message_reads mr ON mr.message_id=m.id WHERE m.room_id=:room_id GROUP BY m.id ORDER BY m.created_at DESC LIMIT 100');
+   $q->execute(['room_id'=>$id]);
+  }
+  $messages=$q->fetchAll(); $pdo->commit(); out(['messages'=>$messages]);
+ }
  if($method==='GET' && $path==='/v1/subscription') { $q=db()->prepare("SELECT plan,status,starts_at,ends_at FROM subscriptions WHERE user_id=:u ORDER BY created_at DESC LIMIT 1");$q->execute(['u'=>$u['id']]);out(['subscription'=>$q->fetch()?:['plan'=>'free','status'=>'active']]); }
  if($method==='POST' && $path==='/v1/subscription/checkout') out(['error'=>'Payment provider integration and merchant credentials are required before checkout can be enabled'],501);
  require __DIR__.'/revenue.php';
