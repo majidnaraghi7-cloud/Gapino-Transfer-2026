@@ -260,7 +260,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
       if (!mounted) return;
       setState(() => _section = 2);
       await Navigator.push(context, MaterialPageRoute(
-        builder: (_) => ChatThreadPage(destinationId: id, title: values[0], isRoom: true),
+        builder: (_) => ChatThreadPage(destinationId: id, title: values[0], isRoom: true, canManageGroup: true),
       ));
       await _load();
     } catch (e) {
@@ -303,7 +303,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
                       subtitle: Text('${group['member_count'] ?? 1} عضو • ${group['role'] == 'owner' ? 'سازنده گروه' : 'عضو گروه'}'),
                       trailing: const Icon(Icons.chevron_left_rounded, color: _chatGold),
                       onTap: () => Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => ChatThreadPage(destinationId: group['id'].toString(), title: title, isRoom: true),
+                        builder: (_) => ChatThreadPage(destinationId: group['id'].toString(), title: title, isRoom: true, canManageGroup: ['owner', 'admin'].contains(group['role'])), 
                       )).then((_) => _load()),
                     );
                   },
@@ -521,11 +521,13 @@ class ChatThreadPage extends StatefulWidget {
     required this.destinationId,
     required this.title,
     required this.isRoom,
+    this.canManageGroup = false,
   });
 
   final String destinationId;
   final String title;
   final bool isRoom;
+  final bool canManageGroup;
 
   @override
   State<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -599,6 +601,58 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     }
   }
 
+  Future<void> _inviteGroupMember() async {
+    final phone = TextEditingController();
+    final selectedPhone = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _chatPanel,
+        title: const Text('دعوت عضو به گروه'),
+        content: TextField(
+          controller: phone,
+          autofocus: true,
+          keyboardType: TextInputType.phone,
+          textDirection: TextDirection.ltr,
+          decoration: const InputDecoration(labelText: 'شماره موبایل کاربر گپینو', hintText: '09xxxxxxxxx'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, phone.text.trim()), child: const Text('یافتن کاربر')),
+        ],
+      ),
+    );
+    phone.dispose();
+    if (selectedPhone == null || selectedPhone.isEmpty || !mounted) return;
+    setState(() => _sending = true);
+    try {
+      final user = await _api.findUserByPhone(selectedPhone);
+      final userId = user['id']?.toString();
+      if (userId == null || userId.isEmpty) throw Exception('شناسه کاربر معتبر نیست.');
+      final displayName = (user['display_name'] ?? 'کاربر گپینو').toString();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: _chatPanel,
+          title: const Text('تأیید دعوت'),
+          content: Text('کاربر «$displayName» به گروه «${widget.title}» اضافه شود؟'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('افزودن عضو')),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await _api.addGroupMember(widget.destinationId, userId);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عضو با موفقیت به گروه اضافه شد.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
   @override
   void dispose() {
     _poll?.cancel();
@@ -620,6 +674,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             ],
           ),
           actions: [
+            if (widget.isRoom && widget.canManageGroup)
+              IconButton(onPressed: _sending ? null : _inviteGroupMember, icon: const Icon(Icons.person_add_alt_1_rounded), tooltip: 'دعوت عضو'),
             IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'به‌روزرسانی'),
           ],
         ),
