@@ -230,7 +230,7 @@ try {
    $q->execute(['id'=>$message,'u'=>$u['id'],'u2'=>$u['id']]); $msg=$q->fetch();
    if(!$msg) out(['error'=>'پیام برای گزارش پیدا نشد'],404);
    if($target==='' && $msg['sender_id']===$u['id']) out(['error'=>'گزارش پیام خودتان امکان‌پذیر نیست'],422);
-   if($target==='' ) $target=$msg['sender_id'];
+   if($target==='' ) $target=$msg['sender_id']; elseif($target!==$msg['sender_id']) out(['error'=>'کاربر گزارش‌شده با فرستنده پیام مطابقت ندارد'],422);
   }
   $q=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$target]);
   if(!$q->fetch()) out(['error'=>'کاربر گزارش‌شده پیدا نشد'],404);
@@ -241,14 +241,14 @@ try {
  if($method==='POST' && preg_match('#^/v1/messages/([0-9a-f-]+)/edit$#i',$path,$m)) {
   $b=body(); $text=trim((string)($b['body']??''));
   if($text==='' || mb_strlen($text)>5000) out(['error'=>'متن پیام باید بین ۱ تا ۵۰۰۰ نویسه باشد'],422);
-  $q=db()->prepare("UPDATE messages SET body=:body,edited_at=NOW() WHERE id=:id AND sender_id=:sender AND deleted_at IS NULL RETURNING *");
-  $q->execute(['body'=>$text,'id'=>$m[1],'sender'=>$u['id']]); $updated=$q->fetch();
+  $q=db()->prepare("UPDATE messages m SET body=:body,edited_at=NOW() WHERE m.id=:id AND m.sender_id=:sender AND m.deleted_at IS NULL AND ((m.conversation_id IS NOT NULL AND EXISTS(SELECT 1 FROM conversation_members cm WHERE cm.conversation_id=m.conversation_id AND cm.user_id=:editor)) OR (m.room_id IS NOT NULL AND EXISTS(SELECT 1 FROM rooms r WHERE r.id=m.room_id AND (r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=m.room_id AND rm.user_id=:editor2))))) RETURNING m.*");
+  $q->execute(['body'=>$text,'id'=>$m[1],'sender'=>$u['id'],'editor'=>$u['id'],'editor2'=>$u['id']]); $updated=$q->fetch();
   if(!$updated) out(['error'=>'فقط می‌توانید پیام حذف‌نشده خودتان را ویرایش کنید'],404);
   out(['message'=>$updated]);
  }
  if($method==='POST' && preg_match('#^/v1/messages/([0-9a-f-]+)/delete$#i',$path,$m)) {
-  $q=db()->prepare("UPDATE messages SET body='این پیام حذف شده است',attachment_url=NULL,deleted_at=NOW(),edited_at=NULL WHERE id=:id AND sender_id=:sender AND deleted_at IS NULL RETURNING id,deleted_at");
-  $q->execute(['id'=>$m[1],'sender'=>$u['id']]); $deleted=$q->fetch();
+  $q=db()->prepare("UPDATE messages m SET body='این پیام حذف شده است',attachment_url=NULL,deleted_at=NOW(),edited_at=NULL WHERE m.id=:id AND m.sender_id=:sender AND m.deleted_at IS NULL AND ((m.conversation_id IS NOT NULL AND EXISTS(SELECT 1 FROM conversation_members cm WHERE cm.conversation_id=m.conversation_id AND cm.user_id=:editor)) OR (m.room_id IS NOT NULL AND EXISTS(SELECT 1 FROM rooms r WHERE r.id=m.room_id AND (r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=m.room_id AND rm.user_id=:editor2))))) RETURNING m.id,m.deleted_at");
+  $q->execute(['id'=>$m[1],'sender'=>$u['id'],'editor'=>$u['id'],'editor2'=>$u['id']]); $deleted=$q->fetch();
   if(!$deleted) out(['error'=>'فقط می‌توانید پیام حذف‌نشده خودتان را حذف کنید'],404);
   out(['message'=>$deleted]);
  }
