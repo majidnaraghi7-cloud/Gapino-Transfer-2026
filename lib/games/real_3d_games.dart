@@ -276,13 +276,37 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
               ),
           ]),
           const SizedBox(height:6),
-          const Text('پس از بررسی مدارک، فرد مسئول را انتخاب کن:',style:TextStyle(color:Colors.white70)),
+          const Text('بازجویی • هر گفت‌وگو با مدرک مرتبط فعال می‌شود:',style:TextStyle(color:Colors.white70)),
+          Wrap(spacing:6,runSpacing:4,children:[
+            for(final person in const [('archivist','گفت‌وگوی امین'),('analyst','گفت‌وگوی لیلا'),('guard','گفت‌وگوی سامان')])
+              ChoiceChip(
+                selected:_engine.interviewedSuspects.contains(person.$1),
+                label:Text(person.$2),
+                onSelected:_engine.availableInterviews.contains(person.$1)
+                    ? (_) => setState(()=>_engine=_engine.interviewSuspect(person.$1))
+                    : null,
+                selectedColor:const Color(0xFF51406F),
+                backgroundColor:const Color(0xFF211C30),
+                labelStyle:const TextStyle(color:Colors.white),
+              ),
+          ]),
+          for(final personId in _engine.interviewedSuspects)
+            Padding(
+              padding:const EdgeInsets.only(top:4),
+              child:Text(MysteryCaseEngine.interviewStatements[personId]!,
+                textAlign:TextAlign.center,
+                style:const TextStyle(color:Colors.white70,fontSize:12)),
+            ),
+          const SizedBox(height:6),
+          const Text('بر اساس شواهد و گفت‌وگوها، فرد مسئول را انتخاب کن:',style:TextStyle(color:Colors.white70)),
           Wrap(spacing:6,children:[
             for(final person in const [('archivist','امین • مسئول بایگانی'),('analyst','لیلا • کارشناس'),('guard','سامان • نگهبان')])
               ChoiceChip(
                 selected:_engine.suspectId==person.$1,
                 label:Text(person.$2),
-                onSelected:(_)=>setState(()=>_engine=_engine.selectSuspect(person.$1)),
+                onSelected:_engine.interviewedSuspects.contains(person.$1)
+                    ? (_) => setState(()=>_engine=_engine.selectSuspect(person.$1))
+                    : null,
                 selectedColor:const Color(0xFF51406F),
                 backgroundColor:const Color(0xFF211C30),
                 labelStyle:const TextStyle(color:Colors.white),

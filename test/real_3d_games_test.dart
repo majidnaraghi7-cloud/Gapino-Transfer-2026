@@ -7,11 +7,9 @@ void main() {
     test('does not award points when the player crashes', () {
       expect(raceScoreReward(completed: false, score: 240), 0);
     });
-
     test('awards the earned score after reaching the finish line', () {
       expect(raceScoreReward(completed: true, score: 240), 240);
     });
-
     test('does not create a reward when no score was earned', () {
       expect(raceScoreReward(completed: true, score: 0), 0);
     });
@@ -23,54 +21,48 @@ void main() {
       expect(engine.connectEvidence('timeline').connectedLinks, isEmpty);
       expect(engine.evaluate(), MysteryOutcome.incomplete);
     });
-
     test('unlocks a link only after its required evidence is collected', () {
       final engine = const MysteryCaseEngine()
-          .collectEvidence('broken_glass')
-          .collectEvidence('burned_letter');
+          .collectEvidence('broken_glass').collectEvidence('burned_letter');
       expect(engine.availableLinks, contains('timeline'));
-      expect(engine.connectEvidence('timeline').connectedLinks,
-          contains('timeline'));
+      expect(engine.connectEvidence('timeline').connectedLinks, contains('timeline'));
     });
-
+    test('unlocks interviews only when their required clue is collected', () {
+      const engine = MysteryCaseEngine();
+      expect(engine.availableInterviews, isEmpty);
+      expect(engine.collectEvidence('brass_key').availableInterviews, contains('archivist'));
+    });
+    test('cannot accuse a suspect before interviewing them', () {
+      final engine = const MysteryCaseEngine().selectSuspect('archivist');
+      expect(engine.suspectId, isNull);
+    });
     test('requires a conclusion and at least one evidence link', () {
       var engine = const MysteryCaseEngine();
-      for (final clue in MysteryCaseEngine.evidenceIds) {
-        engine = engine.collectEvidence(clue);
-      }
-      engine = engine.selectSuspect('archivist');
+      for (final clue in MysteryCaseEngine.evidenceIds) { engine = engine.collectEvidence(clue); }
+      engine = engine.interviewSuspect('archivist').selectSuspect('archivist');
       expect(engine.evaluate(), MysteryOutcome.incomplete);
     });
-
     test('awards full score only for correct suspect and all evidence links', () {
       var engine = const MysteryCaseEngine();
-      for (final clue in MysteryCaseEngine.evidenceIds) {
-        engine = engine.collectEvidence(clue);
-      }
-      for (final link in MysteryCaseEngine.linkRequirements.keys) {
-        engine = engine.connectEvidence(link);
-      }
-      engine = engine.selectSuspect('archivist');
+      for (final clue in MysteryCaseEngine.evidenceIds) { engine = engine.collectEvidence(clue); }
+      for (final link in MysteryCaseEngine.linkRequirements.keys) { engine = engine.connectEvidence(link); }
+      engine = engine.interviewSuspect('archivist').selectSuspect('archivist');
       expect(engine.evaluate(), MysteryOutcome.correct);
       expect(engine.outcomeScore, 100);
     });
-
     test('gives partial score for a correct but incomplete deduction', () {
       var engine = const MysteryCaseEngine();
-      for (final clue in MysteryCaseEngine.evidenceIds) {
-        engine = engine.collectEvidence(clue);
-      }
-      engine = engine.connectEvidence('timeline').selectSuspect('archivist');
+      for (final clue in MysteryCaseEngine.evidenceIds) { engine = engine.collectEvidence(clue); }
+      engine = engine.connectEvidence('timeline')
+          .interviewSuspect('archivist').selectSuspect('archivist');
       expect(engine.evaluate(), MysteryOutcome.partial);
       expect(engine.outcomeScore, 45);
     });
-
     test('rejects an unsupported accusation without awarding points', () {
       var engine = const MysteryCaseEngine();
-      for (final clue in MysteryCaseEngine.evidenceIds) {
-        engine = engine.collectEvidence(clue);
-      }
-      engine = engine.connectEvidence('timeline').selectSuspect('guard');
+      for (final clue in MysteryCaseEngine.evidenceIds) { engine = engine.collectEvidence(clue); }
+      engine = engine.connectEvidence('timeline')
+          .interviewSuspect('guard').selectSuspect('guard');
       expect(engine.evaluate(), MysteryOutcome.incorrect);
       expect(engine.outcomeScore, 0);
     });

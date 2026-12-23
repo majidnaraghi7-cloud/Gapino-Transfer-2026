@@ -1,44 +1,52 @@
-/// Pure investigation rules for Mystery Case. UI and persistence can evolve
-/// independently while case outcomes remain deterministic and testable.
+/// Deterministic, data-driven rules for the first Mystery Case slice.
 enum MysteryOutcome { incomplete, correct, partial, incorrect }
 
 class MysteryCaseEngine {
   const MysteryCaseEngine({
     this.collectedEvidence = const <String>{},
     this.connectedLinks = const <String>{},
+    this.interviewedSuspects = const <String>{},
     this.suspectId,
   });
 
   static const evidenceIds = <String>{
-    'broken_glass',
-    'brass_key',
-    'burned_letter',
-    'hidden_box',
+    'broken_glass', 'brass_key', 'burned_letter', 'hidden_box',
   };
-
   static const linkRequirements = <String, Set<String>>{
     'timeline': <String>{'broken_glass', 'burned_letter'},
     'access': <String>{'brass_key', 'hidden_box'},
     'trace': <String>{'broken_glass', 'hidden_box'},
   };
+  static const interviewRequirements = <String, String>{
+    'archivist': 'brass_key',
+    'analyst': 'burned_letter',
+    'guard': 'broken_glass',
+  };
+  static const interviewStatements = <String, String>{
+    'archivist': 'امین می‌گوید کلید را پیش از پایان شیفت تحویل داده؛ اما زمان ثبت‌شده با گفته او سازگار نیست.',
+    'analyst': 'لیلا تأیید می‌کند زمان درج‌شده در نامه، زمان ورود واقعی به بایگانی نیست.',
+    'guard': 'سامان می‌گوید صدای شکستن جام را شنیده، اما چهره فرد حاضر را ندیده است.',
+  };
 
   final Set<String> collectedEvidence;
   final Set<String> connectedLinks;
+  final Set<String> interviewedSuspects;
   final String? suspectId;
 
-  bool get allEvidenceCollected =>
-      collectedEvidence.containsAll(evidenceIds);
-
+  bool get allEvidenceCollected => collectedEvidence.containsAll(evidenceIds);
   Set<String> get availableLinks => linkRequirements.entries
       .where((entry) => collectedEvidence.containsAll(entry.value))
-      .map((entry) => entry.key)
-      .toSet();
+      .map((entry) => entry.key).toSet();
+  Set<String> get availableInterviews => interviewRequirements.entries
+      .where((entry) => collectedEvidence.contains(entry.value))
+      .map((entry) => entry.key).toSet();
 
   MysteryCaseEngine collectEvidence(String id) {
     if (!evidenceIds.contains(id)) return this;
     return MysteryCaseEngine(
       collectedEvidence: {...collectedEvidence, id},
       connectedLinks: connectedLinks,
+      interviewedSuspects: interviewedSuspects,
       suspectId: suspectId,
     );
   }
@@ -48,37 +56,47 @@ class MysteryCaseEngine {
     return MysteryCaseEngine(
       collectedEvidence: collectedEvidence,
       connectedLinks: {...connectedLinks, linkId},
+      interviewedSuspects: interviewedSuspects,
       suspectId: suspectId,
     );
   }
 
-  MysteryCaseEngine selectSuspect(String id) => MysteryCaseEngine(
-        collectedEvidence: collectedEvidence,
-        connectedLinks: connectedLinks,
-        suspectId: id,
-      );
+  MysteryCaseEngine interviewSuspect(String id) {
+    if (!availableInterviews.contains(id)) return this;
+    return MysteryCaseEngine(
+      collectedEvidence: collectedEvidence,
+      connectedLinks: connectedLinks,
+      interviewedSuspects: {...interviewedSuspects, id},
+      suspectId: suspectId,
+    );
+  }
+
+  MysteryCaseEngine selectSuspect(String id) {
+    if (!interviewedSuspects.contains(id)) return this;
+    return MysteryCaseEngine(
+      collectedEvidence: collectedEvidence,
+      connectedLinks: connectedLinks,
+      interviewedSuspects: interviewedSuspects,
+      suspectId: id,
+    );
+  }
 
   MysteryOutcome evaluate() {
     if (!allEvidenceCollected || suspectId == null ||
-        connectedLinks.isEmpty) {
+        !interviewedSuspects.contains(suspectId) || connectedLinks.isEmpty) {
       return MysteryOutcome.incomplete;
     }
     if (suspectId != 'archivist') return MysteryOutcome.incorrect;
-    if (connectedLinks.length == linkRequirements.length) {
-      return MysteryOutcome.correct;
-    }
-    return MysteryOutcome.partial;
+    return connectedLinks.length == linkRequirements.length
+        ? MysteryOutcome.correct : MysteryOutcome.partial;
   }
 
   int get outcomeScore {
     switch (evaluate()) {
-      case MysteryOutcome.correct:
-        return 100;
-      case MysteryOutcome.partial:
-        return 45;
+      case MysteryOutcome.correct: return 100;
+      case MysteryOutcome.partial: return 45;
       case MysteryOutcome.incomplete:
-      case MysteryOutcome.incorrect:
-        return 0;
+      case MysteryOutcome.incorrect: return 0;
     }
   }
 }
