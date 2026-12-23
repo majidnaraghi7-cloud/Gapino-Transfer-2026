@@ -35,6 +35,10 @@ ALTER TABLE messages ADD COLUMN IF NOT EXISTS client_message_id VARCHAR(100);
 CREATE UNIQUE INDEX IF NOT EXISTS messages_sender_client_id_idx ON messages(sender_id, client_message_id) WHERE client_message_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages(conversation_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS messages_room_idx ON messages(room_id, created_at DESC);
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to UUID REFERENCES messages(id) ON DELETE SET NULL;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS messages_reply_to_idx ON messages(reply_to) WHERE reply_to IS NOT NULL;
 CREATE TABLE IF NOT EXISTS subscriptions (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id),
  plan VARCHAR(30) NOT NULL DEFAULT 'free', status VARCHAR(20) NOT NULL DEFAULT 'inactive',
@@ -51,6 +55,16 @@ CREATE TABLE IF NOT EXISTS reports (
  target_user_id UUID REFERENCES users(id), message_id UUID REFERENCES messages(id),
  reason VARCHAR(500) NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'open', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS user_blocks (
+ blocker_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ blocked_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ PRIMARY KEY(blocker_id, blocked_id),
+ CHECK(blocker_id <> blocked_id)
+);
+CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON user_blocks(blocked_id, blocker_id);
+CREATE INDEX IF NOT EXISTS reports_status_created_idx ON reports(status, created_at DESC);
 
 -- Default public rooms are inserted only once on a fresh database.
 INSERT INTO rooms(title, description) VALUES
