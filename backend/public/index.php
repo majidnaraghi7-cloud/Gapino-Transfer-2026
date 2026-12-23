@@ -299,6 +299,19 @@ try {
    $pdo->commit(); out(['request'=>$request,'free_requests_remaining'=>max(0,5-$used),'coins_charged'=>$charged],201);
   } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
  }
+ if($method==='POST' && preg_match('#^/v1/chat-requests/([0-9a-f-]+)/cancel$#i',$path,$m)) {
+  $pdo=db(); $pdo->beginTransaction();
+  try {
+   $q=$pdo->prepare('SELECT id,sender_id,status,coins_charged FROM chat_requests WHERE id=:id FOR UPDATE');
+   $q->execute(['id'=>$m[1]]); $request=$q->fetch();
+   if(!$request || $request['sender_id']!==$u['id']) { $pdo->rollBack(); out(['error'=>'فقط فرستنده درخواست می‌تواند آن را لغو کند'],403); }
+   if($request['status']!=='pending') { $pdo->rollBack(); out(['error'=>'فقط درخواست در انتظار پاسخ قابل لغو است'],409); }
+   $pdo->prepare("UPDATE chat_requests SET status='cancelled',responded_at=NOW() WHERE id=:id")->execute(['id'=>$m[1]]);
+   $pdo->commit();
+   out(['status'=>'cancelled','coins_charged'=>(int)$request['coins_charged'],'refund_issued'=>false,
+     'message'=>'درخواست لغو شد. لغو درخواست به‌معنای بازگشت خودکار سکه نیست.']);
+  } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+ }
  if($method==='POST' && preg_match('#^/v1/chat-requests/([0-9a-f-]+)/respond$#i',$path,$m)) {
   $b=body(); $decision=(string)($b['decision']??'');
   if(!in_array($decision,['accepted','declined'],true)) out(['error'=>'تصمیم نامعتبر است'],422);
