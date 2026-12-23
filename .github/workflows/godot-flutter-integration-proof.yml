@@ -88,11 +88,25 @@ jobs:
         run: flutter pub get
       - name: Build integrated release APK
         run: flutter build apk --release
-      - name: Verify APK contains Godot engine and project
+      - name: Verify APK contains Flutter host and Godot runtime/project
         run: |
+          set -euo pipefail
           APK=build/app/outputs/flutter-apk/app-release.apk
           test -s "$APK"
-          unzip -l "$APK" | grep -E 'libgodot_android|libgodot|assets.sparsepck' | head -30
+          CONTENTS="$(unzip -Z1 "$APK")"
+          printf '%s\\n' "$CONTENTS" | grep -q '^lib/arm64-v8a/libflutter.so      - name: Upload integrated proof APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-flutter-godot-integration-proof
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+          printf '%s\\n' "$CONTENTS" | grep -q 'libgodot_android.so'
+          printf '%s\\n' "$CONTENTS" | grep -q 'assets.sparsepck'
+          printf '%s\\n' "$CONTENTS" | grep -q 'assets/main.gdc'
+          printf '%s\\n' "$CONTENTS" | grep -q 'AndroidManifest.xml'
+          echo "Flutter runtime, Godot native runtime, and Godot project assets are present."
           sha256sum "$APK"
       - name: Upload integrated proof APK
         uses: actions/upload-artifact@v4
