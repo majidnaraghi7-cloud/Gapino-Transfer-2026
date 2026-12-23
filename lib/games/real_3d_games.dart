@@ -143,7 +143,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       _message = 'نیترو فعال شد؛ ۲۰٪ انرژی مصرف شد.';
     });
   }
-  @override void dispose() { _timer?.cancel(); _clearGodotScoreHandler(); super.dispose(); }
+  @override void dispose() { _timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
     appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
@@ -155,6 +155,14 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
         borderRadius: BorderRadius.circular(24),
         child: ColoredBox(color: const Color(0xFF141A27), child: GestureDetector(
           onPanUpdate: (d) => setState(() => _yaw=(_yaw+d.delta.dx*.003).clamp(-.25,.25)),
+          onPanEnd: (details) {
+            final dx = details.velocity.pixelsPerSecond.dx;
+            if (!_running || dx.abs() < 250) return;
+            setState(() {
+              _lane = (_lane + (dx < 0 ? 1 : -1)).clamp(0, 2);
+              _message = 'مسیر ${_lane + 1} انتخاب شد؛ مراقب مانع بعدی باش.';
+            });
+          },
           child: SceneView.declarative(
             exposure: 1.15, renderMode: SceneRenderMode.continuous, pixelRatio: .85,
             cameraBuilder: (_) => PerspectiveCamera(
