@@ -33,8 +33,8 @@ if gradle.suffix == ".kts":
     dep = '    implementation("org.godotengine:godot:4.8.0.stable")\n    implementation(files("libs/gapino-godot-proof.aar"))'
     if "org.godotengine:godot:4.8.0.stable" not in s:
         s, count = re.subn(r"dependencies\s*\{", lambda m: m.group(0) + "\n" + dep, s, count=1)
-        if count != 1:
-            raise SystemExit("Could not locate app dependencies block")
+        if count == 0:
+            s += "\n\ndependencies {\n" + dep + "\n}\n"
 else:
     s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 24", s)
     if "ignoreAssetsPattern" not in s:
