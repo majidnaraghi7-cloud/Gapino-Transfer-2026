@@ -87,7 +87,6 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   double _hazardZ = -13;
   bool _running = false, _done = false;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
-  double _yaw = 0;
   double _swipeDx = 0;
   late final _road = _mat(const Color(0xFF202633), rough: .8);
   late final _goldMat = _mat(_gold, metal: .9, rough: .2);
@@ -189,7 +188,6 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
           onPanStart: (_) => _swipeDx = 0,
           onPanUpdate: (d) {
             _swipeDx += d.delta.dx;
-            setState(() => _yaw = (_yaw + d.delta.dx * .003).clamp(-.25, .25).toDouble());
           },
           onPanEnd: (_) {
             final dx = _swipeDx;
@@ -204,7 +202,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
             exposure: 1.15, renderMode: SceneRenderMode.continuous, pixelRatio: .85,
             cameraBuilder: (_) => PerspectiveCamera(
               fovRadiansY: 58*math.pi/180,
-              position: vm.Vector3(_yaw*5,5.6,10.8), target: vm.Vector3(0,.2,-4),
+              position: vm.Vector3(0,5.6,10.8), target: vm.Vector3(0,.2,-4),
             ),
             children: _scene(),
           ),
