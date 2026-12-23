@@ -506,27 +506,74 @@ func _send_score_to_gapino(score: int) -> void:
 
 func _build_evidence() -> void:
 	for clue in EVIDENCE:
+		var evidence_id := str(clue.id)
 		var body := StaticBody3D.new()
-		body.name = "Evidence_" + str(clue.id)
+		body.name = "Evidence_" + evidence_id
 		body.position = clue.pos
-		body.set_meta("evidence_id", clue.id)
+		body.set_meta("evidence_id", evidence_id)
+
+		# Keep a forgiving interaction volume while giving every clue a
+		# recognizable silhouette instead of using identical glowing orbs.
 		var shape := CollisionShape3D.new()
 		var sphere := SphereShape3D.new()
-		sphere.radius = 0.24
+		sphere.radius = 0.28
 		shape.shape = sphere
 		body.add_child(shape)
-		var visual := MeshInstance3D.new()
-		var mesh := SphereMesh.new()
-		mesh.radius = 0.16
-		mesh.height = 0.32
-		visual.mesh = mesh
-		var material := StandardMaterial3D.new()
-		material.albedo_color = clue.color
-		material.emission_enabled = true
-		material.emission = clue.color * 0.28
-		visual.material_override = material
-		body.add_child(visual)
+
+		match evidence_id:
+			"phone":
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.22, 0.035, 0.36)), Color(0.055, 0.07, 0.09), Vector3.ZERO, 0.72)
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.18, 0.008, 0.29)), Color(0.12, 0.2, 0.27), Vector3(0, 0.022, 0), 0.35)
+			"glass":
+				_add_evidence_mesh(body, _evidence_cylinder(0.12, 0.16, 0.2), Color(0.38, 0.72, 0.78, 0.72), Vector3.ZERO, 0.35, 0.12)
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.12, 0.012, 0.035)), Color(0.62, 0.86, 0.88, 0.78), Vector3(0.12, 0.015, 0.08), 0.2, 0.18)
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.08, 0.01, 0.025)), Color(0.55, 0.8, 0.84, 0.78), Vector3(-0.1, 0.01, -0.07), 0.2, 0.18)
+			"note":
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.3, 0.012, 0.22)), Color(0.82, 0.75, 0.57), Vector3.ZERO)
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.12, 0.014, 0.018)), Color(0.22, 0.18, 0.14), Vector3(-0.035, 0.014, -0.025))
+			"key":
+				_add_evidence_mesh(body, _evidence_cylinder(0.035, 0.035, 0.22), Color(0.88, 0.66, 0.22), Vector3(0.045, 0, 0), 0.9, 0.22)
+				_add_evidence_mesh(body, _evidence_torus(0.07, 0.025), Color(0.88, 0.66, 0.22), Vector3(-0.09, 0, 0), 0.9, 0.22)
+			"photo":
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.34, 0.025, 0.24)), Color(0.24, 0.16, 0.11), Vector3.ZERO, 0.15)
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.29, 0.008, 0.19)), Color(0.72, 0.65, 0.48), Vector3(0, 0.017, 0), 0.05)
+			"case":
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.34, 0.25, 0.24)), Color(0.28, 0.16, 0.1), Vector3.ZERO, 0.25)
+				_add_evidence_mesh(body, _evidence_box(Vector3(0.035, 0.04, 0.018)), Color(0.82, 0.62, 0.22), Vector3(0, 0.01, 0.132), 0.9, 0.2)
 		add_child(body)
+
+
+func _add_evidence_mesh(parent: Node3D, mesh: Mesh, tint: Color, local_pos: Vector3, metal := 0.0, rough := 0.48) -> void:
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.position = local_pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.metallic = metal
+	material.roughness = rough
+	visual.material_override = material
+	parent.add_child(visual)
+
+
+func _evidence_box(dimensions: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	return mesh
+
+
+func _evidence_cylinder(bottom: float, top: float, height: float) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = bottom
+	mesh.top_radius = top
+	mesh.height = height
+	return mesh
+
+
+func _evidence_torus(inner: float, outer: float) -> TorusMesh:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = inner
+	mesh.outer_radius = outer
+	return mesh
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
