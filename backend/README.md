@@ -48,10 +48,3 @@ Still required before launch: image upload/storage (the current form accepts an 
 3. From the backend directory run `php bin/promote-admin.php` once.
 4. Remove `ADMIN_PHONE` from `.env` immediately after the script succeeds.
 The script is CLI-only, updates an existing registered user, and exposes no public admin-promotion API. Never grant admin status based on a client-supplied field.
-
-## One-time owner/admin bootstrap
-1. Register the owner's phone number through OTP in the app after the real SMS provider is configured.
-2. On the server, set `ADMIN_PHONE` in `.env` to that exact verified phone number.
-3. From the backend directory run `php bin/promote-admin.php` once.
-4. Remove `ADMIN_PHONE` from `.env` immediately after the script succeeds.
-The script is CLI-only, updates an existing registered user, and exposes no public admin-promotion API. Never grant admin status based on a client-supplied field.
