@@ -54,7 +54,7 @@ void main() {
     await tester.pumpWidget(const GapinoApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('کشف').first);
+    await tester.tap(find.text('کشف').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('بازی‌ها').first);
     await tester.pumpAndSettle();
