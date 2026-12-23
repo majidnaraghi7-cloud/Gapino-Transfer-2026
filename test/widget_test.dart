@@ -5,6 +5,7 @@ import 'package:gapino/main.dart';
 import 'package:gapino/content_hub.dart';
 import 'package:gapino/entertainment_page.dart';
 import 'package:gapino/chat_hub.dart';
+import 'package:gapino/revenue_hub.dart';
 import 'package:gapino/board_games_hub.dart';
 
 void main() {
