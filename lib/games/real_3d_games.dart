@@ -140,7 +140,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   @override void dispose() { _timer?.cancel(); _clearGodotScoreHandler(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
-    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525), actions: [IconButton(tooltip: 'آزمون موتور Godot', onPressed: () => _launchGodotProof(context, widget.onScore), icon: const Icon(Icons.view_in_ar_rounded))]),
+    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
