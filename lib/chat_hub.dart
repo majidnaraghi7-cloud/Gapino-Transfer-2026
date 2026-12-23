@@ -303,7 +303,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
                       subtitle: Text('${group['member_count'] ?? 1} عضو • ${group['role'] == 'owner' ? 'سازنده گروه' : 'عضو گروه'}'),
                       trailing: const Icon(Icons.chevron_left_rounded, color: _chatGold),
                       onTap: () => Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => ChatThreadPage(destinationId: group['id'].toString(), title: title, isRoom: true, canManageGroup: ['owner', 'admin'].contains(group['role'])), 
+                        builder: (_) => ChatThreadPage(destinationId: group['id'].toString(), title: title, isRoom: true, canManageGroup: ['owner', 'admin'].contains(group['role']), isGroup: true), 
                       )).then((_) => _load()),
                     );
                   },
@@ -522,12 +522,14 @@ class ChatThreadPage extends StatefulWidget {
     required this.title,
     required this.isRoom,
     this.canManageGroup = false,
+    this.isGroup = false,
   });
 
   final String destinationId;
   final String title;
   final bool isRoom;
   final bool canManageGroup;
+  final bool isGroup;
 
   @override
   State<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -598,6 +600,69 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       }
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _showGroupMembers() async {
+    try {
+      final members = await _api.groupMembers(widget.destinationId);
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: _chatPanel,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+            child: SizedBox(
+              height: MediaQuery.sizeOf(context).height * .58,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(8)))),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    const Icon(Icons.groups_rounded, color: _chatGold, size: 25),
+                    const SizedBox(width: 9),
+                    Expanded(child: Text('اعضای ${widget.title}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+                    Text('${members.length} نفر', style: const TextStyle(color: _chatGold, fontWeight: FontWeight.w800)),
+                  ]),
+                  const SizedBox(height: 12),
+                  const Divider(color: Colors.white12),
+                  Expanded(
+                    child: members.isEmpty
+                        ? const Center(child: Text('عضوی برای نمایش وجود ندارد.'))
+                        : ListView.separated(
+                            itemCount: members.length,
+                            separatorBuilder: (_, __) => const Divider(color: Colors.white10, height: 1),
+                            itemBuilder: (context, index) {
+                              final member = members[index];
+                              final name = (member['display_name'] ?? 'کاربر گپینو').toString();
+                              final role = member['role']?.toString() ?? 'member';
+                              final roleLabel = role == 'owner' ? 'سازنده گروه' : (role == 'admin' ? 'مدیر' : 'عضو');
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: CircleAvatar(
+                                  backgroundColor: const Color(0xFF37304F),
+                                  foregroundColor: _chatGold,
+                                  child: Text(name.isNotEmpty ? name.characters.first : 'گ'),
+                                ),
+                                title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                subtitle: Text(roleLabel, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                                trailing: role == 'owner' ? const Icon(Icons.workspace_premium_rounded, color: _chatGold) : null,
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
     }
   }
 
@@ -674,6 +739,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             ],
           ),
           actions: [
+            if (widget.isGroup)
+              IconButton(onPressed: _showGroupMembers, icon: const Icon(Icons.groups_2_rounded), tooltip: 'اعضای گروه'),
             if (widget.isRoom && widget.canManageGroup)
               IconButton(onPressed: _sending ? null : _inviteGroupMember, icon: const Icon(Icons.person_add_alt_1_rounded), tooltip: 'دعوت عضو'),
             IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'به‌روزرسانی'),
