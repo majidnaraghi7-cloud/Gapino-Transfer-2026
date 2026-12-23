@@ -1,0 +1,109 @@
+name: Gapino downloadable diagnostics report
+
+on:
+  workflow_run:
+    workflows:
+      - Gapino Flutter + Godot Android integration proof
+      - Gapino Godot Android export proof
+      - Gapino Godot Android AAR embedding proof
+    types: [completed]
+    branches:
+      - work/gapino-godot-android-spike
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build-diagnostics-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Generate downloadable diagnostics report
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_WORKFLOW: ${{ github.event.workflow_run.name }}
+          SOURCE_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SOURCE_URL: ${{ github.event.workflow_run.html_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -u
+          mkdir -p diagnostics
+          {
+            echo "# Gapino technical diagnostics"
+            echo
+            echo "- Source workflow: $SOURCE_WORKFLOW"
+            echo "- Source run ID: $SOURCE_RUN_ID"
+            echo "- Conclusion: $SOURCE_CONCLUSION"
+            echo "- Branch: $SOURCE_BRANCH"
+            echo "- Commit: $SOURCE_SHA"
+            echo "- Run URL: $SOURCE_URL"
+            echo "- Report generated at (UTC): $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo
+            echo "## Runner and job evidence"
+            echo
+            echo 'The following data is fetched from the GitHub Actions API for the completed source run.'
+            echo
+          } > diagnostics/gapino-technical-report.md
+
+          jobs_file="$RUNNER_TEMP/jobs.json"
+          jobs_status=$(curl -sS -o "$jobs_file" -w '%{http_code}'             -H "Authorization: Bearer $GH_TOKEN"             -H "Accept: application/vnd.github+json"             "https://api.github.com/repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100" || true)
+
+          {
+            echo "- Jobs API HTTP status: $jobs_status"
+            echo
+            echo '### Job summary'
+            echo
+          } >> diagnostics/gapino-technical-report.md
+
+          if [ "$jobs_status" = "200" ] && jq -e '.jobs' "$jobs_file" >/dev/null 2>&1; then
+            jq -r '.jobs[] | "- Job: \(.name) | status: \(.status) | conclusion: \(.conclusion // "none") | runner_id: \(.runner_id // 0) | runner_name: \(.runner_name // "none") | steps: \((.steps // []) | length)"' "$jobs_file" >> diagnostics/gapino-technical-report.md
+            {
+              echo
+              echo '### Full job and step metadata'
+              echo
+              echo '~~~json'
+              jq '.' "$jobs_file"
+              echo '~~~'
+            } >> diagnostics/gapino-technical-report.md
+          else
+            {
+              echo 'The Jobs API did not return usable job metadata.'
+              echo
+              echo '~~~'
+              cat "$jobs_file" 2>/dev/null || true
+              echo
+              echo '~~~'
+            } >> diagnostics/gapino-technical-report.md
+          fi
+
+          artifacts_file="$RUNNER_TEMP/artifacts.json"
+          artifacts_status=$(curl -sS -o "$artifacts_file" -w '%{http_code}'             -H "Authorization: Bearer $GH_TOKEN"             -H "Accept: application/vnd.github+json"             "https://api.github.com/repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID/artifacts?per_page=100" || true)
+          {
+            echo
+            echo "### Existing artifacts"
+            echo
+            echo "- Artifacts API HTTP status: $artifacts_status"
+            if [ "$artifacts_status" = "200" ]; then
+              jq -r 'if (.artifacts | length) == 0 then "- No artifacts were uploaded for the source run." else (.artifacts[] | "- \(.name) | size: \(.size_in_bytes) bytes | expired: \(.expired)") end' "$artifacts_file"
+            else
+              echo "- Artifact metadata could not be retrieved."
+            fi
+            echo
+            echo "### Interpretation"
+            echo
+            echo "A job with runner_id 0 and zero steps indicates that GitHub did not provide step-level execution evidence. In that case, application compilation cannot be assessed from this run. This report records evidence; it does not claim a successful build."
+          } >> diagnostics/gapino-technical-report.md
+
+      - name: Upload downloadable technical report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-technical-diagnostics-${{ github.event.workflow_run.id }}
+          path: diagnostics/gapino-technical-report.md
+          if-no-files-found: warn
+          retention-days: 30

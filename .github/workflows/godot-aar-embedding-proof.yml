@@ -1,0 +1,93 @@
+name: Gapino Godot Android AAR embedding proof
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'games/godot-proof/**'
+      - '.github/workflows/godot-aar-embedding-proof.yml'
+  push:
+    branches:
+      - work/gapino-godot-android-spike
+    paths:
+      - 'games/godot-proof/**'
+      - '.github/workflows/godot-aar-embedding-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  export-aar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0" "cmdline-tools;latest" "ndk;29.0.14206865" "cmake;3.22.1"
+          yes | sdkmanager --licenses >/dev/null
+
+      - name: Download Godot 4.8 stable and export templates
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot" "$HOME/.local/share/godot/export_templates/4.8.stable"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot/editor.zip"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o "$RUNNER_TEMP/godot/templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot/editor.zip" -d "$RUNNER_TEMP/godot/editor"
+          unzip -q "$RUNNER_TEMP/godot/templates.tpz" -d "$RUNNER_TEMP/godot/templates"
+          cp -a "$RUNNER_TEMP/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          chmod +x "$RUNNER_TEMP/godot/editor/Godot_v4.8-stable_linux.x86_64"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/editor/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Configure Godot Android SDK paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Validate Godot project
+        run: |
+          "$GODOT_BIN" --headless --editor --path games/godot-proof --import --quit
+          "$GODOT_BIN" --headless --path games/godot-proof --quit
+
+      - name: Export embeddable Android AAR
+        run: |
+          mkdir -p games/godot-proof/build
+          "$GODOT_BIN" --headless --path games/godot-proof --export-release "Android AAR" build/gapino-godot-proof.aar
+          test -s games/godot-proof/build/gapino-godot-proof.aar
+          unzip -l games/godot-proof/build/gapino-godot-proof.aar
+          file games/godot-proof/build/gapino-godot-proof.aar
+
+      - name: Collect Godot AAR export diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          echo "::error title=Collect Godot AAR export diagnostics::A preceding validation or export stage failed. See the named step above for the first failing command."
+          echo "=== Godot project and export configuration ==="
+          find games/godot-proof -maxdepth 3 -type f \( -name "*.gd" -o -name "*.tscn" -o -name "*.cfg" -o -name "project.godot" \) -print
+          echo "=== Toolchain versions ==="
+          java -version 2>&1 || true
+          sdkmanager --list_installed 2>&1 | tail -n 80 || true
+          echo "=== Export output files ==="
+          find games/godot-proof/build -maxdepth 2 -type f -printf "%p (%s bytes)\\n" 2>/dev/null || true
+
+      - name: Upload embeddable AAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-godot-android-aar
+          path: games/godot-proof/build/gapino-godot-proof.aar
+          if-no-files-found: error
+          retention-days: 7
