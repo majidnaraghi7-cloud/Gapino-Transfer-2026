@@ -12,6 +12,7 @@ import 'revenue_hub.dart';
 import 'chat_hub.dart';
 import 'admin_center.dart';
 import 'wallet_page.dart';
+import 'gold_hub.dart';
 import 'api_service.dart';
 
 void main() => runApp(const GapinoApp());
@@ -253,9 +254,9 @@ class _HomePageState extends State<HomePage> {
                   ? GapinoDashboard(
                       coins: GameScore.coinBalance,
                       onOpenGames: () => setState(() => tab = 2),
-                      onOpenBooks: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksPage())),
-                      onOpenFilms: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilmsPage())),
-                      onOpenFortune: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntertainmentHubPage())),
+                      onOpenBooks: () => setState(() => tab = 2),
+                      onOpenFilms: () => setState(() => tab = 2),
+                      onOpenFortune: () => setState(() => tab = 2),
                     )
                   : pages[tab],
             ),
@@ -516,30 +517,29 @@ class DiscoverHubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
+    length: 5,
     child: Column(
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(18, 16, 18, 8),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('دنیای کشف گپینو', style: TextStyle(color: gold, fontSize: 23, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 4),
-                    Text('بازی، دانستنی و تجربه‌های تازه', style: TextStyle(color: Colors.white60, fontSize: 12)),
-                  ],
-                ),
-              ),
+              Text('دنیای کشف گپینو', style: TextStyle(color: gold, fontSize: 23, fontWeight: FontWeight.w900)),
+              SizedBox(height: 4),
+              Text('یک خانه برای بازی، یادگیری و محتوای منتخب', style: TextStyle(color: Colors.white60, fontSize: 12)),
             ],
           ),
         ),
         const TabBar(
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           tabs: [
             Tab(text: 'بازی‌ها', icon: Icon(Icons.sports_esports_rounded)),
             Tab(text: 'دانستنی‌ها', icon: Icon(Icons.psychology_alt_rounded)),
+            Tab(text: 'کتابخانه', icon: Icon(Icons.menu_book_rounded)),
+            Tab(text: 'دنیای فیلم', icon: Icon(Icons.movie_filter_rounded)),
+            Tab(text: 'دیوان حافظ', icon: Icon(Icons.auto_stories_rounded)),
           ],
           indicatorColor: gold,
           labelColor: gold,
@@ -547,7 +547,13 @@ class DiscoverHubPage extends StatelessWidget {
         ),
         const Expanded(
           child: TabBarView(
-            children: [GamesPage(), KnowledgePage()],
+            children: [
+              GamesPage(),
+              KnowledgePage(),
+              BooksPage(),
+              FilmsPage(),
+              EntertainmentHubPage(),
+            ],
           ),
         ),
       ],
@@ -1155,14 +1161,14 @@ class ProfilePage extends StatelessWidget {
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: PremiumCard(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletPage())),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GoldHubPage())),
         child: const Row(children: [
-          Icon(Icons.account_balance_wallet_rounded, color: gold, size: 30),
+          Icon(Icons.workspace_premium_rounded, color: gold, size: 30),
           SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('گپینو گلد | کیف پول', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+            Text('گپینو گلد', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
             SizedBox(height: 4),
-            Text('موجودی سکه‌ها، بسته‌ها و تاریخچه تراکنش‌ها', style: TextStyle(color: Colors.white60, fontSize: 11)),
+            Text('اشتراک، کیف پول، سکه‌ها و تاریخچه تراکنش‌ها', style: TextStyle(color: Colors.white60, fontSize: 11)),
           ])),
           Icon(Icons.arrow_forward_ios_rounded, color: gold, size: 16),
         ]),
