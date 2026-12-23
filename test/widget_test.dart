@@ -44,6 +44,14 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   });
 
+  testWidgets('Profile exposes a clear sign-in entry when no account is connected', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('حساب کاربری گپینو'), findsOneWidget);
+    expect(find.text('ورود'), findsOneWidget);
+  });
+
   testWidgets('Gold hub keeps wallet and subscription under one destination', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: GoldHubPage()));
     await tester.pumpAndSettle();
