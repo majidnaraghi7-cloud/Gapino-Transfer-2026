@@ -63,11 +63,6 @@ jobs:
           "$GODOT_BIN" --headless --editor --path games/godot-proof --import --quit
           "$GODOT_BIN" --headless --path games/godot-proof --quit
 
-      - name: Install Godot Android Gradle build template
-        run: |
-          "$GODOT_BIN" --headless --path games/godot-proof --install-android-build-template
-          test -d games/godot-proof/android/build
-
       - name: Export embeddable Android AAR
         run: |
           mkdir -p games/godot-proof/build
