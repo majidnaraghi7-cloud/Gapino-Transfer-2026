@@ -105,17 +105,17 @@ This is an initial real API-backed chat foundation, not a finished production me
 A new GitHub Actions run is being used to validate the updated branch. Do not merge this draft PR or distribute an APK until Flutter analysis, widget tests and Android release build all pass, followed by real-device rendering and chat tests.
 
 
-## Super-app navigation consolidation update
+## Superseded navigation consolidation note
 
-The following source changes were committed to `work/gapino-superapp-redesign` after the accepted product audit:
+The earlier navigation-consolidation implementation temporarily placed the editorial book catalogue, film catalogue and Hafez collection inside Discover. This intermediate arrangement is **superseded** by the later launch-content decision recorded below.
 
-- The Discover hub now owns five internal destinations: the two approved games, knowledge challenges, the editorial book catalogue, the editorial film catalogue, and the Hafez collection. These remain inside one primary navigation destination.
-- Home shortcuts now route to the corresponding Discover section rather than opening parallel top-level pages.
-- The Account area now opens a unified Gapino Gold hub with separate subscription and wallet/transaction tabs.
-- Gold plans are read from the authenticated server API. Checkout remains visibly disabled because the backend checkout endpoint is not yet connected to a verified payment gateway; no purchase is represented as completed.
-- Widget tests were added for Discover section consolidation and the unified Gold destination.
+Current authoritative launch scope:
+- Discover contains only **Daily Challenge**, **Games** (Speed Race and Mystery Case), and **Knowledge**.
+- Books, Films and Hafez/fortune features are removed from launch navigation and dashboard shortcuts.
+- Their source files are retained for rollback and dependency safety, but are not active launch destinations.
+- Do not use this earlier five-section Discover description as the current product requirement.
 
-These changes establish navigation and presentation consistency only. They do not certify production readiness of content licensing, payments, backend deployment, authentication, or the two 3D games. Existing release gates remain in force.
+The unified Gapino Gold hub remains the single account-area home for subscription and wallet/transaction access. Checkout remains disabled until a verified payment provider is integrated.
 
 ## Architecture and maintainability requirements
 
