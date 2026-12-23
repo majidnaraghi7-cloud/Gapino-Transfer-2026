@@ -52,6 +52,8 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
     $q->execute(['v'=>json_encode(array_map('intval',$prices)),'u'=>$u['id']]);
     $q=db()->prepare("INSERT INTO revenue_settings(setting_key,setting_value,updated_by) VALUES('gold_plans',CAST(:v AS jsonb),:u) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()");
     $q->execute(['v'=>json_encode($plans,JSON_UNESCAPED_UNICODE),'u'=>$u['id']]);
+    $audit=db()->prepare("INSERT INTO admin_audit_logs(admin_id,action,details) VALUES(:admin,'revenue_prices_updated',CAST(:details AS jsonb))");
+    $audit->execute(['admin'=>$u['id'],'details'=>json_encode(['ad_prices'=>array_map('intval',$prices),'gold_plan_count'=>count($plans)],JSON_UNESCAPED_UNICODE)]);
     out(['message'=>'تعرفه‌ها ذخیره شدند']);
   }
   if ($method==='POST' && preg_match('#^/v1/admin/revenue/(ads|services)/([0-9a-f-]+)/status$#i',$path,$m)) {
@@ -80,6 +82,11 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
       $q->execute(['s'=>$status,'id'=>$m[2]]);
       if($q->rowCount()===0) out(['error'=>'مورد پیدا نشد یا تغییر نکرد'],404);
     }
+    $audit=db()->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,:action,:target,CAST(:details AS jsonb))");
+    $audit->execute([
+      'admin'=>$u['id'],'action'=>$m[1]==='ads'?'advertisement_status_changed':'service_status_changed',
+      'target'=>null,'details'=>json_encode(['item_id'=>$m[2],'kind'=>$m[1],'new_status'=>$status],JSON_UNESCAPED_UNICODE)
+    ]);
     out(['message'=>'وضعیت به‌روزرسانی شد']);
   }
 }
