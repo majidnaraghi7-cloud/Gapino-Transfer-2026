@@ -81,8 +81,20 @@ class ApiService {
   }
 
   Future<void> addGroupMember(String groupId, String userId) async {
-    await _request('POST', '/v1/groups/$groupId/members',
+    await _request('POST', '/v1/groups/$groupId/invitations',
         auth: true, data: {'user_id': userId});
+  }
+
+  Future<List<Map<String, dynamic>>> groupInvitations() async {
+    final result = await _request('GET', '/v1/group-invitations', auth: true);
+    return (result['invitations'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<void> respondGroupInvitation(String invitationId, {required bool accept}) async {
+    await _request('POST', '/v1/group-invitations/$invitationId/respond',
+        auth: true, data: {'accept': accept});
   }
 
   Future<List<Map<String, dynamic>>> groupMembers(String groupId) async {
