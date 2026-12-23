@@ -87,6 +87,19 @@ try {
   $pdo->prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(:r,:u,'owner')")->execute(['r'=>$group['id'],'u'=>$u['id']]);
   $pdo->commit(); out(['group'=>$group,'role'=>'owner','member_count'=>1],201);
  }
+ if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/members$#i',$path,$m)) {
+  $b=body(); $target=trim((string)($b['user_id']??''));
+  if($target==='' || $target===$u['id']) out(['error'=>'یک شناسه کاربری دیگر لازم است'],422);
+  $q=db()->prepare("SELECT role FROM room_members WHERE room_id=:r AND user_id=:u");
+  $q->execute(['r'=>$m[1],'u'=>$u['id']]); $membership=$q->fetch();
+  if(!$membership || !in_array($membership['role'],['owner','admin'],true)) out(['error'=>'فقط مدیر گروه می‌تواند عضو اضافه کند'],403);
+  $q=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$target]);
+  if(!$q->fetch()) out(['error'=>'کاربر مقصد پیدا نشد'],404);
+  $q=db()->prepare("INSERT INTO room_members(room_id,user_id,role) SELECT :r,:u,'member' WHERE EXISTS(SELECT 1 FROM rooms WHERE id=:r2 AND is_public=FALSE) ON CONFLICT(room_id,user_id) DO NOTHING RETURNING user_id");
+  $q->execute(['r'=>$m[1],'u'=>$target,'r2'=>$m[1]]);
+  if(!$q->fetch()) out(['error'=>'گروه پیدا نشد یا کاربر از قبل عضو است'],409);
+  out(['added'=>true],201);
+ }
  if($method==='GET' && $path==='/v1/users/lookup') {
   $phone=trim((string)($_GET['phone']??''));
   if(!preg_match('/^\+?[0-9]{10,15}$/',$phone)) out(['error'=>'شماره موبایل معتبر نیست'],422);
