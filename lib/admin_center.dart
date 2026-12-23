@@ -144,7 +144,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
     child:TextField(controller:controller,keyboardType:TextInputType.number,
       style:const TextStyle(color:Colors.white),decoration:InputDecoration(
         labelText:label,labelStyle:const TextStyle(color:Colors.white60),
-        filled:true,fillColor:_bg,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12))))),
+        filled:true,fillColor:_bg,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12)))));
 
   Widget _surface(Widget child) => Container(
     margin: const EdgeInsets.fromLTRB(14, 7, 14, 7), padding: const EdgeInsets.all(15),
