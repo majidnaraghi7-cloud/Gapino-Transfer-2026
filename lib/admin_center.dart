@@ -103,12 +103,19 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         ])).toList())),
         RefreshIndicator(onRefresh:_load,child:ListView(children:[
           _surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('خلاصه مالی',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
+            const Text('نظارت بر کسب‌وکار',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
             const SizedBox(height:12),
-            Text('سفارش‌ها: ${_revenue['orders_count']??'—'}'),
-            Text('پرداخت‌های موفق: ${_revenue['paid_count']??'—'}'),
-            Text('مجموع دریافتی: ${_revenue['total_paid']??'—'}'),
-            const SizedBox(height:8),const Text('این ارقام فقط در صورت پشتیبانی API از این فیلدها نمایش داده می‌شوند.',style:TextStyle(color:Colors.white54,fontSize:11))
+            Text('آگهی‌های ثبت‌شده: ${(_revenue['ads'] as List? ?? []).length}'),
+            Text('خدمات ثبت‌شده: ${(_revenue['services'] as List? ?? []).length}'),
+            const SizedBox(height:12),
+            const Text('خلاصه سفارش‌ها',style:TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+            ...((_revenue['orders'] as List? ?? []).map((o)=>Padding(
+              padding:const EdgeInsets.symmetric(vertical:4),
+              child:Text('${o['item_type']??'—'} • ${o['status']??'—'}: ${o['count']??0} سفارش | جمع: ${o['total']??0}'),
+            ))),
+            const SizedBox(height:10),
+            const Text('تعرفه‌ها و وضعیت طرح‌ها از تنظیمات سرور خوانده می‌شوند؛ ویرایش آن‌ها در مرحله بعد به فرم امن مدیریتی متصل خواهد شد.',
+              style:TextStyle(color:Colors.white54,fontSize:11,height:1.6))
           ])
         ])),
         RefreshIndicator(onRefresh:_load,child:_audit.isEmpty?ListView(children:[_empty('هنوز سابقه مدیریتی ثبت نشده است.')]):ListView(children:_audit.map((a)=>_surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
