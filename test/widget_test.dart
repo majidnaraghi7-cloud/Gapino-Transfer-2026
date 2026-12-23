@@ -22,6 +22,35 @@ void main() {
     expect(find.text('آگهی‌ها'), findsOneWidget);
   });
 
+  testWidgets('Discover is the single home for all approved content sections', (WidgetTester tester) async {
+    await tester.view.setPhysicalSize(const Size(430, 900));
+    await tester.view.setDevicePixelRatio(1);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DiscoverHubPage())));
+    await tester.pumpAndSettle();
+
+    expect(find.text('بازی‌ها'), findsOneWidget);
+    expect(find.text('دانستنی‌ها'), findsOneWidget);
+    expect(find.text('کتابخانه'), findsOneWidget);
+    expect(find.text('دنیای فیلم'), findsOneWidget);
+    expect(find.text('دیوان حافظ'), findsOneWidget);
+
+    await tester.tap(find.text('کتابخانه'));
+    await tester.pumpAndSettle();
+    expect(find.text('کتابخانه گپینو'), findsOneWidget);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Gold hub keeps wallet and subscription under one destination', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: GoldHubPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اشتراک Gold'), findsOneWidget);
+    expect(find.text('کیف پول و تراکنش‌ها'), findsOneWidget);
+    expect(find.text('ورود به حساب لازم است'), findsOneWidget);
+  });
+
   testWidgets('Chat hub explains that server configuration is required', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: ChatHubPage()));
     await tester.pumpAndSettle();
