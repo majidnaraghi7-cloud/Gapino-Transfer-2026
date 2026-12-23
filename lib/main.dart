@@ -252,7 +252,7 @@ class _HomePageState extends State<HomePage> {
               key: ValueKey<int>(tab),
               child: tab == 0
                   ? GapinoDashboard(
-                      coins: GameScore.coinBalance,
+                      onOpenChat: () => setState(() => tab = 1),
                       onOpenGames: () => setState(() { tab = 2; discoverIndex = 0; }),
                       onOpenBooks: () => setState(() { tab = 2; discoverIndex = 2; }),
                       onOpenFilms: () => setState(() { tab = 2; discoverIndex = 3; }),
