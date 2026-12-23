@@ -20,6 +20,8 @@ var interview_detail: Label
 var interview_choices: VBoxContainer
 var active_suspect := ""
 var interview_progress: Dictionary = {}
+var case_board_panel: PanelContainer
+var case_board_label: Label
 
 const EVIDENCE := [
 	{"id":"phone", "title":"تلفن همراه", "detail":"آخرین تماس ساعت ۲۲:۱۴ ثبت شده؛ تماس از شماره‌ای ناشناس بوده است.", "pos":Vector3(0.1, 0.88, -2.55), "color":Color(0.16,0.19,0.24)},
@@ -35,6 +37,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_build_interview_panel()
+	_build_case_board()
 	_build_evidence()
 	_build_suspects()
 	_update_hud()
@@ -265,10 +268,73 @@ func _open_interview(suspect_id: String) -> void:
 		button.pressed.connect(func():
 			interview_progress[progress_key] = true
 			interview_detail.text = reply_text
+			_refresh_case_board()
 			status_label.text = "اظهارات ثبت شد: " + str(names.get(suspect_id, "مظنون"))
 		)
 		interview_choices.add_child(button)
 	interview_panel.show()
+
+
+func _build_case_board() -> void:
+	var open_button := Button.new()
+	open_button.text = "تخته پرونده"
+	open_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	open_button.position = Vector2(-238, 58)
+	open_button.size = Vector2(220, 42)
+	open_button.pressed.connect(_show_case_board)
+	hud.add_child(open_button)
+	case_board_panel = PanelContainer.new()
+	case_board_panel.set_anchors_preset(Control.PRESET_CENTER)
+	case_board_panel.position = Vector2(-340, -220)
+	case_board_panel.size = Vector2(680, 440)
+	case_board_panel.visible = false
+	hud.add_child(case_board_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	case_board_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "تخته پرونده — اتاق شماره ۱۳"
+	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
+	layout.add_child(heading)
+	case_board_label = Label.new()
+	case_board_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	case_board_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	case_board_label.add_theme_font_size_override("font_size", 17)
+	layout.add_child(case_board_label)
+	var close_button := Button.new()
+	close_button.text = "بازگشت به صحنه"
+	close_button.pressed.connect(func(): case_board_panel.hide())
+	layout.add_child(close_button)
+	_refresh_case_board()
+
+func _show_case_board() -> void:
+	_refresh_case_board()
+	case_board_panel.show()
+
+func _refresh_case_board() -> void:
+	if case_board_label == null:
+		return
+	var lines := PackedStringArray()
+	lines.append("مدارک: %d از %d ثبت شده" % [collected.size(), evidence_total])
+	for clue in EVIDENCE:
+		var state := "✓ ثبت شده" if collected.has(str(clue.id)) else "○ پیدا نشده"
+		lines.append("• %s — %s" % [str(clue.title), state])
+	lines.append("")
+	lines.append("اظهارات ثبت‌شده: %d از ۶" % interview_progress.size())
+	for suspect_id in ["manager", "guest", "staff"]:
+		var suspect_name := {"manager":"آرش، مدیر هتل", "guest":"نادر، مهمان", "staff":"لیلا، مسئول خدمات"}[suspect_id]
+		var count := 0
+		for key in interview_progress:
+			if str(key).begins_with(suspect_id + "_"):
+				count += 1
+		lines.append("• %s — %d پرسش پاسخ داده شده" % [suspect_name, count])
+	lines.append("")
+	lines.append("خط زمانیِ فعلی:")
+	lines.append("• ساعت ۲۲:۱۴ — تماس ثبت‌شده در تلفن همراه")
+	lines.append("• پیش از نیمه‌شب — اشاره یادداشت به راهروی شرقی")
+	lines.append("• زمان سایر رویدادها هنوز با مدرک قطعی مشخص نشده است.")
+	case_board_label.text = "\n".join(lines)
 
 func _build_evidence() -> void:
 	for clue in EVIDENCE:
@@ -344,6 +410,7 @@ func _collect_evidence(evidence_id: String) -> void:
 				collected[evidence_id] = true
 				detail_label.text = "مدرک ثبت شد: " + str(clue.title) + " — " + str(clue.detail)
 				_update_hud()
+				_refresh_case_board()
 			return
 
 func _update_hud() -> void:
