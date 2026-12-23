@@ -46,7 +46,7 @@ const EVIDENCE := [
 	{"id":"glass", "title":"لیوان شکسته", "detail":"اثر انگشت ناقصی روی لبه لیوان دیده می‌شود؛ لیوان پیش از حادثه جابه‌جا شده است.", "pos":Vector3(2.2, 0.70, -3.35), "color":Color(0.42,0.8,0.88)},
 	{"id":"note", "title":"یادداشت پاره‌شده", "detail":"روی کاغذ نوشته شده: «قبل از نیمه‌شب، راهروی شرقی».", "pos":Vector3(-0.85, 0.846, -3.05), "color":Color(0.88,0.76,0.52)},
 	{"id":"key", "title":"کلید اتاق", "detail":"کلید یدکی اتاق است؛ روی آن لکه‌ای تازه و تیره دیده می‌شود.", "pos":Vector3(-1.2, 0.865, -2.78), "color":Color(0.88,0.68,0.2)},
-	{"id":"photo", "title":"عکس قدیمی", "detail":"سه مظنون در عکس حضور دارند؛ یکی از آن‌ها پشت به دوربین ایستاده است.", "pos":Vector3(-2.7, 1.55, -4.895), "color":Color(0.72,0.62,0.48)},
+	{"id":"photo", "title":"عکس قدیمی", "detail":"سه مظنون در عکس حضور دارند؛ یکی از آن‌ها پشت به دوربین ایستاده است.", "pos":Vector3(-2.7, 1.55, -4.87), "color":Color(0.72,0.62,0.48)},
 	{"id":"case", "title":"چمدان قفل‌شده", "detail":"قفل چمدان دست‌کاری شده؛ شماره حک‌شده روی آن ۱۳ است.", "pos":Vector3(2.15, 0.14, -1.55), "color":Color(0.34,0.22,0.16)}
 ]
 
@@ -598,7 +598,7 @@ func _build_evidence() -> void:
 				_add_evidence_mesh(body, _evidence_box(Vector3(0.12, 0.014, 0.018)), Color(0.22, 0.18, 0.14), Vector3(-0.035, 0.014, -0.025))
 			"key":
 				_add_evidence_mesh(body, _evidence_cylinder(0.035, 0.035, 0.22), Color(0.88, 0.66, 0.22), Vector3(0.045, 0.01, 0), 0.9, 0.22, Vector3(0, 0, PI * 0.5))
-				_add_evidence_mesh(body, _evidence_torus(0.025, 0.07), Color(0.88, 0.66, 0.22), Vector3(-0.09, 0, 0), 0.9, 0.22, Vector3(PI * 0.5, 0, 0))
+				_add_evidence_mesh(body, _evidence_torus(0.025, 0.07), Color(0.88, 0.66, 0.22), Vector3(-0.09, 0, 0), 0.9, 0.22)
 			"photo":
 				_add_evidence_mesh(body, _evidence_box(Vector3(0.34, 0.025, 0.24)), Color(0.24, 0.16, 0.11), Vector3.ZERO, 0.15)
 				_add_evidence_mesh(body, _evidence_box(Vector3(0.29, 0.008, 0.19)), Color(0.72, 0.65, 0.48), Vector3(0, 0.017, 0), 0.05)
