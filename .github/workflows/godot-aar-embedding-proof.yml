@@ -34,7 +34,7 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0" "cmdline-tools;latest" "ndk;29.0.14206865" "cmake;3.22.1"
           yes | sdkmanager --licenses >/dev/null
 
       - name: Download Godot 4.8 stable and export templates
@@ -62,6 +62,11 @@ jobs:
         run: |
           "$GODOT_BIN" --headless --editor --path games/godot-proof --import --quit
           "$GODOT_BIN" --headless --path games/godot-proof --quit
+
+      - name: Install Godot Android Gradle build template
+        run: |
+          "$GODOT_BIN" --headless --path games/godot-proof --install-android-build-template
+          test -d games/godot-proof/android/build
 
       - name: Export embeddable Android AAR
         run: |
