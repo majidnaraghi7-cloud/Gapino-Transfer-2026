@@ -546,6 +546,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   bool _loading = true;
   bool _sending = false;
   String? _error;
+  Map<String, dynamic>? _replyingTo;
 
   @override
   void initState() {
@@ -581,10 +582,11 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     _message.clear();
     try {
       if (widget.isRoom) {
-        await _api.sendRoomMessage(widget.destinationId, value);
+        await _api.sendRoomMessage(widget.destinationId, value, replyTo: _replyingTo?['id']?.toString());
       } else {
-        await _api.sendPrivateMessage(widget.destinationId, value);
+        await _api.sendPrivateMessage(widget.destinationId, value, replyTo: _replyingTo?['id']?.toString());
       }
+      setState(() => _replyingTo = null);
       await _refresh();
       if (_scroll.hasClients) {
         await _scroll.animateTo(
@@ -602,6 +604,113 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       }
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _showMessageActions(Map<String, dynamic> item, bool mine) async {
+    final messageId = item['id']?.toString() ?? '';
+    final senderId = item['sender_id']?.toString() ?? '';
+    if (messageId.isEmpty || item['status'] == 'pending') return;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: _chatPanel,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if ((item['body'] ?? '').toString().isNotEmpty)
+              ListTile(leading: const Icon(Icons.reply_rounded), title: const Text('پاسخ به پیام'), onTap: () => Navigator.pop(sheetContext, 'reply')),
+            if (mine && item['deleted_at'] == null) ...[
+              ListTile(leading: const Icon(Icons.edit_rounded), title: const Text('ویرایش پیام'), onTap: () => Navigator.pop(sheetContext, 'edit')),
+              ListTile(leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent), title: const Text('حذف پیام'), onTap: () => Navigator.pop(sheetContext, 'delete')),
+            ],
+            if (!mine) ...[
+              ListTile(leading: const Icon(Icons.flag_outlined), title: const Text('گزارش پیام'), onTap: () => Navigator.pop(sheetContext, 'report')),
+              if (!widget.isRoom)
+                ListTile(leading: const Icon(Icons.block_rounded, color: Colors.redAccent), title: const Text('مسدودسازی کاربر'), onTap: () => Navigator.pop(sheetContext, 'block')),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    try {
+      if (action == 'reply') {
+        setState(() => _replyingTo = item);
+        return;
+      }
+      if (action == 'edit') {
+        final controller = TextEditingController(text: (item['body'] ?? '').toString());
+        final updated = await showDialog<String>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: _chatPanel,
+            title: const Text('ویرایش پیام'),
+            content: TextField(controller: controller, autofocus: true, maxLines: 5, maxLength: 5000),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('ذخیره')),
+            ],
+          ),
+        );
+        controller.dispose();
+        if (updated == null || updated.isEmpty) return;
+        await _api.editMessage(messageId, updated);
+        await _refresh();
+      } else if (action == 'delete') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: _chatPanel,
+            title: const Text('حذف پیام'),
+            content: const Text('این پیام برای همه به‌صورت «پیام حذف شده است» نمایش داده می‌شود. ادامه می‌دهی؟'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف')),
+            ],
+          ),
+        );
+        if (confirmed == true) { await _api.deleteMessage(messageId); await _refresh(); }
+      } else if (action == 'report') {
+        final reasonController = TextEditingController();
+        final reason = await showDialog<String>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: _chatPanel,
+            title: const Text('گزارش پیام'),
+            content: TextField(controller: reasonController, autofocus: true, maxLines: 3, maxLength: 500, decoration: const InputDecoration(hintText: 'علت گزارش را بنویسید')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, reasonController.text.trim()), child: const Text('ارسال گزارش')),
+            ],
+          ),
+        );
+        reasonController.dispose();
+        if (reason == null || reason.isEmpty) return;
+        await _api.reportMessage(messageId: messageId, reason: reason);
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('گزارش برای بررسی ارسال شد.')));
+      } else if (action == 'block' && senderId.isNotEmpty) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: _chatPanel,
+            title: const Text('مسدودسازی کاربر'),
+            content: const Text('این کاربر دیگر نمی‌تواند با شما گفتگوی خصوصی داشته باشد. ادامه می‌دهی؟'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('مسدود کن')),
+            ],
+          ),
+        );
+        if (confirmed == true) {
+          await _api.blockUser(senderId);
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کاربر مسدود شد.')));
+        }
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
     }
   }
 
@@ -873,7 +982,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                   final mine = item['sender_id']?.toString() == _api.currentUser?['id']?.toString();
                                   return Align(
                                     alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
-                                    child: Container(
+                                    child: GestureDetector(
+                                      onLongPress: () => _showMessageActions(item, mine),
+                                      child: Container(
                                       constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
                                       margin: const EdgeInsets.symmetric(vertical: 4),
                                       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
@@ -885,7 +996,11 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
+                                          if (item['reply_to'] != null)
+                                            Text('در پاسخ به پیام قبلی', style: TextStyle(fontSize: 10, color: _chatGold.withValues(alpha: .9))),
                                           Text((item['body'] ?? '').toString(), style: const TextStyle(height: 1.65)),
+                                          if (item['edited_at'] != null && item['deleted_at'] == null)
+                                            const Text('ویرایش‌شده', style: TextStyle(fontSize: 9, color: Colors.white38)),
                                           const SizedBox(height: 3),
                                           Builder(builder: (context) {
                                             final readCount = int.tryParse(item['read_count']?.toString() ?? '0') ?? 0;
@@ -903,6 +1018,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                           }),
                                         ],
                                       ),
+                                      ),
                                     ),
                                   );
                                 },
@@ -911,7 +1027,22 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               Container(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                 decoration: const BoxDecoration(color: _chatPanel, border: Border(top: BorderSide(color: Colors.white10))),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_replyingTo != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.reply_rounded, color: _chatGold, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text('پاسخ به پیام انتخاب‌شده', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11))),
+                            IconButton(onPressed: () => setState(() => _replyingTo = null), icon: const Icon(Icons.close_rounded, size: 18)),
+                          ],
+                        ),
+                      ),
+                    Row(
                   children: [
                     Expanded(
                       child: TextField(
@@ -936,6 +1067,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           : const Icon(Icons.send_rounded),
                       color: Colors.black,
                       style: IconButton.styleFrom(backgroundColor: _chatGold),
+                    ),
+                  ],
                     ),
                   ],
                 ),
