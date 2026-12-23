@@ -607,7 +607,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           leading: CircleAvatar(
-            backgroundColor: const Color(0xFF37304F),
+            backgroundColor: const Color(0xFF4A252D),
             foregroundColor: _chatGold,
             child: Text(title.isNotEmpty ? title.characters.first : 'گ'),
           ),
