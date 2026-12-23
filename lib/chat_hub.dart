@@ -402,7 +402,26 @@ class _ChatHubPageState extends State<ChatHubPage> {
                     return ListTile(
                       leading: const CircleAvatar(backgroundColor: Color(0xFF263B49), child: Icon(Icons.groups_rounded, color: Color(0xFF79D7E8))),
                       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text('${group['member_count'] ?? 1} عضو • ${group['role'] == 'owner' ? 'سازنده گروه' : 'عضو گروه'}'),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('${group['member_count'] ?? 1} عضو • ${group['role'] == 'owner' ? 'سازنده گروه' : 'عضو گروه'}'),
+                          if (group['role'] == 'owner')
+                            Text(
+                              group['benefit_status'] == 'free'
+                                  ? 'امتیاز رایگان Gold فعال • ${group['active_member_count'] ?? 0}/100 عضو فعال'
+                                  : group['benefit_status'] == 'grace'
+                                      ? 'مهلت حفظ امتیاز رایگان • ${group['active_member_count'] ?? 0}/100 عضو فعال'
+                                      : 'برای رایگان‌شدن: ${group['active_member_count'] ?? 0}/100 عضو فعال و اشتراک Gold',
+                              style: TextStyle(
+                                color: group['benefit_status'] == 'free' ? const Color(0xFF2E9D72) : _chatGold,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
                       trailing: const Icon(Icons.chevron_left_rounded, color: _chatGold),
                       onTap: () => Navigator.push(context, MaterialPageRoute(
                         builder: (_) => ChatThreadPage(destinationId: group['id'].toString(), title: title, isRoom: true, canManageGroup: ['owner', 'admin'].contains(group['role']), isGroup: true, currentUserRole: (group['role'] ?? 'member').toString()), 
