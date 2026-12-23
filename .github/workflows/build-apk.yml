@@ -75,11 +75,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Initialize Flutter Scene asset pipeline
-        run: |
-          set -o pipefail
-          printf 'n\n' | timeout 5m dart run flutter_scene:init
-          flutter pub get
+      # No GLB/FScene/FMat source assets are committed yet. The package build hook
+      # compiles Flutter Scene runtime shaders; install the asset pipeline when
+      # authored 3D assets are introduced, not on every Android CI run.
 
       - name: Enable Flutter GPU on Android
         run: |
