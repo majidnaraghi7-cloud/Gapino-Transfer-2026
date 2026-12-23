@@ -92,6 +92,27 @@ class ApiService {
         .toList();
   }
 
+  Future<void> setGroupMemberRole(String groupId, String userId, String role) async {
+    if (role != 'admin' && role != 'member') {
+      throw ArgumentError.value(role, 'role', 'Only admin or member roles can be assigned.');
+    }
+    await _request('POST', '/v1/groups/$groupId/members/$userId/role',
+        auth: true, data: {'role': role});
+  }
+
+  Future<void> removeGroupMember(String groupId, String userId) async {
+    await _request('POST', '/v1/groups/$groupId/members/$userId/remove', auth: true);
+  }
+
+  Future<void> leaveGroup(String groupId) async {
+    await _request('POST', '/v1/groups/$groupId/leave', auth: true);
+  }
+
+  Future<void> transferGroupOwnership(String groupId, String newOwnerUserId) async {
+    await _request('POST', '/v1/groups/$groupId/transfer-owner',
+        auth: true, data: {'user_id': newOwnerUserId});
+  }
+
   String _cacheKey(String kind, String id) => 'gapino_cache_${kind}_$id';
   Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
     final prefs = await SharedPreferences.getInstance();
