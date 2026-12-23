@@ -1,6 +1,229 @@
 extends Node3D
 
-@onready var vehicle: Node3D = $Vehicle
+# First playable vertical-slice prototype: Mystery Case / Room 13.
+# All geometry is procedural so the Android proof build needs no external assets.
 
-func _process(delta: float) -> void:
-    vehicle.rotate_y(delta * 0.65)
+var camera: Camera3D
+var hud: CanvasLayer
+var status_label: Label
+var detail_label: Label
+var count_label: Label
+var collected: Dictionary = {}
+var evidence_total := 6
+var drag_origin := Vector2.ZERO
+var drag_last := Vector2.ZERO
+var dragging := false
+var moved := false
+
+const EVIDENCE := [
+	{"id":"phone", "title":"تلفن همراه", "detail":"آخرین تماس ساعت ۲۲:۱۴ ثبت شده؛ تماس از شماره‌ای ناشناس بوده است.", "pos":Vector3(0.1, 0.88, -2.55), "color":Color(0.16,0.19,0.24)},
+	{"id":"glass", "title":"لیوان شکسته", "detail":"اثر انگشت ناقصی روی لبه لیوان دیده می‌شود؛ لیوان پیش از حادثه جابه‌جا شده است.", "pos":Vector3(1.65, 0.92, -3.0), "color":Color(0.42,0.8,0.88)},
+	{"id":"note", "title":"یادداشت پاره‌شده", "detail":"روی کاغذ نوشته شده: «قبل از نیمه‌شب، راهروی شرقی».", "pos":Vector3(0.9, 0.82, -2.15), "color":Color(0.88,0.76,0.52)},
+	{"id":"key", "title":"کلید اتاق", "detail":"کلید یدکی اتاق است؛ روی آن لکه‌ای تازه و تیره دیده می‌شود.", "pos":Vector3(-1.55, 0.86, -2.75), "color":Color(0.88,0.68,0.2)},
+	{"id":"photo", "title":"عکس قدیمی", "detail":"سه مظنون در عکس حضور دارند؛ یکی از آن‌ها پشت به دوربین ایستاده است.", "pos":Vector3(-2.55, 1.55, -3.7), "color":Color(0.72,0.62,0.48)},
+	{"id":"case", "title":"چمدان قفل‌شده", "detail":"قفل چمدان دست‌کاری شده؛ شماره حک‌شده روی آن ۱۳ است.", "pos":Vector3(2.15, 0.42, -1.55), "color":Color(0.34,0.22,0.16)}
+]
+
+func _ready() -> void:
+	_build_room()
+	_build_camera()
+	_build_hud()
+	_build_evidence()
+	_update_hud()
+
+func _build_room() -> void:
+	_add_box("Floor", Vector3(0,-0.12,-1), Vector3(8,0.24,8), Color(0.16,0.18,0.2))
+	_add_box("BackWall", Vector3(0,1.5,-5), Vector3(8,3,0.2), Color(0.22,0.24,0.27))
+	_add_box("LeftWall", Vector3(-4,1.5,-1), Vector3(0.2,3,8), Color(0.18,0.2,0.23))
+	_add_box("RightWall", Vector3(4,1.5,-1), Vector3(0.2,3,8), Color(0.18,0.2,0.23))
+	_add_box("Ceiling", Vector3(0,3.05,-1), Vector3(8,0.1,8), Color(0.12,0.13,0.16))
+	# Furniture and architectural details.
+	_add_box("DeskTop", Vector3(-1.25,0.78,-3.05), Vector3(2.2,0.12,0.9), Color(0.28,0.16,0.1))
+	_add_box("DeskLegA", Vector3(-2.15,0.38,-2.75), Vector3(0.12,0.76,0.12), Color(0.12,0.09,0.07))
+	_add_box("DeskLegB", Vector3(-0.35,0.38,-2.75), Vector3(0.12,0.76,0.12), Color(0.12,0.09,0.07))
+	_add_box("BedBase", Vector3(2.25,0.28,-3.35), Vector3(2.2,0.45,1.5), Color(0.24,0.22,0.2))
+	_add_box("BedCover", Vector3(2.25,0.54,-3.35), Vector3(2.18,0.12,1.48), Color(0.34,0.12,0.15))
+	_add_box("Window", Vector3(0,1.9,-4.87), Vector3(1.8,1.35,0.06), Color(0.08,0.17,0.25), 0.5)
+	_add_box("Door", Vector3(-3.65,1.1,1.7), Vector3(0.12,2.2,1.3), Color(0.19,0.11,0.08))
+	_add_box("Rug", Vector3(0.3,0.015,-1.1), Vector3(3.2,0.025,2.0), Color(0.22,0.12,0.13))
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0,2.65,-2.5)
+	lamp.light_color = Color(1.0,0.72,0.48)
+	lamp.light_energy = 1.1
+	lamp.omni_range = 7.0
+	add_child(lamp)
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation = Vector3(-0.9,-0.45,0)
+	key_light.light_energy = 0.55
+	key_light.shadow_enabled = true
+	add_child(key_light)
+	var env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.025,0.03,0.045)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.34,0.38,0.48)
+	environment.ambient_light_energy = 0.45
+	env.environment = environment
+	add_child(env)
+
+func _add_box(node_name: String, pos: Vector3, dimensions: Vector3, tint: Color, metal := 0.0) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.metallic = metal
+	material.roughness = 0.62
+	mesh_instance.material_override = material
+	mesh_instance.position = pos
+	add_child(mesh_instance)
+	return mesh_instance
+
+func _build_camera() -> void:
+	camera = Camera3D.new()
+	camera.position = Vector3(0,1.62,3.35)
+	camera.rotation = Vector3(-0.06,0,0)
+	camera.fov = 72.0
+	camera.current = true
+	add_child(camera)
+
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	add_child(hud)
+	var top := ColorRect.new()
+	top.position = Vector2(0,0)
+	top.size = Vector2(900,76)
+	top.color = Color(0.035,0.045,0.065,0.88)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(top)
+	var heading := Label.new()
+	heading.text = "پرونده مرموز  /  اتاق شماره ۱۳"
+	heading.position = Vector2(20,12)
+	heading.add_theme_font_size_override("font_size",24)
+	heading.add_theme_color_override("font_color",Color(0.94,0.78,0.48))
+	heading.size = Vector2(650,34)
+	hud.add_child(heading)
+	count_label = Label.new()
+	count_label.position = Vector2(20,43)
+	count_label.add_theme_font_size_override("font_size",16)
+	count_label.add_theme_color_override("font_color",Color(0.82,0.86,0.92))
+	count_label.size = Vector2(420,26)
+	hud.add_child(count_label)
+	var reticle := Label.new()
+	reticle.text = "+"
+	reticle.set_anchors_preset(Control.PRESET_CENTER)
+	reticle.position = Vector2(-12,-22)
+	reticle.size = Vector2(24,44)
+	reticle.add_theme_font_size_override("font_size",32)
+	reticle.add_theme_color_override("font_color",Color(1,0.86,0.58,0.9))
+	reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud.add_child(reticle)
+	var bottom := ColorRect.new()
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.position = Vector2(0,-112)
+	bottom.size = Vector2(900,112)
+	bottom.color = Color(0.025,0.035,0.055,0.9)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(bottom)
+	detail_label = Label.new()
+	detail_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	detail_label.position = Vector2(22,-100)
+	detail_label.size = Vector2(850,82)
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_label.add_theme_font_size_override("font_size",18)
+	detail_label.add_theme_color_override("font_color",Color(0.9,0.92,0.96))
+	detail_label.text = "برای چرخاندن دید، صفحه را بکشید؛ نشانه را روی مدرک قرار دهید و لمس کنید."
+	hud.add_child(detail_label)
+	status_label = Label.new()
+	status_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	status_label.position = Vector2(-250,18)
+	status_label.size = Vector2(230,34)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status_label.add_theme_font_size_override("font_size",17)
+	status_label.add_theme_color_override("font_color",Color(0.7,0.9,0.76))
+	hud.add_child(status_label)
+
+func _build_evidence() -> void:
+	for clue in EVIDENCE:
+		var body := StaticBody3D.new()
+		body.name = "Evidence_" + str(clue.id)
+		body.position = clue.pos
+		body.set_meta("evidence_id", clue.id)
+		var shape := CollisionShape3D.new()
+		var sphere := SphereShape3D.new()
+		sphere.radius = 0.24
+		shape.shape = sphere
+		body.add_child(shape)
+		var visual := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.16
+		mesh.height = 0.32
+		visual.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = clue.color
+		material.emission_enabled = true
+		material.emission = clue.color * 0.28
+		visual.material_override = material
+		body.add_child(visual)
+		add_child(body)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			drag_origin = event.position
+			drag_last = event.position
+			dragging = true
+			moved = false
+		else:
+			if dragging and not moved:
+				_inspect_center()
+			dragging = false
+	elif event is InputEventScreenDrag and dragging:
+		var delta := event.position - drag_last
+		if event.position.distance_to(drag_origin) > 12.0:
+			moved = true
+		camera.rotation.y -= delta.x * 0.004
+		camera.rotation.x = clampf(camera.rotation.x - delta.y * 0.003, -0.75, 0.48)
+		drag_last = event.position
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_inspect_center()
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		camera.rotation.y -= event.relative.x * 0.004
+		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * 0.003, -0.75, 0.48)
+
+func _inspect_center() -> void:
+	var center := get_viewport().get_visible_rect().size * 0.5
+	var origin := camera.project_ray_origin(center)
+	var direction := camera.project_ray_normal(center)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 7.0)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		detail_label.text = "مدرکی در مرکز دید نیست. محیط را با کشیدن انگشت بررسی کنید."
+		return
+	var collider: Object = hit.get("collider")
+	if collider != null and collider.has_meta("evidence_id"):
+		_collect_evidence(str(collider.get_meta("evidence_id")))
+	else:
+		detail_label.text = "این بخش از اتاق فعلاً سرنخ قابل ثبت ندارد."
+
+func _collect_evidence(evidence_id: String) -> void:
+	for clue in EVIDENCE:
+		if str(clue.id) == evidence_id:
+			if collected.has(evidence_id):
+				detail_label.text = "این مدرک قبلاً ثبت شده است. " + str(clue.detail)
+			else:
+				collected[evidence_id] = true
+				detail_label.text = "مدرک ثبت شد: " + str(clue.title) + " — " + str(clue.detail)
+				_update_hud()
+			return
+
+func _update_hud() -> void:
+	count_label.text = "شواهد ثبت‌شده: %d از %d   |   اتاق را کامل بررسی کنید" % [collected.size(), evidence_total]
+	if collected.size() == evidence_total:
+		status_label.text = "همه شواهد پیدا شد"
+		detail_label.text = "هر ۶ مدرک ثبت شد. مرحله بعدی: تطبیق شواهد با اظهارات سه مظنون."
+	else:
+		status_label.text = "در حال تحقیق"
