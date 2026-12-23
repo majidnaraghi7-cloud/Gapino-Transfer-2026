@@ -170,5 +170,21 @@ class GapinoHostPlugin(godot: Godot, private val onScore: (Int) -> Unit) : Godot
         source = source[:close] + body + source[close:] + "\n" + class_plugin
 activity.write_text(source)
 
-print(f"Patched {gradle.relative_to(root)} and {activity.relative_to(root)}")
+manifest = app / "src/main/AndroidManifest.xml"
+if not manifest.is_file():
+    raise SystemExit("Generated AndroidManifest.xml not found")
+manifest_text = manifest.read_text()
+config_match = re.search(r'android:configChanges="([^"]*)"', manifest_text)
+if not config_match:
+    raise SystemExit("Could not locate MainActivity android:configChanges")
+config_values = config_match.group(1).split("|")
+for required in ("orientation", "screenSize", "smallestScreenSize", "density", "keyboard", "keyboardHidden", "navigation", "screenLayout", "uiMode", "locale", "layoutDirection"):
+    if required not in config_values:
+        config_values.append(required)
+manifest_text = manifest_text[:config_match.start(1)] + "|".join(config_values) + manifest_text[config_match.end(1):]
+if 'android:screenOrientation=' not in manifest_text:
+    manifest_text = manifest_text.replace('android:exported="true"', 'android:screenOrientation="fullUser" android:exported="true"', 1)
+manifest.write_text(manifest_text)
+
+print(f"Patched {gradle.relative_to(root)}, {activity.relative_to(root)}, and {manifest.relative_to(root)}")
 print("Godot launches as a GodotFragment in the FlutterFragmentActivity host; no GodotApp Activity launch is used.")
