@@ -186,17 +186,20 @@ class ApiService {
     await _request('POST', '/v1/messages/$messageId/delete', auth: true);
   }
 
-  String _cacheKey(String kind, String id) => 'gapino_cache_${kind}_$id';
+  String _cacheKey(String kind, String id, String ownerId) =>
+      'gapino_cache_${ownerId}_${kind}_$id';
   Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty) return [];
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_cacheKey(kind, id));
+    final raw = prefs.getString(_cacheKey(kind, id, ownerId));
     if (raw == null) return [];
     try { return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList(); }
     catch (_) { return []; }
   }
-  Future<void> _saveMessages(String kind, String id, List<Map<String, dynamic>> items) async {
+  Future<void> _saveMessages(String kind, String id, String ownerId, List<Map<String, dynamic>> items) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cacheKey(kind, id), jsonEncode(items));
+    await prefs.setString(_cacheKey(kind, id, ownerId), jsonEncode(items));
   }
 
   Future<List<Map<String, dynamic>>> _withPending(String kind, String id, List<Map<String, dynamic>> serverItems) async {
@@ -223,11 +226,15 @@ class ApiService {
   }
 
   Future<void> _refreshRemoteMessages(String kind, String id) async {
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !isLoggedIn) return;
     final path = kind == 'room' ? '/v1/rooms/$id/messages' : '/v1/conversations/$id/messages';
     try {
       final result = await _request('GET', path, auth: true);
       final server = (result['messages'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
-      await _saveMessages(kind, id, server);
+      // The response belongs to the account that initiated the request, even
+      // if the user signs out or switches accounts before it completes.
+      await _saveMessages(kind, id, ownerId, server);
       unawaited(flushOutbox());
     } catch (_) { unawaited(flushOutbox()); }
   }
@@ -317,6 +324,9 @@ class ApiService {
       final remaining = <Map<String, dynamic>>[];
       var pauseCurrentAccount = false;
       for (final item in queue) {
+        if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
+          pauseCurrentAccount = true;
+        }
         // Never send another account's queued messages with the active token.
         // Legacy entries without an owner are quarantined rather than guessed.
         if (item['owner_user_id']?.toString() != ownerId) {
