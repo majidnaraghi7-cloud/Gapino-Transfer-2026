@@ -27,6 +27,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
   int _freeRequestsRemaining = 6;
   int _chatRequestCoinCost = 0;
   int _section = 0;
+  int _loadVersion = 0;
   final TextEditingController _loginPhone = TextEditingController();
   final TextEditingController _loginCode = TextEditingController();
   bool _otpRequested = false;
@@ -38,32 +39,43 @@ class _ChatHubPageState extends State<ChatHubPage> {
   }
 
   Future<void> _load() async {
+    final version = ++_loadVersion;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       await _api.restore();
+      if (!mounted || version != _loadVersion) return;
       if (!_api.isLoggedIn) {
-        if (mounted) setState(() => _loading = false);
+        setState(() => _loading = false);
         return;
       }
-      final rooms = await _api.rooms();
-      final conversations = await _api.conversations();
-      final groups = await _api.groups();
-      final requestData = await _api.chatRequests();
-      if (!mounted) return;
+
+      // These independent read requests can run together. The version guard
+      // prevents an older refresh from overwriting a newer screen state.
+      final results = await Future.wait<Object>([
+        _api.rooms(),
+        _api.conversations(),
+        _api.groups(),
+        _api.chatRequests(),
+      ]);
+      if (!mounted || version != _loadVersion) return;
+      final rooms = results[0] as List<Map<String, dynamic>>;
+      final conversations = results[1] as List<Map<String, dynamic>>;
+      final groups = results[2] as List<Map<String, dynamic>>;
+      final requestData = results[3] as Map<String, dynamic>;
       setState(() {
         _rooms = rooms;
         _conversations = conversations;
         _groups = groups;
-        _chatRequests = List<Map<String,dynamic>>.from(requestData['requests'] ?? []);
+        _chatRequests = List<Map<String, dynamic>>.from(requestData['requests'] ?? []);
         _freeRequestsRemaining = int.tryParse(requestData['free_requests_remaining']?.toString() ?? '6') ?? 6;
         _chatRequestCoinCost = int.tryParse(requestData['coin_cost']?.toString() ?? '0') ?? 0;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _error = e.toString().replaceFirst('Exception: ', '');
         _loading = false;
