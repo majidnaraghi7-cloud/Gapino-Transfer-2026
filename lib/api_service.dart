@@ -85,6 +85,13 @@ class ApiService {
         auth: true, data: {'user_id': userId});
   }
 
+  Future<List<Map<String, dynamic>>> groupMembers(String groupId) async {
+    final result = await _request('GET', '/v1/groups/$groupId/members', auth: true);
+    return (result['members'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
   String _cacheKey(String kind, String id) => 'gapino_cache_${kind}_$id';
   Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
     final prefs = await SharedPreferences.getInstance();
