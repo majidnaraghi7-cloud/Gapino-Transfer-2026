@@ -59,10 +59,11 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
     out(['ads'=>$ads,'services'=>$services,'orders'=>$orders,'settings'=>$settings]);
   }
   if ($method==='POST' && $path==='/v1/admin/revenue/prices') {
-    $b=body(); $prices=$b['ad_prices']??null; $plans=$b['gold_plans']??null;
+    $b=body(); $prices=$b['ad_prices']??null; $plans=$b['gold_plans']??null; $chatCost=$b['chat_request_coin_cost']??null;
     if(!is_array($prices)||!isset($prices['12'],$prices['24'],$prices['36'])||!is_array($plans)) out(['error'=>'تعرفه‌ها و طرح‌های Gold نامعتبرند'],422);
     foreach(['12','24','36'] as $h) if(!is_numeric($prices[$h])||(int)$prices[$h]<=0) out(['error'=>'تعرفه هر بازه باید بیشتر از صفر باشد'],422);
     foreach($plans as $plan) if(!is_array($plan)||empty($plan['code'])||empty($plan['title'])||!isset($plan['days'],$plan['price'])||(int)$plan['days']<1||(int)$plan['price']<=0) out(['error'=>'طرح Gold باید عنوان، شناسه، مدت و قیمت مثبت داشته باشد'],422);
+    if($chatCost!==null && (!is_numeric($chatCost)||(int)$chatCost<0)) out(['error'=>'هزینه درخواست چت باید صفر یا عدد مثبت باشد'],422);
     $coinPackages=$b['coin_packages']??null;
     if($coinPackages!==null) {
       if(!is_array($coinPackages)||count($coinPackages)<1||count($coinPackages)>20) out(['error'=>'بسته‌های سکه نامعتبرند'],422);
@@ -76,8 +77,12 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
       $q=db()->prepare("INSERT INTO revenue_settings(setting_key,setting_value,updated_by) VALUES('coin_packages',CAST(:v AS jsonb),:u) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()");
       $q->execute(['v'=>json_encode($coinPackages,JSON_UNESCAPED_UNICODE),'u'=>$u['id']]);
     }
+    if($chatCost!==null) {
+      $q=db()->prepare("INSERT INTO revenue_settings(setting_key,setting_value,updated_by) VALUES('chat_request_coin_cost',CAST(:v AS jsonb),:u) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()");
+      $q->execute(['v'=>json_encode((int)$chatCost),'u'=>$u['id']]);
+    }
     $audit=db()->prepare("INSERT INTO admin_audit_logs(admin_id,action,details) VALUES(:admin,'revenue_prices_updated',CAST(:details AS jsonb))");
-    $audit->execute(['admin'=>$u['id'],'details'=>json_encode(['ad_prices'=>array_map('intval',$prices),'gold_plan_count'=>count($plans),'coin_package_count'=>$coinPackages===null?null:count($coinPackages)],JSON_UNESCAPED_UNICODE)]);
+    $audit->execute(['admin'=>$u['id'],'details'=>json_encode(['ad_prices'=>array_map('intval',$prices),'gold_plan_count'=>count($plans),'coin_package_count'=>$coinPackages===null?null:count($coinPackages),'chat_request_coin_cost'=>$chatCost===null?null:(int)$chatCost],JSON_UNESCAPED_UNICODE)]);
     out(['message'=>'تعرفه‌ها ذخیره شدند']);
   }
   if ($method==='POST' && preg_match('#^/v1/admin/revenue/(ads|services)/([0-9a-f-]+)/status$#i',$path,$m)) {
