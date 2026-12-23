@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:gapino/games/mystery_case_progress_store.dart';
 import 'package:gapino/games/mystery_case_engine.dart';
 import 'package:gapino/games/real_3d_games.dart';
 
@@ -84,6 +86,28 @@ void main() {
       expect(restored.connectedLinks, {'access'});
       expect(restored.interviewedSuspects, {'guard'});
       expect(restored.suspectId, isNull);
+    });
+
+    test('stores and reloads a checkpoint on device preferences', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = MysteryCaseProgressStore();
+      var engine = const MysteryCaseEngine()
+          .collectEvidence('brass_key')
+          .interviewSuspect('archivist');
+      await store.save(
+        engine: engine,
+        solved: false,
+        outcome: null,
+      );
+      final saved = await store.load();
+      expect(saved, isNotNull);
+      final restored = MysteryCaseEngine.fromMap(
+        Map<String, dynamic>.from(saved!['engine'] as Map),
+      );
+      expect(restored.collectedEvidence, {'brass_key'});
+      expect(restored.interviewedSuspects, {'archivist'});
+      await store.clear();
+      expect(await store.load(), isNull);
     });
 
     test('rejects an unsupported accusation without awarding points', () {

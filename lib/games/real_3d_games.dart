@@ -167,6 +167,7 @@ class Real3DMysteryCasePage extends StatefulWidget {
 }
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   final _progressStore = MysteryCaseProgressStore();
+  Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
   bool _solved=false;
   MysteryCaseEngine _engine = const MysteryCaseEngine();
@@ -229,12 +230,16 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     });
   }
 
-  Future<void> _saveProgress() async {
-    await _progressStore.save(
-      engine: _engine,
-      solved: _solved,
-      outcome: _outcome,
-    );
+  void _saveProgress() {
+    final engine = _engine;
+    final solved = _solved;
+    final outcome = _outcome;
+    _saveQueue = _saveQueue.then((_) => _progressStore.save(
+      engine: engine,
+      solved: solved,
+      outcome: outcome,
+    ));
+    unawaited(_saveQueue);
   }
 
   void _updateEngine(MysteryCaseEngine next) {
