@@ -47,7 +47,16 @@ try {
   $b=body(); $phone=trim((string)($b['phone']??'')); if(!preg_match('/^\+?[0-9]{10,15}$/',$phone)) out(['error'=>'Invalid phone number'],422);
   $isLocal=(($_ENV['APP_ENV']??'production')==='local');
   // Never create a usable OTP if production SMS delivery is not configured.
-  if(!$isLocal && (empty($_ENV['SMS_PROVIDER_URL']) || empty($_ENV['SMS_PROVIDER_TOKEN']))) out(['error'=>'SMS provider is not configured'],503);
+  $smsUrl=trim((string)($_ENV['SMS_PROVIDER_URL']??''));
+  $smsParts=$smsUrl!==''?parse_url($smsUrl):false;
+  if(!$isLocal && (
+    empty($_ENV['SMS_PROVIDER_TOKEN']) ||
+    !is_array($smsParts) ||
+    strtolower((string)($smsParts['scheme']??''))!=='https' ||
+    empty($smsParts['host']) ||
+    isset($smsParts['user']) ||
+    isset($smsParts['pass'])
+  )) out(['error'=>'SMS provider must be configured with a valid HTTPS endpoint and token'],503);
   $pdo=db(); $pdo->beginTransaction();
   try {
    // Serialize requests per phone so concurrent calls cannot bypass the 3-per-15-minute limit.
@@ -61,8 +70,20 @@ try {
    $otpId=$insert->fetchColumn(); $pdo->commit();
   } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
   if($isLocal) out(['message'=>'Local development OTP created','debug_code'=>$code]);
-  $ch=curl_init($_ENV['SMS_PROVIDER_URL']);
-  curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$_ENV['SMS_PROVIDER_TOKEN'],'Content-Type: application/json'],CURLOPT_POSTFIELDS=>json_encode(['to'=>$phone,'code'=>$code,'sender'=>$_ENV['SMS_SENDER']??''])]);
+  $ch=curl_init($smsUrl);
+  if($ch===false) {
+   db()->prepare('UPDATE otp_codes SET consumed_at=NOW() WHERE id=:id AND consumed_at IS NULL')->execute(['id'=>$otpId]);
+   out(['error'=>'SMS provider connection could not be initialized'],502);
+  }
+  curl_setopt_array($ch,[
+   CURLOPT_POST=>true,
+   CURLOPT_RETURNTRANSFER=>true,
+   CURLOPT_CONNECTTIMEOUT=>5,
+   CURLOPT_TIMEOUT=>15,
+   CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,
+   CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$_ENV['SMS_PROVIDER_TOKEN'],'Content-Type: application/json'],
+   CURLOPT_POSTFIELDS=>json_encode(['to'=>$phone,'code'=>$code,'sender'=>$_ENV['SMS_SENDER']??''])
+  ]);
   $res=curl_exec($ch); $status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE); curl_close($ch);
   if($res===false || $status>=300) {
    db()->prepare('UPDATE otp_codes SET consumed_at=NOW() WHERE id=:id AND consumed_at IS NULL')->execute(['id'=>$otpId]);
@@ -72,6 +93,9 @@ try {
  }
  if($method==='POST' && $path==='/v1/auth/verify-otp') {
   $b=body(); $phone=trim((string)($b['phone']??'')); $code=(string)($b['code']??'');
+  if(!preg_match('/^\\+?[0-9]{10,15}$/',$phone) || !preg_match('/^[0-9]{6}$/',$code)) {
+   out(['error'=>'Invalid phone number or verification code format'],422);
+  }
   $pdo=db(); $pdo->beginTransaction();
   try {
    // Serialize verification per phone to prevent parallel attempts or OTP replay.
