@@ -129,3 +129,32 @@ A defect is closed only with the applicable evidence:
   - SMS cURL connection and total request timeouts are bounded (5 and 15 seconds), and HTTPS is enforced at the transport layer.
   - OTP verification rejects malformed phone numbers and non-six-digit codes before querying the database.
   - Source read-back verified. Automated PHP lint and real SMS-provider verification remain pending because the latest GitHub Actions jobs have not started runner steps.
+
+
+## 8. Critical delivery blocker — runner allocation investigation (2026-12-23)
+
+### Evidence gathered
+- The default-branch diagnostics workflow was triggered successfully, proving the workflow definition and `workflow_run` event are active; its job then failed before any step ran.
+- Diagnostics run `51315123649`, job `158523990454`: `runner_id=0`, empty runner name, zero steps, no artifacts.
+- The latest quality workflow run before this correction showed the same pre-runner failure pattern. The repository's current Actions history contains hundreds of runs; recent push and pull-request validations repeatedly fail within seconds.
+- GitHub Status reported Actions operational during the check; its public incident history did not show an Actions runner outage for 2026-12-23.
+- Public GitHub community reports from other repositories show the same `runner_id=0` / no-steps signature and identify billing/budget blocks or account/repository-level restrictions as plausible causes. This is corroborating context, not proof of this account's exact cause.
+- The available GitHub connection can read workflow runs and job metadata, but cannot read the private account's billing budget/payment state or repository Actions policy endpoint. No account-side restriction can therefore be conclusively confirmed or changed from this connection.
+
+### Repository-side correction
+- Updated `.github/workflows/quality.yml` in commit `26ad3c9fb1c614dc76c7b893bc6c9f177a00c163`.
+- Branch pushes are no longer duplicated by a second quality run; pull-request events validate feature branches, while direct push validation remains on `main`.
+- Added path filters, read-only contents permission, bounded job timeouts and concurrency cancellation for superseded validations.
+- The workflow file was read back from GitHub and matches the committed content.
+- New PR quality run `51324078359` was created. At the last read, the backend job had again failed before runner assignment (`runner_id=0`, zero steps), while the Flutter job remained queued. This confirms the repository-side deduplication change does not itself remove the external runner-allocation blocker.
+
+### Required account-owner action to finish the root-cause repair
+1. Open the failed run summary and inspect its **Annotations** for the exact rejection reason.
+2. In GitHub account billing, inspect Actions included compute usage, payment method and the budget setting that stops usage when the limit is reached. For private repositories, Actions usage is charged to the repository owner.
+3. In repository `Settings → Actions → General`, verify Actions is enabled and hosted runners are permitted; also check any owner-level policy.
+4. If billing and policy are clear, send GitHub Support the failed run IDs `51315123649` and `51324078359`, job IDs `158523990454` and `158554380136`, and the evidence `runner_id=0`, empty runner name and zero steps. Only GitHub can inspect an account-side runner allocation rejection that is not exposed through the available API.
+
+### Current honest status
+- Repository-side duplicate workflow execution: **corrected in source and read-back verified**.
+- External GitHub Actions runner allocation: **not yet repaired; account billing/policy evidence is inaccessible from the connected API**.
+- No successful Flutter analysis, PHP lint, Android build or APK artifact is claimed.
