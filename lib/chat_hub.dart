@@ -713,6 +713,13 @@ class _ChatHubPageState extends State<ChatHubPage> {
           Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, height: 1.8)),
         ],
       );
+  @override
+  void dispose() {
+    _loginPhone.dispose();
+    _loginCode.dispose();
+    super.dispose();
+  }
+
 }
 
 class ChatThreadPage extends StatefulWidget {
@@ -1277,6 +1284,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           ),
         ),
       );
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _message.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
 
   String _timeLabel(dynamic value) {
     final parsed = DateTime.tryParse(value?.toString() ?? '');
