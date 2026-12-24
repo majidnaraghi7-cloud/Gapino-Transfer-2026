@@ -450,6 +450,18 @@ func _refresh_case_board() -> void:
 			contradiction_count += 1
 	if contradiction_count == 0:
 		lines.append("• هنوز بازجویی ثبت نشده است.")
+	if interview_progress.size() == 6 and collected.size() == evidence_total:
+		var inference: Dictionary = _infer_suspect_from_evidence()
+		var scores: Dictionary = inference.get("scores", {})
+		lines.append("")
+		lines.append("ارزیابی تطبیقی شواهد:")
+		lines.append("• آرش: %d امتیاز تناقض" % int(scores.get("manager", 0)))
+		lines.append("• نادر: %d امتیاز تناقض" % int(scores.get("guest", 0)))
+		lines.append("• لیلا: %d امتیاز تناقض" % int(scores.get("staff", 0)))
+		if bool(inference.get("tie", false)):
+			lines.append("• نتیجه هنوز قطعی نیست؛ شواهد هم‌وزن‌اند.")
+		else:
+			lines.append("• مظنون دارای بیشترین تناقض: %s" % str(inference.get("winner_name", "نامشخص")))
 	case_board_label.text = "\n".join(lines)
 
 
@@ -556,6 +568,42 @@ func _open_verdict() -> void:
 		verdict_result.text = "همه شواهد و اظهارات ثبت شده‌اند. بر اساس تناقض‌ها، مظنون نهایی را انتخاب کنید."
 	verdict_panel.show()
 
+func _infer_suspect_from_evidence() -> Dictionary:
+	# Scores are derived from corroborated contradictions, not a fixed verdict.
+	# Directly contradicted statements carry more weight than ambiguous access.
+	var scores: Dictionary = {"manager": 0, "guest": 0, "staff": 0}
+	if interview_progress.has("manager_corridor") and collected.has("note"):
+		scores["manager"] = int(scores["manager"]) + 3
+	if interview_progress.has("manager_key") and collected.has("key"):
+		scores["manager"] = int(scores["manager"]) + 2
+	if interview_progress.has("guest_phone") and collected.has("phone"):
+		scores["guest"] = int(scores["guest"]) + 2
+	if interview_progress.has("guest_photo") and collected.has("photo"):
+		scores["guest"] = int(scores["guest"]) + 1
+	if interview_progress.has("staff_case") and collected.has("case"):
+		scores["staff"] = int(scores["staff"]) + 1
+	if interview_progress.has("staff_glass") and collected.has("glass"):
+		scores["staff"] = int(scores["staff"]) + 1
+
+	var highest := -1
+	var winners: Array[String] = []
+	for suspect_id in ["manager", "guest", "staff"]:
+		var value: int = int(scores[suspect_id])
+		if value > highest:
+			highest = value
+			winners.clear()
+			winners.append(suspect_id)
+		elif value == highest:
+			winners.append(suspect_id)
+	var winner := winners[0] if winners.size() == 1 else ""
+	var names: Dictionary = {"manager":"آرش، مدیر هتل", "guest":"نادر، مهمان طبقه سوم", "staff":"لیلا، مسئول خدمات"}
+	return {
+		"scores": scores,
+		"winner": winner,
+		"winner_name": str(names.get(winner, "نامشخص")),
+		"tie": winners.size() != 1
+	}
+
 func _submit_verdict(suspect_id: String) -> void:
 	if verdict_submitted:
 		return
@@ -565,17 +613,25 @@ func _submit_verdict(suspect_id: String) -> void:
 	if collected.size() != evidence_total or interview_progress.size() != 6:
 		verdict_result.text = "پرونده هنوز کامل نیست. ابتدا همه شواهد و پرسش‌ها را ثبت کنید."
 		return
+
+	var inference: Dictionary = _infer_suspect_from_evidence()
+	if bool(inference.get("tie", false)) or str(inference.get("winner", "")).is_empty():
+		verdict_result.text = "شواهد موجود برای صدور حکم قطعی کافی نیستند. تخته پرونده را بازبینی کنید؛ امتیازها برابر شده‌اند."
+		return
+
+	var inferred_winner: String = str(inference.get("winner", ""))
+	var inferred_name: String = str(inference.get("winner_name", "نامشخص"))
+	var scores: Dictionary = inference.get("scores", {})
 	verdict_submitted = true
 	verdict_suspect_id = suspect_id
 	_save_case_progress()
-	if suspect_id == "manager":
-		verdict_result.text = "پایان موفق — آرش در برابر یادداشت راهروی شرقی و کلید یدکی، تناقض اظهاراتش را نمی‌تواند توضیح دهد. با کنار هم گذاشتن شواهد، حقیقت پرونده آشکار می‌شود."
-		status_label.text = "پرونده حل شد"
+	if suspect_id == inferred_winner:
+		verdict_result.text = "پرونده حل شد. انتخاب شما با بیشترین وزنِ تناقض‌های تأییدشده مطابقت دارد: %s. امتیاز تطبیق: آرش %d، نادر %d، لیلا %d." % [inferred_name, int(scores.get("manager", 0)), int(scores.get("guest", 0)), int(scores.get("staff", 0))]
+		status_label.text = "تحلیل شواهد موفق بود"
 		_send_score_to_gapino(100)
 	else:
-		var wrong_name := "نادر" if suspect_id == "guest" else "لیلا"
-		verdict_result.text = "پایان اشتباه — اتهام به %s با شواهد کلیدی پرونده سازگار نیست. بازبینی تناقض‌های مربوط به کلید اتاق و یادداشت راهرو ضروری بود." % wrong_name
-		status_label.text = "نتیجه‌گیری نادرست"
+		verdict_result.text = "نتیجه‌گیری با ارزیابی شواهد سازگار نیست. بیشترین تناقض‌های تأییدشده به %s مربوط است. امتیازها — آرش %d، نادر %d، لیلا %d." % [inferred_name, int(scores.get("manager", 0)), int(scores.get("guest", 0)), int(scores.get("staff", 0))]
+		status_label.text = "نتیجه‌گیری نیازمند بازبینی"
 		_send_score_to_gapino(0)
 	interview_detail.text = verdict_result.text
 	verdict_panel.show()
