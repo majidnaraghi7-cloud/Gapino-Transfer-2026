@@ -3,6 +3,22 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Validates the durable shape of an offline message before any network send.
+/// Invalid entries remain in the local queue for recovery; they are never
+/// guessed into a different destination type.
+bool isValidOutboxEntry(Map<String, dynamic> item) {
+  final ownerId = item['owner_user_id'];
+  final kind = item['kind'];
+  final destinationId = item['destination_id'];
+  final body = item['body'];
+  final clientMessageId = item['client_message_id'];
+  return ownerId is String && ownerId.isNotEmpty &&
+      (kind == 'room' || kind == 'conversation') &&
+      destinationId is String && destinationId.isNotEmpty &&
+      body is String && body.trim().isNotEmpty &&
+      clientMessageId is String && clientMessageId.isNotEmpty;
+}
+
 class ApiService {
   ApiService._();
   static final ApiService instance = ApiService._();
@@ -419,6 +435,13 @@ class ApiService {
         // Never send another account's queued messages with the active token.
         // Legacy entries without an owner are quarantined rather than guessed.
         if (item['owner_user_id']?.toString() != ownerId) {
+          continue;
+        }
+        if (!isValidOutboxEntry(item)) {
+          // Keep malformed entries durable and stop this account's flush;
+          // guessing a missing kind or destination could misroute a message.
+          pauseCurrentAccount = true;
+          _outboxSyncFailed = true;
           continue;
         }
         if (pauseCurrentAccount) {
