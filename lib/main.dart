@@ -988,6 +988,30 @@ class QuestionBank {
 }
 
 
+class _KnowledgeResultMetric extends StatelessWidget {
+  const _KnowledgeResultMetric(this.value, this.label, this.icon);
+  final String value;
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 7),
+    decoration: BoxDecoration(
+      color: const Color(0xFF171316),
+      borderRadius: BorderRadius.circular(17),
+      border: Border.all(color: gold.withValues(alpha: .18)),
+    ),
+    child: Column(children: [
+      Icon(icon, color: gold, size: 18),
+      const SizedBox(height: 7),
+      Text(value, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 3),
+      Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 9)),
+    ]),
+  );
+}
+
 class _KnowledgeMetric extends StatelessWidget {
   const _KnowledgeMetric(this.icon, this.value, this.label);
   final IconData icon;
@@ -1197,56 +1221,176 @@ class _KnowledgePageState extends State<KnowledgePage> {
     }
 
     if (finished) {
-      const winner = 'مسابقه به پایان رسید';
+      final correctAnswers = scoreOne ~/ 10;
+      final percent = questions.isEmpty ? 0 : (correctAnswers * 100 ~/ questions.length);
+      final resultTitle = percent >= 80 ? 'درخشان بود!' : percent >= 50 ? 'خوب پیش رفتی!' : 'تمرین، مسیر پیشرفته!';
       return GamePage(
-        title: 'پایان مسابقه',
-        description: winner,
+        title: 'نتیجه مسابقه',
+        description: 'گزارش نهایی عملکرد تو',
         child: Column(children: [
-          PremiumCard(child: Column(children: [
-            Text('امتیاز شما: $scoreOne'),
-            const SizedBox(height: 8),
-            Text(winner, style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
-          ])),
-          FilledButton(onPressed: () => setState(() {
-            started = false; finished = false; selected = null;
-          }), child: const Text('بازگشت به انتخاب موضوع')),
-          OutlinedButton(onPressed: startMatch,
-            child: const Text('مسابقه دوباره')),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [Color(0xFF542333), Color(0xFF21151D), Color(0xFF0B0C0E)],
+              ),
+              border: Border.all(color: gold.withValues(alpha: .42)),
+              boxShadow: [BoxShadow(color: purple.withValues(alpha: .2), blurRadius: 24, offset: const Offset(0, 10))],
+            ),
+            child: Column(children: [
+              const Icon(Icons.workspace_premium_rounded, color: gold, size: 42),
+              const SizedBox(height: 10),
+              Text(resultTitle, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              Text('$percent٪ موفقیت', style: const TextStyle(color: gold, fontSize: 15, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 18),
+              Text('$scoreOne', style: const TextStyle(color: Colors.white, fontSize: 42, fontWeight: FontWeight.w900)),
+              const Text('امتیاز کسب‌شده', style: TextStyle(color: Colors.white60, fontSize: 12)),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: _knowledgeResultMetric('$correctAnswers', 'پاسخ درست', Icons.check_circle_outline_rounded)),
+            const SizedBox(width: 10),
+            Expanded(child: _knowledgeResultMetric('${questions.length - correctAnswers}', 'پاسخ نادرست', Icons.highlight_off_rounded)),
+            const SizedBox(width: 10),
+            Expanded(child: _knowledgeResultMetric('${questions.length}', 'کل پرسش‌ها', Icons.quiz_outlined)),
+          ]),
+          const SizedBox(height: 18),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: startMatch,
+            icon: const Icon(Icons.replay_rounded),
+            label: const Text('مسابقه دوباره'),
+            style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: const Color(0xFF171014), padding: const EdgeInsets.symmetric(vertical: 14)),
+          )),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: () => setState(() {
+              started = false;
+              finished = false;
+              selected = null;
+            }),
+            icon: const Icon(Icons.category_outlined),
+            label: const Text('انتخاب موضوع دیگر'),
+            style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: gold.withValues(alpha: .45)), padding: const EdgeInsets.symmetric(vertical: 13)),
+          )),
         ]),
       );
     }
 
     final q = questions[index];
+    final isAnswered = selected != null;
+    final isCorrect = isAnswered && selected == q.answer;
     return GamePage(
       title: 'مسابقه دانستنی‌ها',
-      description: 'پرسش ${index + 1} از ${questions.length} | امتیاز: $scoreOne',
+      description: 'مرحله ${index + 1} از ${questions.length}',
       child: Column(children: [
-        PremiumCard(child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            Column(children: [const Text('شما'), Text('$scoreOne', style: const TextStyle(color: gold, fontSize: 22))]),
-          ],
-        )),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF171316),
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(color: gold.withValues(alpha: .22)),
+          ),
+          child: Column(children: [
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              const Text('پیشرفت مسابقه', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w800)),
+              Text('${index + 1} / ${questions.length}', style: const TextStyle(color: gold, fontSize: 12, fontWeight: FontWeight.w900)),
+            ]),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: LinearProgressIndicator(
+                value: (index + 1) / questions.length,
+                minHeight: 8,
+                backgroundColor: const Color(0xFF3A2630),
+                color: gold,
+              ),
+            ),
+            const SizedBox(height: 13),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Row(children: const [Icon(Icons.stars_rounded, color: gold, size: 17), SizedBox(width: 6), Text('امتیاز تو', style: TextStyle(color: Colors.white60, fontSize: 11))]),
+              Text('$scoreOne', style: const TextStyle(color: gold, fontSize: 19, fontWeight: FontWeight.w900)),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 12),
         PremiumCard(child: Column(children: [
-          Text(q.category, style: const TextStyle(color: gold)),
-          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+            decoration: BoxDecoration(
+              color: purple.withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: purple.withValues(alpha: .48)),
+            ),
+            child: Text(q.category, style: const TextStyle(color: Color(0xFFE9A4B0), fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(height: 15),
           Text(q.question, textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            style: const TextStyle(fontSize: 20, height: 1.7, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Text('یک گزینه را انتخاب کن', style: TextStyle(color: Colors.white.withValues(alpha: .48), fontSize: 11)),
         ])),
         ...q.options.asMap().entries.map((e) {
-          Color? color;
-          if (selected != null && e.key == q.answer) color = Colors.green;
-          if (selected == e.key && e.key != q.answer) color = Colors.red;
-          return PremiumCard(
-            onTap: () => answer(e.key),
-            child: SizedBox(width: double.infinity,
-              child: Text(e.value, textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 17, color: color))),
+          final correctOption = e.key == q.answer;
+          final chosenOption = selected == e.key;
+          final optionColor = !isAnswered
+              ? Colors.white.withValues(alpha: .10)
+              : correctOption
+                  ? const Color(0xFF2B8C68)
+                  : chosenOption
+                      ? const Color(0xFF9B3047)
+                      : Colors.white.withValues(alpha: .07);
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: PremiumCard(
+              onTap: isAnswered ? null : () => answer(e.key),
+              child: Row(children: [
+                Container(
+                  width: 31,
+                  height: 31,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: optionColor, borderRadius: BorderRadius.circular(10)),
+                  child: Text(String.fromCharCode(65 + e.key), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(e.value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                if (isAnswered && correctOption) const Icon(Icons.check_circle_rounded, color: Color(0xFF63D6A4)),
+                if (isAnswered && chosenOption && !correctOption) const Icon(Icons.cancel_rounded, color: Color(0xFFE58B9B)),
+              ]),
+            ),
           );
         }),
-        if (selected != null)
-          FilledButton(onPressed: next,
-            child: Text(index + 1 == questions.length ? 'مشاهده نتیجه' : 'پرسش بعدی')),
+        if (isAnswered)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 10, bottom: 12),
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: (isCorrect ? const Color(0xFF2B8C68) : const Color(0xFF9B3047)).withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: (isCorrect ? const Color(0xFF63D6A4) : const Color(0xFFE58B9B)).withValues(alpha: .42)),
+            ),
+            child: Row(children: [
+              Icon(isCorrect ? Icons.verified_rounded : Icons.info_outline_rounded, color: isCorrect ? const Color(0xFF63D6A4) : const Color(0xFFE58B9B), size: 22),
+              const SizedBox(width: 10),
+              Expanded(child: Text(
+                isCorrect ? 'آفرین! پاسخ درست بود؛ ۱۰ امتیاز گرفتی.' : 'این بار درست نبود؛ گزینه صحیح با رنگ سبز مشخص شده است.',
+                style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.6, fontWeight: FontWeight.w700),
+              )),
+            ]),
+          ),
+        if (isAnswered)
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: next,
+            icon: Icon(index + 1 == questions.length ? Icons.emoji_events_rounded : Icons.arrow_forward_rounded),
+            label: Text(index + 1 == questions.length ? 'مشاهده نتیجه نهایی' : 'پرسش بعدی'),
+            style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: const Color(0xFF171014), padding: const EdgeInsets.symmetric(vertical: 14)),
+          )),
       ]),
     );
   }
