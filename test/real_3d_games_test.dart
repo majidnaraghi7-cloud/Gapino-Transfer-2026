@@ -5,6 +5,31 @@ import 'package:gapino/games/mystery_case_engine.dart';
 import 'package:gapino/games/real_3d_games.dart';
 
 void main() {
+  group('racePassReward', () {
+    test('rewards a close controlled pass more than a distant pass', () {
+      expect(
+        racePassReward(combo: 1, laneDistance: 1),
+        greaterThan(racePassReward(combo: 1, laneDistance: 2)),
+      );
+    });
+
+    test('does not award points for a collision or invalid lane distance', () {
+      expect(racePassReward(combo: 5, laneDistance: 0), 0);
+      expect(racePassReward(combo: 5, laneDistance: 3), 0);
+    });
+
+    test('caps combo contribution to keep pass rewards bounded', () {
+      expect(
+        racePassReward(combo: 80, laneDistance: 1),
+        racePassReward(combo: 8, laneDistance: 1),
+      );
+    });
+
+    test('does not let negative combo reduce the base reward', () {
+      expect(racePassReward(combo: -4, laneDistance: 2), 30);
+    });
+  });
+
   group('raceScoreReward', () {
     test('does not award points when the player crashes', () {
       expect(raceScoreReward(completed: false, score: 240), 0);
