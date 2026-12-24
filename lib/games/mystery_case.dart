@@ -78,8 +78,24 @@ class _MysteryCasePageState extends State<MysteryCasePage> {
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('پرونده ${_index + 1} از ${_round.length}', style: const TextStyle(color: Color(0xFFE65B70))),
-          Text('امتیاز: $_score', style: const TextStyle(color: Color(0xFFE65B70), fontWeight: FontWeight.bold)),
+          Text('امتیاز: $_score از ۱۲۵', style: const TextStyle(color: Color(0xFFE65B70), fontWeight: FontWeight.bold)),
         ]),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(
+            value: (_index + (_choice == null ? 0 : 1)) / _round.length,
+            minHeight: 7,
+            backgroundColor: Colors.white12,
+            color: const Color(0xFFE65B70),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          _showClue ? 'سرنخ باز شده؛ پاسخ درست ۱۵ امتیاز دارد.' : 'بدون نمایش سرنخ، پاسخ درست ۲۵ امتیاز دارد.',
+          style: const TextStyle(color: Colors.white54, fontSize: 11),
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: 14),
         Container(padding: const EdgeInsets.all(19), decoration: BoxDecoration(
           gradient: const LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,colors:[Color(0xFF4A1D2B),Color(0xFF28131B),Color(0xFF171015)]),
