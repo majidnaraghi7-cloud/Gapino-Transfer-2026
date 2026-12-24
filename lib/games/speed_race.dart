@@ -23,6 +23,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _missionProgress = 0, _missionReward = 0;
   int _missionChain = 0;
   int _raceWins = 0;
+  int _driverXp = 0, _lastXpReward = 0;
   List<String> _raceHistory = <String>[];
   Set<String> _unlockedAchievements = <String>{};
   bool _missionClaimed = false;
@@ -31,6 +32,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   String _message = 'از ترافیک سبقت بگیر و از راننده رقیب جلو بزن.';
   String _weather = 'آفتابی';
   static const _cars = ['اسپرت قرمز', 'کوپه آبی', 'سوپراسپرت مشکی'];
+  static const _carUnlockLevels = [1, 3, 5];
+  int get _driverLevel => (_driverXp ~/ 100) + 1;
+  int get _levelProgress => _driverXp % 100;
+  bool _isCarUnlocked(int index) => _driverLevel >= _carUnlockLevels[index];
   static const _weatherOptions = ['آفتابی', 'بارانی', 'مه‌آلود'];
 
   int get _missionType => widget.stage % 3;
@@ -74,6 +79,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (!mounted) return;
     setState(() {
       _raceWins = prefs.getInt('speed_race_wins_v1') ?? 0;
+      _driverXp = prefs.getInt('speed_race_driver_xp_v1') ?? 0;
+      final savedCar = prefs.getInt('speed_race_car_index_v1') ?? 0;
+      _carIndex = savedCar >= 0 && savedCar < _cars.length && _driverLevel >= _carUnlockLevels[savedCar] ? savedCar : 0;
       _raceHistory = prefs.getStringList('speed_race_history_v1') ?? <String>[];
       _unlockedAchievements = (prefs.getStringList('speed_race_achievements_v1') ?? <String>[]).toSet();
     });
@@ -91,6 +99,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     history.insert(0, '${DateTime.now().toIso8601String()}|${widget.stage}|$_score|$_rivalScore|${won ? 1 : 0}|$_weather|$_carIndex');
     if (history.length > 20) history.removeRange(20, history.length);
     await prefs.setInt('speed_race_wins_v1', wins);
+    await prefs.setInt('speed_race_driver_xp_v1', _driverXp);
+    await prefs.setInt('speed_race_car_index_v1', _carIndex);
     await prefs.setStringList('speed_race_achievements_v1', unlocked.toList());
     await prefs.setStringList('speed_race_history_v1', history);
     if (!mounted) return;
@@ -110,6 +120,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _score = 0;
       _rivalScore = 0;
       _lastReward = 0;
+      _lastXpReward = 0;
       _missionProgress = 0;
       _missionReward = 0;
       _missionClaimed = false;
@@ -175,11 +186,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     } else {
       _missionChain = 0;
     }
-    if (_score > _rivalScore) {
+    final won = _score > _rivalScore;
+    if (won) {
       _lastReward = 25 + widget.stage * 5;
       _garageCredits += _lastReward;
       widget.onScore(_score ~/ 3 + 20);
     }
+    final completedMission = _missionClaimed;
+    _lastXpReward = max(10, _score ~/ 10) + (won ? 25 : 0) + (completedMission ? 15 : 0);
+    _driverXp += _lastXpReward;
     unawaited(_saveAchievements());
   }
 
@@ -236,12 +251,13 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
             const Text('گاراژ و ارتقای خودرو', style: TextStyle(color: Color(0xFFFFC857), fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text('اعتبار گاراژ: $_garageCredits'),
+            Align(alignment: Alignment.centerRight, child: Text('سطح راننده: $_driverLevel • $_levelProgress/۱۰۰ XP', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 12))),
             DropdownButton<int>(
               value: _carIndex,
               isExpanded: true,
-              items: List.generate(_cars.length, (i) => DropdownMenuItem(value: i, child: Text(_cars[i]))),
+              items: List.generate(_cars.length, (i) => DropdownMenuItem(value: i, enabled: _isCarUnlocked(i), child: Text(_isCarUnlocked(i) ? _cars[i] : '${_cars[i]} • بازشدن در سطح ${_carUnlockLevels[i]}'))),
               onChanged: (v) {
-                if (v == null) return;
+                if (v == null || !_isCarUnlocked(v)) return;
                 setState(() => _carIndex = v);
                 modalSetState(() {});
               },
@@ -372,6 +388,14 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               Text('میانگین امتیاز: ${_averageRaceScore()}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
               Text('درصد پیروزی: ${_winRate()}٪', style: const TextStyle(color: Colors.white70, fontSize: 12)),
               const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text('سطح راننده: $_driverLevel', style: const TextStyle(color: Color(0xFFFF79B8), fontWeight: FontWeight.bold)),
+                Text('$_levelProgress از ۱۰۰ XP', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+              ]),
+              const SizedBox(height: 5),
+              ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: _levelProgress / 100, minHeight: 8, backgroundColor: Colors.white12, color: const Color(0xFFFF79B8))),
+              const Text('خودروها در سطح‌های ۱، ۳ و ۵ باز می‌شوند.', style: TextStyle(color: Colors.white54, fontSize: 10)),
+              const SizedBox(height: 8),
               const Text('عملکرد به تفکیک خودرو', style: TextStyle(color: Color(0xFFFFC857), fontSize: 12, fontWeight: FontWeight.bold)),
               ...List.generate(_cars.length, (index) => _carPerformanceRow(index)),
               const SizedBox(height: 12),
@@ -487,6 +511,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               Text(_lastReward > 0 ? 'پاداش برد: $_lastReward اعتبار' : 'پاداش برد دریافت نشد.'),
               Text(_missionReward > 0 ? 'پاداش مأموریت: $_missionReward اعتبار' : 'پاداش مأموریت: دریافت نشد.'),
               Text('زنجیره موفق فعلی: $_missionChain از ۵ مأموریت'),
+              Text('تجربه این مسابقه: +$_lastXpReward XP • سطح راننده: $_driverLevel'),
               Text('موجودی گاراژ: $_garageCredits اعتبار', style: const TextStyle(color: Colors.white70)),
             ]),
           ),
