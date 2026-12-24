@@ -324,9 +324,11 @@ class _ChatHubPageState extends State<ChatHubPage> {
   }
 
   Future<void> _showGroupInvitations() async {
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !_api.isLoggedIn) return;
     try {
       final invitations = await _api.groupInvitations();
-      if (!mounted) return;
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       if (invitations.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('دعوت در انتظار پاسخی وجود ندارد.')));
         return;
@@ -361,12 +363,14 @@ class _ChatHubPageState extends State<ChatHubPage> {
                             IconButton(
                               tooltip: 'رد دعوت',
                               onPressed: () async {
+                                if (ownerId != _api.currentUser?['id']?.toString()) return;
                                 try {
                                   await _api.respondGroupInvitation(invitationId, accept: false);
-                                  if (mounted) Navigator.pop(sheetContext);
+                                  if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
+                                  Navigator.pop(sheetContext);
                                   await _load();
                                 } catch (e) {
-                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+                                  if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
                                 }
                               },
                               icon: const Icon(Icons.close_rounded, color: Colors.white54),
@@ -374,13 +378,15 @@ class _ChatHubPageState extends State<ChatHubPage> {
                             IconButton(
                               tooltip: 'پذیرش دعوت',
                               onPressed: () async {
+                                if (ownerId != _api.currentUser?['id']?.toString()) return;
                                 try {
                                   await _api.respondGroupInvitation(invitationId, accept: true);
-                                  if (mounted) Navigator.pop(sheetContext);
+                                  if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
+                                  Navigator.pop(sheetContext);
                                   await _load();
-                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('با موفقیت به گروه پیوستی.')));
+                                  if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('با موفقیت به گروه پیوستی.')));
                                 } catch (e) {
-                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+                                  if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
                                 }
                               },
                               icon: const Icon(Icons.check_circle_rounded, color: _chatGold),
