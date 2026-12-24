@@ -160,36 +160,75 @@ class GameScore {
   static int best = 0;
   static int played = 0;
   static int coins = 120;
+  static bool persistenceFailed = false;
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final Set<String> unlockedStages = {'all|1'};
+  static Future<void> _saveQueue = Future<void>.value();
 
   static Future<void> loadCoins() async {
     final prefs = await SharedPreferences.getInstance();
+    total = prefs.getInt('gapino_game_total') ?? 0;
+    best = prefs.getInt('gapino_game_best') ?? 0;
+    played = prefs.getInt('gapino_game_played') ?? 0;
     coins = prefs.getInt('gapino_coins') ?? 120;
     coinBalance.value = coins;
-    unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
+    unlockedStages.addAll(
+      prefs.getStringList('gapino_unlocked_stages') ?? const [],
+    );
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
     final key = '$game|$stage';
     if (unlockedStages.contains(key) || stage == 1) return true;
     if (coins < amount) return false;
-    coins -= amount;
-    unlockedStages.add(key);
-    coinBalance.value = coins;
+    final nextCoins = coins - amount;
+    final nextStages = {...unlockedStages, key};
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('gapino_coins', coins);
-    await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
+    final coinsSaved = await prefs.setInt('gapino_coins', nextCoins);
+    final stagesSaved = await prefs.setStringList(
+      'gapino_unlocked_stages',
+      nextStages.toList(),
+    );
+    if (!coinsSaved || !stagesSaved) {
+      persistenceFailed = true;
+      return false;
+    }
+    coins = nextCoins;
+    unlockedStages
+      ..clear()
+      ..addAll(nextStages);
+    coinBalance.value = coins;
+    persistenceFailed = false;
     return true;
   }
 
   static void add(int points) {
+    if (points <= 0) return;
     total += points;
     played++;
     if (total > best) best = total;
     coins += max(1, points ~/ 10);
     coinBalance.value = coins;
-    SharedPreferences.getInstance().then((prefs) => prefs.setInt('gapino_coins', coins));
+    final savedTotal = total;
+    final savedBest = best;
+    final savedPlayed = played;
+    final savedCoins = coins;
+    _saveQueue = _saveQueue.catchError((_) {}).then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      final results = await Future.wait<bool>([
+        prefs.setInt('gapino_game_total', savedTotal),
+        prefs.setInt('gapino_game_best', savedBest),
+        prefs.setInt('gapino_game_played', savedPlayed),
+        prefs.setInt('gapino_coins', savedCoins),
+      ]);
+      if (results.any((saved) => !saved)) {
+        persistenceFailed = true;
+        throw StateError('Game progress could not be persisted.');
+      }
+      persistenceFailed = false;
+    }).catchError((_) {
+      persistenceFailed = true;
+    });
   }
 }
 
