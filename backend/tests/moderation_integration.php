@@ -50,7 +50,7 @@ try {
     $row = $locked->fetch();
     check($row !== false && $row['status'] === 'open', 'a new moderation report is eligible for a decision');
     $pdo->prepare("UPDATE reports SET status='resolved' WHERE id=:id")->execute(['id' => $resolvedReport]);
-    $audit = $pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,report_id,details) VALUES(:admin,'report_resolved',:target,:report,'{"new_status":"resolved"}'::jsonb)");
+    $audit = $pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,report_id,details) VALUES(:admin,'report_resolved',:target,:report,jsonb_build_object('previous_status','open','new_status','resolved','block_target',false))");
     $audit->execute(['admin' => $admin, 'target' => $target, 'report' => $resolvedReport]);
     $pdo->exec('RELEASE SAVEPOINT successful_decision');
 
@@ -82,11 +82,13 @@ try {
     $blockUser->execute(['id' => $target]);
     check($blockUser->rowCount() === 1, 'moderation block action changes only a non-admin target');
     $pdo->prepare("UPDATE reports SET status='resolved' WHERE id=:id")->execute(['id' => $blockedReport]);
-    $audit->execute(['admin' => $admin, 'target' => $target, 'report' => $blockedReport]);
+    $blockAudit = $pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,report_id,details) VALUES(:admin,'report_resolved_and_block',:target,:report,jsonb_build_object('previous_status','open','new_status','resolved','block_target',true))");
+    $blockAudit->execute(['admin' => $admin, 'target' => $target, 'report' => $blockedReport]);
     $pdo->exec('RELEASE SAVEPOINT block_decision');
     $blocked = $pdo->prepare('SELECT is_blocked FROM users WHERE id=:id');
     $blocked->execute(['id' => $target]);
-    check($blocked->fetchColumn() === true || $blocked->fetchColumn() === 't', 'block decision persists the target account restriction');
+    $blockedValue = $blocked->fetchColumn();
+    check($blockedValue === true || $blockedValue === 't' || $blockedValue === '1', 'block decision persists the target account restriction');
     $status->execute(['id' => $blockedReport]);
     check($status->fetchColumn() === 'resolved', 'block decision and report resolution persist together');
     $auditCount->execute(['id' => $blockedReport]);
