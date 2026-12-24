@@ -71,6 +71,8 @@ jobs:
         run: php backend/tests/wallet_integration.php
       - name: Run PostgreSQL chat request idempotency checks
         run: php backend/tests/chat_request_integration.php
+      - name: Run PostgreSQL chat acceptance integration checks
+        run: php backend/tests/chat_acceptance_integration.php
 
   flutter:
     runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
