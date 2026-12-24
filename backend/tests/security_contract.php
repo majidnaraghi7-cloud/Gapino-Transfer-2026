@@ -108,6 +108,10 @@ $checks = [
         && strpos($admin, '$pdo->beginTransaction();') !== false
         && strpos($admin, '$pdo->commit();') !== false
         && strpos($admin, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
+    'production CORS requires an explicit allowlisted origin' =>
+        strpos($api, "\$isLocal && \$allowedOrigins === []") !== false
+        && strpos($api, "in_array(\$requestOrigin, \$allowedOrigins, true)") !== false
+        && strpos($api, "header('Vary: Origin');") !== false,
     'profile server validation enforces lengths and secure avatar URLs' =>
         strpos($api, 'mb_strlen($displayName)>80') !== false
         && strpos($api, 'mb_strlen($bio)>300') !== false
