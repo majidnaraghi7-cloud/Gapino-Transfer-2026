@@ -156,6 +156,15 @@ class _GapinoPageTransitionsBuilder extends PageTransitionsBuilder {
   }
 }
 
+String dailyChallengeProgressPrefix(String? ownerId) {
+  if (ownerId == null || ownerId.isEmpty) return 'gapino_challenge_guest';
+  final scope = base64Url.encode(utf8.encode(ownerId)).replaceAll('=', '');
+  return 'gapino_challenge_$scope';
+}
+
+DateTime previousCalendarDay(DateTime date) =>
+    DateTime(date.year, date.month, date.day - 1);
+
 class GameScore {
   static int total = 0;
   static int best = 0;
@@ -541,11 +550,9 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     super.initState();
     final now = DateTime.now();
     dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    final ownerId = ApiService.instance.currentUser?['id']?.toString();
-    final accountScope = ownerId == null || ownerId.isEmpty
-        ? 'guest'
-        : base64Url.encode(utf8.encode(ownerId)).replaceAll('=', '');
-    progressPrefix = 'gapino_challenge_$accountScope';
+    progressPrefix = dailyChallengeProgressPrefix(
+      ApiService.instance.currentUser?['id']?.toString(),
+    );
     final seed = now.year * 10000 + now.month * 100 + now.day;
     final pool = List<QuizQuestion>.from(QuestionBank.all)
       ..shuffle(Random(seed));
@@ -561,7 +568,9 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
         streak = (prefs.getInt('${progressPrefix}_streak') ?? 0).clamp(0, 1000000).toInt();
         if (prefs.getString('${progressPrefix}_day') == dayKey) {
           completed = true;
-          savedScore = prefs.getInt('${progressPrefix}_score') ?? 0;
+          savedScore = (prefs.getInt('${progressPrefix}_score') ?? 0)
+              .clamp(0, 100)
+              .toInt();
         }
         loadingProgress = false;
         storageError = null;
@@ -593,8 +602,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final now = DateTime.now();
-      final yesterday = DateTime(now.year, now.month, now.day)
-          .subtract(const Duration(days: 1));
+      final yesterday = previousCalendarDay(now);
       final yesterdayKey = '${yesterday.year.toString().padLeft(4, '0')}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
       final lastDay = prefs.getString('${progressPrefix}_day');
       final previousStreak = prefs.getInt('${progressPrefix}_streak') ?? 0;

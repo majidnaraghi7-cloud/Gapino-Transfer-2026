@@ -28,6 +28,26 @@ void main() {
     expect(GameScore.total, 55);
     expect(GameScore.best, 40);
     expect(GameScore.played, 2);
+    addTearDown(() {
+      GameScore.total = 0;
+      GameScore.best = 0;
+      GameScore.played = 0;
+    });
+  });
+
+  test('daily challenge storage keys are isolated by account', () {
+    final accountA = dailyChallengeProgressPrefix('account-a');
+    final accountB = dailyChallengeProgressPrefix('account-b');
+    final guest = dailyChallengeProgressPrefix(null);
+
+    expect(accountA, isNot(accountB));
+    expect(accountA, isNot(guest));
+    expect(accountB, isNot(guest));
+  });
+
+  test('previous challenge day uses calendar arithmetic across month boundaries', () {
+    expect(previousCalendarDay(DateTime(2026, 1, 1)), DateTime(2025, 12, 31));
+    expect(previousCalendarDay(DateTime(2026, 3, 1)), DateTime(2026, 2, 28));
   });
 
   testWidgets('Gapino app loads', (WidgetTester tester) async {

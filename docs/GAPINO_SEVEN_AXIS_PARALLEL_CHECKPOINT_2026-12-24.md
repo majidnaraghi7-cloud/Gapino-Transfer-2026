@@ -95,3 +95,5 @@ Additional source changes recorded after the earlier checkpoint:
 - Mystery Case checkpoints now use an account-specific preference key; the active game captures the account identity when its progress store is created. Added a regression test proving account A cannot read or clear account B's checkpoint.
 - Removed a redundant nullable check in the Revenue Hub network-fallback path after the earlier guard has already promoted the owner key to non-null.
 - These source changes await the single integrated CI run agreed for the end of this batch. They are not yet verified by Flutter Analyze/Test or by a real-device run.
+
+- Final challenge review also clamps restored scores to the valid 0–100 range and computes the prior streak day by calendar date rather than subtracting a fixed 24-hour duration (avoiding daylight-saving boundary errors). Small pure-function regression tests cover account namespaces and month boundaries.
