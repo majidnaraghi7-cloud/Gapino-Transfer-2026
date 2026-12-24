@@ -352,9 +352,20 @@ func _finish_race(completed: bool) -> void:
 	start_button.text = "مسابقه دوباره"
 	if completed:
 		hud_status.text = "پایان مسابقه! امتیاز نهایی: %d" % score
+		_send_score_to_gapino(score)
 	else:
 		hud_status.text = "برخورد با مانع؛ امتیاز این دور: %d" % score
 	_update_hud()
+
+func _send_score_to_gapino(final_score: int) -> void:
+	if not Engine.has_singleton("GapinoHostPlugin"):
+		_report("BRIDGE-001", "score", "GapinoHostPlugin singleton is unavailable; completed race score was not delivered.", true)
+		return
+	var bridge = Engine.get_singleton("GapinoHostPlugin")
+	if bridge == null or not bridge.has_method("submitScore"):
+		_report("BRIDGE-002", "score", "Bridge singleton does not expose submitScore(score).", true)
+		return
+	bridge.submitScore(maxi(0, final_score))
 
 func _update_hud() -> void:
 	if is_instance_valid(hud_score):
