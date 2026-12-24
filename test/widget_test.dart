@@ -134,7 +134,10 @@ void main() {
     expect(find.text('Draft B'), findsNothing);
 
     ApiService.instance.currentUser = {'id': 'account-b'};
-    await tester.pump();
+    // Rebuild the same route so its account-scope check runs after the switch.
+    await tester.pumpWidget(const MaterialApp(
+      home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
+    ));
     await tester.pumpAndSettle();
     expect(find.text('Draft B'), findsOneWidget);
     expect(find.text('Draft A'), findsNothing);
