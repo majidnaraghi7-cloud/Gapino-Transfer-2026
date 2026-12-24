@@ -379,6 +379,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const SizedBox(height: 6),
               _recentPerformanceChart(),
               const SizedBox(height: 8),
+              const Text('جدول رکوردهای برتر', style: TextStyle(color: Color(0xFFFF79B8), fontWeight: FontWeight.bold)),
+              const SizedBox(height: 5),
+              _localLeaderboard(),
+              const SizedBox(height: 8),
               const Text('تاریخچه اخیر', style: TextStyle(fontWeight: FontWeight.bold)),
               if (_raceHistory.isEmpty) const Text('هنوز مسابقه‌ای ثبت نشده است.', style: TextStyle(color: Colors.white54, fontSize: 11)),
               ..._raceHistory.take(3).map((entry) {
@@ -535,6 +539,38 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           );
         }),
       ),
+    );
+  }
+
+  Widget _localLeaderboard() {
+    final records = <List<String>>[];
+    for (final entry in _raceHistory) {
+      final parts = entry.split('|');
+      if (parts.length < 6 || int.tryParse(parts[2]) == null) continue;
+      records.add(parts);
+    }
+    records.sort((a, b) => (int.tryParse(b[2]) ?? 0).compareTo(int.tryParse(a[2]) ?? 0));
+    final topRecords = records.take(5).toList();
+    if (topRecords.isEmpty) {
+      return const Text('هنوز رکوردی برای رتبه‌بندی ثبت نشده است.', style: TextStyle(color: Colors.white54, fontSize: 11));
+    }
+    return Column(
+      children: List.generate(topRecords.length, (index) {
+        final parts = topRecords[index];
+        final carIndex = parts.length >= 7 ? int.tryParse(parts[6]) : null;
+        final carName = carIndex != null && carIndex >= 0 && carIndex < _cars.length
+            ? _cars[carIndex]
+            : 'خودروی ثبت‌شده قدیمی';
+        final score = int.tryParse(parts[2]) ?? 0;
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            SizedBox(width: 24, child: Text('${index + 1}.', style: TextStyle(color: index == 0 ? const Color(0xFFFFD166) : Colors.white54, fontWeight: FontWeight.bold))),
+            Expanded(child: Text('$carName • مرحله ${parts[1]}', style: const TextStyle(color: Colors.white70, fontSize: 11))),
+            Text('$score امتیاز', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 11, fontWeight: FontWeight.bold)),
+          ]),
+        );
+      }),
     );
   }
 
