@@ -376,7 +376,7 @@ class _PremiumNavigationBar extends StatelessWidget {
                   border: selected ? Border.all(color: const Color(0xFFE56B72).withValues(alpha: .34)) : null,
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(item.$1, size: 20, color: selected ? const Color(0xFFFFD27A) : Colors.white54),
+                  Icon(item.$1, size: 20, semanticLabel: item.$2, color: selected ? const Color(0xFFFFD27A) : Colors.white54),
                   const SizedBox(height: 4),
                   Text(item.$2, style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.w900 : FontWeight.w600, color: selected ? Colors.white : Colors.white54)),
                 ]),
@@ -1388,12 +1388,13 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
   Future<Map<String, dynamic>?> _loadAccount() async {
     final api = ApiService.instance;
     final version = ++_accountLoadVersion;
+    String? ownerId;
     try {
       await api.restore();
       if (!mounted || version != _accountLoadVersion || !api.isLoggedIn) {
         return null;
       }
-      final ownerId = api.currentUser?['id']?.toString();
+      ownerId = api.currentUser?['id']?.toString();
       if (ownerId == null || ownerId.isEmpty) return null;
       final profile = await api.me();
       if (!mounted || version != _accountLoadVersion ||
@@ -1402,10 +1403,11 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
       }
       return profile;
     } catch (_) {
-      // A cached signed-in identity is still useful when the profile endpoint
-      // is temporarily unavailable, but never return another account's data.
+      // A cached identity is safe only while the same account still owns the
+      // active session; never fall back to a newly switched account.
       if (!mounted || version != _accountLoadVersion ||
-          !api.isLoggedIn) return null;
+          !api.isLoggedIn || ownerId == null ||
+          api.currentUser?['id']?.toString() != ownerId) return null;
       return api.currentUser;
     }
   }
