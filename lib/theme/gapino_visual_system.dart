@@ -205,8 +205,9 @@ class _AtmospherePainter extends CustomPainter {
       old.phase != phase || old.palette != palette;
 }
 
-/// Reusable luminous glass panel with restrained perspective-like elevation.
-class GapinoGlassPanel extends StatelessWidget {
+/// Reusable luminous glass panel with restrained perspective-like elevation
+/// and a small tactile press response. This is UI depth, not 3D geometry.
+class GapinoGlassPanel extends StatefulWidget {
   final Widget child;
   final GapinoPalette palette;
   final EdgeInsetsGeometry padding;
@@ -215,20 +216,36 @@ class GapinoGlassPanel extends StatelessWidget {
     this.padding = const EdgeInsets.all(18), this.onTap});
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(24),
-      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [palette.surface.withValues(alpha: .96), palette.background.withValues(alpha: .92)]),
-      border: Border.all(color: palette.accent.withValues(alpha: .35)),
-      boxShadow: [
-        BoxShadow(color: palette.glow, blurRadius: 26, spreadRadius: -8, offset: const Offset(0, 10)),
-        const BoxShadow(color: Color(0x88000000), blurRadius: 18, offset: Offset(0, 9)),
-      ],
+  State<GapinoGlassPanel> createState() => _GapinoGlassPanelState();
+}
+
+class _GapinoGlassPanelState extends State<GapinoGlassPanel> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: _pressed && widget.onTap != null ? .985 : 1,
+    duration: const Duration(milliseconds: 140),
+    curve: Curves.easeOutCubic,
+    child: Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [widget.palette.surface.withValues(alpha: .96), widget.palette.background.withValues(alpha: .92)]),
+        border: Border.all(color: widget.palette.accent.withValues(alpha: .35)),
+        boxShadow: [
+          BoxShadow(color: widget.palette.glow, blurRadius: 26, spreadRadius: -8, offset: const Offset(0, 10)),
+          const BoxShadow(color: Color(0x88000000), blurRadius: 18, offset: Offset(0, 9)),
+        ],
+      ),
+      child: Material(color: Colors.transparent, child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: widget.onTap,
+        onHighlightChanged: widget.onTap == null
+            ? null
+            : (value) => setState(() => _pressed = value),
+        child: Padding(padding: widget.padding, child: widget.child))),
     ),
-    child: Material(color: Colors.transparent, child: InkWell(
-      borderRadius: BorderRadius.circular(24), onTap: onTap,
-      child: Padding(padding: padding, child: child))),
   );
 }
