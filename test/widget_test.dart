@@ -120,10 +120,10 @@ void main() {
   });
 
   testWidgets('Advertising drafts reload into the newly active account', (WidgetTester tester) async {
-    await ApiService.instance.logout();
-    // Seed the mock store through its public API after logout. This avoids
-    // relying on singleton cache state left by earlier widget tests.
+    // Reset the mock before touching the preferences singleton, then clear
+    // only auth state. Account-scoped advertising drafts must remain intact.
     SharedPreferences.setMockInitialValues({});
+    await ApiService.instance.logout();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       'gapino_ad_drafts_account-a',
