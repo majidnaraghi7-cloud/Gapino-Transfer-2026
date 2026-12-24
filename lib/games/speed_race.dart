@@ -26,6 +26,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   static const _cars = ['اسپرت قرمز', 'کوپه آبی', 'سوپراسپرت مشکی'];
   static const _weatherOptions = ['آفتابی', 'بارانی', 'مه‌آلود'];
 
+  int get _carSpeedBonus => _carIndex == 2 ? 2 : 0;
+  int get _carDriftBonus => _carIndex == 1 ? 2 : 0;
+
+  String get _carProfile => switch (_carIndex) {
+    1 => 'فرمان‌پذیری بهتر • امتیاز دریفت بیشتر',
+    2 => 'شتاب بالاتر • امتیاز سرعت بیشتر',
+    _ => 'خودروی متعادل • عملکرد استاندارد',
+  };
+
   @override
   void initState() {
     super.initState();
@@ -58,9 +67,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         _seconds--;
         _trafficLane = _random.nextInt(3);
         _advanceRival();
-        _score += _nitroActive ? 5 + _engineLevel : 2 + _engineLevel;
+        _score += (_nitroActive ? 5 : 2) + _engineLevel + _carSpeedBonus;
         if (_driftTicks > 0) {
-          _score += 4 + _handlingLevel;
+          _score += 4 + _handlingLevel + _carDriftBonus;
           _driftTicks--;
         }
         _nitro = min(100, _nitro + 2);
@@ -160,6 +169,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
                 setState(() => _carIndex = v);
                 modalSetState(() {});
               },
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(_carProfile, style: const TextStyle(color: Color(0xFFFFC857), fontSize: 12)),
             ),
             ListTile(
               title: Text('تقویت موتور - سطح $_engineLevel از ۵'),
