@@ -810,7 +810,7 @@ class ApiService {
       validUuid &&
       score >= 0 &&
       score <= 100000 &&
-      (game != 'mystery_case' || completed);
+      completed;
 }
 
 /// Prevents protected endpoints from being called with an absent session.
