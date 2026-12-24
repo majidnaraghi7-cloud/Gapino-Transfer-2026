@@ -135,7 +135,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       final prefs = await SharedPreferences.getInstance();
       final key = 'gapino.speed_race.best.stage_${widget.stage}';
       final previous = prefs.getInt(key) ?? 0;
-      final next = math.max(previous, _score);
+      final next = math.max(previous, _score).toInt();
       await prefs.setInt(key, next);
       if (mounted && next != _bestScore) setState(() => _bestScore = next);
     } catch (_) {}
