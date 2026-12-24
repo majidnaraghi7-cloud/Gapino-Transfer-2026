@@ -6,14 +6,6 @@ on:
     branches:
       - main
       - work/gapino-ci-test-fixes-2026-12-24
-    paths:
-      - 'backend/**'
-      - 'lib/**'
-      - 'test/**'
-      - 'assets/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - '.github/workflows/**'
   pull_request:
     paths:
       - 'backend/**'
@@ -24,7 +16,7 @@ on:
       - 'pubspec.lock'
       - '.github/workflows/**'
 
-# A branch push is validated by its pull_request event, not by a duplicate push run.
+# Validate every push to the QA branch so test-only commits cannot bypass CI.
 # Cancel superseded validations for the same PR/branch.
 concurrency:
   group: gapino-quality-${{ github.event.pull_request.head.ref || github.ref }}
