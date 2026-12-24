@@ -47,6 +47,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
       _error = null;
       _partialLoadIssue = false;
     });
+    String? ownerId;
     try {
       await _api.restore();
       if (!mounted || version != _loadVersion) return;
@@ -61,7 +62,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
         });
         return;
       }
-      final ownerId = _api.currentUser?['id']?.toString();
+      ownerId = _api.currentUser?['id']?.toString();
       if (ownerId == null || ownerId.isEmpty) {
         setState(() { _loading = false; _error = 'حساب کاربری معتبر نیست؛ دوباره وارد شوید.'; });
         return;
@@ -104,7 +105,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
       });
     } catch (e) {
       if (!mounted || version != _loadVersion ||
-          (_api.isLoggedIn && _api.currentUser?['id']?.toString() == null)) return;
+          (ownerId != null && ownerId != _api.currentUser?['id']?.toString())) return;
       setState(() {
         _error = e.toString().replaceFirst('Exception: ', '');
         _outboxSyncIssue = _api.hasPendingOutboxSyncIssue;
