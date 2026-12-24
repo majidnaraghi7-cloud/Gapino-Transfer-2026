@@ -695,16 +695,25 @@ class ApiService {
     if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
       throw StateError('حساب کاربری هنگام ذخیره پروفایل تغییر کرده است؛ پاسخ قبلی نادیده گرفته شد.');
     }
-    currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    final updatedUser = Map<String, dynamic>.from(result['user'] as Map);
+    if (updatedUser['id']?.toString() != ownerId) {
+      throw StateError('شناسه حساب پاسخ پروفایل با حساب درخواست‌دهنده مطابقت ندارد.');
+    }
     final prefs = await SharedPreferences.getInstance();
     if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
       throw StateError('حساب کاربری تغییر کرده است؛ ذخیره محلی پروفایل متوقف شد.');
     }
-    final saved = await prefs.setString('gapino_user', jsonEncode(currentUser));
+    final saved = await prefs.setString('gapino_user', jsonEncode(updatedUser));
     if (!saved) {
       throw StateError('پروفایل در سرور به‌روزرسانی شد، اما ذخیره نسخه محلی آن انجام نشد.');
     }
-    return currentUser!;
+    // Persistence yields to other session operations. Publish only after a
+    // second owner check so an old response cannot replace a newer session.
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
+      throw StateError('حساب کاربری هنگام ذخیره پروفایل تغییر کرده است؛ پاسخ قبلی اعمال نشد.');
+    }
+    currentUser = updatedUser;
+    return updatedUser;
   }
 
   Future<Map<String, dynamic>> me() async {
