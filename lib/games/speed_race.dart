@@ -175,12 +175,22 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = const Color(0xFFFFC857);
+    const accent = Color(0xFFFF4FA3);
     return Scaffold(
-      backgroundColor: const Color(0xFF100D1B),
+      backgroundColor: const Color(0xFF100B14),
       appBar: AppBar(
-        title: const Text('مسابقه سرعت'),
-        backgroundColor: const Color(0xFF211A32),
+        elevation: 0,
+        title: const Text('مسابقه سرعت', style: TextStyle(fontWeight: FontWeight.w900)),
+        backgroundColor: const Color(0xFF170F1B),
+        flexibleSpace: const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF3A1731), Color(0xFF170F1B)],
+            ),
+          ),
+        ),
         actions: [IconButton(onPressed: _openGarage, icon: const Icon(Icons.garage_outlined), tooltip: 'گاراژ')],
       ),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(14), children: [
@@ -190,7 +200,13 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           _stat('زمان', '$_seconds'),
         ]),
         const SizedBox(height: 12),
-        Card(color: const Color(0xFF211A32), child: Padding(
+        Card(
+          color: const Color(0xFF211522),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(17),
+            side: BorderSide(color: accent.withValues(alpha: .22)),
+          ),
+          child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
             Expanded(child: Text('خودرو: ${_cars[_carIndex]}', maxLines: 1, overflow: TextOverflow.ellipsis)),
@@ -272,14 +288,14 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     constraints: const BoxConstraints(minWidth: 88),
     padding: const EdgeInsets.symmetric(horizontal:12,vertical:10),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(colors:[Color(0xFF302344),Color(0xFF1B1728)]),
+      gradient: const LinearGradient(colors:[Color(0xFF3A1B35),Color(0xFF1B1420)]),
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color:const Color(0xFFFFC857).withValues(alpha:.2)),
+      border: Border.all(color:const Color(0xFFFF4FA3).withValues(alpha:.24)),
     ),
     child: Column(children: [
       Text(label, style: const TextStyle(color: Colors.white60, fontSize: 10)),
       const SizedBox(height:3),
-      Text(value, style: const TextStyle(color: Color(0xFFFFC857), fontSize: 19, fontWeight: FontWeight.w900)),
+      Text(value, style: const TextStyle(color: Color(0xFFFF4FA3), fontSize: 19, fontWeight: FontWeight.w900)),
     ]),
   );
 
