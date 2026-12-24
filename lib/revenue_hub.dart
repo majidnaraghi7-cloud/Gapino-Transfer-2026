@@ -42,6 +42,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
 
   Future<void> _refreshRevenueHub() async {
     if (!mounted || busy) return;
+    final ownerKey = _localDraftsKey;
     setState(reload);
     // Each FutureBuilder owns its section's error state. A failed ads request
     // must not make a successful services refresh look like a total failure.
@@ -50,6 +51,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       services.then<void>((_) {}).catchError((_) {}),
     ];
     await Future.wait(pending);
+    if (!mounted || ownerKey != _localDraftsKey) return;
     await _loadLocalAdDrafts();
   }
   String get _localDraftsKey => 'gapino_ad_drafts_${api.currentUser?['id']?.toString() ?? ''}';
@@ -72,7 +74,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       if (!mounted || key != _localDraftsKey) return;
       setState(() { _localAdDrafts = loaded; _loadingLocalDrafts = false; });
     } catch (error) {
-      if (mounted) {
+      if (mounted && key == _localDraftsKey) {
         setState(() { _localAdDrafts = []; _loadingLocalDrafts = false; });
         message('خواندن پیش‌نویس‌های محلی ممکن نشد: $error');
       }
