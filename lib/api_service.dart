@@ -708,9 +708,25 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> me() async {
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !isLoggedIn) {
+      throw StateError('برای دریافت پروفایل، ورود معتبر لازم است.');
+    }
     final result = await _request('GET', '/v1/me', auth: true);
-    currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    // Do not let a late profile response from a previous session replace the
+    // account that is currently active.
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
+      throw StateError('حساب کاربری هنگام دریافت پروفایل تغییر کرده است؛ پاسخ قبلی نادیده گرفته شد.');
+    }
+    final user = Map<String, dynamic>.from(result['user'] as Map);
+    if (user['id']?.toString() != ownerId) {
+      throw StateError('شناسه حساب پاسخ پروفایل با حساب درخواست‌دهنده مطابقت ندارد.');
+    }
+    currentUser = user;
     final prefs = await SharedPreferences.getInstance();
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
+      throw StateError('حساب کاربری تغییر کرده است؛ ذخیره محلی پروفایل متوقف شد.');
+    }
     final saved = await prefs.setString('gapino_user', jsonEncode(currentUser));
     if (!saved) {
       throw StateError('دریافت پروفایل موفق بود، اما ذخیره نسخه محلی آن انجام نشد.');
