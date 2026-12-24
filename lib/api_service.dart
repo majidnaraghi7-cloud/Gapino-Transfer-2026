@@ -89,12 +89,9 @@ class ApiService {
     }
 
     if (invalidCache || (raw == null && restoredToken != null)) {
-      // Do not let cleanup from an old restore erase credentials written by
-      // a newer login while the preference operation was in flight.
-      if (_sessionVersion != restoreVersion) return;
-      await prefs.remove('gapino_token');
-      if (_sessionVersion != restoreVersion) return;
-      await prefs.remove('gapino_user');
+      // Ignore an incomplete/corrupt persisted identity in memory. Avoid
+      // asynchronous disk cleanup here: a login could write fresh credentials
+      // while a remove operation is still pending and have them erased.
       if (_sessionVersion != restoreVersion) return;
       _token = null;
       currentUser = null;
