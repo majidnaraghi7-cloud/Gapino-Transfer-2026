@@ -191,33 +191,47 @@ class ApiService {
 
   String _cacheKey(String kind, String id, String ownerId) =>
       'gapino_cache_${ownerId}_${kind}_$id';
-  Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
-    final ownerId = currentUser?['id']?.toString();
-    if (ownerId == null || ownerId.isEmpty) return [];
+  Future<List<Map<String, dynamic>>> _cachedMessages(
+    String kind,
+    String id,
+    String ownerId,
+  ) async {
+    if (ownerId.isEmpty) return [];
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_cacheKey(kind, id, ownerId));
     if (raw == null) return [];
-    try { return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList(); }
-    catch (_) { return []; }
+    try {
+      return (jsonDecode(raw) as List)
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (_) {
+      return [];
+    }
   }
   Future<void> _saveMessages(String kind, String id, String ownerId, List<Map<String, dynamic>> items) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_cacheKey(kind, id, ownerId), jsonEncode(items));
   }
 
-  Future<List<Map<String, dynamic>>> _withPending(String kind, String id, List<Map<String, dynamic>> serverItems) async {
+  Future<List<Map<String, dynamic>>> _withPending(
+    String kind,
+    String id,
+    String ownerId,
+    List<Map<String, dynamic>> serverItems,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
+    // Cached server messages and pending messages must belong to the same
+    // account snapshot. A switch during the async read returns no stale data.
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) return [];
     final queue = _readQueue(prefs);
-    final ownerId = currentUser?['id']?.toString();
     final pending = queue.where((m) =>
-      ownerId != null &&
       m['owner_user_id']?.toString() == ownerId &&
       m['kind'] == kind &&
       m['destination_id'].toString() == id
     ).map((m) => <String, dynamic>{
       'id': m['client_message_id'], 'client_message_id': m['client_message_id'],
       'body': m['body'], 'created_at': m['created_at'], 'status': 'pending',
-      'sender_id': currentUser?['id'],
+      'sender_id': ownerId,
     }).toList();
     final merged = <String, Map<String, dynamic>>{};
     for (final m in [...serverItems, ...pending]) {
@@ -228,9 +242,14 @@ class ApiService {
     return result;
   }
 
-  Future<void> _refreshRemoteMessages(String kind, String id) async {
-    final ownerId = currentUser?['id']?.toString();
-    if (ownerId == null || ownerId.isEmpty || !isLoggedIn) return;
+  Future<void> _refreshRemoteMessages(
+    String kind,
+    String id,
+    String ownerId,
+  ) async {
+    if (ownerId.isEmpty ||
+        currentUser?['id']?.toString() != ownerId ||
+        !isLoggedIn) return;
     final path = kind == 'room' ? '/v1/rooms/$id/messages' : '/v1/conversations/$id/messages';
     try {
       final result = await _request('GET', path, auth: true);
@@ -243,9 +262,12 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> messages(String roomId) async {
-    final cached = await _cachedMessages('room', roomId);
-    unawaited(_refreshRemoteMessages('room', roomId));
-    return _withPending('room', roomId, cached);
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !isLoggedIn) return [];
+    final cached = await _cachedMessages('room', roomId, ownerId);
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) return [];
+    unawaited(_refreshRemoteMessages('room', roomId, ownerId));
+    return _withPending('room', roomId, ownerId, cached);
   }
 
   Future<void> sendRoomMessage(String roomId, String text, {String? replyTo}) async {
@@ -284,9 +306,12 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> conversationMessages(String conversationId) async {
-    final cached = await _cachedMessages('conversation', conversationId);
-    unawaited(_refreshRemoteMessages('conversation', conversationId));
-    return _withPending('conversation', conversationId, cached);
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !isLoggedIn) return [];
+    final cached = await _cachedMessages('conversation', conversationId, ownerId);
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) return [];
+    unawaited(_refreshRemoteMessages('conversation', conversationId, ownerId));
+    return _withPending('conversation', conversationId, ownerId, cached);
   }
 
   Future<void> sendPrivateMessage(String conversationId, String text, {String? replyTo}) async {
@@ -320,6 +345,11 @@ class ApiService {
       throw StateError('برای ذخیره پیام، ورود معتبر لازم است.');
     }
     await _withOutboxLock(() async {
+      // The user may switch accounts while waiting for the queue lock.
+      // Do not enqueue text entered in one account under another session.
+      if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
+        throw StateError('حساب کاربری هنگام ثبت پیام تغییر کرده است؛ دوباره تلاش کنید.');
+      }
       final prefs = await SharedPreferences.getInstance();
       final queue = _readQueue(prefs);
       final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
@@ -384,6 +414,13 @@ class ApiService {
       });
     } finally {
       _flushingOutbox = false;
+      // If another account became active while the previous account's flush
+      // was in flight, give the new account's own queue a chance to resume.
+      final nextOwnerId = currentUser?['id']?.toString();
+      if (isLoggedIn && nextOwnerId != null && nextOwnerId.isNotEmpty &&
+          nextOwnerId != ownerId) {
+        unawaited(flushOutbox());
+      }
     }
   }
 
