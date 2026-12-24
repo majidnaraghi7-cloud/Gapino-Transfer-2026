@@ -43,6 +43,7 @@ class ApiService {
   static final ApiService instance = ApiService._();
   static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: '');
   String? _token;
+  int _sessionVersion = 0;
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
   bool _outboxSyncFailed = false;
@@ -97,8 +98,13 @@ class ApiService {
     }
     if (!configured) throw Exception('نشانی سرور هنوز تنظیم نشده است.');
     final uri = Uri.parse('$baseUrl$path');
+    final requestToken = auth ? _token : null;
+    final requestOwnerId = auth ? currentUser?['id']?.toString() : null;
+    final requestSessionVersion = _sessionVersion;
     final headers = <String, String>{'Content-Type': 'application/json', 'Accept': 'application/json'};
-    if (auth && isLoggedIn) headers['Authorization'] = 'Bearer $_token';
+    if (auth && requestToken != null && requestToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $requestToken';
+    }
     if (extraHeaders != null) headers.addAll(extraHeaders);
     late http.Response response;
     if (method == 'GET') {
@@ -107,18 +113,32 @@ class ApiService {
       response = await http.post(uri, headers: headers, body: jsonEncode(data ?? {})).timeout(const Duration(seconds: 8));
     }
     if (auth && response.statusCode == 401) {
-      // A rejected bearer token is no longer a usable local session. Clear
-      // memory first so no later request can reuse it, then clean the cache.
-      _token = null;
-      currentUser = null;
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove('gapino_token');
-        await prefs.remove('gapino_user');
-      } catch (_) {
-        // Keep the in-memory session invalid even if disk cleanup is unavailable.
+      // A delayed 401 may belong to a previous account. Invalidate only the
+      // exact session that issued this request; never erase a newer login.
+      if (_sessionVersion == requestSessionVersion &&
+          _token == requestToken &&
+          currentUser?['id']?.toString() == requestOwnerId) {
+        final invalidatedVersion = ++_sessionVersion;
+        _token = null;
+        currentUser = null;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          // A login/logout may have happened while preferences were opening.
+          if (_sessionVersion == invalidatedVersion &&
+              _token == null &&
+              currentUser == null) {
+            await prefs.remove('gapino_token');
+            if (_sessionVersion == invalidatedVersion &&
+                _token == null &&
+                currentUser == null) {
+              await prefs.remove('gapino_user');
+            }
+          }
+        } catch (_) {
+          // Keep the in-memory session invalid even if disk cleanup is unavailable.
+        }
       }
-      throw Exception('نشست شما معتبر نیست یا منقضی شده است؛ دوباره وارد شوید.');
+      throw Exception('نشست این درخواست معتبر نیست یا منقضی شده است؛ وضعیت ورود فعلی حفظ شد.');
     }
     Map<String, dynamic> body;
     try { body = Map<String, dynamic>.from(jsonDecode(response.body)); }
@@ -135,6 +155,7 @@ class ApiService {
 
   Future<void> verifyOtp(String phone, String code) async {
     final result = await _request('POST', '/v1/auth/verify-otp', data: {'phone': phone, 'code': code});
+    ++_sessionVersion;
     _token = result['token']?.toString();
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
     final prefs = await SharedPreferences.getInstance();
@@ -155,7 +176,8 @@ class ApiService {
   }
 
   Future<void> logout() async {
-    // Clear the in-memory session immediately, even if disk cleanup fails.
+    // Invalidate in-flight responses before clearing the active session.
+    ++_sessionVersion;
     _token = null;
     currentUser = null;
     final prefs = await SharedPreferences.getInstance();
