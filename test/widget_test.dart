@@ -11,6 +11,7 @@ import 'package:gapino/advertising_hub.dart';
 import 'package:gapino/gold_hub.dart';
 import 'package:gapino/board_games_hub.dart';
 import 'package:gapino/presentation/gapino_hub.dart';
+import 'package:gapino/admin_center.dart';
 
 void main() {
   setUp(() {
@@ -105,6 +106,21 @@ void main() {
 
     expect(find.text('حساب کاربری گپینو'), findsOneWidget);
     expect(find.text('ورود'), findsOneWidget);
+  });
+
+  testWidgets('Admin center exposes its four management areas while loading', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AdminCenterPage()));
+
+    // Verify the admin shell on its first frame without depending on a live API.
+    expect(find.text('مرکز مدیریت گپینو'), findsOneWidget);
+    expect(find.text('گزارش‌ها'), findsOneWidget);
+    expect(find.text('کاربران'), findsOneWidget);
+    expect(find.text('درآمد'), findsOneWidget);
+    expect(find.text('سوابق'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    // Detach the page before its asynchronous API requests can affect this test.
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('Gold hub keeps wallet and subscription under one destination', (WidgetTester tester) async {
