@@ -313,34 +313,35 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     }
   }
 
-  void _saveProgress() {
+  Future<bool> _saveProgress() {
     final engine = _engine;
     final solved = _solved;
     final outcome = _outcome;
-    // A previous storage failure must not permanently poison the save queue.
-    _saveQueue = _saveQueue
+    // Keep writes ordered, but expose persistence success to reward callers.
+    final pendingSave = _saveQueue
         .catchError((_) {})
         .then((_) => _progressStore.save(
               engine: engine,
               solved: solved,
               outcome: outcome,
-            ))
-        .then((_) {
-          if (mounted && _progressSaveFailed) {
-            setState(() => _progressSaveFailed = false);
-          }
-        })
-        .catchError((_) {
-          if (mounted && !_progressSaveFailed) {
-            setState(() => _progressSaveFailed = true);
-          }
-        });
-    unawaited(_saveQueue);
+            ));
+    _saveQueue = pendingSave;
+    return pendingSave.then((_) {
+      if (mounted && _progressSaveFailed) {
+        setState(() => _progressSaveFailed = false);
+      }
+      return true;
+    }, onError: (Object _) {
+      if (mounted && !_progressSaveFailed) {
+        setState(() => _progressSaveFailed = true);
+      }
+      return false;
+    });
   }
 
   void _updateEngine(MysteryCaseEngine next) {
     setState(() => _engine = next);
-    _saveProgress();
+    unawaited(_saveProgress());
   }
 
   List<Widget> _scene()=>[
@@ -365,7 +366,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       _found|=1<<i;
       _engine=_engine.collectEvidence(_clueIds[i]);
     });
-    _saveProgress();
+    unawaited(_saveProgress());
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
@@ -520,12 +521,25 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 progressLoading: _progressLoading,
                 outcome: _engine.evaluate(),
               )) return;
+              final evaluatedOutcome = _engine.evaluate();
               setState(() {
-                _outcome=_engine.evaluate();
+                _outcome=evaluatedOutcome;
                 _solved=true;
               });
-              _saveProgress();
-              if(_engine.outcomeScore>0) widget.onScore(_engine.outcomeScore);
+              unawaited(() async {
+                final persisted = await _saveProgress();
+                if (!mounted) return;
+                if (!persisted) {
+                  setState(() {
+                    _solved = false;
+                    _outcome = null;
+                  });
+                  return;
+                }
+                if (_engine.outcomeScore > 0) {
+                  widget.onScore(_engine.outcomeScore);
+                }
+              }());
             },
             icon:const Icon(Icons.gavel_rounded),
             label:const Text('ثبت نتیجه پرونده'),
