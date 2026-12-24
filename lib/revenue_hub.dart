@@ -103,19 +103,83 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     }
   }
   Future<void> submitService() async {
-    final t=TextEditingController(),cat=TextEditingController(),d=TextEditingController(),contact=TextEditingController(),price=TextEditingController();
-    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(backgroundColor:panel,title:const Text('ثبت خدمت یا کسب‌وکار'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:t,decoration:const InputDecoration(labelText:'عنوان خدمت')),
-      TextField(controller:cat,decoration:const InputDecoration(labelText:'دسته‌بندی')),
-      TextField(controller:d,maxLines:3,decoration:const InputDecoration(labelText:'توضیحات')),
-      TextField(controller:contact,decoration:const InputDecoration(labelText:'راه تماس')),
-      TextField(controller:price,decoration:const InputDecoration(labelText:'قیمت (اختیاری)')),
-    ])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('لغو')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('ارسال'))]));
-    if(ok!=true)return;
-    setState(()=>busy=true);
-    try{final r=await api.submitService(title:t.text.trim(),category:cat.text.trim(),description:d.text.trim(),contact:contact.text.trim(),priceLabel:price.text.trim());message(r['message'].toString());}
-    catch(e){message(e.toString());}
-    finally{if(mounted)setState(()=>busy=false);}
+    final title = TextEditingController();
+    final category = TextEditingController();
+    final description = TextEditingController();
+    final contact = TextEditingController();
+    final price = TextEditingController();
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: panel,
+          title: const Text('ثبت خدمت یا کسب‌وکار'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: title, maxLength: 120,
+                  decoration: const InputDecoration(labelText: 'عنوان خدمت')),
+              TextField(controller: category, maxLength: 60,
+                  decoration: const InputDecoration(labelText: 'دسته‌بندی')),
+              TextField(controller: description, maxLength: 1600, maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'توضیحات')),
+              TextField(controller: contact, maxLength: 300,
+                  decoration: const InputDecoration(labelText: 'راه تماس')),
+              TextField(controller: price, maxLength: 80,
+                  decoration: const InputDecoration(labelText: 'قیمت (اختیاری)')),
+            ]),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('لغو'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('ارسال برای بررسی'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+
+      final titleValue = title.text.trim();
+      final categoryValue = category.text.trim();
+      final descriptionValue = description.text.trim();
+      final contactValue = contact.text.trim();
+      final priceValue = price.text.trim();
+      if (titleValue.isEmpty || titleValue.length > 120 ||
+          categoryValue.isEmpty || categoryValue.length > 60 ||
+          descriptionValue.isEmpty || descriptionValue.length > 1600 ||
+          contactValue.isEmpty || contactValue.length > 300 ||
+          priceValue.length > 80) {
+        message('عنوان، دسته‌بندی، توضیحات و راه تماس الزامی‌اند؛ طول فیلدها را بررسی کنید.');
+        return;
+      }
+
+      setState(() => busy = true);
+      try {
+        final result = await api.submitService(
+          title: titleValue,
+          category: categoryValue,
+          description: descriptionValue,
+          contact: contactValue,
+          priceLabel: priceValue,
+        );
+        message(result['message']?.toString() ??
+            'درخواست خدمت برای بررسی مدیر ثبت شد.');
+        if (mounted) setState(reload);
+      } catch (error) {
+        message('ثبت خدمت انجام نشد: $error');
+      } finally {
+        if (mounted) setState(() => busy = false);
+      }
+    } finally {
+      title.dispose();
+      category.dispose();
+      description.dispose();
+      contact.dispose();
+      price.dispose();
+    }
   }
 
   Future<void> editPrices() async {
