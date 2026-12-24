@@ -2,6 +2,16 @@ name: Build Gapino Android Preview APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/gapino-new-visual-system-2026-12-24
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/build-preview-apk.yml'
   pull_request:
     types: [opened, synchronize, reopened]
 
@@ -56,7 +66,7 @@ jobs:
               end = s.find('>', start)
               if end < 0:
                   raise SystemExit('Malformed <application> opening tag')
-              metadata = '\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />'
+              metadata = '\\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />'
               p.write_text(s[:end + 1] + metadata + s[end + 1:])
           PY
 
