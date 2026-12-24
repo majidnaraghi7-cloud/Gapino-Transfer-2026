@@ -56,6 +56,33 @@ void main() {
     });
   });
 
+  group('MysteryCaseEngine progress', () {
+    test('starts at zero and increases as investigation steps are completed', () {
+      var engine = const MysteryCaseEngine();
+      expect(engine.progressPercent, 0);
+      engine = engine.collectEvidence('brass_key');
+      expect(engine.progressPercent, greaterThan(0));
+      engine = engine.interviewSuspect('archivist');
+      expect(engine.progressPercent, greaterThan(10));
+    });
+
+    test('reaches one hundred only after all investigation stages and selection', () {
+      var engine = const MysteryCaseEngine();
+      for (final clue in MysteryCaseEngine.evidenceIds) {
+        engine = engine.collectEvidence(clue);
+      }
+      for (final link in MysteryCaseEngine.linkRequirements.keys) {
+        engine = engine.connectEvidence(link);
+      }
+      for (final suspect in MysteryCaseEngine.interviewRequirements.keys) {
+        engine = engine.interviewSuspect(suspect);
+      }
+      expect(engine.progressPercent, 90);
+      engine = engine.selectSuspect('archivist');
+      expect(engine.progressPercent, 100);
+    });
+  });
+
   group('MysteryCaseEngine', () {
     test('does not allow connecting evidence before both clues are found', () {
       const engine = MysteryCaseEngine();
