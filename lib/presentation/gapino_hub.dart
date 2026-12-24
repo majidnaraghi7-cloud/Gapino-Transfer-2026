@@ -195,8 +195,8 @@ class _CinematicHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'ورود به دنیای بازی‌های سه‌بعدی گپینو',
+    container: true,
+    label: 'بخش ویژه گپینو؛ دسترسی جداگانه به بازی‌ها و گفتگوها',
     child: Container(
     height: MediaQuery.sizeOf(context).width < 340 ? 390 : 320,
     clipBehavior: Clip.antiAlias,
