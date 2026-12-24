@@ -1376,6 +1376,7 @@ class _AccountIdentityCard extends StatefulWidget {
 
 class _AccountIdentityCardState extends State<_AccountIdentityCard> {
   Future<Map<String, dynamic>?>? _account;
+  int _accountLoadVersion = 0;
   bool _loggingOut = false;
 
   @override
@@ -1386,14 +1387,26 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
 
   Future<Map<String, dynamic>?> _loadAccount() async {
     final api = ApiService.instance;
+    final version = ++_accountLoadVersion;
     try {
       await api.restore();
-      if (!api.isLoggedIn) return null;
-      return await api.me();
+      if (!mounted || version != _accountLoadVersion || !api.isLoggedIn) {
+        return null;
+      }
+      final ownerId = api.currentUser?['id']?.toString();
+      if (ownerId == null || ownerId.isEmpty) return null;
+      final profile = await api.me();
+      if (!mounted || version != _accountLoadVersion ||
+          api.currentUser?['id']?.toString() != ownerId) {
+        return null;
+      }
+      return profile;
     } catch (_) {
-      // A cached signed-in identity is still useful when either session
-      // restoration or the profile endpoint is temporarily unavailable.
-      return api.isLoggedIn ? api.currentUser : null;
+      // A cached signed-in identity is still useful when the profile endpoint
+      // is temporarily unavailable, but never return another account's data.
+      if (!mounted || version != _accountLoadVersion ||
+          !api.isLoggedIn) return null;
+      return api.currentUser;
     }
   }
 
