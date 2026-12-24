@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'api_service.dart';
 import 'wallet_page.dart';
 import 'theme/gapino_visual_system.dart';
@@ -105,7 +106,12 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
                 border: Border.all(color: _goldAccent.withValues(alpha: .3)),
               ),
               child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.workspace_premium_rounded, color: _goldAccent, size: 34),
+                Row(children: [
+                  Icon(Icons.workspace_premium_rounded, color: _goldAccent, size: 34),
+                  Spacer(),
+                  SizedBox(width: 150, height: 112, child: SvgPicture.asset('assets/visuals/gold_chest.svg', fit: BoxFit.contain)),
+                  SizedBox(width: 42, height: 52, child: SvgPicture.asset('assets/visuals/diamond.svg', fit: BoxFit.contain)),
+                ]),
                 SizedBox(height: 12),
                 Text('GAPINO GOLD', style: TextStyle(color: _goldAccent, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w900)),
                 SizedBox(height: 6),
