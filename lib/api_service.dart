@@ -470,6 +470,16 @@ class ApiService {
       _outboxSyncFailed = true;
     } finally {
       _flushingOutbox = false;
+      // A flush requested after an account switch may have returned early
+      // because this account's flush was still active. Start a fresh pass for
+      // the newly active account once the previous pass releases the lock.
+      final nextOwnerId = currentUser?['id']?.toString();
+      if (isLoggedIn &&
+          nextOwnerId != null &&
+          nextOwnerId.isNotEmpty &&
+          nextOwnerId != ownerId) {
+        scheduleMicrotask(() => unawaited(flushOutbox()));
+      }
     }
   }
 
