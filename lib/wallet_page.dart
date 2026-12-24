@@ -71,28 +71,14 @@ class _WalletPageState extends State<WalletPage> {
       );
       final walletResult = await walletFuture;
       if (!mounted || version != _loadVersion) return;
-      if (ownerId == null || ownerId != ApiService.instance.currentUser?['id']?.toString()) {
-        setState(() {
-          _wallet = {};
-          _packages = [];
-          _transactions = [];
-          _transactionsError = null;
-          _loading = false;
-          _error = 'حساب کاربری تغییر کرده است؛ کیف پول را دوباره بارگذاری کنید.';
-        });
+      if (ownerId != ApiService.instance.currentUser?['id']?.toString()) {
+        _showWalletUnavailable('حساب کاربری تغییر کرده است؛ کیف پول را دوباره بارگذاری کنید.');
         return;
       }
       final transactions = await transactionsFuture;
       if (!mounted || version != _loadVersion) return;
-      if (ownerId == null || ownerId != ApiService.instance.currentUser?['id']?.toString()) {
-        setState(() {
-          _wallet = {};
-          _packages = [];
-          _transactions = [];
-          _transactionsError = null;
-          _loading = false;
-          _error = 'حساب کاربری تغییر کرده است؛ کیف پول را دوباره بارگذاری کنید.';
-        });
+      if (ownerId != ApiService.instance.currentUser?['id']?.toString()) {
+        _showWalletUnavailable('حساب کاربری تغییر کرده است؛ کیف پول را دوباره بارگذاری کنید.');
         return;
       }
       final data = Map<String,dynamic>.from(walletResult['wallet'] ?? {});
@@ -107,18 +93,8 @@ class _WalletPageState extends State<WalletPage> {
       });
     } catch (e) {
       if (!mounted || version != _loadVersion) return;
-      if (ownerId != ApiService.instance.currentUser?['id']?.toString() ||
-          !ApiService.instance.isLoggedIn) {
-        setState(() {
-          _wallet = {};
-          _packages = [];
-          _transactions = [];
-          _transactionsError = null;
-          _loading = false;
-          _error = 'حساب کاربری هنگام دریافت اطلاعات کیف پول تغییر کرد؛ دوباره تلاش کنید.';
-        });
+        _showWalletUnavailable('حساب کاربری هنگام دریافت اطلاعات کیف پول تغییر کرد؛ دوباره تلاش کنید.');
         return;
-      }
       setState(() {
         _loading = false;
         _error = e.toString().replaceFirst('Exception: ', '');
@@ -206,6 +182,18 @@ class _WalletPageState extends State<WalletPage> {
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
     return '$day/$month/${local.year} • $hour:$minute';
+  }
+
+  void _showWalletUnavailable(String message) {
+    setState(() {
+      _wallet = {};
+      _packages = [];
+      _transactions = [];
+      _transactionsError = null;
+      _loadingTransactions = false;
+      _loading = false;
+      _error = message;
+    });
   }
 
   @override
