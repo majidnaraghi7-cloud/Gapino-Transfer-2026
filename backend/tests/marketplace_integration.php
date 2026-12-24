@@ -15,6 +15,11 @@ if ($schema === false) {
     throw new RuntimeException('Unable to read database/schema.sql');
 }
 $pdo->exec($schema);
+$auditMigration = file_get_contents(__DIR__ . '/../database/migrations/006_admin_moderation_audit.sql');
+if ($auditMigration === false) {
+    throw new RuntimeException('Unable to read admin moderation audit migration');
+}
+$pdo->exec($auditMigration);
 
 $checks = 0;
 function check(bool $condition, string $message): void {
@@ -79,6 +84,56 @@ try {
     $pdo->prepare("UPDATE service_listings SET status='active' WHERE id=:id")->execute(['id' => $serviceId]);
     $servicePublic->execute(['id' => $serviceId]);
     check((int)$servicePublic->fetchColumn() === 1, 'approved active service listings satisfy public discovery visibility');
+
+    // Exercise the same atomic boundary used by the admin status endpoint.
+    $adminInsert = $pdo->prepare("INSERT INTO users(phone,display_name,is_admin) VALUES(:phone,'Marketplace test admin',TRUE) RETURNING id");
+    $adminInsert->execute(['phone' => '+1883' . $suffix]);
+    $adminId = $adminInsert->fetchColumn();
+
+    $pdo->exec("CREATE FUNCTION reject_service_audit_for_test() RETURNS trigger AS \$\$
+        BEGIN
+            IF NEW.action = 'service_status_changed' THEN
+                RAISE EXCEPTION 'forced audit write failure';
+            END IF;
+            RETURN NEW;
+        END;
+    \$\$ LANGUAGE plpgsql");
+    $pdo->exec("CREATE TRIGGER reject_service_audit_for_test
+        BEFORE INSERT ON admin_audit_logs
+        FOR EACH ROW EXECUTE FUNCTION reject_service_audit_for_test()");
+
+    $pdo->exec('SAVEPOINT atomic_moderation_failure');
+    $pdo->prepare("UPDATE service_listings SET status='paused' WHERE id=:id")->execute(['id' => $serviceId]);
+    $auditFailed = false;
+    try {
+        $pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details)
+            VALUES(:admin,'service_status_changed',NULL,'{}'::jsonb)")
+            ->execute(['admin' => $adminId]);
+    } catch (PDOException $e) {
+        $auditFailed = true;
+        $pdo->exec('ROLLBACK TO SAVEPOINT atomic_moderation_failure');
+    }
+    $pdo->exec('RELEASE SAVEPOINT atomic_moderation_failure');
+    $serviceState = $pdo->prepare('SELECT status FROM service_listings WHERE id=:id');
+    $serviceState->execute(['id' => $serviceId]);
+    check($auditFailed, 'marketplace moderation fixture forces an audit persistence failure');
+    check($serviceState->fetchColumn() === 'active', 'failed audit insertion rolls back the service status change');
+    $auditCount = $pdo->prepare("SELECT COUNT(*) FROM admin_audit_logs WHERE admin_id=:admin AND action='service_status_changed'");
+    $auditCount->execute(['admin' => $adminId]);
+    check((int)$auditCount->fetchColumn() === 0, 'failed moderation transaction leaves no partial audit record');
+
+    $pdo->exec('DROP TRIGGER reject_service_audit_for_test ON admin_audit_logs');
+    $pdo->exec('DROP FUNCTION reject_service_audit_for_test()');
+    $pdo->exec('SAVEPOINT atomic_moderation_success');
+    $pdo->prepare("UPDATE service_listings SET status='paused' WHERE id=:id")->execute(['id' => $serviceId]);
+    $pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details)
+        VALUES(:admin,'service_status_changed',NULL,'{}'::jsonb)")
+        ->execute(['admin' => $adminId]);
+    $pdo->exec('RELEASE SAVEPOINT atomic_moderation_success');
+    $serviceState->execute(['id' => $serviceId]);
+    check($serviceState->fetchColumn() === 'paused', 'successful moderation transaction persists the service status change');
+    $auditCount->execute(['admin' => $adminId]);
+    check((int)$auditCount->fetchColumn() === 1, 'successful moderation transaction persists its matching audit record');
 
     $pdo->exec('SAVEPOINT atomic_marketplace_create');
     $rollbackAd = $adInsert;
