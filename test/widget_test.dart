@@ -67,6 +67,47 @@ void main() {
     expect(find.textContaining('More than an app'), findsOneWidget);
   });
 
+  testWidgets('Navigation drawer opens on RTL edge and routes to existing destinations', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(const GapinoApp());
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+
+    await tester.dragFrom(const Offset(429, 420), const Offset(-260, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('دسترسی سریع'), findsOneWidget);
+    expect(find.text('حساب من'), findsWidgets);
+
+    await tester.tap(find.text('کشف').last);
+    await tester.pumpAndSettle();
+    expect(find.text('دنیای کشف گپینو'), findsOneWidget);
+    expect(find.text('دسترسی سریع'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Main navigation remains usable on compact and standard phone widths', (WidgetTester tester) async {
+    for (final width in [300.0, 360.0, 430.0]) {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(const GapinoApp());
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(find.byType(_PremiumNavigationBar), findsNothing);
+      expect(find.text('خانه'), findsOneWidget);
+      expect(find.text('گفتگو'), findsOneWidget);
+      expect(find.text('کشف'), findsOneWidget);
+      expect(find.text('آگهی‌ها'), findsOneWidget);
+      expect(find.text('حساب من'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
   testWidgets('Discover prioritizes the daily challenge and two approved games', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
