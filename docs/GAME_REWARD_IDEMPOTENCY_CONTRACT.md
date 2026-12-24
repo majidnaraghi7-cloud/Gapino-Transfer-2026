@@ -97,3 +97,8 @@ Never credit first and record idempotency later; that creates a double-credit wi
 ## Release gate
 
 This contract is not complete until the actual PHP route, schema migration, authenticated integration tests, and client outbox are implemented and reviewed. Do not enable game rewards as real wallet funds before those gates pass.
+
+
+## Current implementation checkpoint
+
+The PHP API now exposes a deliberately fail-closed route contract: it validates the game identifier, UUID result ID, and matching Idempotency-Key header, then returns HTTP 501 until independently verifiable gameplay evidence exists. The Flutter API client can submit the same stable key. The database schema reserves account-scoped unique claim keys and a wallet transaction reference, but no reward is credited yet. This avoids trusting client-controlled scores or minting spendable coins from a modified app.
