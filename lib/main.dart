@@ -1386,13 +1386,20 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
 
   Future<Map<String, dynamic>?> _loadAccount() async {
     final api = ApiService.instance;
-    await api.restore();
-    if (!api.isLoggedIn) return null;
     try {
+      await api.restore();
+      if (!api.isLoggedIn) return null;
       return await api.me();
     } catch (_) {
-      return api.currentUser;
+      // A cached signed-in identity is still useful when either session
+      // restoration or the profile endpoint is temporarily unavailable.
+      return api.isLoggedIn ? api.currentUser : null;
     }
+  }
+
+  void _refreshAccount() {
+    if (!mounted) return;
+    setState(() => _account = _loadAccount());
   }
 
   Future<void> _logout() async {
@@ -1580,6 +1587,11 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
                 const Text('حساب متصل', style: TextStyle(color: Colors.greenAccent, fontSize: 11)),
               ],
             )),
+            IconButton(
+              tooltip: 'به‌روزرسانی اطلاعات حساب',
+              onPressed: _refreshAccount,
+              icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+            ),
             IconButton(
               tooltip: 'ویرایش پروفایل',
               onPressed: () => _editProfile(user),
