@@ -79,7 +79,7 @@ class GapinoDashboard extends StatelessWidget {
                     height: 170,
                     onTap: onOpenGames,
                   );
-                  if (constraints.maxWidth < 340) {
+                  if (constraints.maxWidth < 420) {
                     return Column(children: [
                       SizedBox(width: double.infinity, child: challenge),
                       const SizedBox(height: 12),
@@ -278,13 +278,16 @@ class _SectionTitle extends StatelessWidget {
   const _SectionTitle({required this.eyebrow, required this.title, required this.subtitle});
   final String eyebrow, title, subtitle;
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(eyebrow, style: const TextStyle(color: _cyan, fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w900)),
-    const SizedBox(height: 7),
-    Text(title, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
-    const SizedBox(height: 5),
-    Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11, height: 1.6)),
-  ]);
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(eyebrow, style: const TextStyle(color: _cyan, fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 7),
+      Text(title, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 5),
+      Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11, height: 1.6)),
+    ]),
+  );
 }
 
 class _WorldCard extends StatelessWidget {
