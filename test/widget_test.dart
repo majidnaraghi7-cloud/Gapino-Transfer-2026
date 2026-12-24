@@ -125,10 +125,16 @@ void main() {
       'gapino_ad_drafts_account-a': '[{"title":"Draft A","description":"Private A"}]',
       'gapino_ad_drafts_account-b': '[{"title":"Draft B","description":"Private B"}]',
     });
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('gapino_ad_drafts_account-a'), isNotNull);
     ApiService.instance.currentUser = {'id': 'account-a'};
     await tester.pumpWidget(const MaterialApp(
       home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
     ));
+    // Allow the asynchronous preferences read and its state update to finish
+    // before checking the account-scoped draft list.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
     expect(find.text('Draft A'), findsOneWidget);
     expect(find.text('Draft B'), findsNothing);
