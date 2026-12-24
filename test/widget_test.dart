@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gapino/main.dart';
+import 'package:gapino/api_service.dart';
 import 'package:gapino/content_hub.dart';
 import 'package:gapino/entertainment_page.dart';
 import 'package:gapino/chat_hub.dart';
@@ -106,6 +107,9 @@ void main() {
   });
 
   testWidgets('Gold hub keeps wallet and subscription under one destination', (WidgetTester tester) async {
+    // ApiService is a process-wide singleton; reset its in-memory auth state as
+    // well as mocked preferences so this test is independent of prior tests.
+    await ApiService.instance.logout();
     await tester.pumpWidget(const MaterialApp(home: GoldHubPage()));
     await tester.pumpAndSettle();
 
@@ -188,6 +192,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    // The dashboard is a lazy CustomScrollView; bring the discovery cards into
+    // the viewport before asserting that their widgets are built.
+    await tester.scrollUntilVisible(
+      find.text('چالش روزانه'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('چالش روزانه'), findsOneWidget);
     expect(find.text('بازی‌ها'), findsOneWidget);
     expect(tester.takeException(), isNull);
