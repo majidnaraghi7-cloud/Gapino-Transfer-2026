@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Material;
 import 'package:flutter_scene/scene.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 import 'mystery_case_engine.dart';
 import 'mystery_case_progress_store.dart';
@@ -12,6 +13,10 @@ const _gold = Color(0xFFFFD27A);
 /// Competitive race rewards are granted only for a completed run.
 int raceScoreReward({required bool completed, required int score}) =>
     completed ? score : 0;
+
+/// Keeps the strongest completed local race result as the player's personal best.
+int raceBestScore({required int current, required int previous}) =>
+    current > previous ? current : previous;
 
 /// Rewards controlled obstacle passes more than distant safe passes.
 int racePassReward({required int combo, required int laneDistance}) {
@@ -34,7 +39,7 @@ class Real3DSpeedRacePage extends StatefulWidget {
 class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   Timer? _timer;
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
-  int _tickCount = 0, _boostTicks = 0;
+  int _tickCount = 0, _boostTicks = 0, _bestScore = 0;
   double _hazardZ = -13;
   bool _running = false, _done = false;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
@@ -88,6 +93,31 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     nodes.addAll(_car(2.7, -10.5, _blue));
     return nodes;
   }
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadBestScore());
+  }
+
+  Future<void> _loadBestScore() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getInt('gapino_speed_race_best_score') ?? 0;
+      if (mounted) setState(() => _bestScore = saved < 0 ? 0 : saved);
+    } catch (_) {
+      // A local-record read failure must not prevent a new race.
+    }
+  }
+
+  Future<void> _saveBestScore(int score) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('gapino_speed_race_best_score', score);
+    } catch (_) {
+      // The current race remains playable if local persistence is unavailable.
+    }
+  }
+
   void _start() {
     _timer?.cancel();
     setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
@@ -130,6 +160,11 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     _message = why;
     final reward = raceScoreReward(completed: completed, score: _score);
     if (completed && reward > 0) {
+      final updatedBest = raceBestScore(current: reward, previous: _bestScore);
+      if (updatedBest > _bestScore) {
+        _bestScore = updatedBest;
+        unawaited(_saveBestScore(updatedBest));
+      }
       // Award outside the timer's setState callback to avoid notifying the
       // parent while this game's state is being updated.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -144,7 +179,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-        _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()), _stat('سطح', (1 + ((45 - _time) ~/ 12)).toString()),
+        _stat('امتیاز', _score.toString()), _stat('رکورد', _bestScore.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
       ])),
       Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
