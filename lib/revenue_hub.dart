@@ -42,6 +42,9 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         _visibleDraftOwner = nextOwner;
         _localAdDrafts = [];
         _loadingLocalDrafts = true;
+        // Never carry admin revenue data or list futures across accounts.
+        _adminRevenueFuture = null;
+        reload();
       });
       _loadLocalAdDrafts();
     });
