@@ -34,6 +34,7 @@ class MysteryCaseEngine {
   final String? suspectId;
 
   bool get allEvidenceCollected => collectedEvidence.containsAll(evidenceIds);
+  bool get allInterviewsCompleted => interviewedSuspects.containsAll(interviewRequirements.keys);
   Set<String> get availableLinks => linkRequirements.entries
       .where((entry) => collectedEvidence.containsAll(entry.value))
       .map((entry) => entry.key).toSet();
@@ -82,7 +83,7 @@ class MysteryCaseEngine {
   }
 
   MysteryOutcome evaluate() {
-    if (!allEvidenceCollected || suspectId == null ||
+    if (!allEvidenceCollected || !allInterviewsCompleted || suspectId == null ||
         !interviewedSuspects.contains(suspectId) || connectedLinks.isEmpty) {
       return MysteryOutcome.incomplete;
     }
