@@ -120,7 +120,7 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
   if (empty($u['is_admin'])) out(['error'=>'دسترسی مدیر لازم است'],403);
   if ($method==='GET' && $path==='/v1/admin/revenue') {
     $ads=db()->query("SELECT a.id,a.title,a.owner_id,a.price,a.duration_hours,a.status,a.created_at,COALESCE((SELECT o.status FROM revenue_orders o WHERE o.item_type='advertisement' AND o.item_id=a.id ORDER BY o.created_at DESC LIMIT 1),'unavailable') AS payment_status FROM advertisements a ORDER BY a.created_at DESC LIMIT 100")->fetchAll();
-    $services=db()->query("SELECT id,title,owner_id,category,status,created_at FROM service_listings ORDER BY created_at DESC LIMIT 100")->fetchAll();
+    $services=db()->query("SELECT id,title,owner_id,category,description,contact,price_label,status,created_at FROM service_listings ORDER BY created_at DESC LIMIT 100")->fetchAll();
     $orders=db()->query("SELECT item_type,status,COUNT(*) AS count,COALESCE(SUM(amount),0) AS total FROM revenue_orders GROUP BY item_type,status ORDER BY item_type,status")->fetchAll();
     $settings=db()->query("SELECT setting_key,setting_value FROM revenue_settings")->fetchAll();
     out(['ads'=>$ads,'services'=>$services,'orders'=>$orders,'settings'=>$settings]);
