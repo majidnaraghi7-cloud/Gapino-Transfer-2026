@@ -164,8 +164,13 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     final scoreSnapshot = score;
     final pending = _raceBestScoreSaveQueue.catchError((_) {}).then((_) async {
       try {
+        if (storageKey != _bestScoreStorageKey) return;
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setInt(storageKey, scoreSnapshot);
+        if (storageKey != _bestScoreStorageKey) return;
+        final persisted = await prefs.setInt(storageKey, scoreSnapshot);
+        if (!persisted) {
+          throw StateError('ذخیره رکورد مسابقه در حافظه دستگاه انجام نشد.');
+        }
       } catch (_) {
         // The current race remains playable if local persistence is unavailable.
       }
@@ -185,9 +190,19 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     final completedSnapshot = completed.clamp(0, startedSnapshot).toInt();
     final pending = _raceStatsSaveQueue.catchError((_) {}).then((_) async {
       try {
+        if (storageKey != _bestScoreStorageKey) return;
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setInt('$storageKey.started', startedSnapshot);
-        await prefs.setInt('$storageKey.completed', completedSnapshot);
+        if (storageKey != _bestScoreStorageKey) return;
+        final startedSaved =
+            await prefs.setInt('$storageKey.started', startedSnapshot);
+        if (!startedSaved || storageKey != _bestScoreStorageKey) {
+          throw StateError('ذخیره آمار مسابقه در حافظه دستگاه انجام نشد.');
+        }
+        final completedSaved =
+            await prefs.setInt('$storageKey.completed', completedSnapshot);
+        if (!completedSaved) {
+          throw StateError('ذخیره آمار تکمیل مسابقه انجام نشد.');
+        }
       } catch (_) {
         // Race stats are optional local progression; gameplay remains available.
       }
