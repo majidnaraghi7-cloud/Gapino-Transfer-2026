@@ -126,7 +126,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
     appBar: AppBar(
-      title: const Text('مسابقه سرعت • سه‌بعدی'),
+      title: Text('مسابقه سرعت • سه‌بعدی | مرحله ${widget.stage}'),
       backgroundColor: const Color(0xFF171525),
       actions: [
         TextButton.icon(
@@ -300,7 +300,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
     appBar:AppBar(
-      title:const Text('پرونده مرموز • سه‌بعدی'),
+      title:Text('پرونده مرموز • سه‌بعدی | مرحله ${widget.stage}'),
       backgroundColor:const Color(0xFF171525),
       actions:[
         TextButton.icon(
@@ -413,7 +413,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           FilledButton.icon(
             onPressed:_engine.evaluate(difficulty: widget.stage)==MysteryOutcome.incomplete ? null : (){
               setState(() {
-                _outcome=_engine.evaluate();
+                _outcome=_engine.evaluate(difficulty: widget.stage);
                 _solved=true;
               });
               _saveProgress();
