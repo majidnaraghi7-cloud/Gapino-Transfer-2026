@@ -273,12 +273,12 @@ class GapinoHostPlugin(
 }
 """
     if source.rstrip().endswith("{"):
-        source = source.rstrip() + "\\n" + body + "\\n}\\n" + class_plugin
+        source = source.rstrip() + "\n" + body + "\n}\n" + class_plugin
     else:
         close = source.rfind("}")
         if close < 0:
             fail("ACTIVITY_STRUCTURE", "MainActivity class closing brace not found.")
-        source = source[:close] + body + source[close:] + "\\n" + class_plugin
+        source = source[:close] + body + source[close:] + "\n" + class_plugin
 activity.write_text(source)
 
 manifest = app / "src/main/AndroidManifest.xml"
