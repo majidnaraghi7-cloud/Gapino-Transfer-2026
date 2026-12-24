@@ -7,7 +7,7 @@ $migrations = file_get_contents($root . '/database/migrations/005_group_invitati
 
 $checks = [
     'self-block rejected before persistence' =>
-        strpos($api, 'if($target===\$u[\'id\'])') !== false
+        strpos($api, 'if($target===$u[\'id\'])') !== false
         && strpos($api, 'INSERT INTO user_blocks(blocker_id,blocked_id)') !== false,
     'database forbids self-block relation' =>
         strpos($schema, 'CHECK(blocker_id <> blocked_id)') !== false,
@@ -17,7 +17,7 @@ $checks = [
         strpos($api, 'room_members WHERE user_id=:u') !== false
         && strpos($api, 'is_public=TRUE') !== false,
     'report target must match message sender' =>
-        strpos($api, 'elseif($target!==\$msg[\'sender_id\'])') !== false,
+        strpos($api, 'elseif($target!==$msg[\'sender_id\'])') !== false,
     'reports persist reporter, target and optional message' =>
         strpos($schema, 'CREATE TABLE IF NOT EXISTS reports') !== false
         && strpos($api, 'INSERT INTO reports(reporter_id,target_user_id,message_id,reason)') !== false,
