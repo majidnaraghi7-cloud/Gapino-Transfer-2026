@@ -22,6 +22,7 @@ class _GameStagesPageState extends State<GameStagesPage> {
   String? _error;
   List<Map<String, dynamic>> _stages = [];
   Set<int> _unlocked = {};
+  int _loadVersion = 0;
 
   @override
   void initState() {
@@ -30,6 +31,18 @@ class _GameStagesPageState extends State<GameStagesPage> {
   }
 
   Future<void> _load() async {
+    final version = ++_loadVersion;
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
+      if (!mounted) return;
+      setState(() {
+        _stages = [];
+        _unlocked = {};
+        _loading = false;
+        _error = 'برای مشاهده مراحل، ابتدا وارد حساب گپینو شوید.';
+      });
+      return;
+    }
     setState(() { _loading = true; _error = null; });
     try {
       final result = await ApiService.instance.gameStages();
@@ -41,14 +54,24 @@ class _GameStagesPageState extends State<GameStagesPage> {
       final unlockedRows = (unlocked[widget.gameCode] as List? ?? [])
           .map((item) => int.tryParse(item.toString()) ?? 0)
           .toSet();
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
+      if (ApiService.instance.currentUser?['id']?.toString() != ownerId ||
+          !ApiService.instance.isLoggedIn) {
+        await _load();
+        return;
+      }
       setState(() {
         _stages = rows;
         _unlocked = unlockedRows;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
+      if (ApiService.instance.currentUser?['id']?.toString() != ownerId ||
+          !ApiService.instance.isLoggedIn) {
+        await _load();
+        return;
+      }
       setState(() {
         _loading = false;
         _error = e.toString().replaceFirst('Exception: ', '');
@@ -58,6 +81,8 @@ class _GameStagesPageState extends State<GameStagesPage> {
 
   Future<void> _openStage(Map<String, dynamic> stageInfo) async {
     if (_busy) return;
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) return;
     final stage = int.tryParse(stageInfo['stage']?.toString() ?? '') ?? 0;
     final cost = int.tryParse(stageInfo['cost']?.toString() ?? '') ?? 0;
     if (stage < 1) return;
@@ -78,15 +103,23 @@ class _GameStagesPageState extends State<GameStagesPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    if (ApiService.instance.currentUser?['id']?.toString() != ownerId ||
+        !ApiService.instance.isLoggedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('حساب کاربری تغییر کرده است؛ مرحله را دوباره انتخاب کنید.')),
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       await ApiService.instance.unlockGameStage(widget.gameCode, stage);
+      if (!mounted || ApiService.instance.currentUser?['id']?.toString() != ownerId) return;
       await WalletState.refresh();
       await _load();
       if (!mounted) return;
       Navigator.pop(context, stage);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || ApiService.instance.currentUser?['id']?.toString() != ownerId) return;
       final message = e.toString().replaceFirst('Exception: ', '');
       final insufficientCoins =
           message.contains('موجودی سکه') || message.contains('کافی نیست');
