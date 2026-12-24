@@ -939,13 +939,13 @@ class _KnowledgePageState extends State<KnowledgePage> {
       selected = choice;
       if (choice == questions[index].answer) {
         scoreOne += 10;
-        GameScore.add(10);
       }
     });
   }
 
   void next() {
     if (index + 1 >= questions.length) {
+      GameScore.add(scoreOne);
       setState(() { finished = true; });
       return;
     }
