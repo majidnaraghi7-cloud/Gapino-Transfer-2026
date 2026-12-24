@@ -16,11 +16,35 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   bool busy = false;
   bool _ready = false;
   bool _loadingLocalDrafts = true;
+  bool _accountDraftSyncScheduled = false;
+  String? _visibleDraftOwner;
   List<Map<String, dynamic>> _localAdDrafts = [];
   late Future<List<Map<String,dynamic>>> ads;
   late Future<List<Map<String,dynamic>>> services;
   @override
-  void initState(){super.initState();_initialize();}
+  void initState(){
+    super.initState();
+    _visibleDraftOwner = _localDraftsKey;
+    _initialize();
+  }
+
+  void _syncDraftOwnerForBuild() {
+    final currentOwner = _localDraftsKey;
+    if (currentOwner == _visibleDraftOwner || _accountDraftSyncScheduled) return;
+    _accountDraftSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _accountDraftSyncScheduled = false;
+      if (!mounted) return;
+      final nextOwner = _localDraftsKey;
+      if (nextOwner == _visibleDraftOwner) return;
+      setState(() {
+        _visibleDraftOwner = nextOwner;
+        _localAdDrafts = [];
+        _loadingLocalDrafts = true;
+      });
+      _loadLocalAdDrafts();
+    });
+  }
   Future<void> _initialize() async {
     try {
       await api.restore();
@@ -406,6 +430,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   bool get admin=>api.currentUser?['is_admin']==true||api.currentUser?['is_admin']==1;
   @override
   Widget build(BuildContext context){
+    _syncDraftOwnerForBuild();
     if(!_ready) return const Center(child:CircularProgressIndicator());
     if(!api.configured) return const AdvertisingOfflineHub(reason:'اتصال سرور هنوز برقرار نیست. می‌توانی آگهی را به‌صورت پیش‌نویس ذخیره کنی؛ برای انتشار عمومی و مدیریت تعرفه‌ها، اتصال سرور لازم است.');
     if(!api.isLoggedIn) return const AdvertisingOfflineHub(reason:'برای ثبت و انتشار عمومی آگهی، ابتدا وارد حساب کاربری شو. پیش‌نویس‌ها تا آن زمان روی همین گوشی نگهداری می‌شوند.');
