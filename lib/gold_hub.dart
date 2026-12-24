@@ -15,12 +15,31 @@ class GoldHubPage extends StatelessWidget {
     child: Scaffold(
       backgroundColor: _goldInk,
       appBar: AppBar(
+        elevation: 0,
         backgroundColor: _goldInk,
-        title: const Text('گپینو گلد', style: TextStyle(color: _goldAccent, fontWeight: FontWeight.w900)),
+        flexibleSpace: const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF332807), _goldInk],
+            ),
+          ),
+        ),
+        title: const Text('گپینو گلد', style: TextStyle(
+          color: _goldAccent,
+          fontWeight: FontWeight.w900,
+          letterSpacing: .3,
+        )),
         bottom: const TabBar(
           indicatorColor: _goldAccent,
+          indicatorWeight: 3,
+          indicatorSize: TabBarIndicatorSize.label,
+          dividerColor: Colors.white10,
           labelColor: _goldAccent,
           unselectedLabelColor: Colors.white54,
+          labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+          unselectedLabelStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
           tabs: [
             Tab(text: 'اشتراک Gold', icon: Icon(Icons.workspace_premium_rounded)),
             Tab(text: 'کیف پول و تراکنش‌ها', icon: Icon(Icons.account_balance_wallet_rounded)),
@@ -253,15 +272,47 @@ class _GoldMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, color: _goldAccent, size: 48),
-        const SizedBox(height: 14),
-        Text(title, style: const TextStyle(color: _goldAccent, fontSize: 17, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 8),
-        Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, height: 1.8)),
-        if (action != null) ...[const SizedBox(height: 12), action!],
-      ]),
+      padding: const EdgeInsets.all(24),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+        decoration: BoxDecoration(
+          color: _goldPanel,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: _goldAccent.withValues(alpha: .22)),
+          gradient: const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF242016), _goldPanel, _goldInk],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: _goldAccent.withValues(alpha: .06),
+              blurRadius: 24,
+              offset: const Offset(0, 9),
+            ),
+          ],
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _goldAccent.withValues(alpha: .09),
+              border: Border.all(color: _goldAccent.withValues(alpha: .3)),
+            ),
+            child: Icon(icon, color: _goldAccent, size: 38),
+          ),
+          const SizedBox(height: 17),
+          Text(title, textAlign: TextAlign.center,
+            style: const TextStyle(color: _goldAccent, fontSize: 17, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Text(message, textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white70, height: 1.8, fontSize: 12)),
+          if (action != null) ...[const SizedBox(height: 12), action!],
+        ]),
+      ),
     ),
   );
 }
