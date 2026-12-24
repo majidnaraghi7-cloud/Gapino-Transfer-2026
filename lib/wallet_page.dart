@@ -137,10 +137,19 @@ class _WalletPageState extends State<WalletPage> {
       if (!mounted || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
       setState(() => _transactionsError = error.toString().replaceFirst('Exception: ', ''));
     } finally {
-      // Always release the local spinner, including when the account changed
-      // while this request was in flight. The owner guard above still prevents
-      // stale transaction data from being applied to the new account.
-      if (mounted) setState(() => _loadingTransactions = false);
+      // Do not leave the previous account's history visible after a session
+      // switch while this independent retry was in flight.
+      if (mounted) {
+        final activeOwnerId = ApiService.instance.currentUser?['id']?.toString();
+        setState(() {
+          _loadingTransactions = false;
+          if (ownerId != activeOwnerId || !ApiService.instance.isLoggedIn) {
+            _transactions = [];
+            _transactionsError =
+                'حساب کاربری تغییر کرده است؛ برای دریافت تراکنش‌های حساب جدید دوباره بارگذاری کنید.';
+          }
+        });
+      }
     }
   }
 
