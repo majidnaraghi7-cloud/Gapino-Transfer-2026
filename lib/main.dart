@@ -11,6 +11,7 @@ import 'chat_hub.dart';
 import 'admin_center.dart';
 import 'gold_hub.dart';
 import 'api_service.dart';
+import 'wallet_state.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -159,37 +160,12 @@ class GameScore {
   static int total = 0;
   static int best = 0;
   static int played = 0;
-  static int coins = 120;
-  static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
-  static final Set<String> unlockedStages = {'all|1'};
-
-  static Future<void> loadCoins() async {
-    final prefs = await SharedPreferences.getInstance();
-    coins = prefs.getInt('gapino_coins') ?? 120;
-    coinBalance.value = coins;
-    unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
-  }
-
-  static Future<bool> unlockStage(String game, int stage, int amount) async {
-    final key = '$game|$stage';
-    if (unlockedStages.contains(key) || stage == 1) return true;
-    if (coins < amount) return false;
-    coins -= amount;
-    unlockedStages.add(key);
-    coinBalance.value = coins;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('gapino_coins', coins);
-    await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
-    return true;
-  }
 
   static void add(int points) {
     total += points;
     played++;
     if (total > best) best = total;
-    coins += max(1, points ~/ 10);
-    coinBalance.value = coins;
-    SharedPreferences.getInstance().then((prefs) => prefs.setInt('gapino_coins', coins));
+    // Game score is not currency. Coins are awarded only by the server wallet.
   }
 }
 
@@ -207,8 +183,8 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    GameScore.coinBalance.addListener(_coinsChanged);
-    GameScore.loadCoins();
+    WalletState.balance.addListener(_coinsChanged);
+    WalletState.refresh();
   }
 
   void _coinsChanged() {
@@ -217,7 +193,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    GameScore.coinBalance.removeListener(_coinsChanged);
+    WalletState.balance.removeListener(_coinsChanged);
     super.dispose();
   }
 
@@ -426,7 +402,7 @@ class Dashboard extends StatelessWidget {
           _stat('بهترین رکورد', GameScore.best, Icons.emoji_events),
           _stat('بازی‌ها', GameScore.played, Icons.gamepad),
           ValueListenableBuilder<int>(
-            valueListenable: GameScore.coinBalance,
+            valueListenable: WalletState.balance,
             builder: (_, value, __) => _stat('سکه', value, Icons.monetization_on),
           ),
         ]),
