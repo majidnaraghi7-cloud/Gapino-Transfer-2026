@@ -296,7 +296,7 @@ try {
    $inviterRole->execute(['r'=>$inv['room_id'],'u'=>$inv['inviter_id']]);
    $role=$inviterRole->fetchColumn();
    if(!in_array($role,['owner','admin'],true)) {
-    $pdo->prepare("UPDATE group_invitations SET status='revoked',responded_at=NOW() WHERE id=:id AND status='pending'")
+    $pdo->prepare("UPDATE group_invitations SET status='cancelled',responded_at=NOW() WHERE id=:id AND status='pending'")
         ->execute(['id'=>$inv['id']]);
     $pdo->commit();
     out(['error'=>'دعوت به‌دلیل تغییر دسترسی دعوت‌کننده دیگر معتبر نیست'],409);
