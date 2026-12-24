@@ -53,6 +53,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   Timer? _timer;
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
   int _tickCount = 0, _boostTicks = 0, _bestScore = 0;
+  int _racesStarted = 0, _racesCompleted = 0;
   String? _activeRaceStorageKey;
   String get _bestScoreStorageKey {
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
@@ -140,9 +141,15 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getInt(storageKey) ?? 0;
+      final started = prefs.getInt('$storageKey.started') ?? 0;
+      final completed = prefs.getInt('$storageKey.completed') ?? 0;
       if (mounted && ownerId == ApiService.instance.currentUser?['id']?.toString() &&
           storageKey == _bestScoreStorageKey) {
-        setState(() => _bestScore = saved < 0 ? 0 : saved);
+        setState(() {
+          _bestScore = saved < 0 ? 0 : saved;
+          _racesStarted = started < 0 ? 0 : started;
+          _racesCompleted = completed < 0 ? 0 : completed.clamp(0, _racesStarted);
+        });
       }
     } catch (_) {
       // A local-record read failure must not prevent a new race.
@@ -158,10 +165,21 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     }
   }
 
+  Future<void> _saveRaceStats(String storageKey) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('$storageKey.started', _racesStarted);
+      await prefs.setInt('$storageKey.completed', _racesCompleted);
+    } catch (_) {
+      // Race stats are optional local progression; gameplay remains available.
+    }
+  }
+
   void _start() {
     _timer?.cancel();
     _activeRaceStorageKey = _bestScoreStorageKey;
-    setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
+    setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _racesStarted++; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
+    unawaited(_saveRaceStats(_activeRaceStorageKey!));
     _timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (!mounted || !_running) return;
       setState(() {
@@ -202,6 +220,10 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     _message = why;
     final reward = raceScoreReward(completed: completed, score: _score);
     final raceStorageKey = _activeRaceStorageKey;
+    if (completed && raceStorageKey != null && raceStorageKey == _bestScoreStorageKey) {
+      _racesCompleted++;
+      unawaited(_saveRaceStats(raceStorageKey));
+    }
     final sameAccount = raceStorageKey != null && raceStorageKey == _bestScoreStorageKey;
     if (completed && reward > 0 && sameAccount) {
       final updatedBest = raceBestScore(current: reward, previous: _bestScore);
@@ -222,9 +244,20 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     backgroundColor: _bg,
     appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
     body: SafeArea(child: Column(children: [
-      Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('رکورد', _bestScore.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
       ])),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('مسابقه‌ها: $_racesStarted', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+            const SizedBox(width: 18),
+            Text('تکمیل‌شده: $_racesCompleted', style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
       Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: ColoredBox(color: const Color(0xFF141A27), child: GestureDetector(
