@@ -107,6 +107,35 @@ void main() {
     expect(find.text('ورود'), findsOneWidget);
   });
 
+  testWidgets('Profile rejects insecure avatar URLs before making an API request', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'gapino_token': 'test-token',
+      'gapino_user': '{"id":"profile-test","display_name":"کاربر آزمون","phone":"09120000000","bio":"معرفی کوتاه"}',
+    });
+    await ApiService.instance.logout();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_token', 'test-token');
+    await prefs.setString('gapino_user',
+        '{"id":"profile-test","display_name":"کاربر آزمون","phone":"09120000000","bio":"معرفی کوتاه"}');
+
+    await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('ویرایش پروفایل'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ویرایش پروفایل'), findsOneWidget);
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(3));
+    await tester.enterText(fields.at(2), 'http://example.com/avatar.png');
+    await tester.tap(find.text('ذخیره تغییرات'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('نام، توضیحات یا نشانی تصویر معتبر نیست.'), findsOneWidget);
+    expect(find.text('ویرایش پروفایل'), findsNothing);
+    expect(ApiService.instance.currentUser?['display_name'], 'کاربر آزمون');
+    await ApiService.instance.logout();
+  });
+
   testWidgets('Gold hub keeps wallet and subscription under one destination', (WidgetTester tester) async {
     // ApiService is a process-wide singleton; reset its in-memory auth state as
     // well as mocked preferences so this test is independent of prior tests.
