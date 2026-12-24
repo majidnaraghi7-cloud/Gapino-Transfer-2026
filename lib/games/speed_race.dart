@@ -140,25 +140,25 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               },
             ),
             ListTile(
-              title: Text('تقویت موتور - سطح $_engineLevel'),
-              subtitle: const Text('افزایش امتیاز سرعت'),
+              title: Text('تقویت موتور - سطح $_engineLevel از ۵'),
+              subtitle: const Text('افزایش امتیاز سرعت در هر ثانیه مسابقه'),
               trailing: TextButton(
-                onPressed: _garageCredits < 30 ? null : () {
+                onPressed: _garageCredits < 30 || _engineLevel >= 5 ? null : () {
                   setState(() { _garageCredits -= 30; _engineLevel++; });
                   modalSetState(() {});
                 },
-                child: const Text('۳۰ اعتبار'),
+                child: Text(_engineLevel >= 5 ? 'حداکثر' : '۳۰ اعتبار'),
               ),
             ),
             ListTile(
-              title: Text('فرمان‌پذیری - سطح $_handlingLevel'),
-              subtitle: const Text('کنترل بهتر در مسیرهای شلوغ'),
+              title: Text('فرمان‌پذیری - سطح $_handlingLevel از ۵'),
+              subtitle: const Text('افزایش امتیاز دریفت و کنترل بهتر'),
               trailing: TextButton(
-                onPressed: _garageCredits < 30 ? null : () {
+                onPressed: _garageCredits < 30 || _handlingLevel >= 5 ? null : () {
                   setState(() { _garageCredits -= 30; _handlingLevel++; });
                   modalSetState(() {});
                 },
-                child: const Text('۳۰ اعتبار'),
+                child: Text(_handlingLevel >= 5 ? 'حداکثر' : '۳۰ اعتبار'),
               ),
             ),
           ]),
