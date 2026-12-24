@@ -57,6 +57,18 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
         : Future<List<Map<String, dynamic>>>.value(const []);
   }
 
+  Future<void> _reloadPlans() async {
+    final next = Future<List<Map<String, dynamic>>>.sync(
+      () => ApiService.instance.goldPlans(),
+    );
+    setState(() => _plans = next);
+    try {
+      await next;
+    } catch (_) {
+      // FutureBuilder renders the retryable error state.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final api = ApiService.instance;
@@ -79,7 +91,7 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
             title: 'طرح‌ها در دسترس نیستند',
             message: 'اتصال امن به سرور برقرار نشد. لطفاً دوباره تلاش کنید.',
             action: TextButton.icon(
-              onPressed: () => setState(() => _plans = Future<List<Map<String, dynamic>>>.sync(() => api.goldPlans())),
+              onPressed: _reloadPlans,
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('تلاش دوباره'),
             ),
@@ -93,7 +105,10 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
             message: 'پس از ثبت و انتشار طرح‌های معتبر در سرور، گزینه‌ها در این بخش نمایش داده می‌شوند.',
           );
         }
-        return ListView(
+        return RefreshIndicator(
+          onRefresh: _reloadPlans,
+          child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
             Container(
@@ -144,6 +159,7 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
                 ]),
               ),
           ],
+        ),
         );
       },
     );
