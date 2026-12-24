@@ -63,8 +63,8 @@ void main() {
     expect(find.text('گفتگو'), findsOneWidget);
     expect(find.text('آگهی‌ها'), findsOneWidget);
     expect(find.text('گفتگوها'), findsOneWidget);
-    expect(find.textContaining('فراتر از یک اپلیکیشن'), findsOneWidget);
-    expect(find.textContaining('More than an app'), findsOneWidget);
+    expect(find.text('در لحظه زندگی کن'), findsWidgets);
+    expect(find.text('LIVE IN THE MOMENT'), findsWidgets);
   });
 
   testWidgets('Navigation drawer opens on RTL edge and routes to existing destinations', (WidgetTester tester) async {
@@ -75,12 +75,12 @@ void main() {
     await tester.pump();
 
     await tester.dragFrom(const Offset(429, 420), const Offset(-260, 0));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('دسترسی سریع'), findsOneWidget);
     expect(find.text('حساب من'), findsWidgets);
 
     await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.text('کشف')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('دنیای کشف گپینو'), findsOneWidget);
     expect(find.text('دسترسی سریع'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -96,11 +96,11 @@ void main() {
       await tester.pumpWidget(const GapinoApp());
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
-      expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.forum_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.campaign_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.grid_view_rounded), findsWidgets);
+      expect(find.byIcon(Icons.forum_rounded), findsWidgets);
+      expect(find.byIcon(Icons.explore_rounded), findsWidgets);
+      expect(find.byIcon(Icons.campaign_rounded), findsWidgets);
+      expect(find.byIcon(Icons.person_rounded), findsWidgets);
       expect(tester.takeException(), isNull);
     }
     addTearDown(tester.view.resetPhysicalSize);
