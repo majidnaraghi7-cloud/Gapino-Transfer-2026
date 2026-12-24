@@ -682,13 +682,24 @@ class ApiService {
     required String bio,
     required String avatarUrl,
   }) async {
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !isLoggedIn) {
+      throw StateError('برای ویرایش پروفایل، ورود معتبر لازم است.');
+    }
     final result = await _request('POST', '/v1/me/profile', auth: true, data: {
       'display_name': displayName,
       'bio': bio,
       'avatar_url': avatarUrl,
     });
+    // A late response from a previous account must never replace the active user.
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
+      throw StateError('حساب کاربری هنگام ذخیره پروفایل تغییر کرده است؛ پاسخ قبلی نادیده گرفته شد.');
+    }
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
     final prefs = await SharedPreferences.getInstance();
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
+      throw StateError('حساب کاربری تغییر کرده است؛ ذخیره محلی پروفایل متوقف شد.');
+    }
     final saved = await prefs.setString('gapino_user', jsonEncode(currentUser));
     if (!saved) {
       throw StateError('پروفایل در سرور به‌روزرسانی شد، اما ذخیره نسخه محلی آن انجام نشد.');
