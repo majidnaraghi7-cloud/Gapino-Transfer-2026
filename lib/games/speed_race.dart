@@ -1010,9 +1010,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
 
   Widget _skillComparisonDashboard() {
     final skills = <Map<String, Object>>[
-      {'name': 'سرعت', 'best': _speedDrillBest, 'target': 700, 'icon': Icons.speed},
-      {'name': 'دریفت', 'best': _driftDrillBest, 'target': 8, 'icon': Icons.rotate_right},
-      {'name': 'کنترل مسیر', 'best': _controlDrillBest, 'target': 4, 'icon': Icons.alt_route},
+      {'name': 'سرعت', 'best': _speedDrillBest, 'target': 700, 'icon': Icons.speed, 'advice': 'در مسیرهای باز، زمان‌بندی نیترو را تمرین کن و تلاش کن رکورد امتیازت را در چند مسابقه بهتر کنی.'},
+      {'name': 'دریفت', 'best': _driftDrillBest, 'target': 8, 'icon': Icons.rotate_right, 'advice': 'روی زمان‌بندی ورود و خروج از دریفت تمرکز کن و ابتدا دو دریفت موفق را هدف بگیر.'},
+      {'name': 'کنترل مسیر', 'best': _controlDrillBest, 'target': 4, 'icon': Icons.alt_route, 'advice': 'تغییر مسیرها را زودتر برنامه‌ریزی کن و مأموریت مسابقه را بدون عجله دنبال کن.'},
     ];
     final scored = skills.map((skill) {
       final best = skill['best'] as int;
@@ -1068,6 +1068,30 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           Text('نقطه قوت: ${strongest['name']} • اولویت تمرین: ${weakest['name']}', style: const TextStyle(color: Colors.white70, fontSize: 9))
         else
           const Text('پس از ثبت اولین مسابقه، مقایسه مهارت‌ها و پیشنهاد تمرین نمایش داده می‌شود.', style: TextStyle(color: Colors.white54, fontSize: 9)),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: const Color(0xFF241723),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFFF79B8).withValues(alpha: .3)),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.lightbulb_outline, color: Color(0xFFFFC857), size: 16),
+            const SizedBox(width: 7),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('پیشنهاد تمرین هوشمند', style: TextStyle(color: Color(0xFFFFC857), fontSize: 9, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 3),
+              Text(
+                hasProgress
+                    ? '${weakest['name']}: ${weakest['advice']}'
+                    : 'برای شروع، یک مسابقه انجام بده تا بر اساس رکوردهای واقعی‌ات تمرین مناسب پیشنهاد شود.',
+                style: const TextStyle(color: Colors.white70, fontSize: 9),
+              ),
+            ])),
+          ]),
+        ),
         const SizedBox(height: 3),
         const Text('درصدها نسبت به هدف نهایی هر مهارت محاسبه شده‌اند و رتبه‌بندی بازیکنان نیستند.', style: TextStyle(color: Colors.white38, fontSize: 8)),
       ]),
