@@ -44,6 +44,18 @@ class _ChatHubPageState extends State<ChatHubPage> {
     _load();
   }
 
+  void _clearChatForSession({String? message}) {
+    setState(() {
+      _rooms = [];
+      _conversations = [];
+      _groups = [];
+      _chatRequests = [];
+      _outboxSyncIssue = false;
+      _loading = false;
+      _error = message;
+    });
+  }
+
   Future<void> _load() async {
     final version = ++_loadVersion;
     setState(() {
@@ -56,14 +68,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
       await _api.restore();
       if (!mounted || version != _loadVersion) return;
       if (!_api.isLoggedIn) {
-        setState(() {
-          _rooms = [];
-          _conversations = [];
-          _groups = [];
-          _chatRequests = [];
-          _outboxSyncIssue = false;
-          _loading = false;
-        });
+        _clearChatForSession();
         return;
       }
       ownerId = _api.currentUser?['id']?.toString();
@@ -82,14 +87,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
       ]);
       if (!mounted || version != _loadVersion) return;
       if (ownerId != _api.currentUser?['id']?.toString()) {
-        setState(() {
-          _rooms = [];
-          _conversations = [];
-          _groups = [];
-          _chatRequests = [];
-          _loading = false;
-          _error = 'حساب کاربری تغییر کرده است؛ گفتگوها را دوباره بارگذاری کنید.';
-        });
+        _clearChatForSession(message: 'حساب کاربری تغییر کرده است؛ گفتگوها را دوباره بارگذاری کنید.');
         return;
       }
       if (results.every((value) => value == null)) {
@@ -108,8 +106,12 @@ class _ChatHubPageState extends State<ChatHubPage> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted || version != _loadVersion ||
-          (ownerId != null && ownerId != _api.currentUser?['id']?.toString())) return;
+      if (!mounted || version != _loadVersion) return;
+      if (ownerId != null &&
+          (ownerId != _api.currentUser?['id']?.toString() || !_api.isLoggedIn)) {
+        _clearChatForSession(message: 'حساب کاربری تغییر کرده است؛ گفتگوها را دوباره بارگذاری کنید.');
+        return;
+      }
       setState(() {
         _error = e.toString().replaceFirst('Exception: ', '');
         _outboxSyncIssue = _api.hasPendingOutboxSyncIssue;
