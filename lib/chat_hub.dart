@@ -6,7 +6,7 @@ import 'api_service.dart';
 
 const _chatGold = Color(0xFFFFD27A);
 const _chatPanel = Color(0xFF24171D);
-const _chatSurface = Color(0xFF302027);
+const _chatSurface = Color(0xFF332229);
 
 class ChatHubPage extends StatefulWidget {
   const ChatHubPage({super.key});
