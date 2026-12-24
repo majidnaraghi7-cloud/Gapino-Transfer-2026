@@ -535,6 +535,20 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
               valueColor: const AlwaysStoppedAnimation<Color>(_gold),
             ),
           ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            spacing: 10,
+            runSpacing: 5,
+            children: [
+              Text('مدارک: ${_engine.collectedEvidence.length}/4',
+                  style: const TextStyle(color: Colors.white60, fontSize: 10)),
+              Text('ارتباط‌ها: ${_engine.connectedLinks.length}/3',
+                  style: const TextStyle(color: Colors.white60, fontSize: 10)),
+              Text('مصاحبه‌ها: ${_engine.interviewedSuspects.length}/3',
+                  style: const TextStyle(color: Colors.white60, fontSize: 10)),
+            ],
+          ),
         ],
         if(_found==15 && !_solved) ...[
           const SizedBox(height:10),
