@@ -477,10 +477,33 @@ class ApiService {
     required String bio,
     required String avatarUrl,
   }) async {
+    final normalizedName = displayName.trim();
+    final normalizedBio = bio.trim();
+    final normalizedAvatarUrl = avatarUrl.trim();
+
+    if (normalizedName.isEmpty || normalizedName.length > 80) {
+      throw ArgumentError.value(displayName, 'displayName',
+          'نام نمایشی باید بین ۱ تا ۸۰ نویسه باشد.');
+    }
+    if (normalizedBio.length > 300) {
+      throw ArgumentError.value(bio, 'bio',
+          'متن درباره من نباید بیشتر از ۳۰۰ نویسه باشد.');
+    }
+    if (normalizedAvatarUrl.isNotEmpty) {
+      final avatarUri = Uri.tryParse(normalizedAvatarUrl);
+      if (normalizedAvatarUrl.length > 2048 ||
+          avatarUri == null ||
+          avatarUri.scheme != 'https' ||
+          !avatarUri.hasAuthority) {
+        throw ArgumentError.value(avatarUrl, 'avatarUrl',
+            'نشانی تصویر باید یک URL معتبر HTTPS با حداکثر ۲۰۴۸ نویسه باشد.');
+      }
+    }
+
     final result = await _request('POST', '/v1/me/profile', auth: true, data: {
-      'display_name': displayName,
-      'bio': bio,
-      'avatar_url': avatarUrl,
+      'display_name': normalizedName,
+      'bio': normalizedBio,
+      'avatar_url': normalizedAvatarUrl,
     });
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
     final prefs = await SharedPreferences.getInstance();
