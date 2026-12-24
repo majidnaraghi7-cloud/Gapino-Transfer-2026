@@ -105,7 +105,7 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
                 ),
                 border: Border.all(color: _goldAccent.withValues(alpha: .3)),
               ),
-              child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Icon(Icons.workspace_premium_rounded, color: _goldAccent, size: 34),
                   Spacer(),
