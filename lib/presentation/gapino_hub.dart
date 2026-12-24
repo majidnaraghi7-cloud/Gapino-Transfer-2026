@@ -194,7 +194,7 @@ class _CinematicHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 320,
+    height: MediaQuery.sizeOf(context).width < 340 ? 390 : 320,
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(30),
@@ -240,11 +240,14 @@ class _CinematicHero extends StatelessWidget {
             child: FilledButton(
               onPressed: onTap,
               style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: _ink, padding: const EdgeInsets.symmetric(horizontal: 19), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('ورود به دنیای بازی', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-                SizedBox(width: 9),
-                Icon(Icons.arrow_back_rounded, size: 17),
-              ]),
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('ورود به دنیای بازی', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                  SizedBox(width: 9),
+                  Icon(Icons.arrow_back_rounded, size: 17),
+                ]),
+              ),
             ),
           ),
         ]),
