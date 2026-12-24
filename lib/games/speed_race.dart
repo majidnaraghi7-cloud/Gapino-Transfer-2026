@@ -91,6 +91,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (!mounted) return;
     setState(() {
       _raceWins = prefs.getInt('speed_race_wins_v1') ?? 0;
+      _garageCredits = prefs.getInt('speed_race_garage_credits_v1') ?? 0;
+      _driverXp = prefs.getInt('speed_race_driver_xp_v1') ?? 0;
       _dailyDateKey = prefs.getString('speed_race_daily_date_v1') ?? '';
       if (_dailyDateKey != _todayKey) {
         _dailyDateKey = _todayKey;
@@ -108,8 +110,6 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         _dailyProgress = prefs.getInt('speed_race_daily_progress_v1') ?? 0;
         _dailyChallengeClaimed = prefs.getBool('speed_race_daily_claimed_v1') ?? false;
       }
-      _garageCredits = prefs.getInt('speed_race_garage_credits_v1') ?? _garageCredits;
-      _driverXp = prefs.getInt('speed_race_driver_xp_v1') ?? 0;
       final savedCar = prefs.getInt('speed_race_car_index_v1') ?? 0;
       _carIndex = savedCar >= 0 && savedCar < _cars.length && _driverLevel >= _carUnlockLevels[savedCar] ? savedCar : 0;
       _raceHistory = prefs.getStringList('speed_race_history_v1') ?? <String>[];
