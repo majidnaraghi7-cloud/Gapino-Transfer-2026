@@ -73,6 +73,8 @@ jobs:
         run: php backend/tests/chat_request_integration.php
       - name: Run PostgreSQL chat acceptance integration checks
         run: php backend/tests/chat_acceptance_integration.php
+      - name: Run PostgreSQL group role concurrency checks
+        run: php backend/tests/group_role_concurrency.php
 
   flutter:
     runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
