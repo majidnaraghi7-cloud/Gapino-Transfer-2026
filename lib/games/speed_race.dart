@@ -32,6 +32,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   String _seasonPeriodKey = '';
   bool _weeklyRewardClaimed = false;
   String _weeklyPeriodKey = '';
+  int _weeklySkillSpeed = 0, _weeklySkillDrift = 0, _weeklySkillControl = 0;
+  bool _weeklySkillRewardClaimed = false;
+  List<String> _weeklySkillHistory = <String>[];
   List<String> _raceHistory = <String>[];
   List<String> _seasonHistory = <String>[];
   int _allTimeBestScore = 0;
@@ -124,6 +127,18 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     final previousPoints = prefs.getInt('speed_race_season_points_v1') ?? 0;
     final previousWins = prefs.getInt('speed_race_season_wins_v1') ?? 0;
     final seasonHistory = prefs.getStringList('speed_race_season_history_v1') ?? <String>[];
+    final weeklySkillHistory = prefs.getStringList('speed_race_weekly_skill_history_v1') ?? <String>[];
+    final previousWeeklySkillPeriod = prefs.getString('speed_race_weekly_skill_period_v1') ?? '';
+    if (previousWeeklySkillPeriod.isNotEmpty && previousWeeklySkillPeriod != _weeklyKey) {
+      final oldSpeed = prefs.getInt('speed_race_weekly_skill_speed_v1') ?? 0;
+      final oldDrift = prefs.getInt('speed_race_weekly_skill_drift_v1') ?? 0;
+      final oldControl = prefs.getInt('speed_race_weekly_skill_control_v1') ?? 0;
+      if (oldSpeed > 0 || oldDrift > 0 || oldControl > 0) {
+        weeklySkillHistory.insert(0, '$previousWeeklySkillPeriod|$oldSpeed|$oldDrift|$oldControl');
+        if (weeklySkillHistory.length > 8) weeklySkillHistory.removeRange(8, weeklySkillHistory.length);
+        await prefs.setStringList('speed_race_weekly_skill_history_v1', weeklySkillHistory);
+      }
+    }
     if (previousPeriod.isNotEmpty && previousPeriod != _seasonKey && previousRaces > 0) {
       final previousRank = previousPoints >= 12000 ? 'قهرمان' : previousPoints >= 8000 ? 'الماسی' : previousPoints >= 4000 ? 'طلایی' : previousPoints >= 1500 ? 'نقره‌ای' : 'برنزی';
       seasonHistory.insert(0, '$previousPeriod|$previousRaces|$previousPoints|$previousWins|$previousRank');
@@ -156,6 +171,24 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _driverXp = prefs.getInt('speed_race_driver_xp_v1') ?? 0;
       _dailyDateKey = prefs.getString('speed_race_daily_date_v1') ?? '';
       _weeklyPeriodKey = prefs.getString('speed_race_weekly_period_v1') ?? '';
+      _weeklySkillHistory = weeklySkillHistory;
+      final weeklySkillPeriod = prefs.getString('speed_race_weekly_skill_period_v1') ?? '';
+      if (weeklySkillPeriod != _weeklyKey) {
+        _weeklySkillSpeed = 0;
+        _weeklySkillDrift = 0;
+        _weeklySkillControl = 0;
+        _weeklySkillRewardClaimed = false;
+        prefs.setInt('speed_race_weekly_skill_speed_v1', 0);
+        prefs.setInt('speed_race_weekly_skill_drift_v1', 0);
+        prefs.setInt('speed_race_weekly_skill_control_v1', 0);
+        prefs.setBool('speed_race_weekly_skill_reward_claimed_v1', false);
+        prefs.setString('speed_race_weekly_skill_period_v1', _weeklyKey);
+      } else {
+        _weeklySkillSpeed = prefs.getInt('speed_race_weekly_skill_speed_v1') ?? 0;
+        _weeklySkillDrift = prefs.getInt('speed_race_weekly_skill_drift_v1') ?? 0;
+        _weeklySkillControl = prefs.getInt('speed_race_weekly_skill_control_v1') ?? 0;
+        _weeklySkillRewardClaimed = prefs.getBool('speed_race_weekly_skill_reward_claimed_v1') ?? false;
+      }
       if (_weeklyPeriodKey != _weeklyKey) {
         _weeklyPeriodKey = _weeklyKey;
         _weeklyRaceCount = 0;
@@ -253,6 +286,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (_driftTicks >= 5) unlocked.add('drift_master');
     _weeklyRaceCount++;
     _weeklyCupPoints += max(0, _score);
+    _weeklySkillSpeed += max(0, _score);
+    _weeklySkillDrift += max(0, _driftDrillProgress);
+    _weeklySkillControl += max(0, _controlDrillProgress);
+    if (!_weeklySkillRewardClaimed && _weeklySkillSpeed >= 1500 && _weeklySkillDrift >= 8 && _weeklySkillControl >= 6) {
+      _weeklySkillRewardClaimed = true;
+      _garageCredits += 60;
+      _driverXp += 50;
+      _message = 'چالش‌های مهارتی هفتگی کامل شد؛ ۶۰ اعتبار و ۵۰ XP دریافت کردی!';
+    }
     _seasonRaces++;
     _seasonPoints += max(0, _score);
     final seasonWon = _score > _rivalScore;
@@ -313,6 +355,12 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     await prefs.setInt('speed_race_weekly_points_v1', _weeklyCupPoints);
     await prefs.setBool('speed_race_weekly_claimed_v1', _weeklyRewardClaimed);
     await prefs.setString('speed_race_weekly_period_v1', _weeklyPeriodKey);
+    await prefs.setInt('speed_race_weekly_skill_speed_v1', _weeklySkillSpeed);
+    await prefs.setInt('speed_race_weekly_skill_drift_v1', _weeklySkillDrift);
+    await prefs.setInt('speed_race_weekly_skill_control_v1', _weeklySkillControl);
+    await prefs.setBool('speed_race_weekly_skill_reward_claimed_v1', _weeklySkillRewardClaimed);
+    await prefs.setString('speed_race_weekly_skill_period_v1', _weeklyKey);
+    await prefs.setStringList('speed_race_weekly_skill_history_v1', _weeklySkillHistory);
     await prefs.setInt('speed_race_car_index_v1', _carIndex);
     await prefs.setStringList('speed_race_achievements_v1', unlocked.toList());
     await prefs.setStringList('speed_race_history_v1', history);
@@ -720,6 +768,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               _trainingDrillsCard(),
               const SizedBox(height: 9),
               _skillComparisonDashboard(),
+              const SizedBox(height: 9),
+              _weeklySkillChallengeCard(),
               const SizedBox(height: 8),
               const Text('جدول رکوردهای برتر', style: TextStyle(color: Color(0xFFFF79B8), fontWeight: FontWeight.bold)),
               const SizedBox(height: 5),
@@ -1006,6 +1056,79 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (best >= thresholds[1]) return 'نقره';
     if (best >= thresholds[0]) return 'برنز';
     return 'در انتظار آزمون';
+  }
+
+  Widget _weeklySkillChallengeCard() {
+    final goals = <Map<String, Object>>[
+      {'name': 'سرعت', 'value': _weeklySkillSpeed, 'target': 1500, 'icon': Icons.speed},
+      {'name': 'دریفت', 'value': _weeklySkillDrift, 'target': 8, 'icon': Icons.rotate_right},
+      {'name': 'کنترل مسیر', 'value': _weeklySkillControl, 'target': 6, 'icon': Icons.alt_route},
+    ];
+    final complete = goals.every((goal) => (goal['value'] as int) >= (goal['target'] as int));
+    Widget goalRow(Map<String, Object> goal) {
+      final value = goal['value'] as int;
+      final target = goal['target'] as int;
+      final ratio = (value / target).clamp(0.0, 1.0).toDouble();
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(goal['icon'] as IconData, color: const Color(0xFFFF79B8), size: 15),
+            const SizedBox(width: 6),
+            Expanded(child: Text(goal['name'] as String, style: const TextStyle(color: Colors.white70, fontSize: 10))),
+            Text('$value / $target', style: const TextStyle(color: Colors.white60, fontSize: 9)),
+            const SizedBox(width: 5),
+            if (value >= target) const Icon(Icons.check_circle, color: Colors.greenAccent, size: 13),
+          ]),
+          const SizedBox(height: 3),
+          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: ratio, minHeight: 5, backgroundColor: Colors.white12, color: const Color(0xFFFF79B8))),
+        ]),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFF171018),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFFF79B8).withValues(alpha: .3)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.event_available, color: Color(0xFFFFC857), size: 17),
+          SizedBox(width: 6),
+          Text('چالش‌های مهارتی هفتگی', style: TextStyle(color: Color(0xFFFFC857), fontSize: 11, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 4),
+        Text('هفته منتهی به $_weeklyKey', style: const TextStyle(color: Colors.white38, fontSize: 8)),
+        const SizedBox(height: 5),
+        ...goals.map(goalRow),
+        const SizedBox(height: 5),
+        Text(
+          _weeklySkillRewardClaimed
+              ? 'هر سه چالش تکمیل شد • جایزه ۶۰ اعتبار و ۵۰ XP دریافت شده است.'
+              : complete
+                  ? 'هر سه هدف تکمیل شده‌اند؛ جایزه پس از ثبت مسابقه ذخیره می‌شود.'
+                  : 'با جمع‌کردن امتیاز مسابقه، دریفت‌های موفق و پیشرفت مأموریت، هر سه هدف را کامل کن.',
+          style: TextStyle(color: _weeklySkillRewardClaimed ? Colors.greenAccent : Colors.white54, fontSize: 9),
+        ),
+        const Divider(color: Colors.white12, height: 14),
+        const Text('آرشیو هفته‌های گذشته', style: TextStyle(color: Color(0xFFFFC857), fontSize: 9, fontWeight: FontWeight.bold)),
+        if (_weeklySkillHistory.isEmpty)
+          const Text('پس از پایان اولین هفته دارای فعالیت، نتیجه آن اینجا ثبت می‌شود.', style: TextStyle(color: Colors.white38, fontSize: 8))
+        else
+          ..._weeklySkillHistory.take(4).map((entry) {
+            final parts = entry.split('|');
+            if (parts.length < 4) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Text(
+                '${parts[0]} • سرعت ${parts[1]} • دریفت ${parts[2]} • کنترل ${parts[3]}',
+                style: const TextStyle(color: Colors.white54, fontSize: 8),
+              ),
+            );
+          }),
+      ]),
+    );
   }
 
   Widget _skillComparisonDashboard() {
