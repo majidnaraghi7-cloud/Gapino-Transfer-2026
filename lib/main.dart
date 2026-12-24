@@ -1123,10 +1123,24 @@ class _AdCenterPageState extends State<AdCenterPage> {
   }
 
   Future<void> _deleteLocalAd(int index) async {
-    final nextAds = List<Map<String, dynamic>>.from(localAds)..removeAt(index);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('gapino_local_ads', jsonEncode(nextAds));
-    if (mounted) setState(() => localAds = nextAds);
+    if (index < 0 || index >= localAds.length) return;
+    final target = localAds[index];
+    final nextAds = List<Map<String, dynamic>>.from(localAds)
+      ..removeAt(index);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setString(
+        'gapino_local_ads', jsonEncode(nextAds),
+      );
+      if (!saved) throw StateError('ذخیره حذف آگهی انجام نشد.');
+      if (mounted) setState(() => localAds = nextAds);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('حذف آگهی ذخیره نشد؛ اطلاعات محلی حفظ شد.')),
+        );
+      }
+    }
   }
 
   Future<void> _submitAd() async {
@@ -1145,11 +1159,23 @@ class _AdCenterPageState extends State<AdCenterPage> {
       'createdAt': DateTime.now().toIso8601String(),
     };
     final nextAds = [ad, ...localAds];
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('gapino_local_ads', jsonEncode(nextAds));
-    if (!mounted) return;
-    setState(() => localAds = nextAds);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('آگهی به‌صورت محلی روی همین دستگاه ذخیره شد؛ هنوز برای عموم منتشر نشده است.')));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setString(
+        'gapino_local_ads', jsonEncode(nextAds),
+      );
+      if (!saved) throw StateError('ذخیره آگهی محلی انجام نشد.');
+      if (!mounted) return;
+      setState(() => localAds = nextAds);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('آگهی به‌صورت محلی روی همین دستگاه ذخیره شد؛ هنوز برای عموم منتشر نشده است.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ذخیره آگهی انجام نشد؛ اطلاعات فرم را دوباره بررسی کن.')),
+      );
+    }
   }
 
   @override
