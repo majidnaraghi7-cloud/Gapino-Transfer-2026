@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   preview:
-    name: Build installable debug preview
+    name: Build ARM64 installable debug preview
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -63,14 +63,15 @@ jobs:
       - name: Generate the original Gapino launcher icon
         run: dart run flutter_launcher_icons
 
-      # This is an installable UI/offline preview, not a production-connected release.
-      - name: Build debug preview APK
-        run: flutter build apk --debug --dart-define="API_BASE_URL="
+      # ARM64-only preview avoids bundling native libraries for other CPU architectures.
+      # This remains a debug UI/offline preview, not a production-connected release.
+      - name: Build ARM64 debug preview APK
+        run: flutter build apk --debug --target-platform android-arm64 --dart-define="API_BASE_URL="
 
-      - name: Upload preview APK
+      - name: Upload ARM64 preview APK
         uses: actions/upload-artifact@v4
         with:
-          name: gapino-android-debug-preview
+          name: gapino-android-arm64-debug-preview
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
