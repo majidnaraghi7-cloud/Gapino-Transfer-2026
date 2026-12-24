@@ -7,7 +7,7 @@ const _surface2 = Color(0xFF24171D);
 const _gold = Color(0xFFFFD27A);
 const _violet = Color(0xFFE0444F);
 const _cyan = Color(0xFFF0D7A0);
-const _muted = Color(0xFFA8B1C5);
+const _muted = Color(0xFFB9ADB1);
 
 class GapinoDashboard extends StatelessWidget {
   const GapinoDashboard({
