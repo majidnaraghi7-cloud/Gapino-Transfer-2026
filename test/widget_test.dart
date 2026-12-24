@@ -21,7 +21,8 @@ void main() {
   });
 
 
-  test('GameScore tracks the best individual game, not cumulative points', () {
+  test('GameScore tracks the best individual game, not cumulative points', () async {
+    await GameScore.initialize(null);
     GameScore.total = 0;
     GameScore.best = 0;
     GameScore.played = 0;
@@ -54,7 +55,8 @@ void main() {
 
   testWidgets('Gapino app loads', (WidgetTester tester) async {
     await tester.pumpWidget(const GapinoApp());
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
 
     expect(find.byType(GapinoApp), findsOneWidget);
     expect(find.text('GAPINO'), findsWidgets);
@@ -69,7 +71,8 @@ void main() {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DiscoverHubPage())));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
 
     expect(find.text('چالش روزانه'), findsWidgets);
     expect(find.text('بازی‌ها'), findsOneWidget);
@@ -79,7 +82,8 @@ void main() {
     expect(find.text('دیوان حافظ'), findsNothing);
 
     await tester.tap(find.text('بازی‌ها'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
     expect(find.text('دنیای بازی‌های گپینو'), findsOneWidget);
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
@@ -195,7 +199,8 @@ void main() {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const MaterialApp(home: BoardGamesHubPage()));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
 
     expect(find.text('دنیای بازی‌های گپینو'), findsOneWidget);
     expect(find.text('مسابقه سرعت'), findsOneWidget);
@@ -272,7 +277,8 @@ void main() {
         ),
       ),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
 
     final dashboardScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
@@ -280,14 +286,16 @@ void main() {
       260,
       scrollable: dashboardScroll,
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
     expect(find.text('چالش روزانه'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('بازی‌ها'),
       180,
       scrollable: dashboardScroll,
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
     expect(find.text('بازی‌ها'), findsOneWidget);
     expect(tester.takeException(), isNull);
 

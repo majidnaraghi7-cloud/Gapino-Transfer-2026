@@ -16,10 +16,10 @@ import 'theme/gapino_visual_system.dart';
 
 void main() => runApp(const GapinoApp());
 
-const gold = Color(0xFFFFC857);
-const purple = Color(0xFFE0444F);
-const bg = Color(0xFF100D16);
-const panel = Color(0xFF24171D);
+const gold = Color(0xFFFFD66B);
+const purple = Color(0xFFE31E36);
+const bg = Color(0xFF08090D);
+const panel = Color(0xFF17191F);
 
 class GapinoApp extends StatelessWidget {
   const GapinoApp({super.key});
@@ -33,7 +33,7 @@ class GapinoApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: bg,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFE0444F),
+          seedColor: const Color(0xFFFFD66B),
           brightness: Brightness.dark,
           surface: panel,
         ),
@@ -61,7 +61,7 @@ class GapinoApp extends StatelessWidget {
           labelLarge: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.4),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF21171C),
+          backgroundColor: Color(0xFF101115),
           foregroundColor: Color(0xFFFFD27A),
           centerTitle: false,
           elevation: 0,
@@ -79,7 +79,7 @@ class GapinoApp extends StatelessWidget {
         ),
         chipTheme: ChipThemeData(
           backgroundColor: const Color(0xFF2A1B21),
-          selectedColor: const Color(0xFF713039),
+          selectedColor: const Color(0xFF514018),
           side: BorderSide(color: gold.withValues(alpha: .22)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
           labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -414,11 +414,11 @@ class _PremiumNavigationBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(17),
-                  gradient: selected ? const LinearGradient(colors: [Color(0xFF8E2937), Color(0xFF3A202B)]) : null,
-                  border: selected ? Border.all(color: const Color(0xFFE56B72).withValues(alpha: .34)) : null,
+                  gradient: selected ? const LinearGradient(colors: [Color(0xFF594314), Color(0xFF2A2417)]) : null,
+                  border: selected ? Border.all(color: const Color(0xFFFFD66B).withValues(alpha: .42)) : null,
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(item.$1, size: 20, color: selected ? const Color(0xFFFFD27A) : Colors.white54),
+                  Icon(item.$1, size: 20, color: selected ? const Color(0xFFFFD66B) : Colors.white54),
                   const SizedBox(height: 4),
                   Text(item.$2, style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.w900 : FontWeight.w600, color: selected ? Colors.white : Colors.white54)),
                 ]),
@@ -434,8 +434,9 @@ class _PremiumNavigationBar extends StatelessWidget {
 class PageTitle extends StatelessWidget {
   final String title;
   final String subtitle;
+  final Color? accent;
 
-  const PageTitle(this.title, this.subtitle, {super.key});
+  const PageTitle(this.title, this.subtitle, {super.key, this.accent});
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -446,11 +447,11 @@ class PageTitle extends StatelessWidget {
         Row(children: [
           Container(width: 4, height: 27, decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [gold, purple]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [accent ?? gold, purple]),
           )),
           const SizedBox(width: 10),
           Expanded(child: Text(title, style: const TextStyle(
-            fontSize: 25, fontWeight: FontWeight.w900, color: gold, height: 1.35,
+            fontSize: 25, fontWeight: FontWeight.w900, color: accent ?? gold, height: 1.35,
           ))),
         ]),
         const SizedBox(height: 7),
@@ -468,23 +469,26 @@ class PageTitle extends StatelessWidget {
 class PremiumCard extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
+  final Color? accent;
 
-  const PremiumCard({super.key, required this.child, this.onTap});
+  const PremiumCard({super.key, required this.child, this.onTap, this.accent});
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final cardAccent = accent ?? gold;
+    return Container(
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xFF302344), Color(0xFF191323)],
+        colors: [Color(0xFF24252A), Color(0xFF111216)],
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
       ),
       borderRadius: BorderRadius.circular(23),
-      border: Border.all(color: gold.withValues(alpha: 0.27)),
+      border: Border.all(color: cardAccent.withValues(alpha: 0.30)),
       boxShadow: [
-        BoxShadow(color: Colors.black.withValues(alpha: .24), blurRadius: 21, offset: const Offset(0, 8)),
-        BoxShadow(color: purple.withValues(alpha: 0.08), blurRadius: 18),
+        BoxShadow(color: Colors.black.withValues(alpha: .30), blurRadius: 22, offset: const Offset(0, 9)),
+        BoxShadow(color: cardAccent.withValues(alpha: 0.08), blurRadius: 18),
       ],
     ),
     child: Material(
@@ -499,6 +503,7 @@ class PremiumCard extends StatelessWidget {
       ),
     ),
   );
+  }
 }
 
 class Dashboard extends StatelessWidget {
@@ -1045,8 +1050,8 @@ class _KnowledgePageState extends State<KnowledgePage> {
   Widget build(BuildContext context) {
     if (!started) {
       return GapinoAtmosphere(palette: GapinoPalette.knowledge, child: ListView(children: [
-        const PageTitle('دانستنی‌ها', 'موضوع را انتخاب کن و دانش خودت را به چالش بکش'),
-        PremiumCard(child: Column(
+        const PageTitle('دانستنی‌ها', 'موضوع را انتخاب کن و دانش خودت را به چالش بکش', accent: Color(0xFFFF8A24)),
+        PremiumCard(accent: GapinoPalette.knowledge.accent, child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('انتخاب موضوع مسابقه',
@@ -1061,7 +1066,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
               )).toList()),
           ],
         )),
-        PremiumCard(child: Column(children: [
+        PremiumCard(accent: GapinoPalette.knowledge.accent, child: Column(children: [
           const Text('شیوه رقابت', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
           SizedBox(width: double.infinity, child: FilledButton.icon(
@@ -1074,7 +1079,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
         ])),
-        PremiumCard(child: Text(
+        PremiumCard(accent: GapinoPalette.knowledge.accent, child: Text(
           'موضوعات قابل انتخاب: ادبیات، جغرافیا، آشپزی، تاریخ، ورزش، علوم، فناوری، روان‌شناسی، موسیقی و موضوعات عمومی و تخصصی دیگر.',
           style: const TextStyle(height: 1.8))),
       ]));
@@ -1086,7 +1091,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
         title: 'پایان مسابقه',
         description: winner,
         child: GapinoAtmosphere(palette: GapinoPalette.knowledge, child: Column(children: [
-          PremiumCard(child: Column(children: [
+          PremiumCard(accent: GapinoPalette.knowledge.accent, child: Column(children: [
             Text('امتیاز شما: $scoreOne'),
             const SizedBox(height: 8),
             Text(winner, style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
@@ -1105,13 +1110,13 @@ class _KnowledgePageState extends State<KnowledgePage> {
       title: 'مسابقه دانستنی‌ها',
       description: 'پرسش ${index + 1} از ${questions.length} | امتیاز: $scoreOne',
       child: GapinoAtmosphere(palette: GapinoPalette.knowledge, child: Column(children: [
-        PremiumCard(child: Row(
+        PremiumCard(accent: GapinoPalette.knowledge.accent, child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             Column(children: [const Text('شما'), Text('$scoreOne', style: const TextStyle(color: gold, fontSize: 22))]),
           ],
         )),
-        PremiumCard(child: Column(children: [
+        PremiumCard(accent: GapinoPalette.knowledge.accent, child: Column(children: [
           Text(q.category, style: const TextStyle(color: gold)),
           const SizedBox(height: 12),
           Text(q.question, textAlign: TextAlign.center,
@@ -1223,7 +1228,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
     final multiplier = slots[selectedSlot]!;
     return ListView(children: [
       const PageTitle('مرکز تبلیغات گپینو', 'یک فضای چندبخشی برای معرفی و دیده‌شدن'),
-      PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      PremiumCard(accent: GapinoPalette.knowledge.accent, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('دسته‌بندی آگهی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: adCategories.map((category) => ChoiceChip(
@@ -1233,7 +1238,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
         const SizedBox(height: 8),
         Text('در حال ثبت آگهی در بخش «$selectedCategory» هستید.', style: const TextStyle(color: Colors.white60, fontSize: 12)),
       ])),
-      PremiumCard(child: Column(
+      PremiumCard(accent: GapinoPalette.knowledge.accent, child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('نمونه آگهی تصویری', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
@@ -1257,7 +1262,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
           TextField(controller: contactController, decoration: const InputDecoration(labelText: 'راه ارتباطی تبلیغ‌دهنده')),
         ],
       )),
-      PremiumCard(child: Column(
+      PremiumCard(accent: GapinoPalette.knowledge.accent, child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('زمان‌بندی و تعرفه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
@@ -1283,7 +1288,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
           Text('مجموع ضریب برای $durationHours ساعت: ${(multiplier * durationHours).toStringAsFixed(1)}'),
         ],
       )),
-      PremiumCard(child: Column(children: [
+      PremiumCard(accent: GapinoPalette.knowledge.accent, child: Column(children: [
         const Text('ثبت درخواست تبلیغ', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         const Text('در نسخه نهایی، درخواست پس از بررسی مدیر و پرداخت هزینه منتشر می‌شود.'),
@@ -1294,7 +1299,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
           label: const Text('بررسی پیش‌نمایش آگهی'),
         )),
       ])),
-      if (localAds.isNotEmpty) PremiumCard(child: Column(
+      if (localAds.isNotEmpty) PremiumCard(accent: GapinoPalette.knowledge.accent, child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('آگهی‌های ذخیره‌شده روی این دستگاه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
@@ -1352,7 +1357,7 @@ class _MessagesPageState extends State<MessagesPage> {
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('پیام‌ها', 'گفت‌وگوی آزمایشی روی همین دستگاه'),
     Expanded(child: ListView(
-      children: messages.map((m) => PremiumCard(child: Text(m))).toList(),
+      children: messages.map((m) => PremiumCard(accent: GapinoPalette.knowledge.accent, child: Text(m))).toList(),
     )),
     Padding(
       padding: const EdgeInsets.all(12),

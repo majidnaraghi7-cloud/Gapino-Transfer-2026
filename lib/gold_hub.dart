@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'wallet_page.dart';
+import 'theme/gapino_visual_system.dart';
 
-const _goldInk = Color(0xFF100D1B);
-const _goldPanel = Color(0xFF211A32);
-const _goldAccent = Color(0xFFFFC857);
+const _goldInk = Color(0xFF08090D);
+const _goldPanel = Color(0xFF17191F);
+const _goldAccent = Color(0xFFFFD66B);
 
 class GoldHubPage extends StatelessWidget {
   const GoldHubPage({super.key, this.initialTab = 0});
@@ -31,8 +32,11 @@ class GoldHubPage extends StatelessWidget {
           ],
         ),
       ),
-      body: const TabBarView(
-        children: [_GoldPlansTab(), WalletPage()],
+      body: GapinoAtmosphere(
+        palette: GapinoPalette.home,
+        child: const TabBarView(
+          children: [_GoldPlansTab(), WalletPage()],
+        ),
       ),
     ),
   );

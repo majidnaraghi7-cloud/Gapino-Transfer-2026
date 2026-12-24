@@ -11,8 +11,8 @@ class RevenueHubPage extends StatefulWidget {
 }
 class _RevenueHubPageState extends State<RevenueHubPage> {
   final api = ApiService.instance;
-  final gold = const Color(0xFFFFC857);
-  final panel = const Color(0xFF211A32);
+  final gold = const Color(0xFFFFD66B);
+  final panel = const Color(0xFF17191F);
   bool busy = false;
   bool _ready = false;
   List<Map<String, dynamic>> _localDrafts = [];

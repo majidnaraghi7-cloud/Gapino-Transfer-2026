@@ -5,9 +5,9 @@ import 'gold_hub.dart';
 import 'game_branding.dart';
 import 'theme/gapino_visual_system.dart';
 
-const _ink = Color(0xFF080A13);
-const _gold = Color(0xFFFFD27A);
-const _violet = Color(0xFF8C6BFF);
+const _ink = Color(0xFF08090D);
+const _gold = Color(0xFFFFD66B);
+const _violet = Color(0xFFE31E36);
 
 /// The active Gapino game catalogue intentionally contains only the two
 /// product-approved experiences: Speed Race and Mystery Case.

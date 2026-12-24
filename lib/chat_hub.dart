@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'api_service.dart';
 
 const _chatGold = Color(0xFFFFD27A);
-const _chatPanel = Color(0xFF24171D);
-const _chatSurface = Color(0xFF302027);
+const _chatPanel = Color(0xFF17191F);
+const _chatSurface = Color(0xFF24262D);
 
 class ChatHubPage extends StatefulWidget {
   const ChatHubPage({super.key});
@@ -710,17 +710,20 @@ class _ChatHubPageState extends State<ChatHubPage> {
       );
 
   Widget _notice({required IconData icon, required String title, required String body}) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 48, color: _chatGold),
-              const SizedBox(height: 14),
-              Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900), textAlign: TextAlign.center),
-              const SizedBox(height: 8),
-              Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, height: 1.8)),
-            ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 48, color: _chatGold),
+                const SizedBox(height: 14),
+                Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900), textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, height: 1.8)),
+              ],
+            ),
           ),
         ),
       );

@@ -170,9 +170,9 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
     Container(
-      width: 66, height: 58,
+      width: 88, height: 74,
       alignment: Alignment.center,
-      child: const GapinoBrandMark(size: 42, showCreator: false),
+      child: const GapinoBrandMark(size: 56, showCreator: true),
     ),
     const SizedBox(width: 12),
     const Expanded(child: Column(
