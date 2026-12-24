@@ -440,9 +440,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                   : mask,
             );
             _solved = saved['solved'] == true &&
-                restored.evaluate(difficulty: widget.stage) != MysteryOutcome.incomplete;
+                restored.evaluate(difficulty: widget.stage, stage: widget.stage) != MysteryOutcome.incomplete;
             _outcome = _solved
-                ? restoredOutcome ?? restored.evaluate(difficulty: widget.stage)
+                ? restoredOutcome ?? restored.evaluate(difficulty: widget.stage, stage: widget.stage)
                 : null;
           });
         }
@@ -691,15 +691,15 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           ]),
           const SizedBox(height:6),
           FilledButton.icon(
-            onPressed:_engine.evaluate(difficulty: widget.stage)==MysteryOutcome.incomplete ? null : (){
+            onPressed:_engine.evaluate(difficulty: widget.stage, stage: widget.stage)==MysteryOutcome.incomplete ? null : (){
               setState(() {
-                _outcome=_engine.evaluate(difficulty: widget.stage);
+                _outcome=_engine.evaluate(difficulty: widget.stage, stage: widget.stage);
                 _solved=true;
               });
               _saveProgress();
-              final outcomeScore = _engine.evaluate(difficulty: widget.stage) == MysteryOutcome.correct
+              final outcomeScore = _engine.evaluate(difficulty: widget.stage, stage: widget.stage) == MysteryOutcome.correct
                   ? 100 * widget.stage
-                  : _engine.evaluate(difficulty: widget.stage) == MysteryOutcome.partial
+                  : _engine.evaluate(difficulty: widget.stage, stage: widget.stage) == MysteryOutcome.partial
                       ? 45 * widget.stage
                       : 0;
               if(outcomeScore>0) widget.onScore(outcomeScore);
