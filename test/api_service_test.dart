@@ -5,6 +5,47 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gapino/api_service.dart';
 
 void main() {
+  group('offline outbox entry validation', () {
+    const validEntry = <String, dynamic>{
+      'owner_user_id': 'account-a',
+      'kind': 'room',
+      'destination_id': 'room-7',
+      'body': 'Hello offline',
+      'client_message_id': 'client-123',
+    };
+
+    test('accepts a complete room message entry', () {
+      expect(isValidOutboxEntry(validEntry), isTrue);
+    });
+
+    test('accepts a complete private conversation entry', () {
+      expect(
+        isValidOutboxEntry({...validEntry, 'kind': 'conversation'}),
+        isTrue,
+      );
+    });
+
+    test('rejects unknown message kinds instead of guessing a destination', () {
+      expect(isValidOutboxEntry({...validEntry, 'kind': 'unknown'}), isFalse);
+    });
+
+    test('rejects entries with missing destination or client id', () {
+      final missingDestination = Map<String, dynamic>.from(validEntry)
+        ..remove('destination_id');
+      final missingClientId = Map<String, dynamic>.from(validEntry)
+        ..remove('client_message_id');
+      expect(isValidOutboxEntry(missingDestination), isFalse);
+      expect(isValidOutboxEntry(missingClientId), isFalse);
+    });
+
+    test('rejects entries with blank message bodies or missing owners', () {
+      expect(isValidOutboxEntry({...validEntry, 'body': '  '}), isFalse);
+      final missingOwner = Map<String, dynamic>.from(validEntry)
+        ..remove('owner_user_id');
+      expect(isValidOutboxEntry(missingOwner), isFalse);
+    });
+  });
+
   final api = ApiService.instance;
 
   setUp(() async {
