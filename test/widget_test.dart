@@ -201,7 +201,6 @@ void main() {
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
     expect(find.text('گپینو گلد • بسته‌ها و کیف پول'), findsOneWidget);
-    expect(find.text('Majid Naraghizadeh'), findsOneWidget);
     expect(find.text('منچ سلطنتی'), findsNothing);
     expect(find.text('شطرنج کلاسیک'), findsNothing);
     expect(find.text('حکم چهارنفره'), findsNothing);

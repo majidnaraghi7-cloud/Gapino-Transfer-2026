@@ -194,7 +194,11 @@ class _CinematicHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: MediaQuery.sizeOf(context).width < 340 ? 390 : 320,
+    height: MediaQuery.sizeOf(context).width < 340
+        ? 590
+        : MediaQuery.sizeOf(context).width < 380
+            ? 430
+            : 320,
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(30),
