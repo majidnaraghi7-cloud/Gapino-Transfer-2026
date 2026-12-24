@@ -10,6 +10,8 @@ class ApiService {
   String? _token;
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
+  bool _outboxSyncFailed = false;
+  bool get hasPendingOutboxSyncIssue => _outboxSyncFailed;
   Future<void> _outboxLock = Future<void>.value();
   bool get configured {
     final uri = Uri.tryParse(baseUrl);
@@ -371,6 +373,7 @@ class ApiService {
         ownerId.isEmpty || !configured) return;
     _flushingOutbox = true;
     try {
+      _outboxSyncFailed = false;
       final snapshot = await _withOutboxLock(() async {
         final prefs = await SharedPreferences.getInstance();
         return _readQueue(prefs);
@@ -420,9 +423,15 @@ class ApiService {
           // The server already acknowledged these IDs. If local cleanup fails,
           // leave the previous durable queue intact; the backend's idempotency
           // contract makes a later retry safe instead of risking message loss.
+          _outboxSyncFailed = true;
           return;
         }
       });
+      if (pauseCurrentAccount) _outboxSyncFailed = true;
+    } catch (_) {
+      // flushOutbox is intentionally invoked without awaiting it by UI refresh
+      // paths; expose the failure state instead of leaking an unhandled future.
+      _outboxSyncFailed = true;
     } finally {
       _flushingOutbox = false;
     }
