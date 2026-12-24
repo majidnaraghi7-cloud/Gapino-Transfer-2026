@@ -46,6 +46,11 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   String get _todayKey => DateTime.now().toIso8601String().substring(0, 10);
   String get _seasonKey => DateTime.now().toIso8601String().substring(0, 7);
   String get _seasonRank => _seasonPoints >= 12000 ? 'قهرمان' : _seasonPoints >= 8000 ? 'الماسی' : _seasonPoints >= 4000 ? 'طلایی' : _seasonPoints >= 1500 ? 'نقره‌ای' : 'برنزی';
+  int get _leagueTier => _seasonPoints >= 12000 ? 5 : _seasonPoints >= 8000 ? 4 : _seasonPoints >= 4000 ? 3 : _seasonPoints >= 1500 ? 2 : 1;
+  int get _nextLeagueTarget => const [0, 1500, 4000, 8000, 12000, 12000][_leagueTier];
+  String get _leagueName => const ['','لیگ برنزی','لیگ نقره‌ای','لیگ طلایی','لیگ الماسی','لیگ قهرمانان'][_leagueTier];
+  String get _stageRivalTitle => widget.stage >= 10 ? 'قهرمان بزرگراه' : widget.stage >= 7 ? 'استاد جاده' : widget.stage >= 4 ? 'راننده حرفه‌ای' : 'راننده تازه‌کار';
+  double get _leagueProgress => _leagueTier == 5 ? 1 : ((_seasonPoints - const [0,0,1500,4000,8000,12000][_leagueTier]) / max(1, _nextLeagueTarget - const [0,0,1500,4000,8000,12000][_leagueTier])).clamp(0.0, 1.0).toDouble();
   String get _weeklyKey {
     final now = DateTime.now();
     final monday = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - 1));
@@ -554,6 +559,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const SizedBox(height: 8),
               const Text('جدول فصل ماهانه', style: TextStyle(color: Color(0xFFFFC857), fontSize: 12, fontWeight: FontWeight.bold)),
               Text('فصل $_seasonPeriodKey • رتبه: $_seasonRank', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 5),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text(_leagueName, style: const TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold, fontSize: 12)),
+                Text(_leagueTier == 5 ? 'بالاترین لیگ' : 'تا صعود: ${max(0, _nextLeagueTarget - _seasonPoints)} امتیاز', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+              ]),
+              const SizedBox(height: 5),
+              ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: _leagueProgress, minHeight: 8, backgroundColor: Colors.white12, color: const Color(0xFFFFC857))),
+              Text('حریف مرحله: $_stageRivalTitle • مرحله ${widget.stage}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              Text('مسیر لیگ: برنزی ← نقره‌ای ← طلایی ← الماسی ← قهرمانان', style: const TextStyle(color: Colors.white54, fontSize: 10)),
               Text('امتیاز فصل: $_seasonPoints • مسابقات: $_seasonRaces • پیروزی‌ها: $_seasonWins', style: const TextStyle(color: Colors.white70, fontSize: 11)),
               Text('مسیر حذفی: $_knockoutWins از ۳ پیروزی متوالی تا فینال', style: const TextStyle(color: Colors.white54, fontSize: 11)),
               const SizedBox(height: 8),
