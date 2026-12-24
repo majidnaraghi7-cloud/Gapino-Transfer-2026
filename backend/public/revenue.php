@@ -83,6 +83,31 @@ if ($method === 'GET' && $path === '/v1/wallet') {
   $packages=$q->fetchColumn(); $packages=$packages ? json_decode($packages,true) : [];
   out(['wallet'=>$wallet,'packages'=>$packages ?: []]);
 }
+if ($method === 'POST' && $path === '/v1/wallet/daily-bonus') {
+  $pdo=db();
+  $day=gmdate('Y-m-d');
+  $reference='daily_bonus:'.$u['id'].':'.$day;
+  $pdo->beginTransaction();
+  try {
+    $pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:key))')->execute(['key'=>$reference]);
+    $q=$pdo->prepare('SELECT id FROM coin_transactions WHERE user_id=:u AND reference_key=:ref');
+    $q->execute(['u'=>$u['id'],'ref'=>$reference]);
+    if($q->fetch()) {
+      $pdo->commit();
+      out(['claimed'=>false,'already_claimed'=>true,'coins_awarded'=>0,'day'=>$day]);
+    }
+    $pdo->prepare('INSERT INTO coin_wallets(user_id) VALUES(:u) ON CONFLICT(user_id) DO NOTHING')->execute(['u'=>$u['id']]);
+    $q=$pdo->prepare('UPDATE coin_wallets SET bonus_balance=bonus_balance+10,updated_at=NOW() WHERE user_id=:u');
+    $q->execute(['u'=>$u['id']]);
+    $q=$pdo->prepare("INSERT INTO coin_transactions(user_id,transaction_type,purchased_delta,bonus_delta,reference_key,description) VALUES(:u,'bonus',0,10,:ref,'پاداش روزانه ورود')");
+    $q->execute(['u'=>$u['id'],'ref'=>$reference]);
+    $pdo->commit();
+    out(['claimed'=>true,'already_claimed'=>false,'coins_awarded'=>10,'day'=>$day]);
+  } catch(Throwable $e) {
+    if($pdo->inTransaction()) $pdo->rollBack();
+    throw $e;
+  }
+}
 if ($method === 'GET' && $path === '/v1/wallet/transactions') {
   $q=db()->prepare('SELECT id,transaction_type,purchased_delta,bonus_delta,reference_key,description,created_at FROM coin_transactions WHERE user_id=:u ORDER BY created_at DESC LIMIT 100');
   $q->execute(['u'=>$u['id']]); out(['transactions'=>$q->fetchAll()]);
