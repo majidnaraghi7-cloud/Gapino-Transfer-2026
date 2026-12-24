@@ -82,15 +82,32 @@ class ApiService {
     _token = result['token']?.toString();
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('gapino_token', _token!);
-    await prefs.setString('gapino_user', jsonEncode(currentUser));
+    try {
+      final tokenSaved = await prefs.setString('gapino_token', _token!);
+      final userSaved = await prefs.setString('gapino_user', jsonEncode(currentUser));
+      if (!tokenSaved || !userSaved) {
+        throw StateError('ذخیره امن نشست کاربری روی دستگاه انجام نشد.');
+      }
+    } catch (_) {
+      _token = null;
+      currentUser = null;
+      await prefs.remove('gapino_token');
+      await prefs.remove('gapino_user');
+      rethrow;
+    }
     await flushOutbox();
   }
 
   Future<void> logout() async {
-    _token = null; currentUser = null;
+    // Clear the in-memory session immediately, even if disk cleanup fails.
+    _token = null;
+    currentUser = null;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('gapino_token'); await prefs.remove('gapino_user');
+    final tokenRemoved = await prefs.remove('gapino_token');
+    final userRemoved = await prefs.remove('gapino_user');
+    if (!tokenRemoved || !userRemoved) {
+      throw StateError('پاک‌سازی کامل نشست ذخیره‌شده انجام نشد؛ برنامه را دوباره بازبینی کنید.');
+    }
   }
 
   Future<List<Map<String, dynamic>>> rooms() async {
@@ -490,7 +507,10 @@ class ApiService {
     });
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('gapino_user', jsonEncode(currentUser));
+    final saved = await prefs.setString('gapino_user', jsonEncode(currentUser));
+    if (!saved) {
+      throw StateError('پروفایل در سرور به‌روزرسانی شد، اما ذخیره نسخه محلی آن انجام نشد.');
+    }
     return currentUser!;
   }
 
@@ -498,7 +518,10 @@ class ApiService {
     final result = await _request('GET', '/v1/me', auth: true);
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('gapino_user', jsonEncode(currentUser));
+    final saved = await prefs.setString('gapino_user', jsonEncode(currentUser));
+    if (!saved) {
+      throw StateError('دریافت پروفایل موفق بود، اما ذخیره نسخه محلی آن انجام نشد.');
+    }
     return currentUser!;
   }
 }
