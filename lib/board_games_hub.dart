@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'games/real_3d_games.dart';
+import 'game_stages_page.dart';
 
 const _ink = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
@@ -101,6 +102,30 @@ class BoardGamesHubPage extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 5),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                final stage = await Navigator.push<int>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const GameStagesPage(
+                    gameCode: 'speed_race',
+                    gameTitle: 'مسابقه سرعت',
+                  )),
+                );
+                if (stage == null || !context.mounted) return;
+                Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => Real3DSpeedRacePage(
+                    onScore: onScore ?? (_) {},
+                    stage: stage,
+                  ),
+                ));
+              },
+              icon: const Icon(Icons.lock_open_rounded, color: _gold),
+              label: const Text('مراحل و بازکردن مسیرها'),
+            ),
+          ),
           const SizedBox(height: 16),
           _GameCard(
             title: 'پرونده مرموز',
@@ -114,6 +139,30 @@ class BoardGamesHubPage extends StatelessWidget {
               MaterialPageRoute(
                 builder: (_) => Real3DMysteryCasePage(onScore: onScore ?? (_) {}),
               ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                final stage = await Navigator.push<int>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const GameStagesPage(
+                    gameCode: 'mystery_case',
+                    gameTitle: 'پرونده مرموز',
+                  )),
+                );
+                if (stage == null || !context.mounted) return;
+                Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => Real3DMysteryCasePage(
+                    onScore: onScore ?? (_) {},
+                    stage: stage,
+                  ),
+                ));
+              },
+              icon: const Icon(Icons.lock_open_rounded, color: _gold),
+              label: const Text('مراحل و بازکردن پرونده‌ها'),
             ),
           ),
         ],
