@@ -28,7 +28,7 @@ $checks = [
         && strpos($api, "status='cancelled'") !== false,
     'admin moderation endpoints require admin privileges' =>
         strpos($admin, 'str_starts_with($path') !== false
-        && strpos($admin, 'if (empty($u[\\'is_admin\\'])) out') !== false,
+        && strpos($admin, 'if (empty($u[\'is_admin\'])) out') !== false,
     'moderation decision locks report and records audit entry' =>
         strpos($admin, 'SELECT id,target_user_id,status FROM reports WHERE id=:id FOR UPDATE') !== false
         && strpos($admin, 'INSERT INTO admin_audit_logs(admin_id,action,target_user_id,report_id,details)') !== false,
