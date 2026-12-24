@@ -43,6 +43,8 @@ class _GoldPlansTab extends StatefulWidget {
 
 class _GoldPlansTabState extends State<_GoldPlansTab> {
   late Future<List<Map<String, dynamic>>> _plans;
+  String? _plansOwnerId;
+  int _plansRequestVersion = 0;
 
   @override
   void initState() {
@@ -52,20 +54,35 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
     // Do not start a network request for a signed-out visitor. The page
     // renders the sign-in state below and can load plans on a later visit.
     final api = ApiService.instance;
+    _plansOwnerId = api.currentUser?['id']?.toString();
     _plans = api.isLoggedIn
         ? Future<List<Map<String, dynamic>>>.sync(() => api.goldPlans())
         : Future<List<Map<String, dynamic>>>.value(const []);
   }
 
   Future<void> _reloadPlans() async {
+    final api = ApiService.instance;
+    final ownerId = api.currentUser?['id']?.toString();
+    if (!api.isLoggedIn || ownerId == null || ownerId.isEmpty) return;
+    final requestVersion = ++_plansRequestVersion;
     final next = Future<List<Map<String, dynamic>>>.sync(
-      () => ApiService.instance.goldPlans(),
+      () => api.goldPlans(),
     );
-    setState(() => _plans = next);
+    setState(() {
+      _plansOwnerId = ownerId;
+      _plans = next;
+    });
     try {
       await next;
     } catch (_) {
       // FutureBuilder renders the retryable error state.
+    }
+    if (!mounted || requestVersion != _plansRequestVersion) return;
+    if (api.currentUser?['id']?.toString() != ownerId) {
+      // Do not leave a response from the previous account visible.
+      setState(() => _plans = Future.error(
+        StateError('حساب کاربری هنگام دریافت طرح‌ها تغییر کرد.'),
+      ));
     }
   }
 
@@ -77,6 +94,19 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
         icon: Icons.lock_outline_rounded,
         title: 'ورود به حساب لازم است',
         message: 'برای مشاهده طرح‌های اشتراک، ابتدا وارد حساب گپینو شوید.',
+      );
+    }
+    final currentOwnerId = api.currentUser?['id']?.toString();
+    if (_plansOwnerId != currentOwnerId) {
+      return _GoldMessage(
+        icon: Icons.sync_rounded,
+        title: 'حساب کاربری تغییر کرده است',
+        message: 'برای دریافت طرح‌های حساب فعلی، فهرست را تازه‌سازی کنید.',
+        action: TextButton.icon(
+          onPressed: _reloadPlans,
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('بارگذاری دوباره'),
+        ),
       );
     }
     return FutureBuilder<List<Map<String, dynamic>>>(
