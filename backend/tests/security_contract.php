@@ -60,7 +60,7 @@ $checks = [
         strpos($api, "SELECT id,status,conversation_id FROM chat_requests WHERE sender_id=:s AND recipient_id=:r") !== false
         && strpos($api, "'duplicate'=>true,'coins_charged'=>0") !== false,
     'wallet debit failure rolls back the full chat request transaction' =>
-        strpos($api, "if($pdo->inTransaction()) $pdo->rollBack(); throw $e;") !== false,
+        strpos($api, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
     'inviter role is revalidated under row lock before acceptance' =>
         strpos($api, 'FOR UPDATE') !== false
         && strpos($api, 'in_array($role,[\'owner\',\'admin\'],true)') !== false,
