@@ -88,7 +88,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (_missionChain >= 5) unlocked.add('mission_chain');
     final won = _score > _rivalScore;
     final history = List<String>.from(_raceHistory);
-    history.insert(0, '${DateTime.now().toIso8601String()}|${widget.stage}|$_score|$_rivalScore|${won ? 1 : 0}|$_weather');
+    history.insert(0, '${DateTime.now().toIso8601String()}|${widget.stage}|$_score|$_rivalScore|${won ? 1 : 0}|$_weather|$_carIndex');
     if (history.length > 20) history.removeRange(20, history.length);
     await prefs.setInt('speed_race_wins_v1', wins);
     await prefs.setStringList('speed_race_achievements_v1', unlocked.toList());
@@ -369,6 +369,11 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const SizedBox(height: 5),
               Text('مسابقات ثبت‌شده: ${_raceHistory.length}  •  پیروزی‌ها: $_raceWins', style: const TextStyle(color: Colors.white70, fontSize: 12)),
               Text('بهترین امتیاز: ${_bestRaceScore()}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text('میانگین امتیاز: ${_averageRaceScore()}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text('درصد پیروزی: ${_winRate()}٪', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(height: 8),
+              const Text('عملکرد به تفکیک خودرو', style: TextStyle(color: Color(0xFFFFC857), fontSize: 12, fontWeight: FontWeight.bold)),
+              ...List.generate(_cars.length, (index) => _carPerformanceRow(index)),
               const SizedBox(height: 12),
               const Text('روند امتیاز مسابقات اخیر', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
@@ -530,6 +535,53 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           );
         }),
       ),
+    );
+  }
+
+  int _averageRaceScore() {
+    if (_raceHistory.isEmpty) return 0;
+    var total = 0;
+    var count = 0;
+    for (final entry in _raceHistory) {
+      final parts = entry.split('|');
+      if (parts.length < 3) continue;
+      total += int.tryParse(parts[2]) ?? 0;
+      count++;
+    }
+    return count == 0 ? 0 : (total / count).round();
+  }
+
+  int _winRate() {
+    var wins = 0;
+    var count = 0;
+    for (final entry in _raceHistory) {
+      final parts = entry.split('|');
+      if (parts.length < 5) continue;
+      if (parts[4] == '1') wins++;
+      count++;
+    }
+    return count == 0 ? 0 : (wins * 100 / count).round();
+  }
+
+  Widget _carPerformanceRow(int carIndex) {
+    var races = 0;
+    var wins = 0;
+    var scoreTotal = 0;
+    for (final entry in _raceHistory) {
+      final parts = entry.split('|');
+      if (parts.length < 7 || int.tryParse(parts[6]) != carIndex) continue;
+      races++;
+      scoreTotal += int.tryParse(parts[2]) ?? 0;
+      if (parts[4] == '1') wins++;
+    }
+    final average = races == 0 ? 0 : (scoreTotal / races).round();
+    final rate = races == 0 ? 0 : (wins * 100 / races).round();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(children: [
+        Expanded(child: Text(_cars[carIndex], style: const TextStyle(color: Colors.white70, fontSize: 11))),
+        Text('$races مسابقه • میانگین $average • برد $rate٪', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+      ]),
     );
   }
 
