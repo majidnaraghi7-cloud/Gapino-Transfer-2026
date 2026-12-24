@@ -190,7 +190,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
             normalized.contains('connection reset') ||
             normalized.contains('timed out') ||
             normalized.contains('clientexception');
-        if (isNetworkFailure && ownerKey != null) {
+        if (isNetworkFailure) {
           await _storeLocalAdDraft(ownerKey, draft);
           message('ارتباط با سرور برقرار نشد؛ پیش‌نویس روی گوشی ذخیره شد. انتشار انجام نشده است.');
         } else {

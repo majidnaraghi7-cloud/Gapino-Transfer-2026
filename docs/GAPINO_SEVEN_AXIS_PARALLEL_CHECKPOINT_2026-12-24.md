@@ -86,3 +86,12 @@ Additional source changes recorded after the earlier checkpoint:
 - The previous successful CI run #71 predates this follow-up batch. No workflow run is associated with the latest commit, so these changes are not yet CI-verified.
 - No release APK artifact or on-device acceptance result has been produced for this batch.
 - Real payment checkout remains intentionally disabled until a gateway and verified callbacks are configured. A production APK build also requires the HTTPS GAPINO_API_BASE_URL repository variable.
+
+ 
+## Follow-up batch — final source review corrections
+
+- Corrected the dashboard best-score statistic to track the highest individual completed game score rather than cumulative points; added a regression test.
+- Daily challenge day, score, and streak preferences now use an account-specific namespace (with a separate guest namespace), preventing progress from being shared between accounts on one device.
+- Mystery Case checkpoints now use an account-specific preference key; the active game captures the account identity when its progress store is created. Added a regression test proving account A cannot read or clear account B's checkpoint.
+- Removed a redundant nullable check in the Revenue Hub network-fallback path after the earlier guard has already promoted the owner key to non-null.
+- These source changes await the single integrated CI run agreed for the end of this batch. They are not yet verified by Flutter Analyze/Test or by a real-device run.

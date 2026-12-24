@@ -164,7 +164,7 @@ class GameScore {
   static void add(int points) {
     total += points;
     played++;
-    if (total > best) best = total;
+    if (points > best) best = points;
     // Game score is not currency. Coins are awarded only by the server wallet.
   }
 }
@@ -524,6 +524,7 @@ class DailyChallengePage extends StatefulWidget {
 
 class _DailyChallengePageState extends State<DailyChallengePage> {
   late final String dayKey;
+  late final String progressPrefix;
   late final List<QuizQuestion> questions;
   int index = 0;
   int score = 0;
@@ -540,6 +541,11 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     super.initState();
     final now = DateTime.now();
     dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    final accountScope = ownerId == null || ownerId.isEmpty
+        ? 'guest'
+        : base64Url.encode(utf8.encode(ownerId)).replaceAll('=', '');
+    progressPrefix = 'gapino_challenge_$accountScope';
     final seed = now.year * 10000 + now.month * 100 + now.day;
     final pool = List<QuizQuestion>.from(QuestionBank.all)
       ..shuffle(Random(seed));
@@ -552,10 +558,10 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
-        streak = (prefs.getInt('gapino_challenge_streak') ?? 0).clamp(0, 1000000).toInt();
-        if (prefs.getString('gapino_challenge_day') == dayKey) {
+        streak = (prefs.getInt('${progressPrefix}_streak') ?? 0).clamp(0, 1000000).toInt();
+        if (prefs.getString('${progressPrefix}_day') == dayKey) {
           completed = true;
-          savedScore = prefs.getInt('gapino_challenge_score') ?? 0;
+          savedScore = prefs.getInt('${progressPrefix}_score') ?? 0;
         }
         loadingProgress = false;
         storageError = null;
@@ -590,12 +596,12 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       final yesterday = DateTime(now.year, now.month, now.day)
           .subtract(const Duration(days: 1));
       final yesterdayKey = '${yesterday.year.toString().padLeft(4, '0')}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
-      final lastDay = prefs.getString('gapino_challenge_day');
-      final previousStreak = prefs.getInt('gapino_challenge_streak') ?? 0;
+      final lastDay = prefs.getString('${progressPrefix}_day');
+      final previousStreak = prefs.getInt('${progressPrefix}_streak') ?? 0;
       final nextStreak = lastDay == yesterdayKey ? previousStreak + 1 : 1;
-      final daySaved = await prefs.setString('gapino_challenge_day', dayKey);
-      final scoreSaved = await prefs.setInt('gapino_challenge_score', score);
-      final streakSaved = await prefs.setInt('gapino_challenge_streak', nextStreak);
+      final daySaved = await prefs.setString('${progressPrefix}_day', dayKey);
+      final scoreSaved = await prefs.setInt('${progressPrefix}_score', score);
+      final streakSaved = await prefs.setInt('${progressPrefix}_streak', nextStreak);
       if (!daySaved || !scoreSaved || !streakSaved) {
         throw StateError('Daily challenge progress could not be persisted.');
       }

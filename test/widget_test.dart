@@ -18,6 +18,18 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+
+  test('GameScore tracks the best individual game, not cumulative points', () {
+    GameScore.total = 0;
+    GameScore.best = 0;
+    GameScore.played = 0;
+    GameScore.add(40);
+    GameScore.add(15);
+    expect(GameScore.total, 55);
+    expect(GameScore.best, 40);
+    expect(GameScore.played, 2);
+  });
+
   testWidgets('Gapino app loads', (WidgetTester tester) async {
     await tester.pumpWidget(const GapinoApp());
     await tester.pumpAndSettle();

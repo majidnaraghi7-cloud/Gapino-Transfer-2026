@@ -6,6 +6,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'mystery_case_engine.dart';
 import 'mystery_case_progress_store.dart';
 import '../gold_hub.dart';
+import '../api_service.dart';
 
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
@@ -192,7 +193,10 @@ class Real3DMysteryCasePage extends StatefulWidget {
   @override State<Real3DMysteryCasePage> createState()=>_Real3DMysteryCasePageState();
 }
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
-  final _progressStore = MysteryCaseProgressStore();
+  late final MysteryCaseProgressStore _progressStore =
+      MysteryCaseProgressStore(
+    ownerId: ApiService.instance.currentUser?['id']?.toString(),
+  );
   Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
   bool _solved=false;
