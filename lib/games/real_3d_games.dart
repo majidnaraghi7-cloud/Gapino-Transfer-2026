@@ -352,7 +352,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           const Padding(
             padding: EdgeInsets.only(top: 8),
             child: Text(
-              'ذخیره پیشرفت با مشکل روبه‌رو شد؛ فضای ذخیره‌سازی دستگاه را بررسی کن.',
+              'بازیابی یا ذخیره پیشرفت با مشکل روبه‌رو شد؛ فضای ذخیره‌سازی دستگاه را بررسی کن.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Color(0xFFFF9A9A), fontSize: 12),
             ),
