@@ -96,6 +96,20 @@ $checks = [
         strpos(file_get_contents($root . '/public/revenue.php'), '$pdo->beginTransaction();') !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), '$pdo->commit();') !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
+    'service listing owner is derived from authenticated user and admin review is protected' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), "INSERT INTO service_listings(owner_id,title,category,description,contact,price_label)") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "'u'=>$u['id']") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "if (empty($u['is_admin'])) out(['error'=>'دسترسی مدیر لازم است'],403);") !== false,
+    'advertisement activation requires pending review and a paid order' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), "a.status='pending_review'") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "o.status='paid'") !== false,
+    'profile server validation enforces lengths and secure avatar URLs' =>
+        strpos($api, 'mb_strlen($displayName)>80') !== false
+        && strpos($api, 'mb_strlen($bio)>300') !== false
+        && strpos($api, 'mb_strlen($avatarUrl)>2048') !== false
+        && strpos($api, "strtolower((string)($parts['scheme']??''))!=='https'") !== false,
+];
+
 $failed = [];
 foreach ($checks as $name => $passed) {
     echo ($passed ? '[PASS] ' : '[FAIL] ') . $name . PHP_EOL;
