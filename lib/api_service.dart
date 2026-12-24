@@ -722,16 +722,21 @@ class ApiService {
     if (user['id']?.toString() != ownerId) {
       throw StateError('شناسه حساب پاسخ پروفایل با حساب درخواست‌دهنده مطابقت ندارد.');
     }
-    currentUser = user;
     final prefs = await SharedPreferences.getInstance();
     if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
       throw StateError('حساب کاربری تغییر کرده است؛ ذخیره محلی پروفایل متوقف شد.');
     }
-    final saved = await prefs.setString('gapino_user', jsonEncode(currentUser));
+    final saved = await prefs.setString('gapino_user', jsonEncode(user));
     if (!saved) {
       throw StateError('دریافت پروفایل موفق بود، اما ذخیره نسخه محلی آن انجام نشد.');
     }
-    return currentUser!;
+    // Persistence can yield to another login/logout operation. Re-check the
+    // active owner before publishing this response into in-memory app state.
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) {
+      throw StateError('حساب کاربری هنگام ذخیره پروفایل تغییر کرده است؛ پاسخ قبلی اعمال نشد.');
+    }
+    currentUser = user;
+    return user;
   }
 }
 ).hasMatch(resultId) ||
