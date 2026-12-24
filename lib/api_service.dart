@@ -429,6 +429,9 @@ class ApiService {
   Future<Map<String, dynamic>> wallet() =>
       _request('GET', '/v1/wallet', auth: true);
 
+  Future<Map<String, dynamic>> claimDailyCoinBonus() =>
+      _request('POST', '/v1/wallet/daily-bonus', auth: true);
+
   Future<List<Map<String, dynamic>>> walletTransactions() async {
     final result = await _request('GET', '/v1/wallet/transactions', auth: true);
     return (result['transactions'] as List? ?? [])
