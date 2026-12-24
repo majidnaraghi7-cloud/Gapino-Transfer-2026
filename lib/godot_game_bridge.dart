@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'api_service.dart';
+
 /// Two-way bridge between Gapino's Flutter shell and the embedded Godot runtime.
 ///
 /// Stage authorization and coin debits remain exclusively in GameStagesPage
@@ -60,6 +62,11 @@ class GodotGameBridge {
     if (_activeResult != null) {
       throw StateError('یک بازی دیگر در حال اجراست.');
     }
+    final currentOwnerId =
+        ApiService.instance.currentUser?['id']?.toString() ?? 'guest';
+    if (currentOwnerId != ownerId) {
+      throw StateError('حساب کاربری تغییر کرده است؛ مرحله را دوباره انتخاب کنید.');
+    }
 
     final launchId =
         DateTime.now().microsecondsSinceEpoch.toString() + '-gapino';
@@ -91,6 +98,11 @@ class GodotGameBridge {
               result.gameCode != gameCode ||
               result.stage != stage)) {
         throw StateError('پاسخ بازی با نشست فعال مطابقت ندارد.');
+      }
+      final ownerAfterGame =
+          ApiService.instance.currentUser?['id']?.toString() ?? 'guest';
+      if (ownerAfterGame != ownerId) {
+        throw StateError('حساب کاربری هنگام اجرای بازی تغییر کرده است؛ نتیجه ثبت نشد.');
       }
       if (result.status == 'completed') {
         onScore?.call(result.score);
