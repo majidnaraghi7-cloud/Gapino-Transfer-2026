@@ -327,7 +327,10 @@ class ApiService {
         'destination_id': destinationId, 'body': text,
         'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String(),
         if (replyTo != null) 'reply_to': replyTo});
-      await prefs.setString('gapino_outbox', jsonEncode(queue));
+      final persisted = await prefs.setString('gapino_outbox', jsonEncode(queue));
+      if (!persisted) {
+        throw StateError('ذخیره پیام در صف آفلاین انجام نشد؛ دوباره تلاش کنید.');
+      }
     });
   }
 
