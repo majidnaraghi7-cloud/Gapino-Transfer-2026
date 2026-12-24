@@ -39,6 +39,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
 
   Future<void> _load() async {
     final version = ++_loadVersion;
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
     setState(() { _loading = true; _error = null; _partialLoadIssue = false; });
     try {
       final results = await Future.wait<Map<String, dynamic>?>([
@@ -47,7 +48,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         ApiService.instance.adminAudit().catchError((_) => null),
         ApiService.instance.adminRevenue().catchError((_) => null),
       ]);
-      if (!mounted || version != _loadVersion) return;
+      if (!mounted || version != _loadVersion || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
       if (results.every((result) => result == null)) {
         throw Exception('اطلاعات مرکز مدیریت دریافت نشد؛ اتصال و سطح دسترسی را بررسی کنید.');
       }
@@ -96,7 +97,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         _loading = false;
       });
     } catch (e) {
-      if (!mounted || version != _loadVersion) return;
+      if (!mounted || version != _loadVersion || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
       setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }
@@ -107,18 +108,19 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
     String? successMessage,
   }) async {
     if (_busyActions.contains(key)) return;
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
     setState(() => _busyActions.add(key));
     try {
       await action();
-      if (!mounted) return;
+      if (!mounted || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
       await _load();
-      if (successMessage != null && mounted) {
+      if (successMessage != null && mounted && ownerId == ApiService.instance.currentUser?['id']?.toString()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(successMessage)),
         );
       }
     } catch (error) {
-      if (mounted) {
+      if (mounted && ownerId == ApiService.instance.currentUser?['id']?.toString()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
         );
