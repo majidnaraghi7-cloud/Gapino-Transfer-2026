@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'wallet_state.dart';
+import 'gold_hub.dart';
 
 const _stageGold = Color(0xFFFFC857);
 const _stageBg = Color(0xFF100D1B);
@@ -87,8 +88,27 @@ class _GameStagesPageState extends State<GameStagesPage> {
     } catch (e) {
       if (!mounted) return;
       final message = e.toString().replaceFirst('Exception: ', '');
+      final insufficientCoins =
+          message.contains('موجودی سکه') || message.contains('کافی نیست');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red.shade800),
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red.shade800,
+          action: insufficientCoins
+              ? SnackBarAction(
+                  label: 'رفتن به گلد',
+                  textColor: _stageGold,
+                  onPressed: () async {
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => const GoldHubPage(initialTab: 1),
+                      ),
+                    );
+                    if (mounted) await _load();
+                  },
+                )
+              : null,
+        ),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
