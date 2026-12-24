@@ -125,6 +125,9 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   }
 
   Future<void> _newAd() async {
+    // Bind the form to the account that opened it. A session switch while the
+    // bottom sheet is visible must not move its contents into another account.
+    final formOwnerKey = _activeDraftsKey;
     final title = TextEditingController();
     final description = TextEditingController();
     final image = TextEditingController();
@@ -170,6 +173,21 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
       ),
     );
     if (ok == true) {
+      if (!mounted ||
+          formOwnerKey != _activeDraftsKey ||
+          formOwnerKey != _draftsKey) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('حساب کاربری هنگام تکمیل فرم تغییر کرده است؛ پیش‌نویس ذخیره نشد.'),
+            ),
+          );
+        }
+        title.dispose();
+        description.dispose();
+        image.dispose();
+        return;
+      }
       final imageUrl = image.text.trim();
       final imageUri = imageUrl.isEmpty ? null : Uri.tryParse(imageUrl);
       if (imageUrl.isNotEmpty &&
