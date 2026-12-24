@@ -157,6 +157,15 @@ $checks = [
         && strpos($admin, '$pdo->beginTransaction();') !== false
         && strpos($admin, '$pdo->commit();') !== false
         && strpos($admin, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
+    'game reward endpoint fails closed until server-verifiable game evidence exists' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), "if (\$method === 'POST' && \$path === '/v1/game-rewards')") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "ثبت پاداش تا زمان تأیید نتیجه بازی در سمت سرور غیرفعال است") !== false,
+    'game reward idempotency storage is account-scoped and unique per result and key' =>
+        strpos($schema, 'UNIQUE(user_id,game,result_id)') !== false
+        && strpos($schema, 'UNIQUE(user_id,idempotency_key)') !== false
+        && strpos($schema, 'wallet_transaction_id UUID UNIQUE REFERENCES coin_transactions(id)') !== false,
+    'game rewards cannot be claimed with a mismatched idempotency header' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), 'hash_equals($resultId,$idempotencyKey)') !== false,
     'profile server validation enforces lengths and secure avatar URLs' =>
         strpos($api, 'mb_strlen($displayName)>80') !== false
         && strpos($api, 'mb_strlen($bio)>300') !== false
