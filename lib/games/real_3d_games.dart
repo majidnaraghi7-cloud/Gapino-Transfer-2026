@@ -10,6 +10,7 @@ import 'mystery_case_progress_store.dart';
 import '../gold_hub.dart';
 import '../game_branding.dart';
 import '../api_service.dart';
+import '../theme/gapino_visual_system.dart';
 
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
@@ -375,7 +376,9 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
         ),
       ],
     ),
-    body: SafeArea(child: Column(children: [
+    body: GapinoAtmosphere(
+      palette: GapinoPalette.speed,
+      child: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('رکورد', _bestScore.toString()),
       ])),
@@ -423,7 +426,8 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
         ]),
       ])),
       const GameBrandFooter(),
-    ])),
+    ]))),
+    ),
   );
   Widget _stat(String a,String b)=>Column(children:[Text(a,style:const TextStyle(color:Colors.white54,fontSize:11)),Text(b,style:const TextStyle(color:_gold,fontSize:21,fontWeight:FontWeight.w900))]);
 }
@@ -821,9 +825,11 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
         ),
       ],
     ),
-    body:_progressLoading
-        ? const Center(child:CircularProgressIndicator(color:_gold))
-        : SafeArea(child:Column(children:[
+    body: GapinoAtmosphere(
+      palette: GapinoPalette.mystery,
+      child: _progressLoading
+          ? const Center(child:CircularProgressIndicator(color:_gold))
+          : SafeArea(child:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:Text('پرونده ${_faDigits(widget.stage)} • ${_caseTitle}',style:const TextStyle(color:_gold,fontWeight:FontWeight.w900))),
       _renderQualityControl(),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
@@ -980,7 +986,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
         ),
       ]))),
       const GameBrandFooter(),
-    ])),
+    ]))),
+    ),
   );
 }
 
