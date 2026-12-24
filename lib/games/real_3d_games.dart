@@ -171,7 +171,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   }
 
   double get _renderPixelRatio => _activeRenderTier == 0 ? .62 : _activeRenderTier == 2 ? 1.0 : .82;
-  double get _renderMaxFrameRate => _activeRenderTier == 0 ? 30 : _activeRenderTier == 2 ? 60 : 45;
+  double get _renderMaxFrameRate => _renderQuality == 3 ? 60 : _activeRenderTier == 0 ? 30 : _activeRenderTier == 2 ? 60 : 45;
 
   Widget _renderQualityControl() => Row(
     mainAxisAlignment: MainAxisAlignment.center,
@@ -454,7 +454,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
 
   double get _renderPixelRatio => _activeRenderTier == 0 ? .62 : _activeRenderTier == 2 ? 1.0 : .82;
-  double get _renderMaxFrameRate => _activeRenderTier == 0 ? 30 : _activeRenderTier == 2 ? 60 : 45;
+  double get _renderMaxFrameRate => _renderQuality == 3 ? 60 : _activeRenderTier == 0 ? 30 : _activeRenderTier == 2 ? 60 : 45;
 
   Widget _renderQualityControl() => Row(
     mainAxisAlignment: MainAxisAlignment.center,
@@ -688,7 +688,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 : _outcome==MysteryOutcome.partial
                     ? 'نتیجه درست است، اما بخشی از ارتباط شواهد جا مانده.'
                     : 'اتهام با شواهد پرونده سازگار نیست.')
-            : 'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.  (${_evidenceCount}/۴)',
+            : 'روی اشیای سه‌بعدی ضربه بزن یا از گزینه‌های پایین برای ثبت مدرک استفاده کن.  (${_evidenceCount}/۴)',
           textAlign:TextAlign.center,style:const TextStyle(color:_gold,fontWeight:FontWeight.w700)),
         if(_progressSaveFailed)
           const Padding(
