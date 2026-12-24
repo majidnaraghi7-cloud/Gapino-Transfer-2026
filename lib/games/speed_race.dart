@@ -369,6 +369,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const SizedBox(height: 5),
               Text('مسابقات ثبت‌شده: ${_raceHistory.length}  •  پیروزی‌ها: $_raceWins', style: const TextStyle(color: Colors.white70, fontSize: 12)),
               Text('بهترین امتیاز: ${_bestRaceScore()}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(height: 12),
+              const Text('روند امتیاز مسابقات اخیر', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              _recentPerformanceChart(),
               const SizedBox(height: 8),
               const Text('تاریخچه اخیر', style: TextStyle(fontWeight: FontWeight.bold)),
               if (_raceHistory.isEmpty) const Text('هنوز مسابقه‌ای ثبت نشده است.', style: TextStyle(color: Colors.white54, fontSize: 11)),
@@ -481,6 +485,51 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           OutlinedButton.icon(onPressed: _openGarage, icon: const Icon(Icons.garage), label: const Text('ورود به گاراژ')),
         ],
       ])),
+    );
+  }
+
+  Widget _recentPerformanceChart() {
+    final recent = _raceHistory.reversed.take(5).toList().reversed.toList();
+    final scores = recent.map((entry) {
+      final parts = entry.split('|');
+      return parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
+    }).toList();
+    if (scores.isEmpty) {
+      return const Text('پس از ثبت مسابقات، نمودار عملکرد نمایش داده می‌شود.', style: TextStyle(color: Colors.white54, fontSize: 11));
+    }
+    final maxScore = max(1, scores.reduce(max));
+    return SizedBox(
+      height: 112,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: List.generate(scores.length, (index) {
+          final score = scores[index];
+          final parts = recent[index].split('|');
+          final stage = parts.length >= 2 ? parts[1] : '?';
+          final barHeight = 12.0 + (score / maxScore) * 58.0;
+          return Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text('$score', style: const TextStyle(color: Colors.white70, fontSize: 9)),
+                  const SizedBox(height: 3),
+                  Container(
+                    height: barHeight,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFF79B8), Color(0xFFB52D78)]),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('م$stage', style: const TextStyle(color: Colors.white54, fontSize: 9)),
+                ],
+              ),
+            ),
+          );
+        }),
+      ),
     );
   }
 
