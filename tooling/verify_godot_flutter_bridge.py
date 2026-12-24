@@ -29,6 +29,7 @@ checks = {
     "stage range is validated before bridge launch": "stage > 4" in bridge,
     "launch IDs are included in launch envelopes": "'launchId': launchId" in bridge,
     "only completed games reach the score callback": "result.status == 'completed'" in bridge,
+    "account changes invalidate stale game results": "ownerAfterGame" in bridge,
     "server remains responsible for paid stage unlocks": "unlockGameStage(widget.gameCode, stage)" in stages,
     "host exposes launch configuration": "fun getLaunchConfig(): String" in host,
     "host validates returned launch identity": 'expected.optString("launchId") == actual.optString("launchId")' in host,
@@ -36,6 +37,7 @@ checks = {
     "router selects both Godot scenes": 'res://speed_race.tscn' in router and 'res://mystery_case.tscn' in router,
     "Mystery Case sends structured result": '"gameCode": "mystery_case"' in mystery and "submitGameResult" in mystery,
     "Speed Race sends structured result": '"gameCode": "speed_race"' in race and "submitGameResult" in race,
+    "Speed Race records are scoped by account and stage": "speed_race_best_%s_stage_%d.save" in race and "_save_best_score()" in race,
     "Godot receives no bearer token": "Authorization" not in bridge and "gapino_token" not in bridge,
 }
 
