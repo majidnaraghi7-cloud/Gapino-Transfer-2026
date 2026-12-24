@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 import 'mystery_case_engine.dart';
+import '../api_service.dart';
 import 'mystery_case_progress_store.dart';
 
 const _bg = Color(0xFF080A13);
@@ -40,6 +41,11 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   Timer? _timer;
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
   int _tickCount = 0, _boostTicks = 0, _bestScore = 0;
+  String get _bestScoreStorageKey {
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    final scope = ownerId == null || ownerId.isEmpty ? 'guest' : Uri.encodeComponent(ownerId);
+    return 'gapino_speed_race_best_score.$scope';
+  }
   double _hazardZ = -13;
   bool _running = false, _done = false;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
@@ -102,7 +108,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   Future<void> _loadBestScore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getInt('gapino_speed_race_best_score') ?? 0;
+      final saved = prefs.getInt(_bestScoreStorageKey) ?? 0;
       if (mounted) setState(() => _bestScore = saved < 0 ? 0 : saved);
     } catch (_) {
       // A local-record read failure must not prevent a new race.
@@ -112,7 +118,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   Future<void> _saveBestScore(int score) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('gapino_speed_race_best_score', score);
+      await prefs.setInt(_bestScoreStorageKey, score);
     } catch (_) {
       // The current race remains playable if local persistence is unavailable.
     }
@@ -230,7 +236,9 @@ class Real3DMysteryCasePage extends StatefulWidget {
   @override State<Real3DMysteryCasePage> createState()=>_Real3DMysteryCasePageState();
 }
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
-  final _progressStore = MysteryCaseProgressStore();
+  late final MysteryCaseProgressStore _progressStore = MysteryCaseProgressStore(
+    ownerId: ApiService.instance.currentUser?['id']?.toString(),
+  );
   Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
   bool _solved=false;
