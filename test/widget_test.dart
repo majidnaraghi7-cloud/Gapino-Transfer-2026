@@ -140,6 +140,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
+    // ListView builds children lazily; scroll the saved-drafts section into
+    // the viewport before asserting that its account-scoped card exists.
+    await tester.scrollUntilVisible(
+      find.text('Draft A'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Draft A'), findsOneWidget);
     expect(find.text('Draft B'), findsNothing);
 
@@ -149,6 +156,11 @@ void main() {
       home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
     ));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Draft B'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Draft B'), findsOneWidget);
     expect(find.text('Draft A'), findsNothing);
 
