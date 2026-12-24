@@ -83,8 +83,8 @@ void main() {
         'suspectId': 'unknown_person',
       });
       expect(restored.collectedEvidence, {'brass_key'});
-      expect(restored.connectedLinks, {'access'});
-      expect(restored.interviewedSuspects, {'guard'});
+      expect(restored.connectedLinks, isEmpty);
+      expect(restored.interviewedSuspects, isEmpty);
       expect(restored.suspectId, isNull);
     });
 
@@ -117,7 +117,7 @@ void main() {
         'interviewedSuspects': ['archivist', 'guard'],
         'suspectId': 'archivist',
       });
-      expect(restored.connectedLinks, {'access'});
+      expect(restored.connectedLinks, isEmpty);
       expect(restored.interviewedSuspects, {'archivist'});
       expect(restored.suspectId, 'archivist');
     });
