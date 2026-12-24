@@ -37,6 +37,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _allTimeBestScore = 0;
   List<int> _allTimeCarBestScores = List<int>.filled(3, 0);
   List<int> _allTimeCarWins = List<int>.filled(3, 0);
+  String _allTimeBestAt = '';
+  List<String> _allTimeCarBestAt = List<String>.filled(3, '');
   Set<String> _unlockedAchievements = <String>{};
   bool _missionClaimed = false;
   bool _running = false, _finished = false, _nitroActive = false;
@@ -183,19 +185,40 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _allTimeBestScore = prefs.getInt('speed_race_all_time_best_v1') ?? 0;
       _allTimeCarBestScores = List<int>.generate(3, (index) => prefs.getInt('speed_race_all_time_car_best_$index') ?? 0);
       _allTimeCarWins = List<int>.generate(3, (index) => prefs.getInt('speed_race_all_time_car_wins_$index') ?? 0);
-      // One-time-friendly migration: preserve any stronger values visible in the existing local history.
+      _allTimeBestAt = prefs.getString('speed_race_all_time_best_at_v1') ?? '';
+      _allTimeCarBestAt = List<String>.generate(3, (index) => prefs.getString('speed_race_all_time_car_best_at_$index') ?? '');
+      // Preserve older records and attach their original race date when available.
       for (final entry in _raceHistory) {
         final parts = entry.split('|');
         if (parts.length >= 7) {
           final score = int.tryParse(parts[2]) ?? 0;
           final car = int.tryParse(parts[6]) ?? -1;
-          _allTimeBestScore = max(_allTimeBestScore, score);
+          final racedAt = parts[0];
+          if (score > _allTimeBestScore || (_allTimeBestScore > 0 && _allTimeBestAt.isEmpty && score == _allTimeBestScore)) {
+            _allTimeBestScore = max(_allTimeBestScore, score);
+            if (_allTimeBestAt.isEmpty) _allTimeBestAt = racedAt;
+          }
           if (car >= 0 && car < _allTimeCarBestScores.length) {
-            _allTimeCarBestScores[car] = max(_allTimeCarBestScores[car], score);
+            if (score > _allTimeCarBestScores[car] || (_allTimeCarBestScores[car] > 0 && _allTimeCarBestAt[car].isEmpty && score == _allTimeCarBestScores[car])) {
+              _allTimeCarBestScores[car] = max(_allTimeCarBestScores[car], score);
+              if (_allTimeCarBestAt[car].isEmpty) _allTimeCarBestAt[car] = racedAt;
+            }
+            if (!prefs.containsKey('speed_race_all_time_car_wins_${car}')) {
+              if (parts[4] == '1') _allTimeCarWins[car]++;
+            }
           }
         }
       }
-      _unlockedAchievements = (prefs.getStringList('speed_race_achievements_v1') ?? <String>[]).toSet();
+      await prefs.setInt('speed_race_all_time_best_v1', _allTimeBestScore);
+    await prefs.setString('speed_race_all_time_best_at_v1', _allTimeBestAt);
+      await prefs.setString('speed_race_all_time_best_at_v1', _allTimeBestAt);
+      for (var index = 0; index < _cars.length; index++) {
+        await prefs.setInt('speed_race_all_time_car_best_$index', _allTimeCarBestScores[index]);
+      await prefs.setString('speed_race_all_time_car_best_at_$index', _allTimeCarBestAt[index]);
+        await prefs.setString('speed_race_all_time_car_best_at_$index', _allTimeCarBestAt[index]);
+        await prefs.setInt('speed_race_all_time_car_wins_$index', _allTimeCarWins[index]);
+      }
+            _unlockedAchievements = (prefs.getStringList('speed_race_achievements_v1') ?? <String>[]).toSet();
     });
   }
 
@@ -236,8 +259,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (_weeklyRewardClaimed) unlocked.add('weekly_champion');
     final won = _score > _rivalScore;
     final carIndex = _carIndex.clamp(0, _cars.length - 1);
-    _allTimeBestScore = max(_allTimeBestScore, _score);
-    _allTimeCarBestScores[carIndex] = max(_allTimeCarBestScores[carIndex], _score);
+    final recordTime = DateTime.now().toIso8601String();
+    if (_score > _allTimeBestScore) {
+      _allTimeBestScore = _score;
+      _allTimeBestAt = recordTime;
+    }
+    if (_score > _allTimeCarBestScores[carIndex]) {
+      _allTimeCarBestScores[carIndex] = _score;
+      _allTimeCarBestAt[carIndex] = recordTime;
+    }
     if (won) _allTimeCarWins[carIndex]++;
     final history = List<String>.from(_raceHistory);
     history.insert(0, '${DateTime.now().toIso8601String()}|${widget.stage}|$_score|$_rivalScore|${won ? 1 : 0}|$_weather|$_carIndex');
@@ -884,6 +914,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
 
   int _bestHistoricalScore() => _allTimeBestScore;
 
+  String _formatRecordDate(String value) {
+    final date = DateTime.tryParse(value);
+    if (date == null) return 'تاریخ ثبت موجود نیست';
+    final local = date.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    return '$day/$month/${local.year}';
+  }
+
     void _showHallOfFame() {
     final awards = <(String, String, String, IconData)>[
       ('first_win', 'اولین پیروزی', 'ثبت نخستین برد در مسابقه', Icons.flag),
@@ -914,6 +953,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
             const SizedBox(height: 12),
             const Text('رکوردهای تاریخی راننده', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold, fontSize: 12)),
             const SizedBox(height: 6),
+            Text('ثبت رکورد کلی: ${_formatRecordDate(_allTimeBestAt)}', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+            const SizedBox(height: 5),
             Row(children: [
               Expanded(child: _hallRecordCard('بهترین امتیاز', '${_bestHistoricalScore()}', Icons.speed)),
               const SizedBox(width: 7),
@@ -924,7 +965,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(children: [
                 Expanded(child: Text(_cars[index], style: const TextStyle(color: Colors.white70, fontSize: 11))),
-                Text('رکورد ${_bestScoreForCar(index)} • ${_winsForCar(index)} برد', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 10)),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('رکورد ${_bestScoreForCar(index)} • ${_winsForCar(index)} برد', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 10)),
+                  Text('ثبت: ${_formatRecordDate(_allTimeCarBestAt[index])}', style: const TextStyle(color: Colors.white38, fontSize: 9)),
+                ]),
               ]),
             )),
             const SizedBox(height: 12),
