@@ -7,10 +7,14 @@ const _goldPanel = Color(0xFF211A32);
 const _goldAccent = Color(0xFFFFC857);
 
 class GoldHubPage extends StatelessWidget {
-  const GoldHubPage({super.key});
+  const GoldHubPage({super.key, this.initialTab = 0});
+
+  /// Opens the wallet tab directly when a player arrives from a game purchase action.
+  final int initialTab;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
+    initialIndex: initialTab.clamp(0, 1),
     length: 2,
     child: Scaffold(
       backgroundColor: _goldInk,
