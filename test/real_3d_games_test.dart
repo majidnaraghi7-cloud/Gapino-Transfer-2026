@@ -44,6 +44,49 @@ void main() {
     });
   });
 
+  group('Mystery Case reward submission guard', () {
+    test('allows one valid submission before the case is solved', () {
+      expect(
+        canSubmitMysteryResult(
+          solved: false,
+          progressLoading: false,
+          outcome: MysteryOutcome.correct,
+        ),
+        isTrue,
+      );
+    });
+
+    test('blocks duplicate submissions after solving', () {
+      expect(
+        canSubmitMysteryResult(
+          solved: true,
+          progressLoading: false,
+          outcome: MysteryOutcome.correct,
+        ),
+        isFalse,
+      );
+    });
+
+    test('blocks submission while progress is restoring or incomplete', () {
+      expect(
+        canSubmitMysteryResult(
+          solved: false,
+          progressLoading: true,
+          outcome: MysteryOutcome.correct,
+        ),
+        isFalse,
+      );
+      expect(
+        canSubmitMysteryResult(
+          solved: false,
+          progressLoading: false,
+          outcome: MysteryOutcome.incomplete,
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('raceScoreReward', () {
     test('does not award points when the player crashes', () {
       expect(raceScoreReward(completed: false, score: 240), 0);
