@@ -435,6 +435,24 @@ class ApiService {
         .map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
+  Future<Map<String, dynamic>> gameStages() =>
+      _request('GET', '/v1/game-stages', auth: true);
+
+  Future<Map<String, dynamic>> unlockGameStage(
+    String gameCode,
+    int stage,
+  ) {
+    if (!const {'speed_race', 'mystery_case'}.contains(gameCode) ||
+        stage < 1 || stage > 4) {
+      throw ArgumentError('مرحله یا بازی انتخاب‌شده معتبر نیست.');
+    }
+    return _request(
+      'POST',
+      '/v1/game-stages/$gameCode/$stage/unlock',
+      auth: true,
+    );
+  }
+
   Future<Map<String, dynamic>> adminModeration() =>
       _request('GET', '/v1/admin/moderation', auth: true);
 
