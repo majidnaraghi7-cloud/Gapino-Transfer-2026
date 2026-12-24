@@ -374,7 +374,9 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
             const Text('مدیریت خدمات',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
             ...((_revenue['services'] as List? ?? []).map((s)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text((s['title']??'بدون عنوان').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
-              Text('دسته: ${s['category']??'—'} • وضعیت: ${s['status']??'—'}',style:const TextStyle(color:Colors.white54,fontSize:11)),
+              Text('دسته: ${s['category']??'—'} • وضعیت: ${s['status']??'—'} • قیمت: ${s['price_label']??'توافقی'}',style:const TextStyle(color:Colors.white54,fontSize:11)),
+              if((s['description']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:5),child:Text('توضیحات: ${s['description']}',style:const TextStyle(color:Colors.white70,fontSize:12))),
+              if((s['contact']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:4),child:Text('راه تماس: ${s['contact']}',style:const TextStyle(color:Colors.white70,fontSize:12))),
               Wrap(spacing:6,children:[
                 if(s['status']=='pending_review') OutlinedButton(onPressed:()=>_setRevenueStatus('services',Map<String,dynamic>.from(s),'active'),child:const Text('تأیید خدمت')),
                 if(s['status']!='rejected') TextButton(onPressed:()=>_setRevenueStatus('services',Map<String,dynamic>.from(s),'rejected'),child:const Text('رد خدمت')),
