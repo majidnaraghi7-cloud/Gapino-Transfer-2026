@@ -1297,6 +1297,73 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
     });
   }
 
+  Future<void> _editProfile(Map<String, dynamic> user) async {
+    final nameController = TextEditingController(text: user['display_name']?.toString() ?? '');
+    final bioController = TextEditingController(text: user['bio']?.toString() ?? '');
+    final avatarController = TextEditingController(text: user['avatar_url']?.toString() ?? '');
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('ویرایش پروفایل'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(
+                controller: nameController,
+                maxLength: 80,
+                decoration: const InputDecoration(labelText: 'نام نمایشی'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: bioController,
+                maxLength: 300,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'درباره من'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: avatarController,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: 'نشانی تصویر (HTTPS)'),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('ذخیره تغییرات'),
+            ),
+          ],
+        ),
+      );
+      if (saved != true || !mounted) return;
+      final updated = await ApiService.instance.updateMyProfile(
+        displayName: nameController.text.trim(),
+        bio: bioController.text.trim(),
+        avatarUrl: avatarController.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() => _account = Future.value(updated));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('پروفایل با موفقیت به‌روزرسانی شد.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ذخیره پروفایل انجام نشد: $error')),
+      );
+    } finally {
+      nameController.dispose();
+      bioController.dispose();
+      avatarController.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>?>(
     future: _account,
@@ -1357,6 +1424,11 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
                 const Text('حساب متصل', style: TextStyle(color: Colors.greenAccent, fontSize: 11)),
               ],
             )),
+            IconButton(
+              tooltip: 'ویرایش پروفایل',
+              onPressed: () => _editProfile(user),
+              icon: const Icon(Icons.edit_rounded, color: gold),
+            ),
             IconButton(
               tooltip: 'خروج از حساب',
               onPressed: _logout,
