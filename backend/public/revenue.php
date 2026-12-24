@@ -1,5 +1,20 @@
 <?php
 // Revenue endpoints. Included by index.php after authentication ($u is available).
+// Game reward endpoint is intentionally fail-closed until server-verifiable
+// game evidence is available. Client-supplied scores are never wallet authority.
+if ($method === 'POST' && $path === '/v1/game-rewards') {
+  $b=body();
+  $game=trim((string)($b['game']??''));
+  $resultId=trim((string)($b['result_id']??''));
+  $idempotencyKey=trim((string)($_SERVER['HTTP_IDEMPOTENCY_KEY']??''));
+  if (!in_array($game,['speed_race','mystery_case'],true)
+      || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i',$resultId)
+      || !hash_equals($resultId,$idempotencyKey)) {
+    out(['error'=>'شناسه بازی یا کلید تکرارپذیری معتبر نیست'],422);
+  }
+  out(['error'=>'ثبت پاداش تا زمان تأیید نتیجه بازی در سمت سرور غیرفعال است'],501);
+}
+
 // Wallet read APIs. All balances come from server-side wallet tables.
 if ($method === 'GET' && $path === '/v1/wallet') {
   $pdo=db();
