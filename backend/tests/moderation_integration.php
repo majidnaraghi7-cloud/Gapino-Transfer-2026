@@ -113,6 +113,40 @@ try {
     $auditCount->execute(['id' => $rollbackReport]);
     check((int)$auditCount->fetchColumn() === 0, 'failed audit insertion leaves no partial moderation history');
 
+    // Exercise the standalone admin user-status route's SQL guard and audit transaction.
+    $pdo->exec('SAVEPOINT admin_user_status');
+    $setBlocked = $pdo->prepare('UPDATE users SET is_blocked=:blocked,updated_at=NOW() WHERE id=:id AND is_admin=FALSE RETURNING id,is_blocked');
+    $setBlocked->execute(['blocked' => true, 'id' => $target]);
+    check($setBlocked->fetch() !== false, 'admin user-status operation can block an ordinary account');
+    $setBlocked->execute(['blocked' => true, 'id' => $admin]);
+    check($setBlocked->fetch() === false, 'admin user-status operation cannot block another admin account');
+
+    // A failed audit write must roll back the account status mutation.
+    $auditRollback = false;
+    try {
+        $setBlocked->execute(['blocked' => false, 'id' => $target]);
+        $pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,'user_unblocked',:target,'{}'::jsonb)")
+            ->execute(['admin' => '00000000-0000-0000-0000-000000000001', 'target' => $target]);
+    } catch (PDOException $e) {
+        $auditRollback = true;
+        $pdo->exec('ROLLBACK TO SAVEPOINT admin_user_status');
+    }
+    check($auditRollback, 'invalid admin audit reference rejects the user-status operation');
+    $blocked->execute(['id' => $target]);
+    $afterFailedAudit = $blocked->fetchColumn();
+    check($afterFailedAudit === true || $afterFailedAudit === 't' || $afterFailedAudit === '1', 'failed user-status audit leaves the account blocked');
+    $pdo->exec('RELEASE SAVEPOINT admin_user_status');
+
+    $pdo->exec('SAVEPOINT admin_user_unblock');
+    $setBlocked->execute(['blocked' => false, 'id' => $target]);
+    check($setBlocked->fetch() !== false, 'admin user-status operation can reactivate an ordinary account');
+    $pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,'user_unblocked',:target,'{}'::jsonb)")
+        ->execute(['admin' => $admin, 'target' => $target]);
+    $pdo->exec('RELEASE SAVEPOINT admin_user_unblock');
+    $blocked->execute(['id' => $target]);
+    $afterUnblock = $blocked->fetchColumn();
+    check($afterUnblock === false || $afterUnblock === 'f' || $afterUnblock === '0', 'successful user reactivation persists with its audit entry');
+
     $pdo->rollBack();
     echo $checks . ' moderation PostgreSQL integration checks passed; fixture transaction rolled back.\n';
 } catch (Throwable $e) {

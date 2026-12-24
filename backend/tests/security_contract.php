@@ -144,6 +144,13 @@ $checks = [
         && $statusTransactionStart < $statusAuditWrite
         && $statusAuditWrite < $statusTransactionCommit
         && strpos($revenueStatusRoute, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
+    'admin user status changes reject self-targeting and protect admin accounts with an atomic audit' =>
+        strpos($admin, "if(\\$m[1]===\\$u['id'])") !== false
+        && strpos($admin, "WHERE id=:id AND is_admin=FALSE RETURNING id,is_blocked") !== false
+        && strpos($admin, "INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details)") !== false
+        && strpos($admin, '$pdo->beginTransaction();') !== false
+        && strpos($admin, '$pdo->commit();') !== false
+        && strpos($admin, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
     'profile server validation enforces lengths and secure avatar URLs' =>
         strpos($api, 'mb_strlen($displayName)>80') !== false
         && strpos($api, 'mb_strlen($bio)>300') !== false
