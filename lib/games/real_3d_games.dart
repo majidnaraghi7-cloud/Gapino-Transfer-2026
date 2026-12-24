@@ -245,7 +245,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
         );
         _solved = saved['solved'] == true &&
             restored.evaluate() != MysteryOutcome.incomplete;
-        _outcome = _solved ? restoredOutcome ?? restored.evaluate() : null;
+        final evaluatedOutcome = restored.evaluate();
+        _outcome = _solved ? evaluatedOutcome : null;
       });
     } catch (_) {
       if (mounted) setState(() => _progressSaveFailed = true);
