@@ -13,6 +13,13 @@ const _gold = Color(0xFFFFD27A);
 int raceScoreReward({required bool completed, required int score}) =>
     completed ? score : 0;
 
+/// Rewards controlled obstacle passes more than distant safe passes.
+int racePassReward({required int combo, required int laneDistance}) {
+  if (laneDistance < 1 || laneDistance > 2) return 0;
+  final chain = combo.clamp(0, 8).toInt();
+  return 25 + chain * 2 + (laneDistance == 1 ? 15 : 5);
+}
+
 Material _mat(Color c, {double metal = .3, double rough = .4}) =>
   PhysicallyBasedMaterial()
     ..baseColorFactor = vm.Vector4(c.r, c.g, c.b, 1)
@@ -96,10 +103,11 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
         _hazardZ += (boosting ? courseSpeed + 2.4 : courseSpeed) * .05;
         if (_hazardZ >= 2.0) {
           if (_hazard == _lane) { _finish('برخورد با مانع؛ مسابقه پایان یافت.'); return; }
+          final laneDistance = (_hazard - _lane).abs();
+          _combo++;
+          _score += racePassReward(combo: _combo, laneDistance: laneDistance);
           _hazard = math.Random().nextInt(3);
           _hazardZ = -13;
-          _combo++;
-          _score += 25 + math.min(_combo, 8) * 2;
         }
         if (boosting) {
           _boostTicks--;
