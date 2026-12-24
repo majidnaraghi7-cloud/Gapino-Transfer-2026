@@ -121,7 +121,13 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     _done = true;
     _message = why;
     final reward = raceScoreReward(completed: completed, score: _score);
-    if (completed) widget.onScore(reward);
+    if (completed && reward > 0) {
+      // Award outside the timer's setState callback to avoid notifying the
+      // parent while this game's state is being updated.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onScore(reward);
+      });
+    }
   }
   void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _message='نیترو فعال شد!'; }); }
   @override void dispose() { _timer?.cancel(); super.dispose(); }
