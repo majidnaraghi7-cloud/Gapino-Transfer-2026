@@ -36,6 +36,24 @@ jobs:
   backend:
     runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: gapino_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gapino_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      GAPINO_TEST_DSN: "pgsql:host=127.0.0.1;port=5432;dbname=gapino_test"
+      PGUSER: postgres
+      PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -49,6 +67,8 @@ jobs:
         run: find backend -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Run backend security regression contracts
         run: php backend/tests/security_contract.php
+      - name: Run PostgreSQL wallet ledger integration checks
+        run: php backend/tests/wallet_integration.php
 
   flutter:
     runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
