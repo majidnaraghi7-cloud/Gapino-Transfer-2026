@@ -214,6 +214,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   MysteryCaseEngine _engine = const MysteryCaseEngine();
   MysteryOutcome? _outcome;
   double _yaw=.65,_elevation=5.5,_radius=9.5,_scaleStartRadius=9.5;
+  final GlobalKey _mysterySceneKey = GlobalKey();
+  Scene? _mysteryScene;
+  Camera? _mysteryCamera;
   static const _clueIds = [
     'broken_glass', 'brass_key', 'burned_letter', 'hidden_box',
   ];
@@ -324,14 +327,33 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     SceneMesh(geometry:_tableGeo,material:_wood,position:vm.Vector3(0,.72,0)),
     for(final x in [-1.48,1.48]) for(final z in [-.88,.88])
       SceneMesh(geometry:_leg,material:_brass,position:vm.Vector3(x,.1,z)),
-    SceneMesh(geometry:_cup,material:_selected==0?_red:_glass,position:vm.Vector3(-.85,1.08,-.15)),
-    SceneMesh(geometry:_key,material:_selected==1?_red:_brass,position:vm.Vector3(.12,1.03,-.38)),
-    SceneMesh(geometry:_sheet,material:_selected==2?_red:_paper,position:vm.Vector3(.8,1.02,.25)),
-    SceneMesh(geometry:_box,material:_selected==3?_red:_wood,position:vm.Vector3(1.1,.98,-.65)),
+    SceneMesh(name:'mystery_clue_broken_glass',geometry:_cup,material:_selected==0?_red:_glass,position:vm.Vector3(-.85,1.08,-.15)),
+    SceneMesh(name:'mystery_clue_brass_key',geometry:_key,material:_selected==1?_red:_brass,position:vm.Vector3(.12,1.03,-.38)),
+    SceneMesh(name:'mystery_clue_burned_letter',geometry:_sheet,material:_selected==2?_red:_paper,position:vm.Vector3(.8,1.02,.25)),
+    SceneMesh(name:'mystery_clue_hidden_box',geometry:_box,material:_selected==3?_red:_wood,position:vm.Vector3(1.1,.98,-.65)),
     SceneMesh(geometry:_orb,material:_brass,position:vm.Vector3(-.1,1.08,.45)),
   ];
   int get _evidenceCount =>
       [0, 1, 2, 3].where((i) => (_found & (1 << i)) != 0).length;
+
+  void _pickClue(Offset localPosition) {
+    if (_solved || _progressLoading) return;
+    final scene = _mysteryScene;
+    final camera = _mysteryCamera;
+    final renderObject = _mysterySceneKey.currentContext?.findRenderObject();
+    if (scene == null || camera == null || renderObject is! RenderBox) return;
+    final size = renderObject.size;
+    if (size.isEmpty || !renderObject.hasSize) return;
+    final ray = camera.screenPointToRay(localPosition, size);
+    final hit = scene.raycast(
+      ray,
+      where: (node) => node.name.startsWith('mystery_clue_'),
+    );
+    if (hit == null) return;
+    final clueId = hit.node.name.substring('mystery_clue_'.length);
+    final index = _clueIds.indexOf(clueId);
+    if (index >= 0) _inspect(index);
+  }
 
   void _inspect(int i) {
     if (_solved || (_found & (1<<i))!=0) return;
@@ -364,6 +386,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(24),
         child:GestureDetector(
+          onTapUp: (details) => _pickClue(details.localPosition),
           onScaleStart: (_) => _scaleStartRadius = _radius,
           onScaleUpdate: (d) => setState(() {
             _yaw += d.focalPointDelta.dx * .008;
@@ -371,13 +394,18 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             _radius = (_scaleStartRadius / d.scale).clamp(6.5, 13.0).toDouble();
           }),
           child:SceneView.declarative(
+          key:_mysterySceneKey,
           exposure:1.2,renderMode:SceneRenderMode.continuous,pixelRatio:.9,
-          cameraBuilder:(_)=>PerspectiveCamera(
-            fovRadiansY:58*math.pi/180,
-            position:vm.Vector3(math.sin(_yaw)*_radius,_elevation,math.cos(_yaw)*_radius),
-            target:vm.Vector3(0,.5,0),
-          ),
-          children:_scene(),
+          cameraBuilder:(_){
+            final camera = PerspectiveCamera(
+              fovRadiansY:58*math.pi/180,
+              position:vm.Vector3(math.sin(_yaw)*_radius,_elevation,math.cos(_yaw)*_radius),
+              target:vm.Vector3(0,.5,0),
+            );
+            _mysteryCamera = camera;
+            return camera;
+          },
+          children:[..._scene(), _MysterySceneScopeBridge(onScene: (scene) => _mysteryScene = scene)],
         )),
       ))),
       SingleChildScrollView(child:Padding(padding:const EdgeInsets.all(14),child:Column(children:[
@@ -497,4 +525,15 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       const GameBrandFooter(),
     ])),
   );
+}
+
+class _MysterySceneScopeBridge extends StatelessWidget {
+  const _MysterySceneScopeBridge({required this.onScene});
+  final ValueChanged<Scene> onScene;
+
+  @override
+  Widget build(BuildContext context) {
+    onScene(SceneScope.of(context));
+    return const SizedBox.shrink();
+  }
 }
