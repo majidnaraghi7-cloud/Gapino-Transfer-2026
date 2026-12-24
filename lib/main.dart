@@ -319,7 +319,9 @@ class _HomePageState extends State<HomePage> {
           onSelected: (index) => setState(() => tab = index),
         ),
         body: SafeArea(
-          child: AnimatedSwitcher(
+          child: Column(
+            children: [
+              Expanded(child: AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 520),
@@ -377,7 +379,9 @@ class _HomePageState extends State<HomePage> {
                           ? DiscoverHubPage(initialIndex: discoverIndex)
                           : pages[tab],
                     ),
-            ),
+              )),
+              const GapinoBrandFooter(),
+            ],
           ),
         ),
         bottomNavigationBar: _PremiumNavigationBar(
@@ -592,6 +596,38 @@ class _PremiumNavigationBar extends StatelessWidget {
   }
 }
 
+
+class GapinoBrandFooter extends StatelessWidget {
+  const GapinoBrandFooter({super.key});
+
+  TextStyle _raised(Color color, {double size = 10, double spacing = .6}) =>
+      TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w900,
+        letterSpacing: spacing, height: 1.15,
+        shadows: const [
+          Shadow(color: Color(0xCC000000), offset: Offset(1.5, 2.5), blurRadius: 1),
+          Shadow(color: Color(0x99FFD66B), offset: Offset(-.6, -.6), blurRadius: 3),
+          Shadow(color: Color(0x88000000), offset: Offset(0, 3), blurRadius: 3),
+        ]);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(8, 5, 8, 7),
+    decoration: BoxDecoration(color: const Color(0xE90D0D12),
+      border: Border(top: BorderSide(color: gold.withValues(alpha: .24))),
+      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, -3))]),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Text('در لحظه زندگی کن', textAlign: TextAlign.center, style: _raised(gold, size: 10)),
+      const SizedBox(height: 2),
+      Text('LIVE IN THE MOMENT', textAlign: TextAlign.center,
+        style: _raised(const Color(0xFFFFE6A0), size: 9, spacing: 1.15)),
+      const SizedBox(height: 2),
+      Text('Majid Naraghizadeh', textAlign: TextAlign.center,
+        style: _raised(const Color(0xFFFFD66B), size: 9, spacing: .9)),
+    ]),
+  );
+}
+
 class PageTitle extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -613,6 +649,7 @@ class PageTitle extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: Text(title, style: TextStyle(
             fontSize: 25, fontWeight: FontWeight.w900, color: accent ?? gold, height: 1.35,
+            shadows: const [Shadow(color: Color(0xAA000000), offset: Offset(2, 3), blurRadius: 1), Shadow(color: Color(0x88FFD66B), offset: Offset(-1, -1), blurRadius: 5), Shadow(color: Color(0x66000000), offset: Offset(0, 5), blurRadius: 3)],
           ))),
         ]),
         const SizedBox(height: 7),
