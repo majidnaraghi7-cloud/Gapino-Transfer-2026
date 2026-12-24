@@ -200,6 +200,7 @@ class GameScore {
     final key = _keyFor(ownerId);
     if (_initialized && _ownerId == ownerId && _storageKey == key) return;
     final generation = ++_generation;
+    if (_ownerId != ownerId) _pendingScores.clear();
     _initialized = false;
     _ownerId = ownerId;
     _storageKey = key;
