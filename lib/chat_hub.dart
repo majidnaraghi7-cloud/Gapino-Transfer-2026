@@ -52,9 +52,18 @@ class _ChatHubPageState extends State<ChatHubPage> {
       if (!mounted || version != _loadVersion) return;
       if (!_api.isLoggedIn) {
         setState(() {
+          _rooms = [];
+          _conversations = [];
+          _groups = [];
+          _chatRequests = [];
           _outboxSyncIssue = false;
           _loading = false;
         });
+        return;
+      }
+      final ownerId = _api.currentUser?['id']?.toString();
+      if (ownerId == null || ownerId.isEmpty) {
+        setState(() { _loading = false; _error = 'حساب کاربری معتبر نیست؛ دوباره وارد شوید.'; });
         return;
       }
 
@@ -67,6 +76,17 @@ class _ChatHubPageState extends State<ChatHubPage> {
         _api.chatRequests().then<Object?>((value) => value).catchError((_) => null),
       ]);
       if (!mounted || version != _loadVersion) return;
+      if (ownerId != _api.currentUser?['id']?.toString()) {
+        setState(() {
+          _rooms = [];
+          _conversations = [];
+          _groups = [];
+          _chatRequests = [];
+          _loading = false;
+          _error = 'حساب کاربری تغییر کرده است؛ گفتگوها را دوباره بارگذاری کنید.';
+        });
+        return;
+      }
       if (results.every((value) => value == null)) {
         throw Exception('اطلاعات پیام‌رسان دریافت نشد؛ اتصال را بررسی و دوباره تلاش کن.');
       }
@@ -83,7 +103,8 @@ class _ChatHubPageState extends State<ChatHubPage> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted || version != _loadVersion) return;
+      if (!mounted || version != _loadVersion ||
+          (_api.isLoggedIn && _api.currentUser?['id']?.toString() == null)) return;
       setState(() {
         _error = e.toString().replaceFirst('Exception: ', '');
         _outboxSyncIssue = _api.hasPendingOutboxSyncIssue;
