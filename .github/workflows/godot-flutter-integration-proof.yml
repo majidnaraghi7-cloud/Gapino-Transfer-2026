@@ -110,6 +110,7 @@ jobs:
           grep -q 'launchGame' lib/godot_game_bridge.dart
           grep -q 'gameCode' lib/godot_game_bridge.dart
           grep -q 'unlockGameStage' lib/game_stages_page.dart
+          python3 -m py_compile tooling/verify_godot_flutter_bridge.py
           python3 tooling/verify_godot_flutter_bridge.py
           grep -q 'ریز تماس هتل، تماس ورودی' games/godot-proof/main.gd
           grep -q 'اثر انگشت لیلا را روی سطح داخلی لیوان' games/godot-proof/main.gd
@@ -119,6 +120,8 @@ jobs:
           if grep -R -q 'GodotApp::class.java' android/app/src/main/kotlin; then echo 'Separate Godot Activity launch is forbidden'; exit 1; fi
       - name: Resolve Flutter dependencies
         run: flutter pub get
+      - name: Run Flutter tests
+        run: flutter test
       - name: Build integrated release APK
         run: flutter build apk --release
       - name: Verify APK contains Flutter host and Godot runtime/project
