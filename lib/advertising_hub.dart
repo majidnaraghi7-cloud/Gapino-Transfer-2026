@@ -216,7 +216,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
               const SizedBox(height: 10),
               TextField(controller: description, maxLines: 3, maxLength: 1200, decoration: const InputDecoration(labelText: 'شرح آگهی یا فرصت شغلی')),
               const SizedBox(height: 10),
-              TextField(controller: image, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'لینک تصویر آگهی (اختیاری)')),
+              TextField(controller: image, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'لینک تصویر آگهی (الزامی؛ HTTPS)')),
               const SizedBox(height: 12),
               const Text('مدت پیشنهادی نمایش', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
