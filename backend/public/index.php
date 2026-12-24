@@ -291,6 +291,16 @@ try {
   $q->execute(['id'=>$m[1],'u'=>$u['id']]); $inv=$q->fetch();
   if(!$inv || $inv['status']!=='pending' || pgBool($inv['is_public'])) { $pdo->rollBack(); out(['error'=>'دعوت معتبر یا فعالی پیدا نشد'],404); }
   if($accept) {
+   // An invitation is no longer valid if its sender lost group privileges.
+   $inviterRole=$pdo->prepare("SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE");
+   $inviterRole->execute(['r'=>$inv['room_id'],'u'=>$inv['inviter_id']]);
+   $role=$inviterRole->fetchColumn();
+   if(!in_array($role,['owner','admin'],true)) {
+    $pdo->prepare("UPDATE group_invitations SET status='revoked',responded_at=NOW() WHERE id=:id AND status='pending'")
+        ->execute(['id'=>$inv['id']]);
+    $pdo->commit();
+    out(['error'=>'دعوت به‌دلیل تغییر دسترسی دعوت‌کننده دیگر معتبر نیست'],409);
+   }
    $blocked=$pdo->prepare('SELECT 1 FROM user_blocks WHERE (blocker_id=:a AND blocked_id=:b) OR (blocker_id=:b2 AND blocked_id=:a2)');
    $blocked->execute(['a'=>$u['id'],'b'=>$inv['inviter_id'],'b2'=>$inv['inviter_id'],'a2'=>$u['id']]);
    if($blocked->fetch()) { $pdo->rollBack(); out(['error'=>'به‌دلیل تنظیمات مسدودسازی امکان پیوستن وجود ندارد'],403); }
