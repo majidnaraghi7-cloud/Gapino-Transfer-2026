@@ -12,6 +12,7 @@ import 'admin_center.dart';
 import 'gold_hub.dart';
 import 'api_service.dart';
 import 'wallet_state.dart';
+import 'theme/gapino_visual_system.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -915,7 +916,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
   @override
   Widget build(BuildContext context) {
     if (!started) {
-      return ListView(children: [
+      return GapinoAtmosphere(palette: GapinoPalette.knowledge, child: ListView(children: [
         const PageTitle('دانستنی‌ها', 'موضوع را انتخاب کن و دانش خودت را به چالش بکش'),
         PremiumCard(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -948,7 +949,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
         PremiumCard(child: Text(
           'موضوعات قابل انتخاب: ادبیات، جغرافیا، آشپزی، تاریخ، ورزش، علوم، فناوری، روان‌شناسی، موسیقی و موضوعات عمومی و تخصصی دیگر.',
           style: const TextStyle(height: 1.8))),
-      ]);
+      ]));
     }
 
     if (finished) {
@@ -967,7 +968,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
           }), child: const Text('بازگشت به انتخاب موضوع')),
           OutlinedButton(onPressed: startMatch,
             child: const Text('مسابقه دوباره')),
-        ]),
+        ])),
       );
     }
 
@@ -975,7 +976,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
     return GamePage(
       title: 'مسابقه دانستنی‌ها',
       description: 'پرسش ${index + 1} از ${questions.length} | امتیاز: $scoreOne',
-      child: Column(children: [
+      child: GapinoAtmosphere(palette: GapinoPalette.knowledge, child: Column(children: [
         PremiumCard(child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -1002,7 +1003,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
         if (selected != null)
           FilledButton(onPressed: next,
             child: Text(index + 1 == questions.length ? 'مشاهده نتیجه' : 'پرسش بعدی')),
-      ]),
+      ])),
     );
   }
 }
