@@ -53,6 +53,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   Timer? _timer;
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
   int _tickCount = 0, _boostTicks = 0, _bestScore = 0;
+  bool _localProgressSaveIssue = false;
   int _racesStarted = 0, _racesCompleted = 0;
   Future<void> _raceStatsSaveQueue = Future<void>.value();
   Future<void> _raceBestScoreSaveQueue = Future<void>.value();
@@ -151,6 +152,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
           _bestScore = saved < 0 ? 0 : saved;
           _racesStarted = started < 0 ? 0 : started;
           _racesCompleted = completed < 0 ? 0 : completed.clamp(0, _racesStarted);
+          _localProgressSaveIssue = false;
         });
       }
     } catch (_) {
@@ -172,6 +174,9 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
           throw StateError('ذخیره رکورد مسابقه در حافظه دستگاه انجام نشد.');
         }
       } catch (_) {
+        if (mounted && storageKey == _bestScoreStorageKey) {
+          setState(() => _localProgressSaveIssue = true);
+        }
         // The current race remains playable if local persistence is unavailable.
       }
     });
@@ -204,6 +209,9 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
           throw StateError('ذخیره آمار تکمیل مسابقه انجام نشد.');
         }
       } catch (_) {
+        if (mounted && storageKey == _bestScoreStorageKey) {
+          setState(() => _localProgressSaveIssue = true);
+        }
         // Race stats are optional local progression; gameplay remains available.
       }
     });
@@ -291,6 +299,15 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
       Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('رکورد', _bestScore.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
       ])),
+      if (_localProgressSaveIssue)
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Text(
+            'ذخیره پیشرفت روی این دستگاه با مشکل مواجه شد؛ ممکن است رکورد یا آمار مسابقه به‌روز نشده باشد.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.orangeAccent, fontSize: 11),
+          ),
+        ),
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(
