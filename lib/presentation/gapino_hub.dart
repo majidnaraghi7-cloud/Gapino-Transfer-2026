@@ -180,9 +180,9 @@ class _TopBar extends StatelessWidget {
       children: [
         Text('GAPINO', style: TextStyle(fontSize: 22, letterSpacing: 2.8, fontWeight: FontWeight.w900, color: Colors.white, height: 1.1)),
         SizedBox(height: 4),
-        Text('PLAY • LEARN • GROW', style: TextStyle(fontSize: 9, letterSpacing: 1.0, color: _gold, fontWeight: FontWeight.w800)),
+        Text('در لحظه زندگی کن', style: TextStyle(fontSize: 10, color: _gold, fontWeight: FontWeight.w900, shadows: [Shadow(color: _gold, blurRadius: 12), Shadow(color: Colors.black87, offset: Offset(1, 2), blurRadius: 2)])),
         SizedBox(height: 2),
-        Text('BEYOND AN APP', style: TextStyle(fontSize: 8, letterSpacing: 1.5, color: _muted, fontWeight: FontWeight.w700)),
+        Text('LIVE IN THE MOMENT', style: TextStyle(fontSize: 9, letterSpacing: 1.1, color: _cyan, fontWeight: FontWeight.w900, shadows: [Shadow(color: _cyan, blurRadius: 10), Shadow(color: Colors.black87, offset: Offset(1, 2), blurRadius: 2)])),
       ],
     )),
   ]);
@@ -235,11 +235,9 @@ class _CinematicHero extends StatelessWidget {
             child: const Text('THE PREMIUM WORLD', style: TextStyle(color: _gold, fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
           ),
           const Spacer(),
-          const Text('فراتر از یک اپلیکیشن؛\\nدنیایی برای ارتباط، بازی و یادگیری', style: TextStyle(fontSize: 25, height: 1.38, fontWeight: FontWeight.w900, color: Colors.white)),
-          const SizedBox(height: 7),
-          const Text('More than an app — a world to connect, play, and learn.', style: TextStyle(fontSize: 10, letterSpacing: .15, color: _gold, height: 1.6, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          const Text('یک تجربهٔ یکپارچه برای ارتباط، سرگرمی و کشف.', style: TextStyle(fontSize: 12, color: Color(0xFFD0D4E7), height: 1.7)),
+          const Text('در لحظه زندگی کن', style: TextStyle(fontSize: 29, height: 1.45, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A), shadows: [Shadow(color: Color(0xFFFFB928), blurRadius: 18), Shadow(color: Colors.black, offset: Offset(2, 4), blurRadius: 3)])),
+          const SizedBox(height: 4),
+          const Text('LIVE IN THE MOMENT', style: TextStyle(fontSize: 17, letterSpacing: 1.1, color: Color(0xFFFFD66B), height: 1.5, fontWeight: FontWeight.w900, shadows: [Shadow(color: Color(0xFFFFB928), blurRadius: 14), Shadow(color: Colors.black, offset: Offset(2, 3), blurRadius: 3)])),
           const SizedBox(height: 12),
           SizedBox(
             height: 40,
