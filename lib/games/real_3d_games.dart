@@ -181,6 +181,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
   bool _solved=false;
+  bool _progressSaveFailed = false;
   MysteryCaseEngine _engine = const MysteryCaseEngine();
   MysteryOutcome? _outcome;
   double _yaw=.65,_elevation=5.5,_radius=9.5,_scaleStartRadius=9.5;
@@ -245,11 +246,24 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     final engine = _engine;
     final solved = _solved;
     final outcome = _outcome;
-    _saveQueue = _saveQueue.then((_) => _progressStore.save(
-      engine: engine,
-      solved: solved,
-      outcome: outcome,
-    ));
+    // A previous storage failure must not permanently poison the save queue.
+    _saveQueue = _saveQueue
+        .catchError((_) {})
+        .then((_) => _progressStore.save(
+              engine: engine,
+              solved: solved,
+              outcome: outcome,
+            ))
+        .then((_) {
+          if (mounted && _progressSaveFailed) {
+            setState(() => _progressSaveFailed = false);
+          }
+        })
+        .catchError((_) {
+          if (mounted && !_progressSaveFailed) {
+            setState(() => _progressSaveFailed = true);
+          }
+        });
     unawaited(_saveQueue);
   }
 
@@ -329,6 +343,15 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           );
         })),
         if(_selected>=0) Padding(padding:const EdgeInsets.only(top:8),child:Text(_clues[_selected].$2,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white70))),
+        if(_progressSaveFailed)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'ذخیره پیشرفت با مشکل روبه‌رو شد؛ فضای ذخیره‌سازی دستگاه را بررسی کن.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFFFF9A9A), fontSize: 12),
+            ),
+          ),
         if(_found==15 && !_solved) ...[
           const SizedBox(height:10),
           const Text('اتاق بررسی شواهد • ارتباط مدارک',style:TextStyle(color:_gold,fontWeight:FontWeight.w800)),
