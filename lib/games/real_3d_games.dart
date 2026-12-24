@@ -53,6 +53,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   Timer? _timer;
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
   int _tickCount = 0, _boostTicks = 0, _bestScore = 0;
+  String? _activeRaceStorageKey;
   String get _bestScoreStorageKey {
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
     final scope = ownerId == null || ownerId.isEmpty ? 'guest' : Uri.encodeComponent(ownerId);
@@ -148,10 +149,10 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     }
   }
 
-  Future<void> _saveBestScore(int score) async {
+  Future<void> _saveBestScore(int score, {required String storageKey}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_bestScoreStorageKey, score);
+      await prefs.setInt(storageKey, score);
     } catch (_) {
       // The current race remains playable if local persistence is unavailable.
     }
@@ -159,6 +160,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
 
   void _start() {
     _timer?.cancel();
+    _activeRaceStorageKey = _bestScoreStorageKey;
     setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
     _timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (!mounted || !_running) return;
@@ -199,16 +201,18 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     _done = true;
     _message = why;
     final reward = raceScoreReward(completed: completed, score: _score);
-    if (completed && reward > 0) {
+    final raceStorageKey = _activeRaceStorageKey;
+    final sameAccount = raceStorageKey != null && raceStorageKey == _bestScoreStorageKey;
+    if (completed && reward > 0 && sameAccount) {
       final updatedBest = raceBestScore(current: reward, previous: _bestScore);
       if (updatedBest > _bestScore) {
         _bestScore = updatedBest;
-        unawaited(_saveBestScore(updatedBest));
+        unawaited(_saveBestScore(updatedBest, storageKey: raceStorageKey));
       }
       // Award outside the timer's setState callback to avoid notifying the
       // parent while this game's state is being updated.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.onScore(reward);
+        if (mounted && raceStorageKey == _bestScoreStorageKey) widget.onScore(reward);
       });
     }
   }
