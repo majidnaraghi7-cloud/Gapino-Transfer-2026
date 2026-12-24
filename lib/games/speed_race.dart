@@ -718,6 +718,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               _driverPerformanceInsights(),
               const SizedBox(height: 9),
               _trainingDrillsCard(),
+              const SizedBox(height: 9),
+              _skillComparisonDashboard(),
               const SizedBox(height: 8),
               const Text('جدول رکوردهای برتر', style: TextStyle(color: Color(0xFFFF79B8), fontWeight: FontWeight.bold)),
               const SizedBox(height: 5),
@@ -1004,6 +1006,72 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (best >= thresholds[1]) return 'نقره';
     if (best >= thresholds[0]) return 'برنز';
     return 'در انتظار آزمون';
+  }
+
+  Widget _skillComparisonDashboard() {
+    final skills = <Map<String, Object>>[
+      {'name': 'سرعت', 'best': _speedDrillBest, 'target': 700, 'icon': Icons.speed},
+      {'name': 'دریفت', 'best': _driftDrillBest, 'target': 8, 'icon': Icons.rotate_right},
+      {'name': 'کنترل مسیر', 'best': _controlDrillBest, 'target': 4, 'icon': Icons.alt_route},
+    ];
+    final scored = skills.map((skill) {
+      final best = skill['best'] as int;
+      final target = skill['target'] as int;
+      return <String, Object>{
+        ...skill,
+        'ratio': (best / target).clamp(0.0, 1.0).toDouble(),
+      };
+    }).toList();
+    scored.sort((a, b) => (b['ratio'] as double).compareTo(a['ratio'] as double));
+    final strongest = scored.first;
+    final weakest = scored.last;
+    final hasProgress = (strongest['best'] as int) > 0;
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFF171018),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFFFC857).withValues(alpha: .25)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.analytics_outlined, color: Color(0xFFFFC857), size: 17),
+          SizedBox(width: 6),
+          Text('مقایسه مهارت‌های راننده', style: TextStyle(color: Color(0xFFFFC857), fontSize: 11, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 8),
+        ...scored.map((skill) {
+          final ratio = skill['ratio'] as double;
+          final best = skill['best'] as int;
+          final target = skill['target'] as int;
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(skill['icon'] as IconData, color: const Color(0xFFFF79B8), size: 15),
+                const SizedBox(width: 6),
+                Expanded(child: Text(skill['name'] as String, style: const TextStyle(color: Colors.white70, fontSize: 10))),
+                Text('$best / $target', style: const TextStyle(color: Colors.white54, fontSize: 9)),
+                const SizedBox(width: 6),
+                Text('${(ratio * 100).round()}%', style: const TextStyle(color: Color(0xFFFFC857), fontSize: 9, fontWeight: FontWeight.bold)),
+              ]),
+              const SizedBox(height: 3),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: LinearProgressIndicator(value: ratio, minHeight: 6, backgroundColor: Colors.white12, color: const Color(0xFFFF79B8)),
+              ),
+            ]),
+          );
+        }),
+        const SizedBox(height: 5),
+        if (hasProgress)
+          Text('نقطه قوت: ${strongest['name']} • اولویت تمرین: ${weakest['name']}', style: const TextStyle(color: Colors.white70, fontSize: 9))
+        else
+          const Text('پس از ثبت اولین مسابقه، مقایسه مهارت‌ها و پیشنهاد تمرین نمایش داده می‌شود.', style: TextStyle(color: Colors.white54, fontSize: 9)),
+        const SizedBox(height: 3),
+        const Text('درصدها نسبت به هدف نهایی هر مهارت محاسبه شده‌اند و رتبه‌بندی بازیکنان نیستند.', style: TextStyle(color: Colors.white38, fontSize: 8)),
+      ]),
+    );
   }
 
   Widget _trainingDrillsCard() {
