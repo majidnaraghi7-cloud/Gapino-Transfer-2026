@@ -554,7 +554,21 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
-    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF241018)),
+    appBar:AppBar(
+      title:const Text('پرونده مرموز • سه‌بعدی'),
+      backgroundColor:const Color(0xFF241018),
+      actions:[
+        IconButton(
+          tooltip:'بازنشانی زاویه دید',
+          onPressed:()=>setState(() {
+            _yaw=.65;
+            _elevation=5.5;
+            _radius=9.5;
+          }),
+          icon:const Icon(Icons.center_focus_strong_rounded),
+        ),
+      ],
+    ),
     body:SafeArea(child:Column(children:[
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
@@ -631,7 +645,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 : _outcome==MysteryOutcome.partial
                     ? 'نتیجه درست است، اما بخشی از ارتباط شواهد جا مانده.'
                     : 'اتهام با شواهد پرونده سازگار نیست.')
-            : 'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.',
+            : 'با یک انگشت میز را بچرخان و با دو انگشت بزرگ‌نمایی کن؛ سپس گزینه هر مدرک را انتخاب کن.',
           textAlign:TextAlign.center,style:const TextStyle(color:_caseBurgundy,fontWeight:FontWeight.w700)),
         const SizedBox(height:8),
         Wrap(spacing:7,runSpacing:7,children:List.generate(_clues.length,(i){
