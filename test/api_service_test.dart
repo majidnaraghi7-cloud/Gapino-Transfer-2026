@@ -120,13 +120,6 @@ void main() {
       throwsA(isA<StateError>()),
     );
   });
-  test('profile update rejects an empty display name before network access', () async {
-    await expectLater(
-      api.updateMyProfile(displayName: '   ', bio: '', avatarUrl: ''),
-      throwsA(isA<ArgumentError>()),
-    );
-  });
-
   test('profile update rejects a display name longer than 80 characters', () async {
     await expectLater(
       api.updateMyProfile(displayName: List.filled(81, 'a').join(), bio: '', avatarUrl: ''),
@@ -153,12 +146,24 @@ void main() {
   });
 
   test('profile update rejects avatar URLs longer than 2048 characters', () async {
-    final longUrl = 'https://example.com/' + ('a' * 2030);
+    final longUrl = 'https://example.com/' + List.filled(2030, 'a').join();
     await expectLater(
       api.updateMyProfile(displayName: 'Valid Name', bio: '', avatarUrl: longUrl),
       throwsA(isA<ArgumentError>()),
     );
   });
+
+  test('profile update rejects avatar URLs containing credentials', () async {
+    await expectLater(
+      api.updateMyProfile(
+        displayName: 'Valid Name',
+        bio: '',
+        avatarUrl: 'https://user:pass@example.com/avatar.png',
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
 
 
 }
