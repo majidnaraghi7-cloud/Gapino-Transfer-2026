@@ -166,15 +166,25 @@ class GameScore {
   static Future<void> _saveQueue = Future<void>.value();
 
   static Future<void> loadCoins() async {
-    final prefs = await SharedPreferences.getInstance();
-    total = prefs.getInt('gapino_game_total') ?? 0;
-    best = prefs.getInt('gapino_game_best') ?? 0;
-    played = prefs.getInt('gapino_game_played') ?? 0;
-    coins = prefs.getInt('gapino_coins') ?? 120;
-    coinBalance.value = coins;
-    unlockedStages.addAll(
-      prefs.getStringList('gapino_unlocked_stages') ?? const [],
-    );
+    // Startup hydration shares the same queue as score and unlock writes.
+    // This prevents a delayed preference read from overwriting newer values
+    // already changed in memory by a gameplay action.
+    final operation = _saveQueue.catchError((_) {}).then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      total = prefs.getInt('gapino_game_total') ?? 0;
+      best = prefs.getInt('gapino_game_best') ?? 0;
+      played = prefs.getInt('gapino_game_played') ?? 0;
+      coins = prefs.getInt('gapino_coins') ?? 120;
+      coinBalance.value = coins;
+      unlockedStages
+        ..clear()
+        ..add('all|1')
+        ..addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
+    });
+    _saveQueue = operation.then<void>((_) {}).catchError((_) {
+      persistenceFailed = true;
+    });
+    await operation;
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) {
