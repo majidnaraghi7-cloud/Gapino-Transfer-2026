@@ -119,6 +119,13 @@ $checks = [
     'message replies must reference a message in the same destination' =>
         strpos($api, "SELECT id FROM messages WHERE id=:id AND conversation_id=:destination") !== false
         && strpos($api, "SELECT id FROM messages WHERE id=:id AND room_id=:destination") !== false,
+    'report creation is serialized and rate-limited per reporter' =>
+        strpos($api, "pg_advisory_xact_lock(hashtext('report:' || :reporter))") !== false
+        && strpos($api, "created_at>=NOW()-INTERVAL '10 minutes'") !== false
+        && strpos($api, "حداکثر ۵ گزارش در هر ۱۰ دقیقه") !== false
+        && strpos($api, "out(['error'=>'محدودیت ثبت گزارش: حداکثر ۵ گزارش در هر ۱۰ دقیقه'],429)") !== false
+        && strpos($api, '$pdo->commit();') !== false
+        && strpos($api, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
     'profile server validation enforces lengths and secure avatar URLs' =>
         strpos($api, 'mb_strlen($displayName)>80') !== false
         && strpos($api, 'mb_strlen($bio)>300') !== false
