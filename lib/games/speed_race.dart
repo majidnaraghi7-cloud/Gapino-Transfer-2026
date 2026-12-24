@@ -19,12 +19,27 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _nitro = 100, _policeHeat = 0, _driftTicks = 0;
   int _garageCredits = 0, _engineLevel = 0, _handlingLevel = 0, _carIndex = 0;
   int _lastReward = 0;
+  int _missionProgress = 0, _missionReward = 0;
+  bool _missionClaimed = false;
   bool _running = false, _finished = false, _nitroActive = false;
   bool _collisionWarning = false;
   String _message = 'از ترافیک سبقت بگیر و از راننده رقیب جلو بزن.';
   String _weather = 'آفتابی';
   static const _cars = ['اسپرت قرمز', 'کوپه آبی', 'سوپراسپرت مشکی'];
   static const _weatherOptions = ['آفتابی', 'بارانی', 'مه‌آلود'];
+
+  int get _missionType => widget.stage % 3;
+  int get _missionTarget => _missionType == 0 ? 3 : 2;
+  String get _missionTitle => switch (_missionType) {
+    0 => 'مأموریت: سه بار تغییر مسیر بده',
+    1 => 'مأموریت: دو بار نیترو فعال کن',
+    _ => 'مأموریت: دو بار دریفت انجام بده',
+  };
+  String get _missionAction => switch (_missionType) {
+    0 => 'lane',
+    1 => 'nitro',
+    _ => 'drift',
+  };
 
   int get _carSpeedBonus => _carIndex == 2 ? 2 : 0;
   int get _carDriftBonus => _carIndex == 1 ? 2 : 0;
@@ -57,6 +72,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _score = 0;
       _rivalScore = 0;
       _lastReward = 0;
+      _missionProgress = 0;
+      _missionReward = 0;
+      _missionClaimed = false;
       _seconds = 45;
       _nitro = 100;
       _policeHeat = 0;
@@ -111,6 +129,11 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     _running = false;
     _finished = true;
     _message = reason;
+    if (!_missionClaimed && _missionProgress >= _missionTarget) {
+      _missionClaimed = true;
+      _missionReward = 15 + widget.stage * 3;
+      _garageCredits += _missionReward;
+    }
     if (_score > _rivalScore) {
       _lastReward = 25 + widget.stage * 5;
       _garageCredits += _lastReward;
@@ -130,6 +153,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   void _changeLane(int lane) {
     if (!_running || lane < 0 || lane > 2) return;
     setState(() {
+      if (lane != _lane && _missionAction == 'lane') _missionProgress++;
       _lane = lane;
       if (_collisionWarning) {
         _collisionWarning = false;
@@ -141,6 +165,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   void _useNitro() {
     if (!_running || _nitro < 25) return;
     setState(() {
+      if (_missionAction == 'nitro') _missionProgress++;
       _nitro -= 25;
       _nitroActive = true;
       _message = 'نیترو فعال شد! از رقیب فاصله بگیر.';
@@ -150,6 +175,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   void _drift() {
     if (!_running) return;
     setState(() {
+      if (_missionAction == 'drift') _missionProgress++;
       _driftTicks = 3;
       _policeHeat = max(0, _policeHeat - 12);
       _message = 'دریفت موفق؛ امتیاز اضافه و کاهش تعقیب پلیس!';
@@ -276,6 +302,21 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           child: Text(_weatherEffect, style: const TextStyle(color: Colors.white70, fontSize: 11)),
         ),
+        Card(
+          color: const Color(0xFF211A32),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(children: [
+              const Icon(Icons.flag_outlined, color: Color(0xFFFFC857)),
+              const SizedBox(width: 8),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_missionTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text('پیشرفت: ${_missionProgress.clamp(0, _missionTarget)} از $_missionTarget', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ])),
+              if (_missionClaimed) const Icon(Icons.check_circle, color: Colors.greenAccent),
+            ]),
+          ),
+        ),
         const SizedBox(height: 8),
         Container(
           height: 300,
@@ -353,7 +394,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const SizedBox(height: 7),
               Text('اختلاف امتیاز: ${(_score - _rivalScore).abs()}'),
               const SizedBox(height: 4),
-              Text(_lastReward > 0 ? 'پاداش گاراژ: $_lastReward اعتبار' : 'این دور پاداش گاراژ نداشت.'),
+              Text(_lastReward > 0 ? 'پاداش برد: $_lastReward اعتبار' : 'پاداش برد دریافت نشد.'),
+              Text(_missionReward > 0 ? 'پاداش مأموریت: $_missionReward اعتبار' : 'پاداش مأموریت: دریافت نشد.'),
               Text('موجودی گاراژ: $_garageCredits اعتبار', style: const TextStyle(color: Colors.white70)),
             ]),
           ),
