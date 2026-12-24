@@ -53,6 +53,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   int _tickCount = 0, _boostTicks = 0, _hazardSequenceIndex = 0;
   double _hazardZ = -13;
   bool _running = false, _done = false, _paused = false, _pausedByLifecycle = false;
+  bool _openingGoldHub = false;
   int _renderQuality = 3, _activeRenderTier = 1, _bestScore = 0;
   int _qualitySampleCount = 0;
   double _qualityDeltaSum = 0;
@@ -320,9 +321,24 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     _done = true;
     _message = why;
     final reward = raceScoreReward(completed: completed, score: _score);
-    unawaited(_saveRaceBestScore());
-    if (completed) widget.onScore(reward);
+    if (completed) {
+      unawaited(_saveRaceBestScore());
+      widget.onScore(reward);
+    }
   }
+  Future<void> _openGoldHub() async {
+    if (_openingGoldHub) return;
+    setState(() => _openingGoldHub = true);
+    if (_running) _pauseRace();
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const GoldHubPage(initialTab: 1)),
+      );
+    } finally {
+      if (mounted) setState(() => _openingGoldHub = false);
+    }
+  }
+
   void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _message='نیترو فعال شد!'; }); }
   @override void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -336,12 +352,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
       backgroundColor: const Color(0xFF171525),
       actions: [
         TextButton.icon(
-          onPressed: () {
-            if (_running) _pauseRace();
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const GoldHubPage(initialTab: 1)),
-            );
-          },
+          onPressed: _openingGoldHub ? null : _openGoldHub,
           icon: const Icon(Icons.add_shopping_cart_rounded, color: _gold),
           label: const Text('خرید سکه', style: TextStyle(color: _gold)),
         ),
