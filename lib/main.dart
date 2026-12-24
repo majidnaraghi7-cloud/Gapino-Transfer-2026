@@ -14,7 +14,7 @@ import 'api_service.dart';
 
 void main() => runApp(const GapinoApp());
 
-const gold = Color(0xFFFFC857);
+const gold = Color(0xFFFFD27A);
 const purple = Color(0xFFE0444F);
 const bg = Color(0xFF100D16);
 const panel = Color(0xFF24171D);
@@ -59,7 +59,7 @@ class GapinoApp extends StatelessWidget {
           labelLarge: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.4),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF21171C),
+          backgroundColor: Color(0xFF24171D),
           foregroundColor: Color(0xFFFFD27A),
           centerTitle: false,
           elevation: 0,
