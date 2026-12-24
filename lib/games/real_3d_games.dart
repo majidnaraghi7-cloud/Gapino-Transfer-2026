@@ -17,12 +17,12 @@ const _renderQualityKey = 'gapino.games.render_quality';
 
 Future<int> _loadRenderQuality() async {
   final prefs = await SharedPreferences.getInstance();
-  return (prefs.getInt(_renderQualityKey) ?? 1).clamp(0, 2).toInt();
+  return (prefs.getInt(_renderQualityKey) ?? 3).clamp(0, 3).toInt();
 }
 
 Future<void> _saveRenderQuality(int value) async {
   final prefs = await SharedPreferences.getInstance();
-  await prefs.setInt(_renderQualityKey, value.clamp(0, 2).toInt());
+  await prefs.setInt(_renderQualityKey, value.clamp(0, 3).toInt());
 }
 
 String _faDigits(int value) => value.toString()
@@ -53,7 +53,9 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   int _tickCount = 0, _boostTicks = 0;
   double _hazardZ = -13;
   bool _running = false, _done = false, _paused = false;
-  int _renderQuality = 1, _bestScore = 0;
+  int _renderQuality = 3, _activeRenderTier = 1, _bestScore = 0;
+  int _qualitySampleCount = 0;
+  double _qualityDeltaSum = 0;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
   double _yaw = 0;
   double _swipeDistance = 0;
@@ -118,6 +120,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       if (!mounted) return;
       setState(() {
         _renderQuality = quality;
+        _activeRenderTier = quality == 3 ? 1 : quality;
         _bestScore = prefs.getInt('gapino.speed_race.best.stage_${widget.stage}') ?? 0;
       });
     } catch (_) {
@@ -126,8 +129,34 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   }
 
   Future<void> _changeRenderQuality(int value) async {
-    setState(() => _renderQuality = value);
+    setState(() {
+      _renderQuality = value;
+      if (value < 3) _activeRenderTier = value;
+      _qualitySampleCount = 0;
+      _qualityDeltaSum = 0;
+    });
     try { await _saveRenderQuality(value); } catch (_) {}
+  }
+
+  void _onSceneTick(Duration elapsed, double deltaSeconds) {
+    if (_renderQuality != 3 || !mounted) return;
+    _qualitySampleCount++;
+    _qualityDeltaSum += deltaSeconds;
+    if (_qualitySampleCount < 60) return;
+    final averageFrameSeconds = _qualityDeltaSum / _qualitySampleCount;
+    var nextTier = _activeRenderTier;
+    if (nextTier == 2 && averageFrameSeconds > .020) {
+      nextTier = 1;
+    } else if (nextTier == 1 && averageFrameSeconds > .026) {
+      nextTier = 0;
+    } else if (nextTier == 0 && averageFrameSeconds < .016) {
+      nextTier = 1;
+    } else if (nextTier == 1 && averageFrameSeconds < .015) {
+      nextTier = 2;
+    }
+    _qualitySampleCount = 0;
+    _qualityDeltaSum = 0;
+    if (nextTier != _activeRenderTier) setState(() => _activeRenderTier = nextTier);
   }
 
   Future<void> _saveRaceBestScore() async {
@@ -141,8 +170,8 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     } catch (_) {}
   }
 
-  double get _renderPixelRatio => _renderQuality == 0 ? .62 : _renderQuality == 2 ? 1.0 : .82;
-  double get _renderMaxFrameRate => _renderQuality == 0 ? 30 : _renderQuality == 2 ? 60 : 45;
+  double get _renderPixelRatio => _activeRenderTier == 0 ? .62 : _activeRenderTier == 2 ? 1.0 : .82;
+  double get _renderMaxFrameRate => _activeRenderTier == 0 ? 30 : _activeRenderTier == 2 ? 60 : 45;
 
   Widget _renderQualityControl() => Row(
     mainAxisAlignment: MainAxisAlignment.center,
@@ -158,6 +187,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
             DropdownMenuItem(value: 0, child: Text('اقتصادی')),
             DropdownMenuItem(value: 1, child: Text('متعادل')),
             DropdownMenuItem(value: 2, child: Text('بالا')),
+            DropdownMenuItem(value: 3, child: Text('خودکار')),
           ],
           onChanged: (value) { if (value != null) unawaited(_changeRenderQuality(value)); },
         ),
@@ -269,6 +299,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
           child: SceneView.declarative(
             exposure: 1.15, renderMode: SceneRenderMode.continuous, pixelRatio: _renderPixelRatio,
             maxFrameRate: _renderMaxFrameRate,
+            onTick: _onSceneTick,
             cameraBuilder: (_) => PerspectiveCamera(
               fovRadiansY: 58*math.pi/180,
               position: vm.Vector3(_yaw*5,5.6,10.8), target: vm.Vector3(0,.2,-4),
@@ -316,7 +347,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   bool _solved=false;
   bool _progressLoading = true;
   bool _progressSaveFailed = false;
-  int _renderQuality = 1;
+  int _renderQuality = 3, _activeRenderTier = 1;
+  int _qualitySampleCount = 0;
+  double _qualityDeltaSum = 0;
   MysteryCaseEngine _engine = const MysteryCaseEngine();
   MysteryOutcome? _outcome;
   double _yaw=.65,_elevation=5.5,_radius=9.5,_scaleStartRadius=9.5;
@@ -382,17 +415,46 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   Future<void> _restoreMysteryRenderQuality() async {
     try {
       final quality = await _loadRenderQuality();
-      if (mounted) setState(() => _renderQuality = quality);
+      if (mounted) setState(() {
+        _renderQuality = quality;
+        _activeRenderTier = quality == 3 ? 1 : quality;
+      });
     } catch (_) {}
   }
 
   Future<void> _changeMysteryRenderQuality(int value) async {
-    setState(() => _renderQuality = value);
+    setState(() {
+      _renderQuality = value;
+      if (value < 3) _activeRenderTier = value;
+      _qualitySampleCount = 0;
+      _qualityDeltaSum = 0;
+    });
     try { await _saveRenderQuality(value); } catch (_) {}
   }
 
-  double get _renderPixelRatio => _renderQuality == 0 ? .62 : _renderQuality == 2 ? 1.0 : .82;
-  double get _renderMaxFrameRate => _renderQuality == 0 ? 30 : _renderQuality == 2 ? 60 : 45;
+  void _onSceneTick(Duration elapsed, double deltaSeconds) {
+    if (_renderQuality != 3 || !mounted) return;
+    _qualitySampleCount++;
+    _qualityDeltaSum += deltaSeconds;
+    if (_qualitySampleCount < 60) return;
+    final averageFrameSeconds = _qualityDeltaSum / _qualitySampleCount;
+    var nextTier = _activeRenderTier;
+    if (nextTier == 2 && averageFrameSeconds > .020) {
+      nextTier = 1;
+    } else if (nextTier == 1 && averageFrameSeconds > .026) {
+      nextTier = 0;
+    } else if (nextTier == 0 && averageFrameSeconds < .016) {
+      nextTier = 1;
+    } else if (nextTier == 1 && averageFrameSeconds < .015) {
+      nextTier = 2;
+    }
+    _qualitySampleCount = 0;
+    _qualityDeltaSum = 0;
+    if (nextTier != _activeRenderTier) setState(() => _activeRenderTier = nextTier);
+  }
+
+  double get _renderPixelRatio => _activeRenderTier == 0 ? .62 : _activeRenderTier == 2 ? 1.0 : .82;
+  double get _renderMaxFrameRate => _activeRenderTier == 0 ? 30 : _activeRenderTier == 2 ? 60 : 45;
 
   Widget _renderQualityControl() => Row(
     mainAxisAlignment: MainAxisAlignment.center,
@@ -408,6 +470,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             DropdownMenuItem(value: 0, child: Text('اقتصادی')),
             DropdownMenuItem(value: 1, child: Text('متعادل')),
             DropdownMenuItem(value: 2, child: Text('بالا')),
+            DropdownMenuItem(value: 3, child: Text('خودکار')),
           ],
           onChanged: (value) { if (value != null) unawaited(_changeMysteryRenderQuality(value)); },
         ),
@@ -605,6 +668,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           key:_mysterySceneKey,
           exposure:1.2,renderMode:SceneRenderMode.continuous,pixelRatio:_renderPixelRatio,
           maxFrameRate:_renderMaxFrameRate,
+          onTick:_onSceneTick,
           cameraBuilder:(_){
             final camera = PerspectiveCamera(
               fovRadiansY:58*math.pi/180,
