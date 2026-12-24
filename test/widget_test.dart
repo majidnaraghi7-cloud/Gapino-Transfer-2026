@@ -9,6 +9,8 @@ import 'package:gapino/revenue_hub.dart';
 import 'package:gapino/gold_hub.dart';
 import 'package:gapino/board_games_hub.dart';
 import 'package:gapino/presentation/gapino_hub.dart';
+import 'package:gapino/advertising_hub.dart';
+import 'package:gapino/api_service.dart';
 
 void main() {
   setUp(() {
@@ -209,4 +211,37 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   });
 
+  testWidgets('Ad draft remains owned by the account that opened the draft form', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'gapino_token': 'account-a-token',
+      'gapino_user': '{"id":"account-a","display_name":"Account A"}',
+    });
+    await ApiService.instance.restore();
+
+    await tester.pumpWidget(const MaterialApp(
+      home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ثبت آگهی جدید'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'آگهی حساب الف');
+    await tester.enterText(find.byType(TextField).at(1), 'شرح پیش‌نویس حساب الف');
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_token', 'account-b-token');
+    await prefs.setString(
+      'gapino_user',
+      '{"id":"account-b","display_name":"Account B"}',
+    );
+    await ApiService.instance.restore();
+
+    await tester.tap(find.text('ذخیره پیش‌نویس'));
+    await tester.pumpAndSettle();
+
+    final accountADrafts = jsonDecode(prefs.getString('gapino_ad_drafts_account-a')!) as List;
+    expect(accountADrafts, hasLength(1));
+    expect(accountADrafts.single['title'], 'آگهی حساب الف');
+    expect(prefs.getString('gapino_ad_drafts_account-b'), isNull);
+  });
 }

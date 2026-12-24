@@ -32,27 +32,54 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   }
 
   Future<void> _loadDrafts() async {
+    // Capture the owner before awaiting preferences: an account switch must
+    // never cause one account's drafts to be rendered under another account.
+    final storageKey = _draftsKey;
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_draftsKey);
+    final raw = prefs.getString(storageKey);
+    var loaded = <Map<String, dynamic>>[];
     if (raw != null) {
       try {
-        _drafts = (jsonDecode(raw) as List)
+        loaded = (jsonDecode(raw) as List)
             .map((e) => Map<String, dynamic>.from(e as Map)).toList();
       } catch (_) {
-        _drafts = [];
+        loaded = [];
       }
     }
-    if (mounted) setState(() => _loading = false);
+    if (!mounted || _draftsKey != storageKey) return;
+    setState(() {
+      _drafts = loaded;
+      _loading = false;
+    });
   }
 
-  Future<void> _saveDraft(Map<String, dynamic> draft) async {
+  Future<void> _saveDraft(
+    Map<String, dynamic> draft, {
+    required String storageKey,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
-    _drafts.insert(0, draft);
-    await prefs.setString(_draftsKey, jsonEncode(_drafts));
-    if (mounted) setState(() {});
+    final raw = prefs.getString(storageKey);
+    var ownerDrafts = <Map<String, dynamic>>[];
+    if (raw != null) {
+      try {
+        ownerDrafts = (jsonDecode(raw) as List)
+            .map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      } catch (_) {
+        ownerDrafts = [];
+      }
+    }
+    ownerDrafts.insert(0, draft);
+    await prefs.setString(storageKey, jsonEncode(ownerDrafts));
+
+    // Only refresh this screen if it still represents the account that
+    // started the draft. The write itself always stays with that owner.
+    if (mounted && _draftsKey == storageKey) {
+      setState(() => _drafts = ownerDrafts);
+    }
   }
 
   Future<void> _newAd() async {
+    final storageKey = _draftsKey;
     final title = TextEditingController();
     final description = TextEditingController();
     final image = TextEditingController();
@@ -116,7 +143,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
         'title': title.text.trim(), 'description': description.text.trim(),
         'image_url': imageUrl, 'duration_hours': duration,
         'created_at': DateTime.now().toIso8601String(), 'status': 'draft',
-      });
+      }, storageKey: storageKey);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پیش‌نویس آگهی روی گوشی ذخیره شد.')));
     }
     title.dispose(); description.dispose(); image.dispose();
