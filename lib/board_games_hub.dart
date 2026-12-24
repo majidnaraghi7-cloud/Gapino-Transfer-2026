@@ -248,10 +248,11 @@ class _GameCardState extends State<_GameCard> {
 
   void _setCardTilt(TapDownDetails details, BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return;
-    final size = MediaQuery.sizeOf(context);
+    final size = context.size;
+    if (size == null || size.width <= 0 || size.height <= 0) return;
     setState(() {
-      _tiltY = ((details.localPosition.dx / size.width) - .5) * .045;
-      _tiltX = -((details.localPosition.dy / 178) - .5) * .045;
+      _tiltY = ((details.localPosition.dx / size.width) - .5).clamp(-.5, .5) * .045;
+      _tiltX = -((details.localPosition.dy / size.height) - .5).clamp(-.5, .5) * .045;
     });
   }
 
@@ -261,8 +262,13 @@ class _GameCardState extends State<_GameCard> {
   }
 
   @override
-  Widget build(BuildContext context) => Transform(
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180),
+    curve: Curves.easeOutCubic,
     alignment: Alignment.center,
+    transformAlignment: Alignment.center,
     transform: Matrix4.identity()
       ..setEntry(3, 2, .0012)
       ..rotateX(_tiltX)
