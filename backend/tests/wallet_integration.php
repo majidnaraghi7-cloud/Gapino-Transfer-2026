@@ -104,3 +104,80 @@ try {
     fwrite(STDERR, $e->getMessage() . PHP_EOL);
     exit(1);
 }
+
+
+// Exercise a real row-lock conflict with two independent PostgreSQL connections.
+// The fixture is committed only to the disposable CI database and is deleted below.
+$raceSuffix = bin2hex(random_bytes(5));
+$raceUserId = null;
+try {
+    $seed = $pdo->prepare('INSERT INTO users(phone,display_name) VALUES(:phone,:name) RETURNING id');
+    $seed->execute(['phone' => '+1666' . $raceSuffix, 'name' => 'Wallet concurrency test']);
+    $raceUserId = $seed->fetchColumn();
+    $pdo->prepare('INSERT INTO coin_wallets(user_id,purchased_balance,bonus_balance) VALUES(:u,10,0)')
+        ->execute(['u' => $raceUserId]);
+    $pdo->prepare("INSERT INTO coin_transactions(user_id,transaction_type,purchased_delta,bonus_delta,reference_key,description)
+        VALUES(:u,'purchase',10,0,:ref,'concurrency fixture')")
+        ->execute(['u' => $raceUserId, 'ref' => 'wallet-race-seed-' . $raceSuffix]);
+
+    $second = new PDO($dsn, getenv('PGUSER') ?: 'postgres', getenv('PGPASSWORD') ?: 'postgres', [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+
+    // Connection A obtains the wallet lock first.
+    $pdo->beginTransaction();
+    $lockA = $pdo->prepare('SELECT purchased_balance,bonus_balance FROM coin_wallets WHERE user_id=:u FOR UPDATE');
+    $lockA->execute(['u' => $raceUserId]);
+    $balanceA = $lockA->fetch();
+
+    // Connection B must not be able to acquire the same row while A owns it.
+    $second->beginTransaction();
+    $lockConflict = false;
+    try {
+        $lockB = $second->prepare('SELECT purchased_balance FROM coin_wallets WHERE user_id=:u FOR UPDATE NOWAIT');
+        $lockB->execute(['u' => $raceUserId]);
+    } catch (PDOException $e) {
+        $lockConflict = $e->getCode() === '55P03';
+    } finally {
+        if ($second->inTransaction()) {
+            $second->rollBack();
+        }
+    }
+    check($lockConflict, 'a second database connection cannot concurrently lock the same wallet row');
+
+    // A spends seven coins and commits the wallet update and ledger row atomically.
+    if ((int)$balanceA['purchased_balance'] < 7) {
+        throw new RuntimeException('Concurrency fixture unexpectedly lacks funds.');
+    }
+    $pdo->prepare('UPDATE coin_wallets SET purchased_balance=purchased_balance-7,updated_at=NOW() WHERE user_id=:u')
+        ->execute(['u' => $raceUserId]);
+    $pdo->prepare("INSERT INTO coin_transactions(user_id,transaction_type,purchased_delta,bonus_delta,reference_key,description)
+        VALUES(:u,'spend',-7,0,:ref,'concurrency spend')")
+        ->execute(['u' => $raceUserId, 'ref' => 'wallet-race-spend-' . $raceSuffix]);
+    $pdo->commit();
+
+    // B retries after A commits and must observe the committed balance, not the stale 10.
+    $second->beginTransaction();
+    $lockB = $second->prepare('SELECT purchased_balance FROM coin_wallets WHERE user_id=:u FOR UPDATE');
+    $lockB->execute(['u' => $raceUserId]);
+    $balanceB = $lockB->fetchColumn();
+    $second->rollBack();
+    check((int)$balanceB === 3, 'a waiting connection observes the committed wallet balance before a second debit');
+
+    $ledger = $pdo->prepare('SELECT COALESCE(SUM(purchased_delta),0) FROM coin_transactions WHERE user_id=:u');
+    $ledger->execute(['u' => $raceUserId]);
+    check((int)$ledger->fetchColumn() === (int)$balanceB, 'concurrent wallet update remains reconciled with the ledger');
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    if (isset($second) && $second instanceof PDO && $second->inTransaction()) {
+        $second->rollBack();
+    }
+    throw $e;
+} finally {
+    if ($raceUserId !== null) {
+        $pdo->prepare('DELETE FROM users WHERE id=:u')->execute(['u' => $raceUserId]);
+    }
+}
