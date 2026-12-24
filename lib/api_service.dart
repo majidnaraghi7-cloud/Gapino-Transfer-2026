@@ -11,7 +11,8 @@ class ApiService {
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
   bool _outboxSyncFailed = false;
-  bool get hasPendingOutboxSyncIssue => _outboxSyncFailed;
+  bool _outboxStorageCorrupt = false;
+  bool get hasPendingOutboxSyncIssue => _outboxSyncFailed || _outboxStorageCorrupt;
   Future<void> _outboxLock = Future<void>.value();
   bool get configured {
     final uri = Uri.tryParse(baseUrl);
@@ -230,8 +231,16 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_cacheKey(kind, id, ownerId));
     if (raw == null) return [];
-    try { return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList(); }
-    catch (_) { return []; }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) throw const FormatException('Outbox is not a list');
+      return decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {
+      // Preserve the original bytes. Treating damaged storage as an empty
+      // queue could overwrite messages that are still recoverable.
+      _outboxStorageCorrupt = true;
+      return [];
+    }
   }
   Future<void> _saveMessages(String kind, String id, String ownerId, List<Map<String, dynamic>> items) async {
     final prefs = await SharedPreferences.getInstance();
@@ -355,6 +364,9 @@ class ApiService {
     await _withOutboxLock(() async {
       final prefs = await SharedPreferences.getInstance();
       final queue = _readQueue(prefs);
+      if (_outboxStorageCorrupt) {
+        throw StateError('صف پیام‌های آفلاین آسیب دیده است؛ برای جلوگیری از حذف پیام‌ها، ذخیره جدید متوقف شد.');
+      }
       final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
       queue.add({'owner_user_id': ownerId, 'kind': kind,
         'destination_id': destinationId, 'body': text,
@@ -378,6 +390,10 @@ class ApiService {
         final prefs = await SharedPreferences.getInstance();
         return _readQueue(prefs);
       });
+      if (_outboxStorageCorrupt) {
+        _outboxSyncFailed = true;
+        return;
+      }
       final deliveredIds = <String>{};
       var pauseCurrentAccount = false;
       for (final item in snapshot) {
@@ -413,6 +429,10 @@ class ApiService {
       await _withOutboxLock(() async {
         final prefs = await SharedPreferences.getInstance();
         final latest = _readQueue(prefs);
+        if (_outboxStorageCorrupt) {
+          _outboxSyncFailed = true;
+          return;
+        }
         final remaining = latest.where((item) {
           final id = item['client_message_id']?.toString();
           return id == null || !deliveredIds.contains(id);
