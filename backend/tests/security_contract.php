@@ -166,6 +166,10 @@ $checks = [
         && strpos($schema, 'wallet_transaction_id UUID UNIQUE REFERENCES coin_transactions(id)') !== false,
     'game rewards cannot be claimed with a mismatched idempotency header' =>
         strpos(file_get_contents($root . '/public/revenue.php'), 'hash_equals($resultId,$idempotencyKey)') !== false,
+    'game reward endpoint rejects incomplete and out-of-range client claims before fail-closed response' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), '$completed !== true') !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), '!is_int($score)') !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), '$score < 0 || $score > 100000') !== false,
     'profile server validation enforces lengths and secure avatar URLs' =>
         strpos($api, 'mb_strlen($displayName)>80') !== false
         && strpos($api, 'mb_strlen($bio)>300') !== false
