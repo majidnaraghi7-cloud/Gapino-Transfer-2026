@@ -2,7 +2,7 @@
 Date: 2026-12-24
 Branch: work/gapino-seven-axis-parallel-2026-12-24
 Base: 5afcdb74d38cbca3d5f00dd20f714f6abfe1e16e
-Verified head at last successful CI: 5a69eedce7feee9e943744678a8b00e65fa7513d
+Latest verified head: 4adc1c08dbc68d9b2726ab3cc7250afbc3905987
 
 This checkpoint records verified repository observations and the work registered in this branch. CI success does not imply production deployment, real-device acceptance, or activation of external services.
 
@@ -52,9 +52,9 @@ This checkpoint records verified repository observations and the work registered
 - Acceptance: unauthorized users cannot perform admin actions or access records outside their scope.
 
 ## CI and release gate
-- GitHub Actions run 71 for head commit 5a69eedce7feee9e943744678a8b00e65fa7513d completed successfully.
+- GitHub Actions run 91 for head commit 4adc1c08dbc68d9b2726ab3cc7250afbc3905987 completed successfully.
 - Backend PHP syntax validation and PHP source validation passed.
-- Flutter dependency resolution, Analyze, and Test steps passed.
+- Flutter dependency resolution, Analyze, and the complete Flutter Test step passed.
 - This is CI verification only; it is not an APK build, production API deployment, or real-device acceptance test.
 - No workflow was started by this documentation update.
 - Server endpoint, payment gateway, push-notification provider configuration, and target-database migration remain external dependencies.
@@ -99,3 +99,13 @@ Additional source changes recorded after the earlier checkpoint:
 - Final challenge review also clamps restored scores to the valid 0–100 range and computes the prior streak day by calendar date rather than subtracting a fixed 24-hour duration (avoiding daylight-saving boundary errors). Small pure-function regression tests cover account namespaces and month boundaries.
 
 - Mystery Case now waits for its account-scoped checkpoint to load before enabling gameplay, preventing early player input from being overwritten by a late restore. Save operations recover their serialized queue after a failed write and show a local warning instead of leaving an unhandled asynchronous error.
+
+
+## Latest verification — run #91
+
+- Run: https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/actions/runs/51612338890
+- Head: `4adc1c08dbc68d9b2726ab3cc7250afbc3905987`
+- Backend job: success.
+- Flutter dependency resolution, Analyze, and Test: success.
+- The pull request remains open and in draft state. No Android APK artifact exists for this branch yet.
+- Release build remains gated on a deployed HTTPS API URL in the `GAPINO_API_BASE_URL` repository variable. Payment checkout remains disabled until gateway callbacks and reconciliation are implemented and verified.
