@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
+import 'wallet_state.dart';
 
 const _walletGold = Color(0xFFFFC857);
 const _walletBg = Color(0xFF100D1B);
@@ -70,6 +71,7 @@ class _WalletPageState extends State<WalletPage> {
       final walletResult = results[0] as Map<String, dynamic>;
       final transactions = results[1] as List<Map<String, dynamic>>;
       final data = Map<String,dynamic>.from(walletResult['wallet'] ?? {});
+      WalletState.balance.value = int.tryParse(data['total_balance']?.toString() ?? '') ?? 0;
       setState(() {
         _wallet = data;
         _packages = List<Map<String,dynamic>>.from(walletResult['packages'] ?? []);
