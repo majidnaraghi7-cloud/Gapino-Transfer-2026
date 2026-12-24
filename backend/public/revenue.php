@@ -33,6 +33,9 @@ if ($method === 'POST' && preg_match('#^/v1/game-stages/(speed_race|mystery_case
   $cost=(int)$stageConfig['cost'];
   $pdo=db(); $pdo->beginTransaction();
   try {
+    // Serialize concurrent attempts for the same account/game/stage before checking idempotency.
+    $lockKey=$u['id'].':'.$gameCode.':'.$stage;
+    $pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:key))')->execute(['key'=>$lockKey]);
     $q=$pdo->prepare('SELECT stage_number FROM game_stage_unlocks WHERE user_id=:u AND game_code=:g AND stage_number=:s FOR UPDATE');
     $q->execute(['u'=>$u['id'],'g'=>$gameCode,'s'=>$stage]);
     if($q->fetch()) { $pdo->commit(); out(['unlocked'=>true,'already_unlocked'=>true,'coins_charged'=>0]); }
