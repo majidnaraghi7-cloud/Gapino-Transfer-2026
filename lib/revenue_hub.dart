@@ -552,7 +552,46 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     ])));
   }
   Future<void> checkout(String plan)async{try{await api.revenueCheckout('gold',planCode:plan);}catch(e){message(e.toString());}}
-  Widget card(IconData icon,String title,String sub,VoidCallback tap)=>Card(color:panel,child:ListTile(leading:Icon(icon,color:gold),title:Text(title),subtitle:Text(sub),trailing:const Icon(Icons.add),onTap:busy?null:tap));
+  Widget card(IconData icon,String title,String sub,VoidCallback tap)=>Card(
+    color: panel,
+    elevation: 3,
+    shadowColor: Colors.black.withValues(alpha: .28),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(color: gold.withValues(alpha: .20)),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: busy ? null : tap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+        child: Row(children: [
+          Container(
+            width: 46, height: 46,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topRight, end: Alignment.bottomLeft,
+                colors: [Color(0xFF76502A), Color(0xFF33251D)],
+              ),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: gold.withValues(alpha: .38)),
+            ),
+            child: Icon(icon, color: gold, size: 23),
+          ),
+          const SizedBox(width: 13),
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 4),
+              Text(sub, style: const TextStyle(color: Colors.white60, fontSize: 12, height: 1.5)),
+            ],
+          )),
+          Icon(Icons.arrow_back_ios_new_rounded, color: gold.withValues(alpha: .8), size: 16),
+        ]),
+      ),
+    ),
+  );
   Widget adsSection()=>FutureBuilder<List<Map<String,dynamic>>>(future:ads,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Text('آگهی‌های فعال',style:TextStyle(color:gold,fontWeight:FontWeight.bold)),
     if (s.hasData) Builder(builder: (context) {
@@ -616,8 +655,14 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     future: f,
     builder: (c, s) => Card(
       color: panel,
+      elevation: 2,
+      margin: const EdgeInsets.symmetric(vertical: 7),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(19),
+        side: BorderSide(color: gold.withValues(alpha: .16)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
