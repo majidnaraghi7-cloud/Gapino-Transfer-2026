@@ -19,6 +19,7 @@ class _WalletPageState extends State<WalletPage> {
   List<Map<String,dynamic>> _transactions = [];
   String? _transactionsError;
   bool _loadingTransactions = false;
+  String _transactionFilter = 'all';
   int _loadVersion = 0;
 
   @override
@@ -215,6 +216,34 @@ class _WalletPageState extends State<WalletPage> {
         ])),
         _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('تاریخچه تراکنش‌ها',style:TextStyle(color:_walletGold,fontWeight:FontWeight.bold,fontSize:18)),
+          const SizedBox(height:10),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: const [
+              ('all', 'همه'),
+              ('purchase', 'خرید'),
+              ('bonus', 'هدیه'),
+              ('spend', 'مصرف'),
+              ('refund', 'بازگشت'),
+              ('game_reward', 'پاداش بازی'),
+            ].map((filter) => ChoiceChip(
+              label: Text(filter.$2),
+              selected: _transactionFilter == filter.$1,
+              onSelected: (selected) {
+                if (selected) setState(() => _transactionFilter = filter.$1);
+              },
+              selectedColor: _walletGold.withValues(alpha: .22),
+              backgroundColor: _walletBg,
+              labelStyle: TextStyle(
+                color: _transactionFilter == filter.$1 ? _walletGold : Colors.white70,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+              side: BorderSide(color: _walletGold.withValues(alpha: .2)),
+              visualDensity: VisualDensity.compact,
+            )).toList(),
+          ),
           const SizedBox(height:8),
           if (_transactionsError == null && _transactions.isNotEmpty)
             Builder(builder: (context) {
@@ -280,8 +309,17 @@ class _WalletPageState extends State<WalletPage> {
                 ],
               ),
             ),
+          if (_transactionsError == null && _transactions.isNotEmpty &&
+              !_transactions.any((t) => _transactionFilter == 'all' ||
+                  t['transaction_type']?.toString() == _transactionFilter))
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 18),
+              child: Center(child: Text('تراکنشی با این نوع فیلتر پیدا نشد.', style: TextStyle(color: Colors.white54))),
+            ),
           if(_transactionsError == null && _transactions.isEmpty) const Padding(padding:EdgeInsets.symmetric(vertical:18),child:Center(child:Text('هنوز تراکنشی ثبت نشده است.',style:TextStyle(color:Colors.white54)))),
-          ..._transactions.map((t){
+          ..._transactions.where((t) =>
+              _transactionFilter == 'all' ||
+              t['transaction_type']?.toString() == _transactionFilter).map((t){
             final purchased=int.tryParse(t['purchased_delta']?.toString()??'0')??0;
             final bonus=int.tryParse(t['bonus_delta']?.toString()??'0')??0;
             final delta=purchased+bonus;
