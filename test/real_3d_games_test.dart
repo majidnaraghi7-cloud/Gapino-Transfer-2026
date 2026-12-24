@@ -56,6 +56,28 @@ void main() {
     });
   });
 
+  group('MysteryCaseProgressStore account isolation', () {
+    test('stores checkpoints under separate account keys', () async {
+      SharedPreferences.setMockInitialValues({});
+      final first = MysteryCaseProgressStore(ownerId: 'account-a');
+      final second = MysteryCaseProgressStore(ownerId: 'account-b');
+      final engineA = const MysteryCaseEngine().collectEvidence('brass_key');
+      final engineB = const MysteryCaseEngine().collectEvidence('burned_letter');
+      await first.save(engine: engineA, solved: false, outcome: null);
+      await second.save(engine: engineB, solved: false, outcome: null);
+      final savedA = await first.load();
+      final savedB = await second.load();
+      expect(
+        MysteryCaseEngine.fromMap(Map<String, dynamic>.from(savedA!['engine'] as Map)).collectedEvidence,
+        {'brass_key'},
+      );
+      expect(
+        MysteryCaseEngine.fromMap(Map<String, dynamic>.from(savedB!['engine'] as Map)).collectedEvidence,
+        {'burned_letter'},
+      );
+    });
+  });
+
   group('MysteryCaseEngine progress', () {
     test('starts at zero and increases as investigation steps are completed', () {
       var engine = const MysteryCaseEngine();
