@@ -144,15 +144,27 @@ class _GapinoPageTransitionsBuilder extends PageTransitionsBuilder {
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
-    return FadeTransition(
-      opacity: curved,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(.035, .018),
-          end: Offset.zero,
-        ).animate(curved),
-        child: child,
-      ),
+    return AnimatedBuilder(
+      animation: curved,
+      child: child,
+      builder: (context, child) {
+        final t = curved.value;
+        final matrix = Matrix4.identity()
+          ..setEntry(3, 2, .0016)
+          ..rotateY((1 - t) * -.13)
+          ..translate(0.0, (1 - t) * 22.0);
+        return Opacity(
+          opacity: t,
+          child: Transform(
+            alignment: Alignment.center,
+            transform: matrix,
+            child: Transform.scale(
+              scale: .965 + (.035 * t),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -222,16 +234,46 @@ class _HomePageState extends State<HomePage> {
       child: Scaffold(
         body: SafeArea(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            switchInCurve: Curves.easeOutCubic,
+            duration: const Duration(milliseconds: 760),
+            switchInCurve: Curves.easeOutQuart,
             switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(begin: const Offset(.025, 0), end: Offset.zero).animate(animation),
-                child: child,
-              ),
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.center,
+              children: [
+                ...previousChildren,
+                if (currentChild != null) currentChild,
+              ],
             ),
+            transitionBuilder: (child, animation) {
+              final curved = CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutQuart,
+                reverseCurve: Curves.easeInCubic,
+              );
+              return AnimatedBuilder(
+                animation: curved,
+                child: child,
+                builder: (context, child) {
+                  final t = curved.value;
+                  final matrix = Matrix4.identity()
+                    ..setEntry(3, 2, .0018)
+                    ..rotateY((1 - t) * -.19)
+                    ..rotateX((1 - t) * .035)
+                    ..translate(0.0, (1 - t) * 30.0);
+                  return Opacity(
+                    opacity: t,
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: matrix,
+                      child: Transform.scale(
+                        scale: .94 + (.06 * t),
+                        child: child,
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
             child: KeyedSubtree(
               key: ValueKey<int>(tab),
               child: tab == 0
