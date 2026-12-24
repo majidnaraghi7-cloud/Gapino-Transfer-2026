@@ -120,4 +120,45 @@ void main() {
       throwsA(isA<StateError>()),
     );
   });
+  test('profile update rejects an empty display name before network access', () async {
+    await expectLater(
+      api.updateMyProfile(displayName: '   ', bio: '', avatarUrl: ''),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('profile update rejects a display name longer than 80 characters', () async {
+    await expectLater(
+      api.updateMyProfile(displayName: 'a' * 81, bio: '', avatarUrl: ''),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('profile update rejects a bio longer than 300 characters', () async {
+    await expectLater(
+      api.updateMyProfile(displayName: 'Valid Name', bio: 'b' * 301, avatarUrl: ''),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('profile update rejects non-HTTPS and malformed avatar URLs', () async {
+    await expectLater(
+      api.updateMyProfile(displayName: 'Valid Name', bio: '', avatarUrl: 'http://example.com/avatar.png'),
+      throwsA(isA<ArgumentError>()),
+    );
+    await expectLater(
+      api.updateMyProfile(displayName: 'Valid Name', bio: '', avatarUrl: 'not a url'),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('profile update rejects avatar URLs longer than 2048 characters', () async {
+    final longUrl = 'https://example.com/' + ('a' * 2030);
+    await expectLater(
+      api.updateMyProfile(displayName: 'Valid Name', bio: '', avatarUrl: longUrl),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+
 }
