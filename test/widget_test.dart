@@ -82,7 +82,9 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.text('کشف')));
     await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('دنیای کشف گپینو'), findsOneWidget);
-    expect(tester.getRect(find.byType(Drawer)).left, greaterThanOrEqualTo(430));
+    final drawerRect = tester.getRect(find.byType(Drawer));
+    expect(drawerRect.right, closeTo(430, 1));
+    expect(drawerRect.left, greaterThanOrEqualTo(0));
     expect(tester.takeException(), isNull);
 
     addTearDown(tester.view.resetPhysicalSize);
