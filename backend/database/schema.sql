@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS user_blocks (
 );
 CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON user_blocks(blocked_id, blocker_id);
 CREATE INDEX IF NOT EXISTS reports_status_created_idx ON reports(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS reports_reporter_created_idx ON reports(reporter_id, created_at DESC);
 
 -- Default public rooms are inserted only once on a fresh database.
 INSERT INTO rooms(title, description) VALUES
