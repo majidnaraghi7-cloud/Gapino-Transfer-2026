@@ -181,6 +181,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
   bool _solved=false;
+  bool _progressLoading = true;
   bool _progressSaveFailed = false;
   MysteryCaseEngine _engine = const MysteryCaseEngine();
   MysteryOutcome? _outcome;
@@ -244,6 +245,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       });
     } catch (_) {
       if (mounted) setState(() => _progressSaveFailed = true);
+    } finally {
+      if (mounted) setState(() => _progressLoading = false);
     }
   }
 
@@ -293,7 +296,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     SceneMesh(geometry:_orb,material:_brass,position:vm.Vector3(-.1,1.08,.45)),
   ];
   void _inspect(int i) {
-    if (_solved || (_found & (1<<i))!=0) return;
+    if (_progressLoading || _solved || (_found & (1<<i))!=0) return;
     setState(() {
       _selected=i;
       _found|=1<<i;
@@ -326,6 +329,18 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
         )),
       ))),
       SingleChildScrollView(child:Padding(padding:const EdgeInsets.all(14),child:Column(children:[
+        if (_progressLoading)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: _gold)),
+                SizedBox(width: 9),
+                Text('در حال بازیابی پیشرفت قبلی...', style: TextStyle(color: Colors.white70, fontSize: 11)),
+              ],
+            ),
+          ),
         Text(_solved
             ? (_outcome==MysteryOutcome.correct
                 ? 'پرونده با استدلال کامل حل شد؛ امتیاز کامل.'
@@ -341,7 +356,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             selected:_selected==i,
             avatar:Icon(_clues[i].$3,size:17,color:found?_gold:Colors.white70),
             label:Text((found?'✓ ':'')+_clues[i].$1),
-            onSelected:_solved?null:(_)=>_inspect(i),
+            onSelected:(_progressLoading || _solved)?null:(_)=>_inspect(i),
             selectedColor:const Color(0xFF51406F),
             backgroundColor:const Color(0xFF211C30),
             labelStyle:const TextStyle(color:Colors.white),
