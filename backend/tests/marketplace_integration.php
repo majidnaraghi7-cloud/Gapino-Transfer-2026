@@ -73,6 +73,13 @@ try {
     $publicAds->execute(['id' => $adId]);
     check((int)$publicAds->fetchColumn() === 1, 'only active and unexpired advertisements satisfy public listing visibility');
 
+    $servicePublic = $pdo->prepare("SELECT COUNT(*) FROM service_listings WHERE id=:id AND status='active'");
+    $servicePublic->execute(['id' => $serviceId]);
+    check((int)$servicePublic->fetchColumn() === 0, 'pending service listings are excluded from public discovery');
+    $pdo->prepare("UPDATE service_listings SET status='active' WHERE id=:id")->execute(['id' => $serviceId]);
+    $servicePublic->execute(['id' => $serviceId]);
+    check((int)$servicePublic->fetchColumn() === 1, 'approved active service listings satisfy public discovery visibility');
+
     $pdo->exec('SAVEPOINT atomic_marketplace_create');
     $rollbackAd = $adInsert;
     $rollbackAd->execute([
@@ -80,6 +87,15 @@ try {
         'image' => 'https://example.test/rollback.png',
     ]);
     $rollbackId = $rollbackAd->fetchColumn();
+    $pdo->prepare("INSERT INTO revenue_orders(user_id,item_type,item_id,amount) VALUES(:u,'advertisement',:id,1000)")
+        ->execute(['u' => $ownerA, 'id' => $rollbackId]);
+    $pdo->exec('ROLLBACK TO SAVEPOINT atomic_marketplace_create');
+    $rollbackCount = $pdo->prepare('SELECT COUNT(*) FROM advertisements WHERE id=:id');
+    $rollbackCount->execute(['id' => $rollbackId]);
+    check((int)$rollbackCount->fetchColumn() === 0, 'marketplace creation rollback removes the advertisement fixture');
+    $orderCount = $pdo->prepare("SELECT COUNT(*) FROM revenue_orders WHERE item_id=:id AND item_type='advertisement'");
+    $orderCount->execute(['id' => $rollbackId]);
+    check((int)$orderCount->fetchColumn() === 0, 'marketplace creation rollback removes its associated revenue order');
     $pdo->rollBack(); // The entire fixture transaction is disposable; no marketplace data is retained.
     echo $checks . ' marketplace SQL ownership and visibility checks passed; fixture transaction rolled back.' . PHP_EOL;
 } catch (Throwable $e) {
