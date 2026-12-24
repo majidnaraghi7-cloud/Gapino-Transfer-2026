@@ -472,9 +472,27 @@ class ApiService {
     if (chatRequestCoinCost != null) 'chat_request_coin_cost': chatRequestCoinCost,
   });
 
+  Future<Map<String, dynamic>> updateMyProfile({
+    required String displayName,
+    required String bio,
+    required String avatarUrl,
+  }) async {
+    final result = await _request('POST', '/v1/me/profile', auth: true, data: {
+      'display_name': displayName,
+      'bio': bio,
+      'avatar_url': avatarUrl,
+    });
+    currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_user', jsonEncode(currentUser));
+    return currentUser!;
+  }
+
   Future<Map<String, dynamic>> me() async {
     final result = await _request('GET', '/v1/me', auth: true);
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_user', jsonEncode(currentUser));
     return currentUser!;
   }
 }
