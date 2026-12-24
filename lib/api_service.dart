@@ -352,8 +352,24 @@ class ApiService {
   List<Map<String, dynamic>> _readQueue(SharedPreferences prefs) {
     final raw = prefs.getString('gapino_outbox');
     if (raw == null) return [];
-    try { return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList(); }
-    catch (_) { return []; }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        throw const FormatException('Offline message queue is not a list');
+      }
+      return decoded.map((entry) {
+        if (entry is! Map) {
+          throw const FormatException('Offline queue entry is not an object');
+        }
+        return Map<String, dynamic>.from(entry);
+      }).toList();
+    } catch (_) {
+      // Never interpret an unreadable queue as empty: the next enqueue or
+      // flush could otherwise overwrite messages that may still be recoverable.
+      _outboxStorageCorrupt = true;
+      _outboxSyncFailed = true;
+      return [];
+    }
   }
 
   Future<void> _enqueue(String kind, String destinationId, String text, {String? replyTo}) async {
