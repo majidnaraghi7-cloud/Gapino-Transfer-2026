@@ -35,7 +35,21 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   @override
   void initState() { super.initState(); _load(); }
   @override
-  void dispose() { _tabs.dispose(); _price12.dispose(); _price24.dispose(); _price36.dispose(); _goldMonthly.dispose(); _goldYearly.dispose(); _coin500.dispose(); _coin1500.dispose(); _coin4000.dispose(); _coin10000.dispose(); _chatRequestCost.dispose(); super.dispose(); }
+  void dispose() {
+    _loadVersion++;
+    _tabs.dispose();
+    _price12.dispose();
+    _price24.dispose();
+    _price36.dispose();
+    _goldMonthly.dispose();
+    _goldYearly.dispose();
+    _coin500.dispose();
+    _coin1500.dispose();
+    _coin4000.dispose();
+    _coin10000.dispose();
+    _chatRequestCost.dispose();
+    super.dispose();
+  }
 
   Future<void> _load() async {
     final version = ++_loadVersion;
