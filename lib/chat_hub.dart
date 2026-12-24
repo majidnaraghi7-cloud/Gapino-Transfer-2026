@@ -1128,6 +1128,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   }
 
   Future<void> _showMessageActions(Map<String, dynamic> item, bool mine) async {
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !_api.isLoggedIn) return;
     final messageId = item['id']?.toString() ?? '';
     final senderId = item['sender_id']?.toString() ?? '';
     if (messageId.isEmpty || item['status'] == 'pending') return;
@@ -1153,7 +1155,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         ),
       ),
     );
-    if (action == null || !mounted) return;
+    if (action == null || !mounted || ownerId != _api.currentUser?['id']?.toString() || !_api.isLoggedIn) return;
     try {
       if (action == 'reply') {
         setState(() => _replyingTo = item);
@@ -1174,7 +1176,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           ),
         );
         controller.dispose();
-        if (updated == null || updated.isEmpty) return;
+        if (updated == null || updated.isEmpty || !mounted || ownerId != _api.currentUser?['id']?.toString() || !_api.isLoggedIn) return;
         await _api.editMessage(messageId, updated);
         await _refresh();
       } else if (action == 'delete') {
@@ -1190,7 +1192,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             ],
           ),
         );
-        if (confirmed == true) { await _api.deleteMessage(messageId); await _refresh(); }
+        if (confirmed == true && mounted && ownerId == _api.currentUser?['id']?.toString() && _api.isLoggedIn) { await _api.deleteMessage(messageId); if (ownerId == _api.currentUser?['id']?.toString()) await _refresh(); }
       } else if (action == 'report') {
         final reasonController = TextEditingController();
         final reason = await showDialog<String>(
@@ -1206,9 +1208,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           ),
         );
         reasonController.dispose();
-        if (reason == null || reason.isEmpty) return;
+        if (reason == null || reason.isEmpty || !mounted || ownerId != _api.currentUser?['id']?.toString() || !_api.isLoggedIn) return;
         await _api.reportMessage(messageId: messageId, reason: reason);
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('گزارش برای بررسی ارسال شد.')));
+        if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('گزارش برای بررسی ارسال شد.')));
       } else if (action == 'block' && senderId.isNotEmpty) {
         final confirmed = await showDialog<bool>(
           context: context,
@@ -1222,13 +1224,13 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             ],
           ),
         );
-        if (confirmed == true) {
+        if (confirmed == true && mounted && ownerId == _api.currentUser?['id']?.toString() && _api.isLoggedIn) {
           await _api.blockUser(senderId);
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کاربر مسدود شد.')));
+          if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کاربر مسدود شد.')));
         }
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
     }
