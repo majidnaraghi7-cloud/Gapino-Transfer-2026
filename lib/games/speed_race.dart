@@ -144,6 +144,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (wins >= 1) unlocked.add('first_win');
     if (wins >= 5) unlocked.add('five_wins');
     if (_missionChain >= 5) unlocked.add('mission_chain');
+    if (_score >= 500) unlocked.add('speed_demon');
+    if (_driftTicks >= 5) unlocked.add('drift_master');
+    if (_weeklyRewardClaimed) unlocked.add('weekly_champion');
     _weeklyRaceCount++;
     if (_weeklyRaceCount >= 3 && !_weeklyRewardClaimed) {
       _weeklyRewardClaimed = true;
@@ -531,6 +534,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               _achievementRow('first_win', 'اولین پیروزی'),
               _achievementRow('five_wins', 'پنج پیروزی'),
               _achievementRow('mission_chain', 'زنجیره پنج مأموریت'),
+              _achievementRow('speed_demon', 'سلطان سرعت • امتیاز ۵۰۰'),
+              _achievementRow('drift_master', 'استاد دریفت • پنج دریفت'),
+              _achievementRow('weekly_champion', 'قهرمان رویداد هفتگی'),
             ]),
           ),
         ),
