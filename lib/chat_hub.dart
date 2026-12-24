@@ -19,6 +19,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
   final ApiService _api = ApiService.instance;
   bool _loading = true;
   bool _busy = false;
+  bool _outboxSyncIssue = false;
   String? _error;
   List<Map<String, dynamic>> _rooms = [];
   List<Map<String, dynamic>> _conversations = [];
@@ -48,7 +49,10 @@ class _ChatHubPageState extends State<ChatHubPage> {
       await _api.restore();
       if (!mounted || version != _loadVersion) return;
       if (!_api.isLoggedIn) {
-        setState(() => _loading = false);
+        setState(() {
+          _outboxSyncIssue = false;
+          _loading = false;
+        });
         return;
       }
 
@@ -72,12 +76,14 @@ class _ChatHubPageState extends State<ChatHubPage> {
         _chatRequests = List<Map<String, dynamic>>.from(requestData['requests'] ?? []);
         _freeRequestsRemaining = int.tryParse(requestData['free_requests_remaining']?.toString() ?? '6') ?? 6;
         _chatRequestCoinCost = int.tryParse(requestData['coin_cost']?.toString() ?? '0') ?? 0;
+        _outboxSyncIssue = _api.hasPendingOutboxSyncIssue;
         _loading = false;
       });
     } catch (e) {
       if (!mounted || version != _loadVersion) return;
       setState(() {
         _error = e.toString().replaceFirst('Exception: ', '');
+        _outboxSyncIssue = _api.hasPendingOutboxSyncIssue;
         _loading = false;
       });
     }
@@ -477,6 +483,29 @@ class _ChatHubPageState extends State<ChatHubPage> {
             ],
           ),
         ),
+        if (_outboxSyncIssue)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF5A3B20).withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _chatGold.withValues(alpha: 0.45)),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.sync_problem_rounded, color: _chatGold, size: 18),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'همگام‌سازی بعضی پیام‌های در انتظار کامل نشد؛ اتصال را بررسی و صفحه را تازه‌سازی کن.',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: SegmentedButton<int>(
