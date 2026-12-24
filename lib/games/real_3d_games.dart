@@ -638,7 +638,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
     MysteryCaseEngine engine,
     bool solved,
     MysteryOutcome? outcome,
-    bool rewardGranted = false,
+    bool rewardGranted,
   ) async {
     try {
       await _progressStore.save(
@@ -723,7 +723,10 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
     if (scene == null || camera == null || renderObject is! RenderBox) return;
     final size = renderObject.size;
     if (size.isEmpty || !renderObject.hasSize) return;
-    final ray = camera.screenPointToRay(localPosition, size);
+    final ray = camera.screenPointToRay(
+      vm.Vector2(localPosition.dx, localPosition.dy),
+      Size2D(size.width, size.height),
+    );
     final hit = scene.raycast(
       ray,
       where: (node) => node.name.startsWith('mystery_clue_'),
