@@ -521,7 +521,7 @@ func _build_verdict_panel() -> void:
 
 func _open_verdict() -> void:
 	if verdict_submitted:
-		var saved_name := {"manager":"آرش، مدیر هتل", "guest":"نادر، مهمان طبقه سوم", "staff":"لیلا، مسئول خدمات"}.get(verdict_suspect_id, "نامشخص")
+		var saved_name: String = str({"manager":"آرش، مدیر هتل", "guest":"نادر، مهمان طبقه سوم", "staff":"لیلا، مسئول خدمات"}.get(verdict_suspect_id, "نامشخص"))
 		verdict_result.text = "این پرونده قبلاً بررسی و حکم آن ثبت شده است. مظنون انتخاب‌شده: " + str(saved_name) + ". برای جلوگیری از ثبت امتیاز تکراری، امکان صدور حکم مجدد وجود ندارد."
 		verdict_panel.show()
 		return
@@ -655,7 +655,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_inspect_center()
 			dragging = false
 	elif event is InputEventScreenDrag and dragging:
-		var delta := event.position - drag_last
+		var delta: Vector2 = event.position - drag_last
 		if event.position.distance_to(drag_origin) > 12.0:
 			moved = true
 		camera.rotation.y -= delta.x * 0.004
