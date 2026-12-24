@@ -65,3 +65,24 @@ This checkpoint records verified repository observations and the work registered
 - Updated: responsive dashboard cards, profile input validation, corrupted challenge-streak handling, account-isolated ad drafts, Gold plan request/retry behavior, and stale admin response protection.
 - Added: server-authoritative game-stage unlocks and once-per-UTC-day wallet bonus endpoints, migration, and client UI flows.
 - Not done: Android APK build, device installation, production deployment, payment activation, push-notification delivery verification, or target-database migration execution.
+
+
+## Follow-up batch — account isolation and offline ad drafts
+
+Additional source changes recorded after the earlier checkpoint:
+
+- Revenue Hub now shows local ad drafts for the active account beside online advertisements.
+- Ad submission snapshots the account that opened the form. It will not submit a form using a different account after an account switch.
+- Network failures preserve a local draft; server validation and business-rule errors are surfaced instead of being misreported as offline storage.
+- Chat message cache reads and pending-message merges are bound to one captured account ID. A response started for one account is not merged into another account's thread.
+- Outbox enqueue rechecks the account after waiting for the queue lock. A flush that notices a different account active after completion can resume that account's own queue.
+- Wallet loads, shared wallet balance refreshes, and game-stage actions now guard against late responses or account switches.
+- Added API tests for private-message offline queueing and for preventing another account's cached room messages from appearing.
+
+### Verification status after this batch
+
+- Changes are committed to the branch work/gapino-seven-axis-parallel-2026-12-24.
+- Source files were re-read from the branch after the changes; no merge-conflict markers were found.
+- The previous successful CI run #71 predates this follow-up batch. No workflow run is associated with the latest commit, so these changes are not yet CI-verified.
+- No release APK artifact or on-device acceptance result has been produced for this batch.
+- Real payment checkout remains intentionally disabled until a gateway and verified callbacks are configured. A production APK build also requires the HTTPS GAPINO_API_BASE_URL repository variable.
