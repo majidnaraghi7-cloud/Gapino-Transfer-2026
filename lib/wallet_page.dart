@@ -17,16 +17,24 @@ class _WalletPageState extends State<WalletPage> {
   Map<String,dynamic> _wallet = {};
   List<Map<String,dynamic>> _packages = [];
   List<Map<String,dynamic>> _transactions = [];
+  int _loadVersion = 0;
 
   @override
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
+    final version = ++_loadVersion;
     setState(() { _loading = true; _error = null; });
     try {
-      final walletResult = await ApiService.instance.wallet();
-      final transactions = await ApiService.instance.walletTransactions();
-      if (!mounted) return;
+      // Wallet and transaction history are independent reads. Fetch them
+      // together, and ignore stale responses from an earlier refresh.
+      final results = await Future.wait<Object>([
+        ApiService.instance.wallet(),
+        ApiService.instance.walletTransactions(),
+      ]);
+      if (!mounted || version != _loadVersion) return;
+      final walletResult = results[0] as Map<String, dynamic>;
+      final transactions = results[1] as List<Map<String, dynamic>>;
       final data = Map<String,dynamic>.from(walletResult['wallet'] ?? {});
       setState(() {
         _wallet = data;
@@ -35,7 +43,7 @@ class _WalletPageState extends State<WalletPage> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }
