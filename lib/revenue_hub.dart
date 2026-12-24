@@ -287,6 +287,11 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
 
   void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
   Future<void> submitAd() async {
+    final ownerId = api.currentUser?['id']?.toString();
+    if (!api.isLoggedIn || ownerId == null || ownerId.isEmpty || !api.configured) {
+      message('برای ثبت آگهی، ورود به حساب و اتصال سرور لازم است.');
+      return;
+    }
     final t = TextEditingController();
     final d = TextEditingController();
     final i = TextEditingController();
@@ -324,6 +329,10 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         ),
       );
       if (ok != true || !mounted) return;
+      if (!api.isLoggedIn || ownerId != api.currentUser?['id']?.toString()) {
+        message('حساب کاربری هنگام باز بودن فرم تغییر کرده است؛ آگهی ارسال نشد.');
+        return;
+      }
       final title = t.text.trim();
       final description = d.text.trim();
       final imageUrl = i.text.trim();
@@ -361,6 +370,11 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     }
   }
   Future<void> submitService() async {
+    final ownerId = api.currentUser?['id']?.toString();
+    if (!api.isLoggedIn || ownerId == null || ownerId.isEmpty || !api.configured) {
+      message('برای ثبت خدمت، ورود به حساب و اتصال سرور لازم است.');
+      return;
+    }
     final title = TextEditingController();
     final category = TextEditingController();
     final description = TextEditingController();
@@ -399,6 +413,10 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         ),
       );
       if (ok != true || !mounted) return;
+      if (!api.isLoggedIn || ownerId != api.currentUser?['id']?.toString()) {
+        message('حساب کاربری هنگام باز بودن فرم تغییر کرده است؛ خدمت ارسال نشد.');
+        return;
+      }
 
       final titleValue = title.text.trim();
       final categoryValue = category.text.trim();
