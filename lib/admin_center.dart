@@ -198,10 +198,20 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   }
 
   Future<void> _toggleUser(Map<String,dynamic> user, bool blocked) {
-    final id = user['id'].toString();
+    final id = user['id']?.toString().trim() ?? '';
+    if (id.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('شناسه کاربر معتبر نیست؛ عملیات انجام نشد.')),
+      );
+      return Future<void>.value();
+    }
+    final currentStatus = user['status']?.toString().toLowerCase();
+    final requestedStatus = blocked ? 'active' : 'blocked';
+    if (currentStatus == requestedStatus) return Future<void>.value();
     return _runAdminAction(
       'user:$id',
-      () => ApiService.instance.adminSetUserStatus(id, blocked ? 'active' : 'blocked'),
+      () => ApiService.instance.adminSetUserStatus(id, requestedStatus),
+      successMessage: requestedStatus == 'blocked' ? 'حساب کاربر مسدود شد.' : 'دسترسی کاربر فعال شد.',
     );
   }
 
