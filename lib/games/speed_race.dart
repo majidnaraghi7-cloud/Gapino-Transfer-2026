@@ -666,6 +666,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const Text('روند امتیاز اخیر به تفکیک خودرو', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
               const SizedBox(height: 5),
               _recentCarPerformanceChart(),
+              const SizedBox(height: 9),
+              _driverPerformanceInsights(),
               const SizedBox(height: 8),
               const Text('جدول رکوردهای برتر', style: TextStyle(color: Color(0xFFFF79B8), fontWeight: FontWeight.bold)),
               const SizedBox(height: 5),
@@ -903,6 +905,96 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       ));
     }
     return Column(children: rows);
+  }
+
+  Widget _driverPerformanceInsights() {
+    final recentScores = <int, List<int>>{};
+    for (var carIndex = 0; carIndex < _cars.length; carIndex++) {
+      final entries = _raceHistory.where((entry) {
+        final parts = entry.split('|');
+        return parts.length >= 7 && int.tryParse(parts[6]) == carIndex;
+      }).take(4).toList().reversed;
+      recentScores[carIndex] = entries.map((entry) {
+        final parts = entry.split('|');
+        return int.tryParse(parts[2]) ?? 0;
+      }).toList();
+    }
+
+    final eligible = recentScores.entries.where((entry) => entry.value.isNotEmpty).toList();
+    if (eligible.isEmpty) {
+      return const Text('پس از ثبت مسابقه، تحلیل عملکرد و پیشنهاد تمرین نمایش داده می‌شود.', style: TextStyle(color: Colors.white54, fontSize: 10));
+    }
+    eligible.sort((a, b) {
+      final aAverage = a.value.reduce((x, y) => x + y) / a.value.length;
+      final bAverage = b.value.reduce((x, y) => x + y) / b.value.length;
+      return bAverage.compareTo(aAverage);
+    });
+    final leader = eligible.first;
+    final rows = <Widget>[];
+    for (final entry in eligible) {
+      final scores = entry.value;
+      String trend = 'برای تشخیص روند، مسابقه بیشتری لازم است';
+      Color trendColor = Colors.white54;
+      IconData trendIcon = Icons.remove;
+      if (scores.length >= 2) {
+        final split = scores.length ~/ 2;
+        final earlier = scores.take(split).reduce((a, b) => a + b) / split;
+        final laterScores = scores.skip(split).toList();
+        final later = laterScores.reduce((a, b) => a + b) / laterScores.length;
+        final difference = later - earlier;
+        if (difference > 0) {
+          trend = 'روند رو به رشد • ' + difference.round().toString() + ' امتیاز بهتر';
+          trendColor = Colors.greenAccent;
+          trendIcon = Icons.trending_up;
+        } else if (difference < 0) {
+          trend = 'نیازمند تمرین • ' + difference.abs().round().toString() + ' امتیاز افت';
+          trendColor = Colors.orangeAccent;
+          trendIcon = Icons.trending_down;
+        } else {
+          trend = 'عملکرد باثبات';
+          trendColor = Colors.lightBlueAccent;
+          trendIcon = Icons.trending_flat;
+        }
+      }
+      rows.add(Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Expanded(child: Text(_cars[entry.key], style: const TextStyle(color: Colors.white70, fontSize: 10))),
+          Icon(trendIcon, color: trendColor, size: 15),
+          const SizedBox(width: 4),
+          Flexible(child: Text(trend, textAlign: TextAlign.end, style: TextStyle(color: trendColor, fontSize: 9))),
+        ]),
+      ));
+    }
+    final recommendedCar = _cars[leader.key];
+    final scoresForLeader = leader.value;
+    final trainingTip = scoresForLeader.length < 2
+        ? 'برای ارزیابی دقیق‌تر، با خودروهای مختلف چند مسابقه ثبت کن.'
+        : scoresForLeader.last < scoresForLeader.first
+            ? 'تمرین تغییر مسیر و استفاده به‌موقع از نیترو را با خودروی ' + recommendedCar + ' ادامه بده.'
+            : 'برای بهبود رکورد، زمان‌بندی دریفت و مدیریت نیترو را با خودروی ' + recommendedCar + ' تمرین کن.';
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFF211522),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFFF79B8).withValues(alpha: .25)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.insights, color: Color(0xFFFFC857), size: 17),
+          const SizedBox(width: 6),
+          const Expanded(child: Text('تحلیل عملکرد راننده', style: TextStyle(color: Color(0xFFFFC857), fontSize: 11, fontWeight: FontWeight.bold))),
+        ]),
+        const SizedBox(height: 5),
+        Text('بهترین میانگین در سوابق اخیر: ' + recommendedCar, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+        ...rows,
+        const SizedBox(height: 5),
+        Text('پیشنهاد تمرین: ' + trainingTip, style: const TextStyle(color: Colors.white60, fontSize: 10)),
+        const SizedBox(height: 3),
+        const Text('این تحلیل بر پایه حداکثر چهار مسابقه اخیر ثبت‌شده برای هر خودرو است.', style: TextStyle(color: Colors.white38, fontSize: 9)),
+      ]),
+    );
   }
 
   Widget _localLeaderboard() {
