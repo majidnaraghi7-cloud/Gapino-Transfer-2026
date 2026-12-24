@@ -304,6 +304,33 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
       Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('رکورد', _bestScore.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
       ])),
+      if (_done)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+            decoration: BoxDecoration(
+              color: (_time == 0 ? _speedPink : _caseBurgundy).withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: (_time == 0 ? _speedPink : _caseBurgundy).withValues(alpha: .55)),
+            ),
+            child: Row(children: [
+              Icon(_time == 0 ? Icons.flag_circle_rounded : Icons.car_crash_rounded,
+                  color: _time == 0 ? _speedPink : const Color(0xFFE58B9B), size: 25),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_time == 0 ? 'خط پایان؛ مسابقه تکمیل شد' : 'این دور پیش از خط پایان متوقف شد',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+                const SizedBox(height: 3),
+                Text('امتیاز این دور: $_score  •  رکورد شخصی: $_bestScore',
+                    style: const TextStyle(color: Colors.white70, fontSize: 10)),
+              ])),
+              if (_time == 0 && _score >= _bestScore)
+                const Icon(Icons.workspace_premium_rounded, color: _speedPink, size: 22),
+            ]),
+          ),
+        ),
       if (_localProgressSaveIssue)
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -529,7 +556,43 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     backgroundColor:_bg,
     appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF241018)),
     body:SafeArea(child:Column(children:[
-      const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_caseBurgundy,fontWeight:FontWeight.w900))),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF3B1925), Color(0xFF1A1118), Color(0xFF100D10)],
+            ),
+            border: Border.all(color: _caseBurgundy.withValues(alpha: .48)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.folder_special_rounded, color: _caseBurgundy, size: 19),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('پرونده ۰۱ • اتاق بایگانی', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13))),
+              Text('${_engine.progressPercent}٪', style: const TextStyle(color: Color(0xFFE7A0AE), fontWeight: FontWeight.w900)),
+            ]),
+            const SizedBox(height: 9),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: _engine.progressPercent / 100,
+                minHeight: 6,
+                backgroundColor: const Color(0xFF47232F),
+                valueColor: const AlwaysStoppedAnimation<Color>(_caseBurgundy),
+              ),
+            ),
+            const SizedBox(height: 7),
+            Text(_solved ? 'پرونده بررسی و نتیجه ثبت شده است.' : 'چهار مدرک را پیدا کن؛ ارتباط‌ها و گفت‌وگوها مسیر حل پرونده را روشن می‌کنند.',
+              style: const TextStyle(color: Colors.white70, fontSize: 10, height: 1.5)),
+          ]),
+        ),
+      ),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(24),
         child:GestureDetector(
@@ -591,6 +654,18 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
               'بازیابی یا ذخیره پیشرفت با مشکل روبه‌رو شد؛ فضای ذخیره‌سازی دستگاه را بررسی کن.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Color(0xFFFF9A9A), fontSize: 12),
+            ),
+          ),
+        if (!_progressLoading && !_progressSaveFailed)
+          const Padding(
+            padding: EdgeInsets.only(top: 7),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.cloud_done_outlined, color: Color(0xFF63D6A4), size: 14),
+                SizedBox(width: 5),
+                Text('ذخیره محلی آماده است', style: TextStyle(color: Colors.white54, fontSize: 10)),
+              ],
             ),
           ),
         if (!_progressLoading) ...[
