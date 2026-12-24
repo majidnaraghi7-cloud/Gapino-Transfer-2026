@@ -1860,14 +1860,37 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
       if (snapshot.connectionState == ConnectionState.waiting) {
         return const Padding(
           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Card(child: Padding(
-            padding: EdgeInsets.all(18),
-            child: Row(children: [
-              SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-              SizedBox(width: 12),
-              Expanded(child: Text('در حال بررسی حساب کاربری...')),
-            ]),
-          )),
+          child: PremiumCard(child: Row(children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: gold.withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: gold.withValues(alpha: .22)),
+              ),
+              alignment: Alignment.center,
+              child: const SizedBox(
+                width: 19,
+                height: 19,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: gold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('در حال بررسی حساب کاربری...',
+                    style: TextStyle(color: gold, fontWeight: FontWeight.w800)),
+                SizedBox(height: 4),
+                Text('لطفاً تا دریافت وضعیت همگام‌سازی صبر کنید.',
+                    style: TextStyle(color: Colors.white60, fontSize: 11)),
+              ],
+            )),
+          ])),
         );
       }
       if (user == null) {
