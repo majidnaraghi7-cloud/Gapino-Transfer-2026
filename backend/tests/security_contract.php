@@ -104,7 +104,7 @@ $checks = [
         strpos(file_get_contents($root . '/public/revenue.php'), "a.status='pending_review'") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), "o.status='paid'") !== false,
     'admin revenue settings are saved atomically with rollback on failure' =>
-        strpos($admin, "if ($method==='POST' && $path==='/v1/admin/revenue/prices')") !== false
+        strpos($admin, "if (\$method==='POST' && \$path==='/v1/admin/revenue/prices')") !== false
         && strpos($admin, '$pdo->beginTransaction();') !== false
         && strpos($admin, '$pdo->commit();') !== false
         && strpos($admin, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
