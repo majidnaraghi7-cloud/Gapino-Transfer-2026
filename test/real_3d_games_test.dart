@@ -52,6 +52,32 @@ void main() {
       expect(engine.evaluate(), MysteryOutcome.correct);
       expect(engine.outcomeScore, 100);
     });
+    test('requires every suspect interview before evaluating a conclusion', () {
+      var engine = const MysteryCaseEngine();
+      for (final clue in MysteryCaseEngine.evidenceIds) {
+        engine = engine.collectEvidence(clue);
+      }
+      for (final link in MysteryCaseEngine.linkRequirements.keys) {
+        engine = engine.connectEvidence(link);
+      }
+      engine = engine.interviewSuspect('archivist').selectSuspect('archivist');
+      expect(engine.evaluate(), MysteryOutcome.incomplete);
+    });
+
+    test('awards the higher partial score when two evidence links support the deduction', () {
+      var engine = const MysteryCaseEngine();
+      for (final clue in MysteryCaseEngine.evidenceIds) {
+        engine = engine.collectEvidence(clue);
+      }
+      engine = engine.connectEvidence('timeline').connectEvidence('access');
+      for (final suspect in MysteryCaseEngine.interviewRequirements.keys) {
+        engine = engine.interviewSuspect(suspect);
+      }
+      engine = engine.selectSuspect('archivist');
+      expect(engine.evaluate(), MysteryOutcome.partial);
+      expect(engine.outcomeScore, 70);
+    });
+
     test('gives partial score for a correct but incomplete deduction', () {
       var engine = const MysteryCaseEngine();
       for (final clue in MysteryCaseEngine.evidenceIds) { engine = engine.collectEvidence(clue); }
