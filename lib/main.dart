@@ -681,19 +681,30 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
           .subtract(const Duration(days: 1));
       final yesterdayKey = '${yesterday.year.toString().padLeft(4, '0')}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
       final lastDay = prefs.getString('gapino_challenge_day');
-      final previousStreak = prefs.getInt('gapino_challenge_streak') ?? 0;
+      final previousScore = prefs.getInt('gapino_challenge_score');
+      final previousStreakValue = prefs.getInt('gapino_challenge_streak');
+      final previousStreak = previousStreakValue ?? 0;
       final nextStreak = lastDay == yesterdayKey ? previousStreak + 1 : 1;
       final daySaved = await prefs.setString('gapino_challenge_day', dayKey);
       final scoreSaved = await prefs.setInt('gapino_challenge_score', score);
       final streakSaved = await prefs.setInt('gapino_challenge_streak', nextStreak);
       if (!daySaved || !scoreSaved || !streakSaved) {
-        // Roll back the day marker if any part of the result failed to persist;
-        // otherwise a partial write could incorrectly lock the next launch.
-        final previousDay = lastDay;
-        if (previousDay == null) {
+        // Restore the complete previous snapshot: a partial write must not
+        // combine today's marker with an old score or a new streak.
+        if (lastDay == null) {
           await prefs.remove('gapino_challenge_day');
         } else {
-          await prefs.setString('gapino_challenge_day', previousDay);
+          await prefs.setString('gapino_challenge_day', lastDay);
+        }
+        if (previousScore == null) {
+          await prefs.remove('gapino_challenge_score');
+        } else {
+          await prefs.setInt('gapino_challenge_score', previousScore);
+        }
+        if (previousStreakValue == null) {
+          await prefs.remove('gapino_challenge_streak');
+        } else {
+          await prefs.setInt('gapino_challenge_streak', previousStreakValue);
         }
         throw StateError('Daily challenge progress could not be persisted.');
       }
