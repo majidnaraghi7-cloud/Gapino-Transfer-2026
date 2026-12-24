@@ -47,12 +47,12 @@ class Real3DSpeedRacePage extends StatefulWidget {
   final int stage;
   @override State<Real3DSpeedRacePage> createState() => _Real3DSpeedRacePageState();
 }
-class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
+class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsBindingObserver {
   Timer? _timer;
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
   int _tickCount = 0, _boostTicks = 0;
   double _hazardZ = -13;
-  bool _running = false, _done = false, _paused = false;
+  bool _running = false, _done = false, _paused = false, _pausedByLifecycle = false;
   int _renderQuality = 3, _activeRenderTier = 1, _bestScore = 0;
   int _qualitySampleCount = 0;
   double _qualityDeltaSum = 0;
@@ -110,6 +110,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_restoreRaceSettings());
   }
 
@@ -230,20 +231,33 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     });
   }
 
-  void _pauseRace() {
+  void _pauseRace({bool lifecycle = false}) {
     if (!_running) return;
     _timer?.cancel();
     setState(() {
       _running = false;
       _paused = true;
-      _message = 'مسابقه متوقف شد؛ هر زمان آماده بودی ادامه بده.';
+      _pausedByLifecycle = lifecycle;
+      _message = lifecycle
+          ? 'با خروج از بازی، مسابقه به‌طور خودکار متوقف شد.'
+          : 'مسابقه متوقف شد؛ هر زمان آماده بودی ادامه بده.';
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _pauseRace(lifecycle: true);
+    }
   }
 
   void _resumeRace() {
     if (!_paused || _done) return;
     setState(() {
       _paused = false;
+      _pausedByLifecycle = false;
       _running = true;
       _message = 'مسابقه ادامه پیدا کرد.';
     });
@@ -261,7 +275,11 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     if (completed) widget.onScore(reward);
   }
   void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _message='نیترو فعال شد!'; }); }
-  @override void dispose() { _timer?.cancel(); super.dispose(); }
+  @override void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
     appBar: AppBar(
@@ -345,6 +363,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
   bool _solved=false;
+  bool _casePaused = false;
   bool _progressLoading = true;
   bool _progressSaveFailed = false;
   int _renderQuality = 3, _activeRenderTier = 1;
@@ -575,7 +594,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       [0, 1, 2, 3].where((i) => (_found & (1 << i)) != 0).length;
 
   void _pickClue(Offset localPosition) {
-    if (_solved || _progressLoading) return;
+    if (_solved || _progressLoading || _casePaused) return;
     final scene = _mysteryScene;
     final camera = _mysteryCamera;
     final renderObject = _mysterySceneKey.currentContext?.findRenderObject();
@@ -594,13 +613,37 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
 
   void _inspect(int i) {
-    if (_solved || (_found & (1<<i))!=0) return;
+    if (_solved || _casePaused || (_found & (1<<i))!=0) return;
     setState(() {
       _selected=i;
       _found|=1<<i;
       _engine=_engine.collectEvidence(_clueIds[i]);
     });
     _saveProgress();
+  }
+
+  Future<void> _pauseCase() async {
+    if (_casePaused || _solved) return;
+    setState(() => _casePaused = true);
+    _saveProgress();
+    await _saveQueue.catchError((_) {});
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF211C30),
+        title: const Text('پرونده متوقف شد', style: TextStyle(color: _gold)),
+        content: const Text('پیشرفت پرونده ذخیره شد. برای ادامه، دکمه زیر را بزن.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('ادامه پرونده'),
+          ),
+        ],
+      ),
+    );
+    if (mounted) setState(() => _casePaused = false);
   }
 
   Future<void> _restartCase() async {
@@ -630,15 +673,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
         IconButton(
           tooltip: 'توقف موقت',
           icon: const Icon(Icons.pause_circle_outline_rounded, color: _gold),
-          onPressed: () => showDialog<void>(
-            context: context,
-            builder: (dialogContext) => AlertDialog(
-              backgroundColor: const Color(0xFF211C30),
-              title: const Text('پرونده متوقف شد', style: TextStyle(color: _gold)),
-              content: const Text('پیشرفت پرونده ذخیره می‌شود. برای ادامه، پنجره را ببند.'),
-              actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('ادامه پرونده'))],
-            ),
-          ),
+          onPressed: _solved || _casePaused ? null : () => unawaited(_pauseCase()),
         ),
         TextButton.icon(
           onPressed:()=>Navigator.of(context).push(
@@ -706,7 +741,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             selected:_selected==i,
             avatar:Icon(_clues[i].$3,size:17,color:found?_gold:Colors.white70),
             label:Text((found?'✓ ':'')+_clues[i].$1),
-            onSelected:_solved?null:(_)=>_inspect(i),
+            onSelected:_solved || _casePaused?null:(_)=>_inspect(i),
             selectedColor:const Color(0xFF51406F),
             backgroundColor:const Color(0xFF211C30),
             labelStyle:const TextStyle(color:Colors.white),
@@ -721,7 +756,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
               ChoiceChip(
                 selected:_engine.connectedLinks.contains(item.$1),
                 label:Text(item.$2),
-                onSelected:_engine.availableLinks.contains(item.$1)
+                onSelected:!_casePaused && _engine.availableLinks.contains(item.$1)
                     ? (_) => _updateEngine(_engine.connectEvidence(item.$1))
                     : null,
                 selectedColor:const Color(0xFF51406F),
@@ -736,7 +771,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
               ChoiceChip(
                 selected:_engine.interviewedSuspects.contains(person.$1),
                 label:Text(person.$2),
-                onSelected:_engine.availableInterviews.contains(person.$1)
+                onSelected:!_casePaused && _engine.availableInterviews.contains(person.$1)
                     ? (_) => _updateEngine(_engine.interviewSuspect(person.$1))
                     : null,
                 selectedColor:const Color(0xFF51406F),
@@ -758,7 +793,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
               ChoiceChip(
                 selected:_engine.suspectId==person.$1,
                 label:Text(person.$2),
-                onSelected:_engine.interviewedSuspects.contains(person.$1)
+                onSelected:!_casePaused && _engine.interviewedSuspects.contains(person.$1)
                     ? (_) => _updateEngine(_engine.selectSuspect(person.$1))
                     : null,
                 selectedColor:const Color(0xFF51406F),
@@ -768,7 +803,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           ]),
           const SizedBox(height:6),
           FilledButton.icon(
-            onPressed:_engine.evaluate(difficulty: widget.stage, stage: widget.stage)==MysteryOutcome.incomplete ? null : (){
+            onPressed:_casePaused || _engine.evaluate(difficulty: widget.stage, stage: widget.stage)==MysteryOutcome.incomplete ? null : (){
               setState(() {
                 _outcome=_engine.evaluate(difficulty: widget.stage, stage: widget.stage);
                 _solved=true;
