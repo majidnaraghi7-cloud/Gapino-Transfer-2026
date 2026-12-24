@@ -22,14 +22,20 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   @override
   void initState(){super.initState();_initialize();}
   Future<void> _initialize() async {
-    await api.restore();
-    if (!mounted) return;
-    if (api.configured && api.isLoggedIn) {
-      await _loadLocalAdDrafts();
+    try {
+      await api.restore();
       if (!mounted) return;
-      setState(() { reload(); _ready = true; });
-    } else {
+      if (api.configured && api.isLoggedIn) {
+        await _loadLocalAdDrafts();
+        if (!mounted) return;
+        setState(() { reload(); _ready = true; });
+      } else {
+        setState(() => _ready = true);
+      }
+    } catch (error) {
+      if (!mounted) return;
       setState(() => _ready = true);
+      message('بارگذاری بخش درآمد کامل نشد: ${error.toString().replaceFirst('Exception: ', '')}');
     }
   }
   void reload(){ads=api.advertisements();services=api.services();}
@@ -448,5 +454,20 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       ...v.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('خدمت: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('services',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('تأیید')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
     ])));
   });
-  Future<void> setStatus(String kind,String id,String status)async{if(kind=='ads'&&status=='paid'){message('تأیید پرداخت فقط از طریق callback امضاشده درگاه مجاز است.');return;}try{await api.adminSetRevenueStatus(kind,id,status);if(mounted)setState(reload);}catch(e){message(e.toString());}}
+  Future<void> setStatus(String kind,String id,String status) async {
+    if (busy) return;
+    if (kind == 'ads' && status == 'paid') {
+      message('تأیید پرداخت فقط از طریق callback امضاشده درگاه مجاز است.');
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      await api.adminSetRevenueStatus(kind, id, status);
+      if (mounted) setState(reload);
+    } catch (error) {
+      message(error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 }
