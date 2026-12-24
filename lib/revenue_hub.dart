@@ -202,9 +202,9 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       Text('پنل مدیریت درآمد',style:TextStyle(color:gold,fontSize:18,fontWeight:FontWeight.bold)),
       const Text('مجوز مدیر در سمت سرور کنترل می‌شود.'),
       Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:editPrices,icon:const Icon(Icons.price_change),label:const Text('تغییر تعرفه تبلیغات'))),
-      ...a.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('آگهی: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('ads',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('انتشار پس از تأیید پرداخت درگاه')), ,PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
+      ...a.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('آگهی: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('ads',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('انتشار پس از تأیید پرداخت درگاه')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
       ...v.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('خدمت: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('services',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('تأیید')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
     ])));
   });
-  Future<void> setStatus(String kind,String id,String status)async{try{await api.adminSetRevenueStatus(kind,id,status);setState(reload);}catch(e){message(e.toString());}}
+  Future<void> setStatus(String kind,String id,String status)async{if(kind=='ads'&&status=='paid'){message('تأیید پرداخت فقط از طریق callback امضاشده درگاه مجاز است.');return;}try{await api.adminSetRevenueStatus(kind,id,status);if(mounted)setState(reload);}catch(e){message(e.toString());}}
 }
