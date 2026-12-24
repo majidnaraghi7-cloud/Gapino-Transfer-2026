@@ -147,8 +147,20 @@ class _WalletPageState extends State<WalletPage> {
   String _type(String? value) => switch(value) {
     'purchase'=>'خرید سکه', 'bonus'=>'هدیه', 'spend'=>'مصرف سکه',
     'refund'=>'بازگشت سکه', 'admin_adjustment'=>'اصلاح مدیریتی',
+    'game_reward'=>'پاداش بازی',
     _=>'تراکنش',
   };
+
+  String _transactionDate(dynamic value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return '';
+    final local = date.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '$day/$month/${local.year} • $hour:$minute';
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -241,7 +253,16 @@ class _WalletPageState extends State<WalletPage> {
               contentPadding:EdgeInsets.zero,
               leading:CircleAvatar(backgroundColor:delta>=0?Colors.green.withValues(alpha:.15):Colors.red.withValues(alpha:.15),child:Icon(delta>=0?Icons.add:Icons.remove,color:delta>=0?Colors.lightGreenAccent:Colors.redAccent)),
               title:Text(_type(t['transaction_type']?.toString()),style:const TextStyle(fontSize:13)),
-              subtitle:Text((t['description']??'').toString(),style:const TextStyle(color:Colors.white54,fontSize:11)),
+              subtitle:Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if ((t['description'] ?? '').toString().isNotEmpty)
+                    Text((t['description']).toString(), style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                  if (_transactionDate(t['created_at']).isNotEmpty)
+                    Text(_transactionDate(t['created_at']), style: const TextStyle(color: Colors.white38, fontSize: 10)),
+                ],
+              ),
               trailing:Text('${delta>0?'+':''}${_number(delta)}',style:TextStyle(color:delta>=0?Colors.lightGreenAccent:Colors.orangeAccent,fontWeight:FontWeight.bold)),
             );
           }),
