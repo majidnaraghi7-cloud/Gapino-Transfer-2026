@@ -189,7 +189,14 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   }
 
   Future<void> _decision(Map<String,dynamic> report, String status, {bool block = false}) {
-    final id = report['id'].toString();
+    final id = report['id']?.toString().trim() ?? '';
+    if (id.isEmpty || !const {'resolved', 'dismissed'}.contains(status) ||
+        (block && status != 'resolved')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('شناسه یا نوع تصمیم گزارش معتبر نیست.')),
+      );
+      return Future<void>.value();
+    }
     return _runAdminAction(
       'report:$id',
       () => ApiService.instance.adminDecideReport(id, status, blockTarget: block),
