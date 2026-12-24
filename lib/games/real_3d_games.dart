@@ -59,8 +59,29 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   String _message = 'برای شروع مسابقه آماده‌ای؟';
   double _yaw = 0;
   double _swipeDistance = 0;
-  late final _road = _mat(const Color(0xFF202633), rough: .8);
+  late final _road = _mat(
+    widget.stage % 4 == 2 ? const Color(0xFF28243A) :
+    widget.stage % 4 == 3 ? const Color(0xFF1D3038) :
+    widget.stage % 4 == 0 ? const Color(0xFF332A25) : const Color(0xFF202633),
+    rough: .8,
+  );
   late final _goldMat = _mat(_gold, metal: .9, rough: .2);
+  late final _barrierMat = _mat(
+    widget.stage % 4 == 2 ? const Color(0xFFB68AE8) :
+    widget.stage % 4 == 3 ? const Color(0xFF72D6DE) :
+    widget.stage % 4 == 0 ? const Color(0xFFD18B52) : const Color(0xFFD7A94F),
+    metal: .75, rough: .28,
+  );
+  late final _buildingMat = _mat(
+    widget.stage % 4 == 2 ? const Color(0xFF443A58) :
+    widget.stage % 4 == 3 ? const Color(0xFF30454A) :
+    widget.stage % 4 == 0 ? const Color(0xFF554033) : const Color(0xFF30394A),
+    metal: .45, rough: .6,
+  );
+  late final _windowMat = _mat(
+    widget.stage % 4 == 3 ? const Color(0xFF8DE8E8) : const Color(0xFFB5A6E8),
+    metal: .5, rough: .2,
+  );
   late final _red = _mat(const Color(0xFFE83F5B), metal: .8, rough: .2);
   late final _blue = _mat(const Color(0xFF32BDE0), metal: .8, rough: .2);
   late final _orange = _mat(const Color(0xFFFF8A35));
@@ -72,6 +93,8 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   final _cabin = CuboidGeometry(vm.Vector3(.68, .34, .78));
   final _wheel = CylinderGeometry(bottomRadius: .19, topRadius: .19, height: .14);
   final _barrier = CuboidGeometry(vm.Vector3(.25, .55, 1.1));
+  final _buildingGeo = CuboidGeometry(vm.Vector3(1.15, 2.5, 1.35));
+  final _windowGeo = CuboidGeometry(vm.Vector3(.06, .58, .48));
 
   List<Widget> _car(double x, double z, Material color) => [
     SceneNode(position: vm.Vector3(x, .12, z), children: [
@@ -99,7 +122,18 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     }
     for (var z = -14; z < 8; z += 4) {
       for (final x in [-4.05, 4.05]) {
-        nodes.add(SceneMesh(geometry: _barrier, material: _goldMat, position: vm.Vector3(x, .12, z.toDouble())));
+        nodes.add(SceneMesh(geometry: _barrier, material: _barrierMat, position: vm.Vector3(x, .12, z.toDouble())));
+      }
+    }
+    for (var i = 0; i < 4; i++) {
+      for (final side in [-1.0, 1.0]) {
+        nodes.add(SceneNode(
+          position: vm.Vector3(side * 5.15, 0, -13.0 + i * 6.0),
+          children: [
+            SceneMesh(geometry: _buildingGeo, material: _buildingMat, position: vm.Vector3(0, 1.25, 0)),
+            SceneMesh(geometry: _windowGeo, material: _windowMat, position: vm.Vector3(-side * .61, 1.48, .22)),
+          ],
+        ));
       }
     }
     nodes.addAll(_car(_hazard * 2.7 - 2.7, _hazardZ, _orange));
@@ -283,7 +317,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
     appBar: AppBar(
-      title: Text('مسابقه سرعت • سه‌بعدی | مرحله ${widget.stage}'),
+      title: Text('مسابقه سرعت • سه‌بعدی | مرحله ${_faDigits(widget.stage)}'),
       backgroundColor: const Color(0xFF171525),
       actions: [
         TextButton.icon(
@@ -337,7 +371,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
         Row(children: [
           Expanded(child: OutlinedButton.icon(onPressed: _running ? _nitroPress : null, icon: const Icon(Icons.bolt), label: Text('نیترو ' + _nitro.toString() + '%'))),
           const SizedBox(width: 6),
-          Expanded(child: OutlinedButton.icon(onPressed: _running ? _pauseRace : (_paused ? _resumeRace : null), icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded), label: Text(_paused ? 'ادامه' : 'توقف'))),
+          Expanded(child: OutlinedButton.icon(onPressed: _running ? _pauseRace : (_paused ? _resumeRace : null), icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded), label: Text(_paused ? (_pausedByLifecycle ? 'ادامه بازی' : 'ادامه') : 'توقف'))),
           const SizedBox(width: 6),
           Expanded(child: FilledButton.icon(onPressed: (_running || _paused) ? null : _start, icon: const Icon(Icons.flag), label: Text(_done ? 'دوباره' : 'شروع'))),
         ]),
