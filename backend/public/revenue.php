@@ -101,33 +101,36 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
     $b=body(); $status=(string)($b['status']??'');
     $allowed=$m[1]==='ads'?['paid','active','rejected','paused']:['active','rejected','paused'];
     if(!in_array($status,$allowed,true)) out(['error'=>'وضعیت نامعتبر است'],422);
-    $pdo=db();
-    if($m[1]==='ads' && $status==='paid') {
-      $pdo->beginTransaction();
-      try {
+
+    // Keep every status transition and its audit record in one transaction.
+    // A failed audit insert must never leave an untraceable moderation change.
+    $pdo=db(); $pdo->beginTransaction();
+    try {
+      if($m[1]==='ads' && $status==='paid') {
         $order=$pdo->prepare("UPDATE revenue_orders SET status='paid',paid_at=NOW() WHERE item_type='advertisement' AND item_id=:id AND status='pending'");
         $order->execute(['id'=>$m[2]]);
         if($order->rowCount()===0) { $pdo->rollBack(); out(['error'=>'سفارش پرداخت‌نشده پیدا نشد؛ ابتدا پرداخت را خارج از برنامه بررسی کنید'],409); }
         $ad=$pdo->prepare("UPDATE advertisements SET status='pending_review',updated_at=NOW() WHERE id=:id AND status='pending_payment'");
         $ad->execute(['id'=>$m[2]]);
         if($ad->rowCount()===0) { $pdo->rollBack(); out(['error'=>'آگهی در وضعیت قابل بررسی نیست'],409); }
-        $pdo->commit();
-      } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
-    } elseif($m[1]==='ads' && $status==='active') {
-      $q=$pdo->prepare("UPDATE advertisements a SET status='active',starts_at=NOW(),expires_at=NOW()+(a.duration_hours || ' hours')::interval,updated_at=NOW() WHERE a.id=:id AND a.status='pending_review' AND EXISTS (SELECT 1 FROM revenue_orders o WHERE o.item_type='advertisement' AND o.item_id=a.id AND o.status='paid')");
-      $q->execute(['id'=>$m[2]]);
-      if($q->rowCount()===0) out(['error'=>'برای انتشار، پرداخت باید قبلاً تأیید شده باشد'],409);
-    } else {
-      $table=$m[1]==='ads'?'advertisements':'service_listings';
-      $q=$pdo->prepare("UPDATE {$table} SET status=:s,updated_at=NOW() WHERE id=:id");
-      $q->execute(['s'=>$status,'id'=>$m[2]]);
-      if($q->rowCount()===0) out(['error'=>'مورد پیدا نشد یا تغییر نکرد'],404);
-    }
-    $audit=db()->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,:action,:target,CAST(:details AS jsonb))");
-    $audit->execute([
-      'admin'=>$u['id'],'action'=>$m[1]==='ads'?'advertisement_status_changed':'service_status_changed',
-      'target'=>null,'details'=>json_encode(['item_id'=>$m[2],'kind'=>$m[1],'new_status'=>$status],JSON_UNESCAPED_UNICODE)
-    ]);
+      } elseif($m[1]==='ads' && $status==='active') {
+        $q=$pdo->prepare("UPDATE advertisements a SET status='active',starts_at=NOW(),expires_at=NOW()+(a.duration_hours || ' hours')::interval,updated_at=NOW() WHERE a.id=:id AND a.status='pending_review' AND EXISTS (SELECT 1 FROM revenue_orders o WHERE o.item_type='advertisement' AND o.item_id=a.id AND o.status='paid')");
+        $q->execute(['id'=>$m[2]]);
+        if($q->rowCount()===0) { $pdo->rollBack(); out(['error'=>'برای انتشار، پرداخت باید قبلاً تأیید شده باشد'],409); }
+      } else {
+        $table=$m[1]==='ads'?'advertisements':'service_listings';
+        $q=$pdo->prepare("UPDATE {$table} SET status=:s,updated_at=NOW() WHERE id=:id");
+        $q->execute(['s'=>$status,'id'=>$m[2]]);
+        if($q->rowCount()===0) { $pdo->rollBack(); out(['error'=>'مورد پیدا نشد یا تغییر نکرد'],404); }
+      }
+
+      $audit=$pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,:action,:target,CAST(:details AS jsonb))");
+      $audit->execute([
+        'admin'=>$u['id'],'action'=>$m[1]==='ads'?'advertisement_status_changed':'service_status_changed',
+        'target'=>null,'details'=>json_encode(['item_id'=>$m[2],'kind'=>$m[1],'new_status'=>$status],JSON_UNESCAPED_UNICODE)
+      ]);
+      $pdo->commit();
+    } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
     out(['message'=>'وضعیت به‌روزرسانی شد']);
   }
 }
