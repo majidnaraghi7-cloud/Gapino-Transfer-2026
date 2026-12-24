@@ -371,7 +371,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
         const SizedBox(height: 8),
         Row(children: List.generate(3, (i) => Expanded(child: Padding(padding: const EdgeInsets.all(4), child: FilledButton(
           onPressed: _running ? () => setState(() => _lane=i) : null,
-          style: FilledButton.styleFrom(backgroundColor: _lane==i ? _gold : const Color(0xFF3A1830), foregroundColor: Colors.black),
+          style: FilledButton.styleFrom(backgroundColor: _lane==i ? _speedPink : const Color(0xFF3A1830), foregroundColor: Colors.black),
           child: Text('مسیر ' + (i+1).toString()),
         ))))),
         Row(children: [
@@ -575,7 +575,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           final found=(_found&(1<<i))!=0;
           return ChoiceChip(
             selected:_selected==i,
-            avatar:Icon(_clues[i].$3,size:17,color:found?_gold:Colors.white70),
+            avatar:Icon(_clues[i].$3,size:17,color:found?_caseBurgundy:Colors.white70),
             label:Text((found?'✓ ':'')+_clues[i].$1),
             onSelected:(_progressLoading || _solved)?null:(_)=>_inspect(i),
             selectedColor:const Color(0xFF713044),
