@@ -31,13 +31,32 @@ var running := false
 var finished := false
 var touch_start := Vector2.ZERO
 var touch_active := false
+var launch_config: Dictionary = {}
+var stage_number := 1
+var owner_id := "guest"
+var launch_id := ""
+var started_at_msec := 0
 
 func _ready() -> void:
+	launch_config = _read_launch_config()
+	stage_number = clampi(int(launch_config.get("stage", 1)), 1, 4)
+	owner_id = str(launch_config.get("ownerId", "guest"))
+	launch_id = str(launch_config.get("launchId", "editor-preview"))
+	started_at_msec = Time.get_ticks_msec()
 	rng.randomize()
 	_build_world()
 	_build_player()
 	_build_hud()
 	_report("READY", "scene", "Speed Race scene initialized.")
+
+func _read_launch_config() -> Dictionary:
+	if Engine.has_singleton("GapinoHostPlugin"):
+		var bridge = Engine.get_singleton("GapinoHostPlugin")
+		if bridge != null and bridge.has_method("getLaunchConfig"):
+			var parsed: Variant = JSON.parse_string(str(bridge.getLaunchConfig()))
+			if typeof(parsed) == TYPE_DICTIONARY:
+				return parsed
+	return {"gameCode":"speed_race","stage":1,"ownerId":"editor-preview","launchId":"editor-preview"}
 
 func _report(code: String, stage: String, message: String, fatal := false) -> void:
 	var line := "%s[%s][%s] %s" % [DIAGNOSTIC_PREFIX, code, stage, message]
@@ -162,7 +181,7 @@ func _build_hud() -> void:
 	var stack := VBoxContainer.new()
 	panel.add_child(stack)
 	var title := Label.new()
-	title.text = "GAPINO  •  SPEED RACE"
+	title.text = "GAPINO  •  SPEED RACE  •  STAGE %d" % stage_number
 	title.add_theme_color_override("font_color", Color(1.0, 0.79, 0.43))
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.8))
@@ -320,7 +339,8 @@ func _physics_process(delta: float) -> void:
 	if not running:
 		return
 	elapsed += delta
-	var target_speed := minf(29.0, 16.0 + elapsed * 0.32)
+	var stage_pressure := float(stage_number - 1) * 1.15
+	var target_speed := minf(29.0 + stage_pressure, 16.0 + elapsed * 0.32 + stage_pressure)
 	if accelerating:
 		target_speed = minf(34.0, target_speed * 1.22)
 	if braking:
@@ -329,7 +349,7 @@ func _physics_process(delta: float) -> void:
 	spawn_timer -= delta
 	if spawn_timer <= 0.0:
 		_spawn_hazard()
-		spawn_timer = maxf(0.68, 1.45 - elapsed * 0.009)
+		spawn_timer = maxf(0.55, 1.45 - elapsed * 0.009 - float(stage_number - 1) * 0.07)
 	for hazard in get_tree().get_nodes_in_group("race_hazards"):
 		hazard.position.z += speed * delta
 		if hazard.position.z > PLAYER_Z + 2.0:
@@ -352,20 +372,28 @@ func _finish_race(completed: bool) -> void:
 	start_button.text = "مسابقه دوباره"
 	if completed:
 		hud_status.text = "پایان مسابقه! امتیاز نهایی: %d" % score
-		_send_score_to_gapino(score)
 	else:
 		hud_status.text = "برخورد با مانع؛ امتیاز این دور: %d" % score
+	_send_game_result(score if completed else 0, "completed" if completed else "failed")
 	_update_hud()
 
-func _send_score_to_gapino(final_score: int) -> void:
+func _send_game_result(final_score: int, result_status: String) -> void:
 	if not Engine.has_singleton("GapinoHostPlugin"):
-		_report("BRIDGE-001", "score", "GapinoHostPlugin singleton is unavailable; completed race score was not delivered.", true)
+		_report("BRIDGE-001", "result", "GapinoHostPlugin singleton is unavailable; result was not delivered.", true)
 		return
 	var bridge = Engine.get_singleton("GapinoHostPlugin")
-	if bridge == null or not bridge.has_method("submitScore"):
-		_report("BRIDGE-002", "score", "Bridge singleton does not expose submitScore(score).", true)
+	if bridge == null or not bridge.has_method("submitGameResult"):
+		_report("BRIDGE-002", "result", "Bridge does not expose submitGameResult(json).", true)
 		return
-	bridge.submitScore(maxi(0, final_score))
+	var payload := {
+		"gameCode": "speed_race",
+		"stage": stage_number,
+		"score": maxi(0, final_score),
+		"status": result_status,
+		"durationSeconds": maxi(0, int((Time.get_ticks_msec() - started_at_msec) / 1000)),
+		"launchId": launch_id
+	}
+	bridge.submitGameResult(JSON.stringify(payload))
 
 func _update_hud() -> void:
 	if is_instance_valid(hud_score):
