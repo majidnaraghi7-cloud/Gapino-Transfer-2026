@@ -576,7 +576,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
-        streak = prefs.getInt('gapino_challenge_streak') ?? 0;
+        streak = (prefs.getInt('gapino_challenge_streak') ?? 0).clamp(0, 1000000);
         if (prefs.getString('gapino_challenge_day') == dayKey) {
           completed = true;
           savedScore = prefs.getInt('gapino_challenge_score') ?? 0;
@@ -1342,6 +1342,20 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
         ),
       );
       if (saved != true || !mounted) return;
+      final displayName = nameController.text.trim();
+      final bio = bioController.text.trim();
+      final avatarUrl = avatarController.text.trim();
+      final avatarUri = avatarUrl.isEmpty ? null : Uri.tryParse(avatarUrl);
+      if (displayName.isEmpty || displayName.length > 80 || bio.length > 300 ||
+          (avatarUrl.isNotEmpty &&
+              (avatarUri == null || avatarUri.scheme != 'https' ||
+               avatarUri.host.isEmpty || avatarUri.userInfo.isNotEmpty ||
+               avatarUrl.length > 2048))) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('نام، توضیحات یا نشانی تصویر معتبر نیست.')),
+        );
+        return;
+      }
       final updated = await ApiService.instance.updateMyProfile(
         displayName: nameController.text.trim(),
         bio: bioController.text.trim(),
