@@ -353,7 +353,7 @@ class _PremiumNavigationBar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 9),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
       decoration: BoxDecoration(
-        color: const Color(0xF51A1217),
+        color: const Color(0xF50B0C0E),
         borderRadius: BorderRadius.circular(23),
         border: Border.all(color: Colors.white.withValues(alpha: .075)),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 8))],
@@ -372,11 +372,11 @@ class _PremiumNavigationBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(17),
-                  gradient: selected ? const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF9A3944), Color(0xFF542630)]) : null,
-                  border: selected ? Border.all(color: const Color(0xFFE56B72).withValues(alpha: .34)) : null,
+                  gradient: selected ? const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF7E293A), Color(0xFF351820)]) : null,
+                  border: selected ? Border.all(color: const Color(0xFFFFD43B).withValues(alpha: .28)) : null,
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(item.$1, size: 20, semanticLabel: item.$2, color: selected ? const Color(0xFFFFD27A) : Colors.white54),
+                  Icon(item.$1, size: 20, semanticLabel: item.$2, color: selected ? const Color(0xFFFFD43B) : Colors.white54),
                   const SizedBox(height: 4),
                   Text(item.$2, style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.w900 : FontWeight.w600, color: selected ? Colors.white : Colors.white54)),
                 ]),
