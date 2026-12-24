@@ -30,6 +30,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
   int _chatRequestCoinCost = 0;
   int _section = 0;
   int _loadVersion = 0;
+  final TextEditingController _conversationSearch = TextEditingController();
   final TextEditingController _loginPhone = TextEditingController();
   final TextEditingController _loginCode = TextEditingController();
   bool _otpRequested = false;
@@ -478,6 +479,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
   void dispose() {
     _loginPhone.dispose();
     _loginCode.dispose();
+    _conversationSearch.dispose();
     super.dispose();
   }
 
@@ -729,10 +731,48 @@ class _ChatHubPageState extends State<ChatHubPage> {
         ...pendingReceived.map(_requestCard),
         if(otherRequests.isNotEmpty) Padding(padding:const EdgeInsets.fromLTRB(12,12,12,4),child:Text('سوابق درخواست‌ها',style:TextStyle(color:_chatGold,fontWeight:FontWeight.bold))),
         ...otherRequests.map(_requestCard),
-        if(_conversations.isNotEmpty) const Padding(padding:EdgeInsets.fromLTRB(12,14,12,4),child:Text('گفتگوهای فعال',style:TextStyle(color:_chatGold,fontWeight:FontWeight.bold))),
-        ..._conversations.map((item) {
-        final title = (item['display_name'] ?? 'کاربر گپینو').toString();
-        return ListTile(
+        if (_conversations.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 14, 12, 8),
+            child: Text('گفتگوهای فعال', style: TextStyle(color: _chatGold, fontWeight: FontWeight.bold)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: TextField(
+              controller: _conversationSearch,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'جستجو در نام یا آخرین پیام',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _conversationSearch.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'پاک کردن جستجو',
+                        onPressed: () {
+                          _conversationSearch.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                filled: true,
+                fillColor: _chatSurface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          ..._conversations.where((item) {
+            final query = _conversationSearch.text.trim().toLowerCase();
+            if (query.isEmpty) return true;
+            final name = (item['display_name'] ?? '').toString().toLowerCase();
+            final preview = (item['last_message'] ?? '').toString().toLowerCase();
+            return name.contains(query) || preview.contains(query);
+          }).map((item) {
+            final title = (item['display_name'] ?? 'کاربر گپینو').toString();
+            return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           leading: CircleAvatar(
             backgroundColor: const Color(0xFF4A252D),
@@ -757,7 +797,23 @@ class _ChatHubPageState extends State<ChatHubPage> {
             ),
           ).then((_) => _load()),
         );
-        }),
+            );
+          }),
+          if (_conversations.every((item) {
+            final query = _conversationSearch.text.trim().toLowerCase();
+            final name = (item['display_name'] ?? '').toString().toLowerCase();
+            final preview = (item['last_message'] ?? '').toString().toLowerCase();
+            return query.isNotEmpty && (name.contains(query) || preview.contains(query));
+          }) && _conversationSearch.text.trim().isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text(
+                'گفتگویی با این عبارت پیدا نشد.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70),
+              ),
+            ),
+        ],
       ],
     );
   }
