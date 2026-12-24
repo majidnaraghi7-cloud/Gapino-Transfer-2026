@@ -252,6 +252,24 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
       Padding(padding: const EdgeInsets.all(14), child: Column(children: [
         Text(_message, textAlign: TextAlign.center, style: const TextStyle(color: _gold, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
+        Row(children: [
+          const Icon(Icons.bolt_rounded, color: _gold, size: 18),
+          const SizedBox(width: 8),
+          const Text('شارژ نیترو', style: TextStyle(color: Colors.white70, fontSize: 12)),
+          const SizedBox(width: 10),
+          Expanded(child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: (_nitro / 100).clamp(0.0, 1.0),
+              minHeight: 9,
+              backgroundColor: Colors.white12,
+              valueColor: const AlwaysStoppedAnimation<Color>(_gold),
+            ),
+          )),
+          const SizedBox(width: 8),
+          Text('$_nitro%', style: const TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 12)),
+        ]),
+        const SizedBox(height: 8),
         Row(children: List.generate(3, (i) => Expanded(child: Padding(padding: const EdgeInsets.all(4), child: FilledButton(
           onPressed: _running ? () => setState(() => _lane=i) : null,
           style: FilledButton.styleFrom(backgroundColor: _lane==i ? _gold : const Color(0xFF39304F), foregroundColor: Colors.black),
