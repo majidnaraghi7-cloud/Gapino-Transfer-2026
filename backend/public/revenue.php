@@ -82,10 +82,31 @@ if ($method === 'GET' && $path === '/v1/services') {
 }
 if ($method === 'POST' && $path === '/v1/services') {
   $b=body(); $title=trim((string)($b['title']??'')); $category=trim((string)($b['category']??'')); $desc=trim((string)($b['description']??'')); $contact=trim((string)($b['contact']??''));
+  $price=substr((string)($b['price_label']??''),0,80);
+  $idempotencyKey=trim((string)($b['idempotency_key']??''));
+  if($idempotencyKey!=='' && (strlen($idempotencyKey)>120 || !preg_match('/^[A-Za-z0-9:_-]+$/',$idempotencyKey))) out(['error'=>'شناسهٔ درخواست نامعتبر است'],422);
   if($title===''||mb_strlen($title)>120||$category===''||mb_strlen($category)>60||$desc===''||mb_strlen($desc)>1600||$contact===''||mb_strlen($contact)>300) out(['error'=>'عنوان، دسته، توضیح و راه تماس معتبر الزامی است'],422);
-  $q=db()->prepare("INSERT INTO service_listings(owner_id,title,category,description,contact,price_label) VALUES(:u,:t,:c,:d,:x,:p) RETURNING id,status");
-  $q->execute(['u'=>$u['id'],'t'=>$title,'c'=>$category,'d'=>$desc,'x'=>$contact,'p'=>substr((string)($b['price_label']??''),0,80)]);
-  out(['service'=>$q->fetch(),'message'=>'خدمت برای بررسی مدیر ثبت شد.'],201);
+  $pdo=db(); $pdo->beginTransaction();
+  try {
+    $q=$pdo->prepare("INSERT INTO service_listings(owner_id,title,category,description,contact,price_label,idempotency_key) VALUES(:u,:t,:c,:d,:x,:p,:k) ON CONFLICT (owner_id,idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING RETURNING id,status,title,category,description,contact,price_label");
+    $q->execute(['u'=>$u['id'],'t'=>$title,'c'=>$category,'d'=>$desc,'x'=>$contact,'p'=>$price,'k'=>$idempotencyKey===''?null:$idempotencyKey]);
+    $service=$q->fetch();
+    $created=true;
+    if(!$service && $idempotencyKey!=='') {
+      $q=$pdo->prepare("SELECT id,status,title,category,description,contact,price_label FROM service_listings WHERE owner_id=:u AND idempotency_key=:k FOR UPDATE");
+      $q->execute(['u'=>$u['id'],'k'=>$idempotencyKey]);
+      $service=$q->fetch();
+      if(!$service || $service['title']!==$title || $service['category']!==$category || $service['description']!==$desc || $service['contact']!==$contact || $service['price_label']!==$price) {
+        $pdo->rollBack();
+        out(['error'=>'این شناسهٔ درخواست قبلاً با اطلاعات متفاوت استفاده شده است'],409);
+      }
+      $created=false;
+    } elseif(!$service) {
+      throw new RuntimeException('Service listing insert did not return a row');
+    }
+    $pdo->commit();
+  } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+  out(['service'=>$service,'idempotent_replay'=>!$created,'message'=>'خدمت برای بررسی مدیر ثبت شد.'], $created?201:200);
 }
 if ($method === 'GET' && $path === '/v1/revenue/plans') {
   $q=db()->query("SELECT setting_value FROM revenue_settings WHERE setting_key='gold_plans'");
