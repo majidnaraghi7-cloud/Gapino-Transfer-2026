@@ -51,20 +51,24 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
     super.dispose();
   }
 
+  void _showAdminUnavailable(String message) {
+    setState(() {
+      _reports = [];
+      _users = [];
+      _audit = [];
+      _revenue = {};
+      _loading = false;
+      _partialLoadIssue = false;
+      _error = message;
+    });
+  }
+
   Future<void> _load() async {
     final version = ++_loadVersion;
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
     setState(() { _loading = true; _error = null; _partialLoadIssue = false; });
     if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
-      setState(() {
-        _reports = [];
-        _users = [];
-        _audit = [];
-        _revenue = {};
-        _loading = false;
-        _partialLoadIssue = false;
-        _error = 'برای دسترسی به مرکز مدیریت ابتدا با حساب مجاز وارد شوید.';
-      });
+      _showAdminUnavailable('برای دسترسی به مرکز مدیریت ابتدا با حساب مجاز وارد شوید.');
       return;
     }
     try {
@@ -76,15 +80,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
       ]);
       if (!mounted || version != _loadVersion) return;
       if (ownerId == null || ownerId != ApiService.instance.currentUser?['id']?.toString()) {
-        setState(() {
-          _reports = [];
-          _users = [];
-          _audit = [];
-          _revenue = {};
-          _loading = false;
-          _partialLoadIssue = false;
-          _error = 'حساب کاربری تغییر کرده است؛ اطلاعات مدیریت دوباره بارگذاری شود.';
-        });
+        _showAdminUnavailable('حساب کاربری تغییر کرده است؛ اطلاعات مدیریت دوباره بارگذاری شود.');
         return;
       }
       if (results.every((result) => result == null)) {
@@ -141,16 +137,9 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
       });
     } catch (e) {
       if (!mounted || version != _loadVersion) return;
-      if (ownerId != ApiService.instance.currentUser?['id']?.toString()) {
-        setState(() {
-          _reports = [];
-          _users = [];
-          _audit = [];
-          _revenue = {};
-          _loading = false;
-          _partialLoadIssue = false;
-          _error = 'حساب کاربری تغییر کرده است؛ اطلاعات مدیریت دوباره بارگذاری شود.';
-        });
+      if (ownerId != ApiService.instance.currentUser?['id']?.toString() ||
+          !ApiService.instance.isLoggedIn) {
+        _showAdminUnavailable('حساب کاربری تغییر کرده است؛ اطلاعات مدیریت دوباره بارگذاری شود.');
         return;
       }
       setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
