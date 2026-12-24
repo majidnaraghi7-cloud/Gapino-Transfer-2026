@@ -193,7 +193,10 @@ class _CinematicHero extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'ورود به دنیای بازی‌های سه‌بعدی گپینو',
+    child: Container(
     height: MediaQuery.sizeOf(context).width < 340 ? 390 : 320,
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
@@ -253,7 +256,7 @@ class _CinematicHero extends StatelessWidget {
         ]),
       ),
     ]),
-  );
+  ));
 }
 
 class _SectionTitle extends StatelessWidget {
