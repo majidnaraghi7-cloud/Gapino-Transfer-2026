@@ -235,7 +235,7 @@ class _CinematicHero extends StatelessWidget {
             child: const Text('THE PREMIUM WORLD', style: TextStyle(color: _gold, fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
           ),
           const Spacer(),
-          const Text('فراتر از\\nیک اپلیکیشن معمولی', style: TextStyle(fontSize: 28, height: 1.28, fontWeight: FontWeight.w900, color: Colors.white)),
+          const Text('فراتر از\nیک اپلیکیشن معمولی', style: TextStyle(fontSize: 28, height: 1.28, fontWeight: FontWeight.w900, color: Colors.white)),
           const SizedBox(height: 8),
           const Text('بازی، سرگرمی و کشف دنیایی تازه؛ همه در گپینو.', style: TextStyle(fontSize: 12, color: Color(0xFFD0D4E7), height: 1.7)),
           const SizedBox(height: 12),
