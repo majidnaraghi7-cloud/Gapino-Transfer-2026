@@ -354,9 +354,12 @@ class Real3DMysteryCasePage extends StatefulWidget {
   @override State<Real3DMysteryCasePage> createState()=>_Real3DMysteryCasePageState();
 }
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
-  late final MysteryCaseProgressStore _progressStore = MysteryCaseProgressStore(
-    ownerId: ApiService.instance.currentUser?['id']?.toString(),
-  );
+  final String? _progressOwnerId =
+      ApiService.instance.currentUser?['id']?.toString();
+  late final MysteryCaseProgressStore _progressStore =
+      MysteryCaseProgressStore(ownerId: _progressOwnerId);
+  bool get _isProgressOwnerActive =>
+      _progressOwnerId == ApiService.instance.currentUser?['id']?.toString();
   Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
   bool _solved=false;
@@ -397,7 +400,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   Future<void> _restoreProgress() async {
     try {
       final saved = await _progressStore.load();
-      if (!mounted || saved == null || saved['version'] != 1) return;
+      if (!mounted || !_isProgressOwnerActive ||
+          saved == null || saved['version'] != 1) return;
       final rawEngine = saved['engine'];
       if (rawEngine is! Map<String, dynamic>) return;
       final restored = MysteryCaseEngine.fromMap(rawEngine);
@@ -423,25 +427,32 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
 
   Future<bool> _saveProgress() {
+    if (!_isProgressOwnerActive) return Future<bool>.value(false);
     final engine = _engine;
     final solved = _solved;
     final outcome = _outcome;
-    // Keep writes ordered, but expose persistence success to reward callers.
-    final pendingSave = _saveQueue
-        .catchError((_) {})
-        .then((_) => _progressStore.save(
-              engine: engine,
-              solved: solved,
-              outcome: outcome,
-            ));
+    // Keep writes ordered and recheck ownership when the queued write starts.
+    // A page left open across an account switch must not save or reward the
+    // newly active account with the previous account's gameplay session.
+    final pendingSave = _saveQueue.catchError((_) {}).then((_) {
+      if (!_isProgressOwnerActive) {
+        throw StateError('حساب کاربری هنگام ذخیره پیشرفت تغییر کرده است.');
+      }
+      return _progressStore.save(
+        engine: engine,
+        solved: solved,
+        outcome: outcome,
+      );
+    });
     _saveQueue = pendingSave;
     return pendingSave.then((_) {
+      if (!_isProgressOwnerActive) return false;
       if (mounted && _progressSaveFailed) {
         setState(() => _progressSaveFailed = false);
       }
       return true;
     }, onError: (Object _) {
-      if (mounted && !_progressSaveFailed) {
+      if (mounted && _isProgressOwnerActive && !_progressSaveFailed) {
         setState(() => _progressSaveFailed = true);
       }
       return false;
