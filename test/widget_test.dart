@@ -87,7 +87,7 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pump();
-    expect(find.text('ورود به دنیای بازی'), findsOneWidget);
+    expect(find.text('دنیای بازی‌های گپینو'), findsOneWidget);
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
 
