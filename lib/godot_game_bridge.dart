@@ -1,0 +1,150 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// Two-way bridge between Gapino's Flutter shell and the embedded Godot runtime.
+///
+/// Stage authorization and coin debits remain exclusively in GameStagesPage
+/// and the existing server API. This bridge only launches an already-selected
+/// game/stage and returns its result.
+class GodotGameResult {
+  const GodotGameResult({
+    required this.gameCode,
+    required this.stage,
+    required this.score,
+    required this.status,
+    required this.durationSeconds,
+    required this.launchId,
+  });
+
+  final String gameCode;
+  final int stage;
+  final int score;
+  final String status;
+  final int durationSeconds;
+  final String launchId;
+
+  factory GodotGameResult.fromMap(Map<String, dynamic> map) {
+    return GodotGameResult(
+      gameCode: map['gameCode']?.toString() ?? '',
+      stage: int.tryParse(map['stage']?.toString() ?? '') ?? 0,
+      score: int.tryParse(map['score']?.toString() ?? '') ?? 0,
+      status: map['status']?.toString() ?? 'unknown',
+      durationSeconds:
+          int.tryParse(map['durationSeconds']?.toString() ?? '') ?? 0,
+      launchId: map['launchId']?.toString() ?? '',
+    );
+  }
+}
+
+class GodotGameBridge {
+  GodotGameBridge._();
+
+  static const MethodChannel _channel = MethodChannel('gapino/godot');
+  static Completer<GodotGameResult>? _activeResult;
+  static String? _activeLaunchId;
+
+  static Future<GodotGameResult> launchGame({
+    required String gameCode,
+    required int stage,
+    required String ownerId,
+    ValueChanged<int>? onScore,
+  }) async {
+    if (!const {'speed_race', 'mystery_case'}.contains(gameCode) ||
+        stage < 1 ||
+        stage > 4) {
+      throw ArgumentError('بازی یا مرحله انتخاب‌شده معتبر نیست.');
+    }
+    if (_activeResult != null) {
+      throw StateError('یک بازی دیگر در حال اجراست.');
+    }
+
+    final launchId =
+        DateTime.now().microsecondsSinceEpoch.toString() + '-gapino';
+    final completer = Completer<GodotGameResult>();
+    _activeResult = completer;
+    _activeLaunchId = launchId;
+    _channel.setMethodCallHandler(_handleNativeCall);
+
+    try {
+      final launched = await _channel.invokeMethod<bool>('launchGame', {
+        'gameCode': gameCode,
+        'stage': stage,
+        'ownerId': ownerId,
+        'launchId': launchId,
+      });
+      if (launched != true) {
+        throw PlatformException(
+          code: 'GODOT_LAUNCH_REJECTED',
+          message: 'اجرای بازی سه‌بعدی تأیید نشد.',
+        );
+      }
+
+      final result = await completer.future.timeout(
+        const Duration(minutes: 45),
+        onTimeout: () => throw TimeoutException('زمان اجرای بازی پایان یافت.'),
+      );
+      if (result.launchId != launchId ||
+          result.gameCode != gameCode ||
+          result.stage != stage) {
+        throw StateError('پاسخ بازی با نشست فعال مطابقت ندارد.');
+      }
+      if (result.status == 'completed') {
+        onScore?.call(result.score);
+      }
+      return result;
+    } finally {
+      _activeResult = null;
+      _activeLaunchId = null;
+      try {
+        await _channel.invokeMethod<void>('closeGame');
+      } catch (_) {
+        // A back press may already have removed the Godot fragment.
+      }
+    }
+  }
+
+  static Future<dynamic> _handleNativeCall(MethodCall call) async {
+    final completer = _activeResult;
+    if (completer == null || completer.isCompleted) return null;
+
+    if (call.method == 'gameExited') {
+      completer.complete(GodotGameResult(
+        gameCode: '',
+        stage: 0,
+        score: 0,
+        status: 'exited',
+        durationSeconds: 0,
+        launchId: _activeLaunchId ?? '',
+      ));
+      return null;
+    }
+
+    if (call.method == 'gameBridgeError') {
+      completer.completeError(
+        PlatformException(
+          code: 'GODOT_RUNTIME_ERROR',
+          message: call.arguments?.toString() ?? 'خطای ارتباط با بازی',
+        ),
+      );
+      return null;
+    }
+
+    if (call.method == 'gameResult') {
+      final raw = call.arguments?.toString() ?? '';
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) {
+        completer.completeError(
+          const FormatException('پاسخ بازی ساختار معتبری ندارد.'),
+        );
+        return null;
+      }
+      completer.complete(
+        GodotGameResult.fromMap(Map<String, dynamic>.from(decoded)),
+      );
+    }
+    return null;
+  }
+}
