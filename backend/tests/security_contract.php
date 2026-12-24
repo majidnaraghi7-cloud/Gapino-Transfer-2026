@@ -86,6 +86,18 @@ $checks = [
         && strpos($api, "\$pdo->commit(); out(['left'=>true]);") !== false,
 ];
 
+    'advertisement image URLs require HTTPS and reject credentials and oversized values' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), "strtolower((string)($imageParts['scheme']??''))!=='https'") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), 'isset($imageParts[\'user\'])') !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), 'strlen($image)>2048') !== false,
+    'advertisement owner and price are server-derived from authenticated user and configured tariff' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), "INSERT INTO advertisements(owner_id,title,description,image_url,duration_hours,price)") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "'u'=>$u['id']") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "'p'=>$price") !== false,
+    'advertisement and revenue order creation commit or roll back atomically' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), '$pdo->beginTransaction();') !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), '$pdo->commit();') !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
 $failed = [];
 foreach ($checks as $name => $passed) {
     echo ($passed ? '[PASS] ' : '[FAIL] ') . $name . PHP_EOL;
