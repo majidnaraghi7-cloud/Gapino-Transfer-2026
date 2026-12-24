@@ -61,7 +61,7 @@ function auth(): array {
  $h=$_SERVER['HTTP_AUTHORIZATION']??''; if(!preg_match('/Bearer\s+(.+)/i',$h,$m)) out(['error'=>'Authentication required'],401);
  try { $c=(array)JWT::decode($m[1],new Key($_ENV['JWT_SECRET']??'invalid', 'HS256')); }
  catch(Throwable $e) { out(['error'=>'Invalid or expired token'],401); }
- $q=db()->prepare('SELECT id,phone,display_name,is_admin,is_blocked FROM users WHERE id=:id'); $q->execute(['id'=>$c['sub']??'']); $u=$q->fetch();
+ $q=db()->prepare('SELECT id,phone,display_name,avatar_url,bio,is_admin,is_blocked FROM users WHERE id=:id'); $q->execute(['id'=>$c['sub']??'']); $u=$q->fetch();
  if(!$u || pgBool($u['is_blocked'])) out(['error'=>'Account unavailable'],403); $u['is_admin']=pgBool($u['is_admin']); return $u;
 }
 $method=$_SERVER['REQUEST_METHOD']; $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
@@ -154,6 +154,35 @@ try {
  }
  $u=auth();
  if($method==='GET' && $path==='/v1/me') out(['user'=>$u]);
+ if($method==='POST' && $path==='/v1/me/profile') {
+  $b=body();
+  foreach(['display_name','bio','avatar_url'] as $field) {
+   if(!array_key_exists($field,$b) || !is_string($b[$field])) out(['error'=>'Invalid profile fields'],422);
+  }
+  $displayName=trim($b['display_name']);
+  $bio=trim($b['bio']);
+  $avatarUrl=trim($b['avatar_url']);
+  if(mb_strlen($displayName)>80) out(['error'=>'Display name must be 80 characters or fewer'],422);
+  if(mb_strlen($bio)>300) out(['error'=>'Bio must be 300 characters or fewer'],422);
+  if(mb_strlen($avatarUrl)>2048) out(['error'=>'Avatar URL is too long'],422);
+  if($avatarUrl!=='') {
+   $parts=parse_url($avatarUrl);
+   if(!is_array($parts) || strtolower((string)($parts['scheme']??''))!=='https' || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+    out(['error'=>'Avatar URL must be a valid HTTPS URL'],422);
+   }
+  }
+  $q=db()->prepare('UPDATE users SET display_name=:name,bio=:bio,avatar_url=:avatar,updated_at=NOW() WHERE id=:id RETURNING id,phone,display_name,avatar_url,bio,is_admin,is_blocked');
+  $q->execute([
+   'name'=>$displayName===''?null:$displayName,
+   'bio'=>$bio===''?null:$bio,
+   'avatar'=>$avatarUrl===''?null:$avatarUrl,
+   'id'=>$u['id'],
+  ]);
+  $updated=$q->fetch();
+  $updated['is_admin']=pgBool($updated['is_admin']);
+  $updated['is_blocked']=pgBool($updated['is_blocked']);
+  out(['user'=>$updated]);
+ }
  if($method==='POST' && $path==='/v1/rooms') { $b=body(); $title=trim((string)($b['title']??'')); if($title===''||mb_strlen($title)>100) out(['error'=>'Room title required (max 100)'],422); $q=db()->prepare('INSERT INTO rooms(title,description,created_by) VALUES(:t,:d,:u) RETURNING *'); $q->execute(['t'=>$title,'d'=>substr((string)($b['description']??''),0,500),'u'=>$u['id']]); out(['room'=>$q->fetch()],201); }
  if($method==='GET' && $path==='/v1/rooms') {
   $q=db()->prepare("SELECT r.id,r.title,r.description,r.created_at FROM rooms r
