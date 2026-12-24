@@ -18,6 +18,7 @@ class _WalletPageState extends State<WalletPage> {
   List<Map<String,dynamic>> _packages = [];
   List<Map<String,dynamic>> _transactions = [];
   String? _transactionsError;
+  bool _loadingTransactions = false;
   int _loadVersion = 0;
 
   @override
@@ -55,6 +56,27 @@ class _WalletPageState extends State<WalletPage> {
     } catch (e) {
       if (!mounted || version != _loadVersion) return;
       setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
+    }
+  }
+
+  Future<void> _retryTransactions() async {
+    if (_loadingTransactions || !mounted) return;
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    setState(() => _loadingTransactions = true);
+    try {
+      final transactions = await ApiService.instance.walletTransactions();
+      if (!mounted || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
+      setState(() {
+        _transactions = transactions;
+        _transactionsError = null;
+      });
+    } catch (error) {
+      if (!mounted || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
+      setState(() => _transactionsError = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted && ownerId == ApiService.instance.currentUser?['id']?.toString()) {
+        setState(() => _loadingTransactions = false);
+      }
     }
   }
 
@@ -153,8 +175,10 @@ class _WalletPageState extends State<WalletPage> {
                   )),
                   IconButton(
                     tooltip: 'تلاش دوباره',
-                    onPressed: _loading ? null : _load,
-                    icon: const Icon(Icons.refresh_rounded, color: Colors.orangeAccent),
+                    onPressed: _loadingTransactions ? null : _retryTransactions,
+                    icon: _loadingTransactions
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.orangeAccent))
+                        : const Icon(Icons.refresh_rounded, color: Colors.orangeAccent),
                   ),
                 ],
               ),
