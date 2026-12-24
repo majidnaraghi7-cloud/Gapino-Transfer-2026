@@ -1,7 +1,7 @@
 extends Node3D
 
-# Godot 4.x procedural Android gameplay spike for Gapino Speed Race.
-# This is an isolated vertical slice; it is not yet integrated into Flutter.
+# Godot 4.x embedded Android gameplay scene for Gapino Speed Race.
+# Launch configuration and results are exchanged through GapinoHostPlugin.
 
 const LANES := [-2.2, 0.0, 2.2]
 const PLAYER_Z := 2.4
