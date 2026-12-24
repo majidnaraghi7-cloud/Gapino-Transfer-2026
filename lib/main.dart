@@ -1626,7 +1626,9 @@ class ProfilePage extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => ListView(children: [
+  Widget build(BuildContext context) => GapinoAtmosphere(
+    palette: GapinoPalette.mystery,
+    child: ListView(children: [
     const SizedBox(height: 16),
     const Center(child: GapinoBrandMark(size: 104, showCreator: true)),
     const _AccountIdentityCard(),
@@ -1742,5 +1744,6 @@ class ProfilePage extends StatelessWidget {
         style: TextStyle(letterSpacing: 2, color: gold, fontWeight: FontWeight.bold)),
     ])),
     const SizedBox(height: 20),
-  ]);
+  ]),
+  );
 }
