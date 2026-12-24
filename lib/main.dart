@@ -493,7 +493,7 @@ class Dashboard extends StatelessWidget {
           _stat('بازی‌ها', GameScore.played, Icons.gamepad),
           ValueListenableBuilder<int>(
             valueListenable: GameScore.coinBalance,
-            builder: (_, value, __) => _stat('سکه', value, Icons.monetization_on),
+            builder: (_, value, __) => _stat('سکهٔ بازی محلی', value, Icons.monetization_on),
           ),
         ]),
       ])),
