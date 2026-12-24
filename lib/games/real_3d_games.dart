@@ -156,6 +156,9 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
         });
       }
     } catch (_) {
+      if (mounted && storageKey == _bestScoreStorageKey) {
+        setState(() => _localProgressSaveIssue = true);
+      }
       // A local-record read failure must not prevent a new race.
     }
   }
