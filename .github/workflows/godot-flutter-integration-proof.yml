@@ -6,12 +6,15 @@ on:
     paths:
       - 'games/godot-proof/**'
       - 'lib/games/real_3d_games.dart'
+      - 'lib/godot_game_bridge.dart'
+      - 'lib/board_games_hub.dart'
       - 'tooling/prepare_godot_flutter_android.py'
       - '.github/workflows/godot-flutter-integration-proof.yml'
   push:
     branches:
       - work/gapino-godot-android-spike
       - work/gapino-godot-games-2026-12-25
+      - work/gapino-godot-bridge-integration-2026-12-25
     paths:
       - 'games/godot-proof/**'
       - 'lib/games/real_3d_games.dart'
@@ -89,14 +92,26 @@ jobs:
           grep -q 'FlutterFragmentActivity(), GodotHost' android/app/src/main/kotlin/*/*/*/MainActivity.kt || grep -R -q 'FlutterFragmentActivity(), GodotHost' android/app/src/main/kotlin
           grep -R -q 'GodotFragment()' android/app/src/main/kotlin
           grep -q '@UsedByGodot' tooling/prepare_godot_flutter_android.py
-          grep -q 'scoreSubmitted' tooling/prepare_godot_flutter_android.py
+          grep -q 'getLaunchConfig' tooling/prepare_godot_flutter_android.py
+          grep -q 'submitGameResult' tooling/prepare_godot_flutter_android.py
+          grep -q 'gameResult' tooling/prepare_godot_flutter_android.py
+          grep -q 'JSONObject(pendingLaunchConfig' tooling/prepare_godot_flutter_android.py
           grep -q 'Engine.get_singleton("GapinoHostPlugin")' games/godot-proof/main.gd
+          grep -q 'func _read_launch_config' games/godot-proof/game_router.gd
+          grep -q 'res://speed_race.tscn' games/godot-proof/game_router.gd
+          grep -q 'res://mystery_case.tscn' games/godot-proof/game_router.gd
+          grep -q 'submitGameResult' games/godot-proof/main.gd
+          grep -q 'submitGameResult' games/godot-proof/speed_race.gd
+          grep -q 'GodotGameBridge.launchGame' lib/board_games_hub.dart
+          grep -q 'launchGame' lib/godot_game_bridge.dart
+          grep -q 'gameCode' lib/godot_game_bridge.dart
+          grep -q 'unlockGameStage' lib/game_stages_page.dart
+          python3 tooling/verify_godot_flutter_bridge.py
           grep -q 'ریز تماس هتل، تماس ورودی' games/godot-proof/main.gd
           grep -q 'اثر انگشت لیلا را روی سطح داخلی لیوان' games/godot-proof/main.gd
           grep -q 'Photo presence and a tampered case' games/godot-proof/main.gd
           grep -q '_send_score_to_gapino(score)' games/godot-proof/speed_race.gd
           grep -q 'func _send_score_to_gapino(final_score: int)' games/godot-proof/speed_race.gd
-          grep -q "_launchGodotProof(context, widget.onScore)" lib/games/real_3d_games.dart
           if grep -R -q 'GodotApp::class.java' android/app/src/main/kotlin; then echo 'Separate Godot Activity launch is forbidden'; exit 1; fi
       - name: Resolve Flutter dependencies
         run: flutter pub get
