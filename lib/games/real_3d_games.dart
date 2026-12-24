@@ -321,9 +321,12 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
       backgroundColor: const Color(0xFF171525),
       actions: [
         TextButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const GoldHubPage(initialTab: 1)),
-          ),
+          onPressed: () {
+            if (_running) _pauseRace();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const GoldHubPage(initialTab: 1)),
+            );
+          },
           icon: const Icon(Icons.add_shopping_cart_rounded, color: _gold),
           label: const Text('خرید سکه', style: TextStyle(color: _gold)),
         ),
@@ -727,9 +730,12 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
           onPressed: _solved || _casePaused ? null : () => unawaited(_pauseCase()),
         ),
         TextButton.icon(
-          onPressed:()=>Navigator.of(context).push(
-            MaterialPageRoute<void>(builder:(_)=>const GoldHubPage(initialTab:1)),
-          ),
+          onPressed:(){
+            _saveProgress();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder:(_)=>const GoldHubPage(initialTab:1)),
+            );
+          },
           icon:const Icon(Icons.add_shopping_cart_rounded,color:_gold),
           label:const Text('خرید سکه',style:TextStyle(color:_gold)),
         ),
