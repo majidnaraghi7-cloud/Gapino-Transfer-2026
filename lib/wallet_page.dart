@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 
-const _walletGold = Color(0xFFFFC857);
-const _walletBg = Color(0xFF100D1B);
-const _walletPanel = Color(0xFF211A32);
+const _walletGold = Color(0xFFFFD27A);
+const _walletBg = Color(0xFF100D16);
+const _walletPanel = Color(0xFF24171D);
 
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
