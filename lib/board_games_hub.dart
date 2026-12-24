@@ -247,7 +247,9 @@ class _GameCardState extends State<_GameCard> {
   @override
   Widget build(BuildContext context) => AnimatedScale(
     scale: _pressed ? .975 : 1,
-    duration: const Duration(milliseconds: 130),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 130),
     curve: Curves.easeOutCubic,
     child: Material(
     color: Colors.transparent,
