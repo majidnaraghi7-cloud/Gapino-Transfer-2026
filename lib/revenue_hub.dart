@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
 import 'advertising_hub.dart';
 
@@ -13,6 +15,8 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   final panel = const Color(0xFF211A32);
   bool busy = false;
   bool _ready = false;
+  bool _loadingLocalDrafts = true;
+  List<Map<String, dynamic>> _localAdDrafts = [];
   late Future<List<Map<String,dynamic>>> ads;
   late Future<List<Map<String,dynamic>>> services;
   @override
@@ -21,12 +25,162 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     await api.restore();
     if (!mounted) return;
     if (api.configured && api.isLoggedIn) {
+      await _loadLocalAdDrafts();
+      if (!mounted) return;
       setState(() { reload(); _ready = true; });
     } else {
       setState(() => _ready = true);
     }
   }
   void reload(){ads=api.advertisements();services=api.services();}
+  String get _localDraftsKey => 'gapino_ad_drafts_${api.currentUser?['id']?.toString() ?? ''}';
+
+  Future<void> _loadLocalAdDrafts() async {
+    final userId = api.currentUser?['id']?.toString();
+    if (userId == null || userId.isEmpty) {
+      if (mounted) setState(() { _localAdDrafts = []; _loadingLocalDrafts = false; });
+      return;
+    }
+    final key = 'gapino_ad_drafts_$userId';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(key);
+      final loaded = raw == null
+          ? <Map<String, dynamic>>[]
+          : (jsonDecode(raw) as List)
+              .map((item) => Map<String, dynamic>.from(item as Map))
+              .toList();
+      if (!mounted || key != _localDraftsKey) return;
+      setState(() { _localAdDrafts = loaded; _loadingLocalDrafts = false; });
+    } catch (error) {
+      if (mounted) {
+        setState(() { _localAdDrafts = []; _loadingLocalDrafts = false; });
+        message('خواندن پیش‌نویس‌های محلی ممکن نشد: $error');
+      }
+    }
+  }
+
+  Future<void> _submitLocalAdDraft(Map<String, dynamic> draft) async {
+    final userId = api.currentUser?['id']?.toString();
+    if (userId == null || userId.isEmpty || !api.configured || !api.isLoggedIn) {
+      message('برای ارسال پیش‌نویس، اتصال سرور و ورود به همان حساب لازم است.');
+      return;
+    }
+    final ownerKey = 'gapino_ad_drafts_$userId';
+    if (ownerKey != _localDraftsKey) {
+      message('حساب کاربری تغییر کرده است؛ فهرست را دوباره بارگذاری کنید.');
+      return;
+    }
+    final image = TextEditingController(text: draft['image_url']?.toString() ?? '');
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: panel,
+          title: const Text('ارسال پیش‌نویس به بازار'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(draft['title']?.toString() ?? ''),
+            const SizedBox(height: 8),
+            TextField(
+              controller: image,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(labelText: 'نشانی تصویر HTTPS'),
+            ),
+            const SizedBox(height: 8),
+            const Text('پس از ثبت موفق، پیش‌نویس از حافظه محلی همین حساب حذف می‌شود. ثبت آگهی به معنی پرداخت یا انتشار نیست.'),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('ارسال')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      final imageUrl = image.text.trim();
+      final uri = Uri.tryParse(imageUrl);
+      final title = draft['title']?.toString().trim() ?? '';
+      final description = draft['description']?.toString().trim() ?? '';
+      final hours = int.tryParse(draft['duration_hours']?.toString() ?? '') ?? 0;
+      if (title.isEmpty || title.length > 120 ||
+          description.isEmpty || description.length > 1200 ||
+          ![12, 24, 36].contains(hours) ||
+          imageUrl.length > 2048 || uri == null ||
+          uri.scheme != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+        message('اطلاعات پیش‌نویس یا نشانی تصویر معتبر نیست؛ تصویر HTTPS و مدت ۱۲، ۲۴ یا ۳۶ ساعت لازم است.');
+        return;
+      }
+      setState(() => busy = true);
+      try {
+        final result = await api.submitAdvertisement(
+          title: title,
+          description: description,
+          imageUrl: imageUrl,
+          durationHours: hours,
+        );
+        final prefs = await SharedPreferences.getInstance();
+        if (ownerKey != _localDraftsKey || api.currentUser?['id']?.toString() != userId) {
+          message('آگهی ثبت شد، اما حساب تغییر کرده است؛ پیش‌نویس محلی دست‌نخورده باقی ماند.');
+          return;
+        }
+        final raw = prefs.getString(ownerKey);
+        final latest = raw == null
+            ? <Map<String, dynamic>>[]
+            : (jsonDecode(raw) as List)
+                .map((item) => Map<String, dynamic>.from(item as Map))
+                .toList();
+        final createdAt = draft['created_at']?.toString();
+        final removeIndex = latest.indexWhere((item) =>
+            createdAt != null && createdAt.isNotEmpty
+                ? item['created_at']?.toString() == createdAt
+                : item['title']?.toString() == title &&
+                    item['description']?.toString() == description);
+        if (removeIndex >= 0) latest.removeAt(removeIndex);
+        await prefs.setString(ownerKey, jsonEncode(latest));
+        if (!mounted) return;
+        setState(() { _localAdDrafts = latest; reload(); });
+        final ad = result['advertisement'];
+        final status = ad is Map ? (ad['status'] ?? 'pending_payment').toString() : 'pending_payment';
+        message('پیش‌نویس به سرور ارسال شد؛ وضعیت: $status. پرداخت و انتشار هنوز جداگانه تأیید نشده‌اند.');
+      } catch (error) {
+        message('ارسال انجام نشد؛ پیش‌نویس محلی حفظ شد تا دوباره تلاش کنی: $error');
+      } finally {
+        if (mounted) setState(() => busy = false);
+      }
+    } finally {
+      image.dispose();
+    }
+  }
+
+  Widget _localDraftsSection() {
+    if (_loadingLocalDrafts) {
+      return const Card(child: Padding(
+        padding: EdgeInsets.all(14),
+        child: LinearProgressIndicator(),
+      ));
+    }
+    if (_localAdDrafts.isEmpty) return const SizedBox.shrink();
+    return Card(
+      color: panel,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('پیش‌نویس‌های ذخیره‌شده روی گوشی', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+          const Text('ارسال به سرور، پرداخت یا انتشار خودکار ایجاد نمی‌کند.'),
+          ..._localAdDrafts.map((draft) => ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(draft['title']?.toString() ?? 'آگهی بدون عنوان'),
+            subtitle: Text('${draft['duration_hours'] ?? '—'} ساعت • پیش‌نویس محلی'),
+            trailing: IconButton(
+              tooltip: 'ارسال به سرور',
+              onPressed: busy ? null : () => _submitLocalAdDraft(draft),
+              icon: const Icon(Icons.cloud_upload_outlined),
+            ),
+          )),
+        ]),
+      ),
+    );
+  }
+
   void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
   Future<void> submitAd() async {
     final t = TextEditingController();
@@ -234,6 +388,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       const SizedBox(height:14),
       card(Icons.campaign,'تبلیغات تصویری','ثبت آگهی با مدت ۱۲، ۲۴ یا ۳۶ ساعت',submitAd),
       card(Icons.storefront,'بازار خدمات','معرفی مشاغل و خدمات؛ انتشار پس از بررسی مدیر',submitService),
+      _localDraftsSection(),
       adsSection(),
       section('خدمات منتشرشده',services,'title'),
       if(admin)adminPanel(),
