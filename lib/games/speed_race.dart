@@ -20,6 +20,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _garageCredits = 0, _engineLevel = 0, _handlingLevel = 0, _carIndex = 0;
   int _lastReward = 0;
   int _missionProgress = 0, _missionReward = 0;
+  int _missionChain = 0;
   bool _missionClaimed = false;
   bool _running = false, _finished = false, _nitroActive = false;
   bool _collisionWarning = false;
@@ -131,8 +132,11 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     _message = reason;
     if (!_missionClaimed && _missionProgress >= _missionTarget) {
       _missionClaimed = true;
-      _missionReward = 15 + widget.stage * 3;
+      _missionChain = min(5, _missionChain + 1);
+      _missionReward = 15 + widget.stage * 3 + (_missionChain - 1) * 5;
       _garageCredits += _missionReward;
+    } else {
+      _missionChain = 0;
     }
     if (_score > _rivalScore) {
       _lastReward = 25 + widget.stage * 5;
@@ -312,6 +316,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_missionTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
                 Text('پیشرفت: ${_missionProgress.clamp(0, _missionTarget)} از $_missionTarget', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                Text('زنجیره مأموریت‌های موفق: $_missionChain از ۵', style: const TextStyle(color: Color(0xFFFFC857), fontSize: 11)),
               ])),
               if (_missionClaimed) const Icon(Icons.check_circle, color: Colors.greenAccent),
             ]),
@@ -396,6 +401,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const SizedBox(height: 4),
               Text(_lastReward > 0 ? 'پاداش برد: $_lastReward اعتبار' : 'پاداش برد دریافت نشد.'),
               Text(_missionReward > 0 ? 'پاداش مأموریت: $_missionReward اعتبار' : 'پاداش مأموریت: دریافت نشد.'),
+              Text('زنجیره موفق فعلی: $_missionChain از ۵ مأموریت'),
               Text('موجودی گاراژ: $_garageCredits اعتبار', style: const TextStyle(color: Colors.white70)),
             ]),
           ),
