@@ -37,6 +37,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _allTimeBestScore = 0;
   List<int> _allTimeCarBestScores = List<int>.filled(3, 0);
   List<int> _allTimeCarWins = List<int>.filled(3, 0);
+  List<int> _allTimeCarRaceCounts = List<int>.filled(3, 0);
+  List<int> _allTimeCarScoreTotals = List<int>.filled(3, 0);
   String _allTimeBestAt = '';
   List<String> _allTimeCarBestAt = List<String>.filled(3, '');
   Set<String> _unlockedAchievements = <String>{};
@@ -185,6 +187,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _allTimeBestScore = prefs.getInt('speed_race_all_time_best_v1') ?? 0;
       _allTimeCarBestScores = List<int>.generate(3, (index) => prefs.getInt('speed_race_all_time_car_best_$index') ?? 0);
       _allTimeCarWins = List<int>.generate(3, (index) => prefs.getInt('speed_race_all_time_car_wins_$index') ?? 0);
+      _allTimeCarRaceCounts = List<int>.generate(3, (index) => prefs.getInt('speed_race_all_time_car_races_$index') ?? 0);
+      _allTimeCarScoreTotals = List<int>.generate(3, (index) => prefs.getInt('speed_race_all_time_car_score_total_$index') ?? 0);
       _allTimeBestAt = prefs.getString('speed_race_all_time_best_at_v1') ?? '';
       _allTimeCarBestAt = List<String>.generate(3, (index) => prefs.getString('speed_race_all_time_car_best_at_$index') ?? '');
       // Preserve older records and attach their original race date when available.
@@ -203,20 +207,24 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               _allTimeCarBestScores[car] = max(_allTimeCarBestScores[car], score);
               if (_allTimeCarBestAt[car].isEmpty) _allTimeCarBestAt[car] = racedAt;
             }
-            if (!prefs.containsKey('speed_race_all_time_car_wins_${car}')) {
-              if (parts[4] == '1') _allTimeCarWins[car]++;
+            if (!prefs.containsKey('speed_race_all_time_car_wins_${car}') && parts[4] == '1') {
+              _allTimeCarWins[car]++;
+            }
+            if (!prefs.containsKey('speed_race_all_time_car_races_${car}')) {
+              _allTimeCarRaceCounts[car]++;
+              _allTimeCarScoreTotals[car] += score;
             }
           }
         }
       }
-      await prefs.setInt('speed_race_all_time_best_v1', _allTimeBestScore);
-    await prefs.setString('speed_race_all_time_best_at_v1', _allTimeBestAt);
-      await prefs.setString('speed_race_all_time_best_at_v1', _allTimeBestAt);
+      prefs.setInt('speed_race_all_time_best_v1', _allTimeBestScore);
+      prefs.setString('speed_race_all_time_best_at_v1', _allTimeBestAt);
       for (var index = 0; index < _cars.length; index++) {
-        await prefs.setInt('speed_race_all_time_car_best_$index', _allTimeCarBestScores[index]);
-      await prefs.setString('speed_race_all_time_car_best_at_$index', _allTimeCarBestAt[index]);
-        await prefs.setString('speed_race_all_time_car_best_at_$index', _allTimeCarBestAt[index]);
-        await prefs.setInt('speed_race_all_time_car_wins_$index', _allTimeCarWins[index]);
+        prefs.setInt('speed_race_all_time_car_best_$index', _allTimeCarBestScores[index]);
+        prefs.setString('speed_race_all_time_car_best_at_$index', _allTimeCarBestAt[index]);
+        prefs.setInt('speed_race_all_time_car_wins_$index', _allTimeCarWins[index]);
+        prefs.setInt('speed_race_all_time_car_races_$index', _allTimeCarRaceCounts[index]);
+        prefs.setInt('speed_race_all_time_car_score_total_$index', _allTimeCarScoreTotals[index]);
       }
             _unlockedAchievements = (prefs.getStringList('speed_race_achievements_v1') ?? <String>[]).toSet();
     });
@@ -269,6 +277,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _allTimeCarBestAt[carIndex] = recordTime;
     }
     if (won) _allTimeCarWins[carIndex]++;
+    _allTimeCarRaceCounts[carIndex]++;
+    _allTimeCarScoreTotals[carIndex] += max(0, _score);
     final history = List<String>.from(_raceHistory);
     history.insert(0, '${DateTime.now().toIso8601String()}|${widget.stage}|$_score|$_rivalScore|${won ? 1 : 0}|$_weather|$_carIndex');
     if (history.length > 20) history.removeRange(20, history.length);
@@ -294,6 +304,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     for (var index = 0; index < _cars.length; index++) {
       await prefs.setInt('speed_race_all_time_car_best_$index', _allTimeCarBestScores[index]);
       await prefs.setInt('speed_race_all_time_car_wins_$index', _allTimeCarWins[index]);
+      await prefs.setInt('speed_race_all_time_car_races_$index', _allTimeCarRaceCounts[index]);
+      await prefs.setInt('speed_race_all_time_car_score_total_$index', _allTimeCarScoreTotals[index]);
     }
     if (!mounted) return;
     setState(() {
@@ -914,6 +926,36 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
 
   int _bestHistoricalScore() => _allTimeBestScore;
 
+  double _averageScoreForCar(int index) =>
+      index >= 0 && index < _allTimeCarRaceCounts.length && _allTimeCarRaceCounts[index] > 0
+          ? _allTimeCarScoreTotals[index] / _allTimeCarRaceCounts[index]
+          : 0;
+
+  Widget _carComparisonCard(int index) {
+    final races = _allTimeCarRaceCounts[index];
+    final average = _averageScoreForCar(index);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF241B25),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFFF79B8).withValues(alpha: .24)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(_cars[index], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11))),
+          Text(races == 0 ? 'بدون مسابقه ثبت‌شده' : '${average.toStringAsFixed(1)} میانگین امتیاز', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 10)),
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(child: Text('مسابقه: $races', style: const TextStyle(color: Colors.white60, fontSize: 10))),
+          Expanded(child: Text('برد: ${_winsForCar(index)}', style: const TextStyle(color: Colors.white60, fontSize: 10))),
+          Expanded(child: Text('بهترین: ${_bestScoreForCar(index)}', textAlign: TextAlign.end, style: const TextStyle(color: Colors.white60, fontSize: 10))),
+        ]),
+      ]),
+    );
+  }
+
   String _formatRecordDate(String value) {
     final date = DateTime.tryParse(value);
     if (date == null) return 'تاریخ ثبت موجود نیست';
@@ -960,6 +1002,12 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const SizedBox(width: 7),
               Expanded(child: _hallRecordCard('مجموع پیروزی‌ها', '$_raceWins', Icons.emoji_events)),
             ]),
+            const Text('مقایسه عملکرد خودروها', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold, fontSize: 12)),
+            const SizedBox(height: 6),
+            ...List.generate(_cars.length, (index) => Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: _carComparisonCard(index),
+            )),
             const SizedBox(height: 8),
             ...List.generate(_cars.length, (index) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
