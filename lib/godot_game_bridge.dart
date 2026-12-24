@@ -146,17 +146,39 @@ class GodotGameBridge {
     }
 
     if (call.method == 'gameResult') {
-      final raw = call.arguments?.toString() ?? '';
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) {
-        completer.completeError(
-          const FormatException('پاسخ بازی ساختار معتبری ندارد.'),
+      try {
+        final raw = call.arguments?.toString() ?? '';
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map) {
+          throw const FormatException('پاسخ بازی ساختار معتبری ندارد.');
+        }
+        final result = GodotGameResult.fromMap(
+          Map<String, dynamic>.from(decoded),
         );
-        return null;
+        final validGame =
+            const {'speed_race', 'mystery_case'}.contains(result.gameCode);
+        final validStage = result.stage >= 1 && result.stage <= 4;
+        final validScore = result.score >= 0;
+        final validDuration =
+            result.durationSeconds >= 0 && result.durationSeconds <= 2700;
+        final validSession = result.launchId == _activeLaunchId;
+        if (!validGame ||
+            !validStage ||
+            !validScore ||
+            !validDuration ||
+            !validSession ||
+            result.status != 'completed') {
+          throw const FormatException(
+            'پاسخ بازی ناقص است یا با نشست فعال مطابقت ندارد.',
+          );
+        }
+        completer.complete(result);
+      } catch (error, stackTrace) {
+        if (!completer.isCompleted) {
+          completer.completeError(error, stackTrace);
+        }
       }
-      completer.complete(
-        GodotGameResult.fromMap(Map<String, dynamic>.from(decoded)),
-      );
+      return null;
     }
     return null;
   }
