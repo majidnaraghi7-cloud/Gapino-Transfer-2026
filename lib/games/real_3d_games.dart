@@ -539,6 +539,25 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     });
     _saveProgress();
   }
+
+  Future<void> _restartCase() async {
+    await _saveQueue.catchError((_) {});
+    try {
+      await _progressStore.clear();
+    } catch (_) {
+      if (mounted) setState(() => _progressSaveFailed = true);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _selected = -1;
+      _found = 0;
+      _solved = false;
+      _outcome = null;
+      _engine = const MysteryCaseEngine();
+      _progressSaveFailed = false;
+    });
+  }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
     appBar:AppBar(
@@ -710,6 +729,14 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                   : 'نتیجه با شواهد موجود تناقض دارد؛ امتیازی ثبت نشد.',
           textAlign:TextAlign.center,
           style:const TextStyle(color:_gold),
+        ),
+        if(_solved) Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: OutlinedButton.icon(
+            onPressed: _restartCase,
+            icon: const Icon(Icons.replay_rounded),
+            label: const Text('شروع دوباره پرونده'),
+          ),
         ),
       ]))),
       const GameBrandFooter(),
