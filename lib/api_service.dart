@@ -64,6 +64,20 @@ class ApiService {
     } else {
       response = await http.post(uri, headers: headers, body: jsonEncode(data ?? {})).timeout(const Duration(seconds: 8));
     }
+    if (auth && response.statusCode == 401) {
+      // A rejected bearer token is no longer a usable local session. Clear
+      // memory first so no later request can reuse it, then clean the cache.
+      _token = null;
+      currentUser = null;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('gapino_token');
+        await prefs.remove('gapino_user');
+      } catch (_) {
+        // Keep the in-memory session invalid even if disk cleanup is unavailable.
+      }
+      throw Exception('نشست شما معتبر نیست یا منقضی شده است؛ دوباره وارد شوید.');
+    }
     Map<String, dynamic> body;
     try { body = Map<String, dynamic>.from(jsonDecode(response.body)); }
     catch (_) { throw Exception('پاسخ سرور قابل خواندن نیست (${response.statusCode}).'); }
