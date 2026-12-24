@@ -260,6 +260,19 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     );
   }
 
+  String _adExpiryLabel(dynamic value) {
+    final expiry = DateTime.tryParse(value?.toString() ?? '');
+    if (expiry == null) return 'زمان پایان نمایش نامشخص است';
+    final remaining = expiry.toLocal().difference(DateTime.now());
+    if (remaining.isNegative || remaining.inSeconds == 0) return 'زمان نمایش به پایان رسیده';
+    if (remaining.inHours >= 1) {
+      final hours = remaining.inHours;
+      final minutes = remaining.inMinutes.remainder(60);
+      return 'پایان نمایش تا $hours ساعت و $minutes دقیقه دیگر';
+    }
+    return 'پایان نمایش تا ${remaining.inMinutes.clamp(1, 59)} دقیقه دیگر';
+  }
+
   void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
   Future<void> submitAd() async {
     final t = TextEditingController();
@@ -489,6 +502,12 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       Text(a['title'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(a['description'].toString()),
       Text(a['duration_hours'].toString()+' ساعت • '+a['price'].toString()+' ریال',style:TextStyle(color:gold,fontSize:12)),
+      const SizedBox(height: 4),
+      Row(children: [
+        const Icon(Icons.schedule_rounded, size: 14, color: Colors.white54),
+        const SizedBox(width: 5),
+        Expanded(child: Text(_adExpiryLabel(a['expires_at']), style: const TextStyle(color: Colors.white54, fontSize: 11))),
+      ]),
     ]))),
   ]))));
   Widget section(String title,Future<List<Map<String,dynamic>>> f,String field)=>FutureBuilder<List<Map<String,dynamic>>>(future:f,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:TextStyle(color:gold,fontWeight:FontWeight.bold)),if(s.hasError)Text(s.error.toString()),if(s.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),if(s.hasData&&s.data!.isEmpty)const Text('موردی برای نمایش نیست.'),...?s.data?.map((v)=>ListTile(title:Text(v[field].toString()),subtitle:Text((v['status']??v['category']??'').toString())))]))));
