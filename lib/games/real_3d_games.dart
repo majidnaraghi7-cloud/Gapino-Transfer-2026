@@ -27,6 +27,10 @@ bool canSubmitMysteryResult({
 int raceBestScore({required int current, required int previous}) =>
     current > previous ? current : previous;
 
+/// Mystery Case points are released only after the solved checkpoint is saved.
+int mysteryCaseRewardAfterSave({required bool persisted, required int score}) =>
+    persisted && score > 0 ? score : 0;
+
 /// Rewards controlled obstacle passes more than distant safe passes.
 int racePassReward({required int combo, required int laneDistance}) {
   if (laneDistance < 1 || laneDistance > 2) return 0;
@@ -536,9 +540,11 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                   });
                   return;
                 }
-                if (_engine.outcomeScore > 0) {
-                  widget.onScore(_engine.outcomeScore);
-                }
+                final reward = mysteryCaseRewardAfterSave(
+                  persisted: persisted,
+                  score: _engine.outcomeScore,
+                );
+                if (reward > 0) widget.onScore(reward);
               }());
             },
             icon:const Icon(Icons.gavel_rounded),
