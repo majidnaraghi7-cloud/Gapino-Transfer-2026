@@ -20,6 +20,29 @@ class _WalletPageState extends State<WalletPage> {
   List<Map<String,dynamic>> _transactions = [];
   int _loadVersion = 0;
   String? _selectedPackageCode;
+  bool _claimingBonus = false;
+
+  Future<void> _claimDailyBonus() async {
+    if (_claimingBonus) return;
+    setState(() => _claimingBonus = true);
+    try {
+      final result = await ApiService.instance.claimDailyCoinBonus();
+      await _load();
+      if (!mounted) return;
+      final awarded = int.tryParse(result['coins_awarded']?.toString() ?? '0') ?? 0;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(awarded > 0 ? '۱۰ سکه پاداش روزانه به کیف پول اضافه شد.' : 'پاداش امروز قبلاً دریافت شده است.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.toString().replaceFirst('Exception: ', '')),
+        backgroundColor: Colors.red.shade800,
+      ));
+    } finally {
+      if (mounted) setState(() => _claimingBonus = false);
+    }
+  }
 
   void _confirmPackage(Map<String, dynamic> package) {
     final code = package['code']?.toString();
@@ -134,6 +157,18 @@ class _WalletPageState extends State<WalletPage> {
           ]),
           const SizedBox(height:12),
           const Text('موجودی از سرور دریافت می‌شود و در گوشی قابل دستکاری نیست.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white54,fontSize:11)),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _claimingBonus ? null : _claimDailyBonus,
+              icon: _claimingBonus
+                  ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.card_giftcard_rounded),
+              label: const Text('دریافت پاداش روزانه • ۱۰ سکه'),
+            ),
+          ),
+
         ])),
         _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('بسته‌های سکه',style:TextStyle(color:_walletGold,fontWeight:FontWeight.bold,fontSize:18)),
