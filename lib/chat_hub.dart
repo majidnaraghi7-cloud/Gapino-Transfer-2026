@@ -1237,9 +1237,11 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   }
 
   Future<void> _showGroupMembers() async {
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (!_api.isLoggedIn || ownerId == null || ownerId.isEmpty) return;
     try {
       final members = await _api.groupMembers(widget.destinationId);
-      if (!mounted) return;
+      if (!mounted || !_api.isLoggedIn || ownerId != _api.currentUser?['id']?.toString()) return;
       await showModalBottomSheet<void>(
         context: context,
         backgroundColor: _chatPanel,
@@ -1326,6 +1328,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     required Map<String, dynamic> member,
     required BuildContext sheetContext,
   }) async {
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (!_api.isLoggedIn || ownerId == null || ownerId.isEmpty) return;
     final userId = member['user_id']?.toString() ?? '';
     if (userId.isEmpty) return;
     final name = (member['display_name'] ?? 'این عضو').toString();
@@ -1347,7 +1351,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || !_api.isLoggedIn ||
+        ownerId != _api.currentUser?['id']?.toString()) return;
     Navigator.pop(sheetContext);
     try {
       switch (action) {
@@ -1364,7 +1369,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           await _api.removeGroupMember(widget.destinationId, userId);
           break;
       }
-      if (!mounted) return;
+      if (!mounted || !_api.isLoggedIn || ownerId != _api.currentUser?['id']?.toString()) return;
       if (action == 'transfer') {
         Navigator.pop(this.context);
         return;
@@ -1372,13 +1377,15 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content: Text('تغییرات گروه ثبت شد.')));
       await _showGroupMembers();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(this.context).showSnackBar(
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(this.context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
     }
   }
 
   Future<void> _leaveGroup() async {
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (!_api.isLoggedIn || ownerId == null || ownerId.isEmpty) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -1391,18 +1398,21 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || !_api.isLoggedIn ||
+        ownerId != _api.currentUser?['id']?.toString()) return;
     try {
       await _api.leaveGroup(widget.destinationId);
-      if (mounted) Navigator.pop(context);
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) Navigator.pop(context);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
     }
   }
 
   Future<void> _inviteGroupMember() async {
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (!_api.isLoggedIn || ownerId == null || ownerId.isEmpty) return;
     final phone = TextEditingController();
     final selectedPhone = await showDialog<String>(
       context: context,
@@ -1423,10 +1433,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       ),
     );
     phone.dispose();
-    if (selectedPhone == null || selectedPhone.isEmpty || !mounted) return;
+    if (selectedPhone == null || selectedPhone.isEmpty || !mounted ||
+        !_api.isLoggedIn || ownerId != _api.currentUser?['id']?.toString()) return;
     setState(() => _sending = true);
     try {
       final user = await _api.findUserByPhone(selectedPhone);
+      if (!mounted || !_api.isLoggedIn || ownerId != _api.currentUser?['id']?.toString()) return;
       final userId = user['id']?.toString();
       if (userId == null || userId.isEmpty) throw Exception('شناسه کاربر معتبر نیست.');
       final displayName = (user['display_name'] ?? 'کاربر گپینو').toString();
@@ -1442,11 +1454,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           ],
         ),
       );
-      if (confirmed != true || !mounted) return;
+      if (confirmed != true || !mounted || !_api.isLoggedIn ||
+          ownerId != _api.currentUser?['id']?.toString()) return;
       await _api.addGroupMember(widget.destinationId, userId);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('دعوت برای کاربر ارسال شد؛ عضویت پس از پذیرش او انجام می‌شود.')));
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('دعوت برای کاربر ارسال شد؛ عضویت پس از پذیرش او انجام می‌شود.')));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
     } finally {
