@@ -134,10 +134,15 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   }
 
   Future<void> _loadBestScore() async {
+    final storageKey = _bestScoreStorageKey;
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getInt(_bestScoreStorageKey) ?? 0;
-      if (mounted) setState(() => _bestScore = saved < 0 ? 0 : saved);
+      final saved = prefs.getInt(storageKey) ?? 0;
+      if (mounted && ownerId == ApiService.instance.currentUser?['id']?.toString() &&
+          storageKey == _bestScoreStorageKey) {
+        setState(() => _bestScore = saved < 0 ? 0 : saved);
+      }
     } catch (_) {
       // A local-record read failure must not prevent a new race.
     }
