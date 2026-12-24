@@ -163,28 +163,74 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
               ]),
             ),
             const SizedBox(height: 14),
-            for (final plan in plans)
+            for (var index = 0; index < plans.length; index++)
               Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(16),
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(17),
                 decoration: BoxDecoration(
                   color: _goldPanel,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: _goldAccent.withValues(alpha: .28)),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: _goldAccent.withValues(alpha: .32)),
+                  boxShadow: [
+                    BoxShadow(color: _goldAccent.withValues(alpha: .055), blurRadius: 22, offset: const Offset(0, 9)),
+                  ],
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text((plan['title'] ?? 'اشتراک Gold').toString(), style: const TextStyle(color: _goldAccent, fontSize: 16, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 7),
-                  Text('مدت: ${plan['days'] ?? '—'} روز', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                  const SizedBox(height: 4),
-                  Text('قیمت: ${plan['price'] ?? '—'} ریال', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  const SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: null,
-                      child: Text('خرید غیرفعال است؛ درگاه امن هنوز متصل نشده'),
+                  Row(children: [
+                    Container(
+                      width: 43, height: 43,
+                      decoration: BoxDecoration(
+                        color: _goldAccent.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: _goldAccent.withValues(alpha: .24)),
+                      ),
+                      child: const Icon(Icons.workspace_premium_rounded, color: _goldAccent, size: 24),
                     ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text((plan['title'] ?? 'اشتراک Gold').toString(), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 3),
+                      Text(index == 0 ? 'GOLD MEMBERSHIP' : 'PREMIUM ACCESS', style: TextStyle(color: _goldAccent.withValues(alpha: .8), fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
+                    ])),
+                    const Icon(Icons.verified_rounded, color: _goldAccent, size: 20),
+                  ]),
+                  const SizedBox(height: 17),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: _goldInk,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: Colors.white.withValues(alpha: .07)),
+                    ),
+                    child: Row(children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('مدت اشتراک', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                        const SizedBox(height: 5),
+                        Text('${plan['days'] ?? '—'} روز', style: const TextStyle(color: _goldAccent, fontSize: 16, fontWeight: FontWeight.w900)),
+                      ])),
+                      Container(width: 1, height: 34, color: Colors.white12),
+                      const SizedBox(width: 13),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('مبلغ اعلام‌شده', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                        const SizedBox(height: 5),
+                        Text('${plan['price'] ?? '—'} ریال', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                      ])),
+                    ]),
+                  ),
+                  const SizedBox(height: 13),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: _goldAccent.withValues(alpha: .07),
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(color: _goldAccent.withValues(alpha: .2)),
+                    ),
+                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(Icons.lock_outline_rounded, color: _goldAccent, size: 16),
+                      SizedBox(width: 8),
+                      Flexible(child: Text('خرید تا اتصال درگاه امن غیرفعال است', textAlign: TextAlign.center, style: TextStyle(color: _goldAccent, fontSize: 11, fontWeight: FontWeight.w800))),
+                    ]),
                   ),
                 ]),
               ),
