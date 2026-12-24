@@ -33,7 +33,7 @@ class GapinoDashboard extends StatelessWidget {
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-            sliver: SliverToBoxAdapter(child: _CinematicHero(onTap: onOpenGames)),
+            sliver: SliverToBoxAdapter(child: _CinematicHero(onTap: onOpenGames, onChatTap: onOpenChat)),
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -189,8 +189,9 @@ class _TopBar extends StatelessWidget {
 }
 
 class _CinematicHero extends StatelessWidget {
-  const _CinematicHero({required this.onTap});
+  const _CinematicHero({required this.onTap, required this.onChatTap});
   final VoidCallback onTap;
+  final VoidCallback onChatTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -238,20 +239,31 @@ class _CinematicHero extends StatelessWidget {
           const SizedBox(height: 8),
           const Text('بازی، سرگرمی و کشف دنیایی تازه؛ همه در گپینو.', style: TextStyle(fontSize: 12, color: Color(0xFFD0D4E7), height: 1.7)),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 40,
-            child: FilledButton(
-              onPressed: onTap,
-              style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: _ink, padding: const EdgeInsets.symmetric(horizontal: 19), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-              child: const FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('ورود به دنیای بازی', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-                  SizedBox(width: 9),
-                  Icon(Icons.arrow_back_rounded, size: 17),
-                ]),
+          Row(
+            children: [
+              SizedBox(
+                height: 40,
+                child: FilledButton(
+                  onPressed: onTap,
+                  style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: _ink, padding: const EdgeInsets.symmetric(horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('ورود به بازی‌ها', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                      SizedBox(width: 7),
+                      Icon(Icons.arrow_back_rounded, size: 16),
+                    ]),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                onPressed: onChatTap,
+                style: TextButton.styleFrom(foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                icon: const Icon(Icons.forum_outlined, size: 16),
+                label: const Text('گفتگوها', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              ),
+            ],
           ),
         ]),
       ),
