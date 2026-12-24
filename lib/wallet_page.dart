@@ -21,6 +21,7 @@ class _WalletPageState extends State<WalletPage> {
   bool _loadingTransactions = false;
   String _transactionFilter = 'all';
   int _loadVersion = 0;
+  int _transactionLoadVersion = 0;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -28,13 +29,19 @@ class _WalletPageState extends State<WalletPage> {
   @override
   void dispose() {
     _loadVersion++;
+    _transactionLoadVersion++;
     super.dispose();
   }
 
   Future<void> _load() async {
     final version = ++_loadVersion;
+    final transactionVersion = ++_transactionLoadVersion;
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _loadingTransactions = false;
+      _error = null;
+    });
     if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
       setState(() {
         _wallet = {};
@@ -92,8 +99,10 @@ class _WalletPageState extends State<WalletPage> {
       setState(() {
         _wallet = data;
         _packages = List<Map<String,dynamic>>.from(walletResult['packages'] ?? []);
-        _transactions = transactions;
-        _transactionsError = transactionsError;
+        if (transactionVersion == _transactionLoadVersion) {
+          _transactions = transactions;
+          _transactionsError = transactionsError;
+        }
         _loading = false;
       });
     } catch (e) {
@@ -127,21 +136,24 @@ class _WalletPageState extends State<WalletPage> {
       });
       return;
     }
+    final transactionVersion = ++_transactionLoadVersion;
     setState(() => _loadingTransactions = true);
     try {
       final transactions = await ApiService.instance.walletTransactions();
-      if (!mounted || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
+      if (!mounted || transactionVersion != _transactionLoadVersion ||
+          ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
       setState(() {
         _transactions = transactions;
         _transactionsError = null;
       });
     } catch (error) {
-      if (!mounted || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
+      if (!mounted || transactionVersion != _transactionLoadVersion ||
+          ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
       setState(() => _transactionsError = error.toString().replaceFirst('Exception: ', ''));
     } finally {
       // Do not leave the previous account's history visible after a session
       // switch while this independent retry was in flight.
-      if (mounted) {
+      if (mounted && transactionVersion == _transactionLoadVersion) {
         final activeOwnerId = ApiService.instance.currentUser?['id']?.toString();
         setState(() {
           _loadingTransactions = false;
