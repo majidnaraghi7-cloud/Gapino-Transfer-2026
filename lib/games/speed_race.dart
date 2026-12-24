@@ -102,6 +102,17 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     }
   }
 
+  void _changeLane(int lane) {
+    if (!_running || lane < 0 || lane > 2) return;
+    setState(() {
+      _lane = lane;
+      if (_collisionWarning) {
+        _collisionWarning = false;
+        _message = 'مسیر عوض شد؛ از مانع فاصله گرفتی.';
+      }
+    });
+  }
+
   void _useNitro() {
     if (!_running || _nitro < 25) return;
     setState(() {
@@ -280,7 +291,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         Row(children: List.generate(3, (i) => Expanded(child: Padding(
           padding: const EdgeInsets.all(4),
           child: FilledButton(
-            onPressed: _running ? () => setState(() => _lane = i) : null,
+            onPressed: _running ? () => _changeLane(i) : null,
             style: FilledButton.styleFrom(backgroundColor: _lane == i ? accent : const Color(0xFF49345F), foregroundColor: Colors.black),
             child: Text('مسیر ${i + 1}'),
           ),
