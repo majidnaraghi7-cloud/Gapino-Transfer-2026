@@ -81,7 +81,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
     if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return false;
     final nextDrafts = [draft, ..._drafts];
     await prefs.setString(ownerKey, jsonEncode(nextDrafts));
-    if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return;
+    if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return false;
     setState(() => _drafts = nextDrafts);
     return true;
   }
