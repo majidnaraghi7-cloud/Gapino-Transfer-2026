@@ -50,7 +50,7 @@ if gradle.suffix == ".kts":
         if count != 1:
             # New Flutter Kotlin DSL templates may omit a dependencies block.
             # A top-level block is valid and keeps the generated host reproducible.
-            s += "\\n\\ndependencies {\\n" + dep + "\\n}\\n"
+            s += "\n\ndependencies {\n" + dep + "\n}\n"
 else:
     s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 24", s)
     if "ignoreAssetsPattern" not in s:
@@ -70,7 +70,7 @@ else:
                            lambda m: m.group(0) + "\n" + dep, s, count=1)
         if count != 1:
             # Older Groovy templates may also omit the block.
-            s += "\\n\\ndependencies {\\n" + dep + "\\n}\\n"
+            s += "\n\ndependencies {\n" + dep + "\n}\n"
 gradle.write_text(s)
 
 matches = list((app / "src/main/kotlin").rglob("MainActivity.kt"))
