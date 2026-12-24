@@ -836,18 +836,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   Future<void> _refresh({bool silent = false}) async {
     if (_refreshing) return;
     _refreshing = true;
+    final ownerId = _api.currentUser?['id']?.toString();
     try {
       final items = widget.isRoom
           ? await _api.messages(widget.destinationId)
           : await _api.conversationMessages(widget.destinationId);
-      if (!mounted) return;
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       setState(() {
         _items = items;
         _loading = false;
         _error = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       setState(() {
         _loading = false;
         if (!silent) _error = e.toString().replaceFirst('Exception: ', '');
