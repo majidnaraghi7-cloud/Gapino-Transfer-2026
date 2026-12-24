@@ -4,6 +4,8 @@ $root = dirname(__DIR__);
 $api = file_get_contents($root . '/public/index.php');
 $schema = file_get_contents($root . '/database/schema.sql');
 $migrations = file_get_contents($root . '/database/migrations/005_group_invitations.sql');
+$admin = file_get_contents($root . '/public/revenue.php');
+$auditMigration = file_get_contents($root . '/database/migrations/006_admin_moderation_audit.sql');
 
 $checks = [
     'self-block rejected before persistence' =>
@@ -24,6 +26,15 @@ $checks = [
     'cancelled is an allowed invitation status' =>
         strpos($migrations, "'cancelled'") !== false
         && strpos($api, "status='cancelled'") !== false,
+    'admin moderation endpoints require admin privileges' =>
+        strpos($admin, "str_starts_with($path, '/v1/admin/moderation')") !== false
+        && strpos($admin, "if (empty($u['is_admin'])) out") !== false,
+    'moderation decision locks report and records audit entry' =>
+        strpos($admin, 'SELECT id,target_user_id,status FROM reports WHERE id=:id FOR UPDATE') !== false
+        && strpos($admin, 'INSERT INTO admin_audit_logs(admin_id,action,target_user_id,report_id,details)') !== false,
+    'moderation audit table has required admin and report references' =>
+        strpos($auditMigration, 'admin_id UUID NOT NULL REFERENCES users(id)') !== false
+        && strpos($auditMigration, 'report_id UUID REFERENCES reports(id)') !== false,
     'inviter role is revalidated under row lock before acceptance' =>
         strpos($api, 'FOR UPDATE') !== false
         && strpos($api, 'in_array($role,[\'owner\',\'admin\'],true)') !== false,
