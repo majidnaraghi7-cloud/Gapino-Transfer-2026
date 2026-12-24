@@ -7,6 +7,15 @@ $migrations = file_get_contents($root . '/database/migrations/005_group_invitati
 $admin = file_get_contents($root . '/public/revenue.php');
 $auditMigration = file_get_contents($root . '/database/migrations/006_admin_moderation_audit.sql');
 
+$revenueStatusStart = strpos($admin, "if (\$method==='POST' && preg_match('#^/v1/admin/revenue/(ads|services)/");
+$trustSafetyStart = strpos($admin, '// Trust & Safety admin center');
+$revenueStatusRoute = ($revenueStatusStart !== false && $trustSafetyStart !== false && $trustSafetyStart > $revenueStatusStart)
+    ? substr($admin, $revenueStatusStart, $trustSafetyStart - $revenueStatusStart)
+    : '';
+$statusTransactionStart = strpos($revenueStatusRoute, '$pdo->beginTransaction();');
+$statusAuditWrite = strpos($revenueStatusRoute, 'INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details)');
+$statusTransactionCommit = strpos($revenueStatusRoute, '$pdo->commit();');
+
 $checks = [
     'self-block rejected before persistence' =>
         strpos($api, 'if($target===$u[\'id\'])') !== false
@@ -126,6 +135,14 @@ $checks = [
         && strpos($api, "out(['error'=>'محدودیت ثبت گزارش: حداکثر ۵ گزارش در هر ۱۰ دقیقه'],429)") !== false
         && strpos($api, '$pdo->commit();') !== false
         && strpos($api, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
+    'marketplace status changes and audit entries commit atomically' =>
+        $revenueStatusRoute !== ''
+        && $statusTransactionStart !== false
+        && $statusAuditWrite !== false
+        && $statusTransactionCommit !== false
+        && $statusTransactionStart < $statusAuditWrite
+        && $statusAuditWrite < $statusTransactionCommit
+        && strpos($revenueStatusRoute, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
     'profile server validation enforces lengths and secure avatar URLs' =>
         strpos($api, 'mb_strlen($displayName)>80') !== false
         && strpos($api, 'mb_strlen($bio)>300') !== false
