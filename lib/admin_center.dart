@@ -18,6 +18,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   final Set<String> _busyActions = <String>{};
   int _loadVersion = 0;
   String? _error;
+  bool _partialLoadIssue = false;
   List<Map<String,dynamic>> _reports = [], _users = [], _audit = [];
   Map<String,dynamic> _revenue = {};
   final _price12 = TextEditingController();
@@ -38,20 +39,30 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
 
   Future<void> _load() async {
     final version = ++_loadVersion;
-    setState(() { _loading = true; _error = null; });
+    setState(() { _loading = true; _error = null; _partialLoadIssue = false; });
     try {
-      final results = await Future.wait([
-        ApiService.instance.adminModeration(),
-        ApiService.instance.adminUsers(),
-        ApiService.instance.adminAudit(),
-        ApiService.instance.adminRevenue(),
+      final results = await Future.wait<Map<String, dynamic>?>([
+        ApiService.instance.adminModeration().catchError((_) => null),
+        ApiService.instance.adminUsers().catchError((_) => null),
+        ApiService.instance.adminAudit().catchError((_) => null),
+        ApiService.instance.adminRevenue().catchError((_) => null),
       ]);
       if (!mounted || version != _loadVersion) return;
+      if (results.every((result) => result == null)) {
+        throw Exception('اطلاعات مرکز مدیریت دریافت نشد؛ اتصال و سطح دسترسی را بررسی کنید.');
+      }
       setState(() {
-        _reports = List<Map<String,dynamic>>.from(results[0]['reports'] ?? []);
-        _users = List<Map<String,dynamic>>.from(results[1]['users'] ?? []);
-        _audit = List<Map<String,dynamic>>.from(results[2]['audit_logs'] ?? []);
-        _revenue = Map<String,dynamic>.from(results[3]);
+        if (results[0] != null) {
+          _reports = List<Map<String,dynamic>>.from(results[0]!['reports'] ?? []);
+        }
+        if (results[1] != null) {
+          _users = List<Map<String,dynamic>>.from(results[1]!['users'] ?? []);
+        }
+        if (results[2] != null) {
+          _audit = List<Map<String,dynamic>>.from(results[2]!['audit_logs'] ?? []);
+        }
+        if (results[3] != null) _revenue = Map<String,dynamic>.from(results[3]!);
+        _partialLoadIssue = results.any((result) => result == null);
         dynamic decodeSetting(dynamic value) {
           if (value is String) { try { return jsonDecode(value); } catch (_) { return value; } }
           return value;
@@ -213,7 +224,17 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
     backgroundColor: _bg,
     appBar: AppBar(
       backgroundColor: _bg, title: const Text('مرکز مدیریت گپینو', style: TextStyle(color:_gold, fontWeight:FontWeight.bold)),
-      actions: [IconButton(onPressed:_load, icon:const Icon(Icons.refresh_rounded))],
+      actions: [
+        if (_partialLoadIssue)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            child: Tooltip(
+              message: 'بخشی از داده‌های مدیریتی دریافت نشد؛ داده‌های قبلی حفظ شده‌اند.',
+              child: Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent),
+            ),
+          ),
+        IconButton(onPressed:_load, tooltip:'تازه‌سازی اطلاعات', icon:const Icon(Icons.refresh_rounded)),
+      ],
       bottom: TabBar(controller:_tabs, isScrollable:true, indicatorColor:_gold, labelColor:_gold,
         tabs: const [Tab(icon:Icon(Icons.flag_outlined),text:'گزارش‌ها'),Tab(icon:Icon(Icons.people_outline),text:'کاربران'),Tab(icon:Icon(Icons.receipt_long),text:'درآمد'),Tab(icon:Icon(Icons.history),text:'سوابق')]),
     ),
