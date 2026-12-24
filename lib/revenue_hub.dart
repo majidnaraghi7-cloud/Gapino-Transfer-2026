@@ -39,6 +39,19 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     }
   }
   void reload(){ads=api.advertisements();services=api.services();}
+
+  Future<void> _refreshRevenueHub() async {
+    if (!mounted || busy) return;
+    setState(reload);
+    // Each FutureBuilder owns its section's error state. A failed ads request
+    // must not make a successful services refresh look like a total failure.
+    final pending = <Future<void>>[
+      ads.then<void>((_) {}).catchError((_) {}),
+      services.then<void>((_) {}).catchError((_) {}),
+    ];
+    await Future.wait(pending);
+    await _loadLocalAdDrafts();
+  }
   String get _localDraftsKey => 'gapino_ad_drafts_${api.currentUser?['id']?.toString() ?? ''}';
 
   Future<void> _loadLocalAdDrafts() async {
@@ -394,7 +407,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     if(!_ready) return const Center(child:CircularProgressIndicator());
     if(!api.configured) return const AdvertisingOfflineHub(reason:'اتصال سرور هنوز برقرار نیست. می‌توانی آگهی را به‌صورت پیش‌نویس ذخیره کنی؛ برای انتشار عمومی و مدیریت تعرفه‌ها، اتصال سرور لازم است.');
     if(!api.isLoggedIn) return const AdvertisingOfflineHub(reason:'برای ثبت و انتشار عمومی آگهی، ابتدا وارد حساب کاربری شو. پیش‌نویس‌ها تا آن زمان روی همین گوشی نگهداری می‌شوند.');
-    return Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:()async{setState(reload);await Future.wait([ads,services]);},child:ListView(padding:const EdgeInsets.all(14),children:[
+    return Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:_refreshRevenueHub,child:ListView(padding:const EdgeInsets.all(14),children:[
       Container(
         padding: const EdgeInsets.all(19),
         decoration: BoxDecoration(
