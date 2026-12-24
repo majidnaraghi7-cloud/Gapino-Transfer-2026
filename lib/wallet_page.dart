@@ -125,6 +125,11 @@ class _WalletPageState extends State<WalletPage> {
       });
     } catch (e) {
       if (!mounted || version != _loadVersion) return;
+      if (ApiService.instance.currentUser?['id']?.toString() != ownerId ||
+          !ApiService.instance.isLoggedIn) {
+        await _load();
+        return;
+      }
       setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }

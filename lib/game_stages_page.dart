@@ -115,8 +115,9 @@ class _GameStagesPageState extends State<GameStagesPage> {
       await ApiService.instance.unlockGameStage(widget.gameCode, stage);
       if (!mounted || ApiService.instance.currentUser?['id']?.toString() != ownerId) return;
       await WalletState.refresh();
+      if (!mounted || ApiService.instance.currentUser?['id']?.toString() != ownerId) return;
       await _load();
-      if (!mounted) return;
+      if (!mounted || ApiService.instance.currentUser?['id']?.toString() != ownerId) return;
       Navigator.pop(context, stage);
     } catch (e) {
       if (!mounted || ApiService.instance.currentUser?['id']?.toString() != ownerId) return;
