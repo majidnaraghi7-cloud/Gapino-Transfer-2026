@@ -32,6 +32,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   bool _running = false, _done = false;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
   double _yaw = 0;
+  double _swipeDistance = 0;
   late final _road = _mat(const Color(0xFF202633), rough: .8);
   late final _goldMat = _mat(_gold, metal: .9, rough: .2);
   late final _red = _mat(const Color(0xFFE83F5B), metal: .8, rough: .2);
@@ -130,7 +131,17 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: ColoredBox(color: const Color(0xFF141A27), child: GestureDetector(
-          onPanUpdate: (d) => setState(() => _yaw=(_yaw+d.delta.dx*.003).clamp(-.25,.25)),
+          onPanStart: (_) => _swipeDistance = 0,
+          onPanUpdate: (d) => setState(() {
+            _swipeDistance += d.delta.dx;
+            _yaw = (_yaw + d.delta.dx * .003).clamp(-.25, .25);
+          }),
+          onPanEnd: (_) {
+            if (_swipeDistance.abs() > 28 && _running) {
+              setState(() => _lane = (_lane + (_swipeDistance < 0 ? 1 : -1)).clamp(0, 2));
+            }
+            _swipeDistance = 0;
+          },
           child: SceneView.declarative(
             exposure: 1.15, renderMode: SceneRenderMode.continuous, pixelRatio: .85,
             cameraBuilder: (_) => PerspectiveCamera(
@@ -172,7 +183,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   bool _solved=false;
   MysteryCaseEngine _engine = const MysteryCaseEngine();
   MysteryOutcome? _outcome;
-  double _yaw=.65,_elevation=5.5,_radius=9.5;
+  double _yaw=.65,_elevation=5.5,_radius=9.5,_scaleStartRadius=9.5;
   static const _clueIds = [
     'broken_glass', 'brass_key', 'burned_letter', 'hidden_box',
   ];
@@ -278,10 +289,14 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_gold,fontWeight:FontWeight.w900))),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(24),
-        child:GestureDetector(onPanUpdate:(d)=>setState((){
-          _yaw+=d.delta.dx*.008;
-          _elevation=(_elevation-d.delta.dy*.012).clamp(3.8,8.0).toDouble();
-        }),child:SceneView.declarative(
+        child:GestureDetector(
+          onScaleStart: (_) => _scaleStartRadius = _radius,
+          onScaleUpdate: (d) => setState(() {
+            _yaw += d.focalPointDelta.dx * .008;
+            _elevation = (_elevation - d.focalPointDelta.dy * .012).clamp(3.8, 8.0).toDouble();
+            _radius = (_scaleStartRadius / d.scale).clamp(6.5, 13.0).toDouble();
+          }),
+          child:SceneView.declarative(
           exposure:1.2,renderMode:SceneRenderMode.continuous,pixelRatio:.9,
           cameraBuilder:(_)=>PerspectiveCamera(
             fovRadiansY:58*math.pi/180,
