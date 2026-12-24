@@ -125,7 +125,6 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       });
     });
   }
-  }
 
   void _pauseRace() {
     if (!_running) return;
