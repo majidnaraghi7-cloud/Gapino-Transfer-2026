@@ -161,13 +161,24 @@ try {
     $second->beginTransaction();
     $lockB = $second->prepare('SELECT purchased_balance FROM coin_wallets WHERE user_id=:u FOR UPDATE');
     $lockB->execute(['u' => $raceUserId]);
-    $balanceB = $lockB->fetchColumn();
-    $second->rollBack();
-    check((int)$balanceB === 3, 'a waiting connection observes the committed wallet balance before a second debit');
+    $balanceB = (int)$lockB->fetchColumn();
+    $secondDebitRejected = $balanceB < 7;
+    if (!$secondDebitRejected) {
+        $second->prepare('UPDATE coin_wallets SET purchased_balance=purchased_balance-7,updated_at=NOW() WHERE user_id=:u')
+            ->execute(['u' => $raceUserId]);
+        $second->prepare("INSERT INTO coin_transactions(user_id,transaction_type,purchased_delta,bonus_delta,reference_key,description)
+            VALUES(:u,'spend',-7,0,:ref,'second concurrency spend')")
+            ->execute(['u' => $raceUserId, 'ref' => 'wallet-race-second-spend-' . $raceSuffix]);
+    }
+    $second->commit();
+    check($balanceB === 3, 'a waiting connection observes the committed wallet balance before a second debit');
+    check($secondDebitRejected, 'a second concurrent spend is rejected when the committed balance is insufficient');
 
     $ledger = $pdo->prepare('SELECT COALESCE(SUM(purchased_delta),0) FROM coin_transactions WHERE user_id=:u');
     $ledger->execute(['u' => $raceUserId]);
-    check((int)$ledger->fetchColumn() === (int)$balanceB, 'concurrent wallet update remains reconciled with the ledger');
+    $finalBalance = $pdo->prepare('SELECT purchased_balance FROM coin_wallets WHERE user_id=:u');
+    $finalBalance->execute(['u' => $raceUserId]);
+    check((int)$ledger->fetchColumn() === (int)$finalBalance->fetchColumn(), 'concurrent wallet update remains reconciled with the ledger');
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
