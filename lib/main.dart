@@ -281,9 +281,11 @@ class _HomePageState extends State<HomePage> {
   Future<void> _initializeSessionState() async {
     final api = ApiService.instance;
     await api.restore();
-    await GameScore.initialize(
-      api.isLoggedIn ? api.currentUser?['id']?.toString() : null,
-    );
+    final user = api.currentUser;
+    final ownerId = api.isLoggedIn && user != null
+        ? user['id']?.toString()
+        : null;
+    await GameScore.initialize(ownerId);
     await WalletState.refresh();
   }
 
@@ -1413,9 +1415,11 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
       MaterialPageRoute(builder: (_) => const ChatHubPage()),
     ).then((_) async {
       final api = ApiService.instance;
-      await GameScore.initialize(
-        api.isLoggedIn ? api.currentUser?['id']?.toString() : null,
-      );
+      final user = api.currentUser;
+      final ownerId = api.isLoggedIn && user != null
+          ? user['id']?.toString()
+          : null;
+      await GameScore.initialize(ownerId);
       await WalletState.refresh();
       if (mounted) setState(() => _account = _loadAccount());
     });
