@@ -347,7 +347,8 @@ try {
   out(['conversations'=>$q->fetchAll()]);
  }
  if($method==='POST' && preg_match('#^/v1/users/([0-9a-f-]+)/block$#i',$path,$m)) {
-  $target=$m[1]; if($target===$u['id']) out(['error'=>'نمی‌توانید خودتان را مسدود کنید'],422);
+  $target=$m[1];
+  if($target===$u['id']) out(['error'=>'نمی‌توانید حساب خودتان را مسدود کنید'],422); if($target===$u['id']) out(['error'=>'نمی‌توانید خودتان را مسدود کنید'],422);
   $q=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$target]);
   if(!$q->fetch()) out(['error'=>'کاربر موردنظر پیدا نشد'],404);
   db()->prepare('INSERT INTO user_blocks(blocker_id,blocked_id) VALUES(:me,:target) ON CONFLICT DO NOTHING')->execute(['me'=>$u['id'],'target'=>$target]);
