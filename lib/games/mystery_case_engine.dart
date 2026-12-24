@@ -33,79 +33,94 @@ class MysteryCaseEngine {
   final Set<String> interviewedSuspects;
   final String? suspectId;
 
+  // Treat constructor-supplied state as untrusted: only known evidence and
+  // deductions whose prerequisites are satisfied contribute to progression.
+  Set<String> get _validEvidence => collectedEvidence.intersection(evidenceIds);
+  Set<String> get _validLinks => connectedLinks
+      .where((id) => linkRequirements.containsKey(id) &&
+          _validEvidence.containsAll(linkRequirements[id]!))
+      .toSet();
+  Set<String> get _validInterviews => interviewedSuspects
+      .where((id) => interviewRequirements.containsKey(id) &&
+          _validEvidence.contains(interviewRequirements[id]!))
+      .toSet();
+
   /// Weighted investigation completion: evidence 40%, links 30%,
   /// interviews 20%, and a supported suspect selection 10%.
   int get progressPercent {
-    final evidence = collectedEvidence.length / evidenceIds.length * 40;
-    final links = connectedLinks.length / linkRequirements.length * 30;
-    final interviews = interviewedSuspects.length / interviewRequirements.length * 20;
-    final conclusion = suspectId != null && interviewedSuspects.contains(suspectId) ? 10 : 0;
+    final evidence = _validEvidence.length / evidenceIds.length * 40;
+    final links = _validLinks.length / linkRequirements.length * 30;
+    final interviews = _validInterviews.length / interviewRequirements.length * 20;
+    final conclusion = suspectId != null && _validInterviews.contains(suspectId) ? 10 : 0;
     return (evidence + links + interviews + conclusion).round().clamp(0, 100);
   }
 
-  bool get allEvidenceCollected => collectedEvidence.containsAll(evidenceIds);
-  bool get allInterviewsCompleted => interviewedSuspects.containsAll(interviewRequirements.keys);
+  bool get allEvidenceCollected => _validEvidence.length == evidenceIds.length;
+  bool get allInterviewsCompleted => _validInterviews.length == interviewRequirements.length;
   Set<String> get availableLinks => linkRequirements.entries
-      .where((entry) => collectedEvidence.containsAll(entry.value))
+      .where((entry) => _validEvidence.containsAll(entry.value))
       .map((entry) => entry.key).toSet();
   Set<String> get availableInterviews => interviewRequirements.entries
-      .where((entry) => collectedEvidence.contains(entry.value))
+      .where((entry) => _validEvidence.contains(entry.value))
       .map((entry) => entry.key).toSet();
 
   MysteryCaseEngine collectEvidence(String id) {
     if (!evidenceIds.contains(id)) return this;
     return MysteryCaseEngine(
-      collectedEvidence: {...collectedEvidence, id},
-      connectedLinks: connectedLinks,
-      interviewedSuspects: interviewedSuspects,
-      suspectId: suspectId,
+      collectedEvidence: {..._validEvidence, id},
+      connectedLinks: _validLinks,
+      interviewedSuspects: _validInterviews,
+      suspectId: suspectId != null && _validInterviews.contains(suspectId)
+          ? suspectId : null,
     );
   }
 
   MysteryCaseEngine connectEvidence(String linkId) {
     if (!availableLinks.contains(linkId)) return this;
     return MysteryCaseEngine(
-      collectedEvidence: collectedEvidence,
-      connectedLinks: {...connectedLinks, linkId},
-      interviewedSuspects: interviewedSuspects,
-      suspectId: suspectId,
+      collectedEvidence: _validEvidence,
+      connectedLinks: {..._validLinks, linkId},
+      interviewedSuspects: _validInterviews,
+      suspectId: suspectId != null && _validInterviews.contains(suspectId)
+          ? suspectId : null,
     );
   }
 
   MysteryCaseEngine interviewSuspect(String id) {
     if (!availableInterviews.contains(id)) return this;
     return MysteryCaseEngine(
-      collectedEvidence: collectedEvidence,
-      connectedLinks: connectedLinks,
-      interviewedSuspects: {...interviewedSuspects, id},
-      suspectId: suspectId,
+      collectedEvidence: _validEvidence,
+      connectedLinks: _validLinks,
+      interviewedSuspects: {..._validInterviews, id},
+      suspectId: suspectId != null && _validInterviews.contains(suspectId)
+          ? suspectId : null,
     );
   }
 
   MysteryCaseEngine selectSuspect(String id) {
-    if (!interviewedSuspects.contains(id)) return this;
+    if (!_validInterviews.contains(id)) return this;
     return MysteryCaseEngine(
-      collectedEvidence: collectedEvidence,
-      connectedLinks: connectedLinks,
-      interviewedSuspects: interviewedSuspects,
+      collectedEvidence: _validEvidence,
+      connectedLinks: _validLinks,
+      interviewedSuspects: _validInterviews,
       suspectId: id,
     );
   }
 
   MysteryOutcome evaluate() {
     if (!allEvidenceCollected || !allInterviewsCompleted || suspectId == null ||
-        !interviewedSuspects.contains(suspectId) || connectedLinks.isEmpty) {
+        !_validInterviews.contains(suspectId) || _validLinks.isEmpty) {
       return MysteryOutcome.incomplete;
     }
     if (suspectId != 'archivist') return MysteryOutcome.incorrect;
-    return connectedLinks.length == linkRequirements.length
+    return _validLinks.length == linkRequirements.length
         ? MysteryOutcome.correct : MysteryOutcome.partial;
   }
 
   Map<String, Object?> toMap() => {
-    'collectedEvidence': collectedEvidence.toList(),
-    'connectedLinks': connectedLinks.toList(),
-    'interviewedSuspects': interviewedSuspects.toList(),
+    'collectedEvidence': _validEvidence.toList(),
+    'connectedLinks': _validLinks.toList(),
+    'interviewedSuspects': _validInterviews.toList(),
     'suspectId': suspectId,
   };
 
