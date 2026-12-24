@@ -301,18 +301,21 @@ class _ChatHubPageState extends State<ChatHubPage> {
     title.dispose();
     description.dispose();
     if (values == null || values[0].isEmpty || !mounted) return;
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !_api.isLoggedIn) return;
     setState(() => _busy = true);
     try {
       final id = await _api.createGroup(values[0], values[1]);
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       await _load();
-      if (!mounted) return;
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       setState(() => _section = 2);
       await Navigator.push(context, MaterialPageRoute(
         builder: (_) => ChatThreadPage(destinationId: id, title: values[0], isRoom: true, canManageGroup: true, isGroup: true, currentUserRole: 'owner'),
       ));
-      await _load();
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) await _load();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
     } finally {
