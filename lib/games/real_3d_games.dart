@@ -89,7 +89,11 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       setState(() {
         _tickCount++;
         final boosting = _boostTicks > 0;
-        _hazardZ += (boosting ? 8.2 : 5.2) * .05;
+        // The course becomes progressively faster as the finish approaches,
+        // keeping later seconds meaningfully harder without a sudden jump.
+        final elapsedSeconds = 45 - _time;
+        final courseSpeed = 5.2 + (elapsedSeconds * .045).clamp(0.0, 2.0);
+        _hazardZ += (boosting ? courseSpeed + 2.4 : courseSpeed) * .05;
         if (_hazardZ >= 2.0) {
           if (_hazard == _lane) { _finish('برخورد با مانع؛ مسابقه پایان یافت.'); return; }
           _hazard = math.Random().nextInt(3);
@@ -126,7 +130,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-        _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
+        _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()), _stat('سطح', (1 + ((45 - _time) ~/ 12)).toString()),
       ])),
       Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
