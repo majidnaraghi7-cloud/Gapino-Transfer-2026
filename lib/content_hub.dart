@@ -96,9 +96,34 @@ class _BooksPageState extends State<BooksPage> {
     if (mounted) setState(() => saved = (prefs.getStringList('gapino_saved_books') ?? []).toSet());
   }
   Future<void> _toggle(String id) async {
-    setState(() { saved.contains(id) ? saved.remove(id) : saved.add(id); });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('gapino_saved_books', saved.toList());
+    final wasSaved = saved.contains(id);
+    setState(() {
+      if (wasSaved) {
+        saved.remove(id);
+      } else {
+        saved.add(id);
+      }
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final persisted = await prefs.setStringList(
+        'gapino_saved_books',
+        saved.toList()..sort(),
+      );
+      if (!persisted) throw StateError('ذخیره نشان‌شده‌ها انجام نشد.');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (wasSaved) {
+          saved.add(id);
+        } else {
+          saved.remove(id);
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ذخیره کتاب انجام نشد؛ دوباره تلاش کن.')),
+      );
+    }
   }
   @override
   void dispose() { searchController.dispose(); super.dispose(); }
@@ -154,9 +179,34 @@ class _FilmsPageState extends State<FilmsPage> {
     if (mounted) setState(() => saved = (prefs.getStringList('gapino_saved_films') ?? []).toSet());
   }
   Future<void> _toggle(String id) async {
-    setState(() { saved.contains(id) ? saved.remove(id) : saved.add(id); });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('gapino_saved_films', saved.toList());
+    final wasSaved = saved.contains(id);
+    setState(() {
+      if (wasSaved) {
+        saved.remove(id);
+      } else {
+        saved.add(id);
+      }
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final persisted = await prefs.setStringList(
+        'gapino_saved_films',
+        saved.toList()..sort(),
+      );
+      if (!persisted) throw StateError('ذخیره نشان‌شده‌ها انجام نشد.');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (wasSaved) {
+          saved.add(id);
+        } else {
+          saved.remove(id);
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ذخیره فیلم انجام نشد؛ دوباره تلاش کن.')),
+      );
+    }
   }
   @override
   void dispose() { searchController.dispose(); super.dispose(); }
