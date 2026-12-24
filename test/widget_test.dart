@@ -120,19 +120,16 @@ void main() {
   });
 
   testWidgets('Advertising drafts reload into the newly active account', (WidgetTester tester) async {
-    // Reset the mock before touching the preferences singleton, then clear
-    // only auth state. Account-scoped advertising drafts must remain intact.
-    SharedPreferences.setMockInitialValues({});
+    // Seed account-scoped drafts before the preferences singleton is first
+    // accessed. This avoids order-dependent mock initialization across tests.
+    SharedPreferences.setMockInitialValues({
+      'gapino_ad_drafts_account-a':
+          '[{"title":"Draft A","description":"Private A"}]',
+      'gapino_ad_drafts_account-b':
+          '[{"title":"Draft B","description":"Private B"}]',
+    });
     await ApiService.instance.logout();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      'gapino_ad_drafts_account-a',
-      '[{"title":"Draft A","description":"Private A"}]',
-    );
-    await prefs.setString(
-      'gapino_ad_drafts_account-b',
-      '[{"title":"Draft B","description":"Private B"}]',
-    );
     expect(prefs.getString('gapino_ad_drafts_account-a'), contains('Draft A'));
     ApiService.instance.currentUser = {'id': 'account-a'};
     await tester.pumpWidget(const MaterialApp(
