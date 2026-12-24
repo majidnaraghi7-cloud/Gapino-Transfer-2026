@@ -76,7 +76,7 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
             title: 'طرح‌ها در دسترس نیستند',
             message: 'اتصال امن به سرور برقرار نشد. لطفاً دوباره تلاش کنید.',
             action: TextButton.icon(
-              onPressed: () => setState(() => _plans = api.goldPlans()),
+              onPressed: () => setState(() => _plans = Future<List<Map<String, dynamic>>>.sync(() => api.goldPlans())),
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('تلاش دوباره'),
             ),
