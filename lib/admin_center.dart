@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 
-const _gold = Color(0xFFFFC857);
-const _bg = Color(0xFF100D1B);
-const _panel = Color(0xFF211A32);
+const _gold = Color(0xFFFFD27A);
+const _bg = Color(0xFF100D16);
+const _panel = Color(0xFF24171D);
 
 class AdminCenterPage extends StatefulWidget {
   const AdminCenterPage({super.key});
