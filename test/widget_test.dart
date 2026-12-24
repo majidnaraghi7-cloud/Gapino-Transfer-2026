@@ -153,7 +153,8 @@ void main() {
 
   testWidgets('Gold hub keeps wallet and subscription under one destination', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: GoldHubPage()));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
 
     expect(find.text('اشتراک Gold'), findsOneWidget);
     expect(find.text('کیف پول و تراکنش‌ها'), findsOneWidget);
