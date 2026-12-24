@@ -600,6 +600,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const Text('دستاوردهای دائمی', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
               Text('تعداد پیروزی‌ها: $_raceWins', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(height: 8),
+              SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: _showHallOfFame, icon: const Icon(Icons.emoji_events, color: Color(0xFFFFC857)), label: const Text('ورود به تالار افتخارات', style: TextStyle(color: Color(0xFFFFC857))), style: OutlinedButton.styleFrom(side: BorderSide(color: const Color(0xFFFFC857).withValues(alpha: .5)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
               _achievementRow('first_win', 'اولین پیروزی'),
               _achievementRow('five_wins', 'پنج پیروزی'),
               _achievementRow('mission_chain', 'زنجیره پنج مأموریت'),
@@ -831,6 +833,59 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       if (parts.length >= 3) best = max(best, int.tryParse(parts[2]) ?? 0);
     }
     return best;
+  }
+
+  void _showHallOfFame() {
+    final awards = <(String, String, String, IconData)>[
+      ('first_win', 'اولین پیروزی', 'ثبت نخستین برد در مسابقه', Icons.flag),
+      ('five_wins', 'پنج پیروزی', 'رسیدن به پنج برد ثبت‌شده', Icons.emoji_events),
+      ('mission_chain', 'زنجیره مأموریت', 'تکمیل زنجیره پنج مأموریت', Icons.bolt),
+      ('speed_demon', 'سلطان سرعت', 'کسب امتیاز ۵۰۰ در مسابقه', Icons.speed),
+      ('drift_master', 'استاد دریفت', 'ثبت پنج دریفت موفق', Icons.tire_repair),
+      ('weekly_champion', 'قهرمان هفتگی', 'دریافت جایزه رویداد هفتگی', Icons.workspace_premium),
+    ];
+    final unlocked = awards.where((award) => _unlockedAchievements.contains(award.$1)).length;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: const Color(0xFF171018),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: const Color(0xFFFF79B8).withValues(alpha: .45))),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.emoji_events, color: Color(0xFFFFC857), size: 28),
+              const SizedBox(width: 9),
+              const Expanded(child: Text('تالار افتخارات راننده', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
+              IconButton(onPressed: () => Navigator.pop(dialogContext), icon: const Icon(Icons.close, color: Colors.white70)),
+            ]),
+            Text('$unlocked از ${awards.length} نشان دریافت شده • $_raceWins پیروزی', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+            const SizedBox(height: 10),
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: unlocked / awards.length, minHeight: 8, backgroundColor: Colors.white12, color: const Color(0xFFFFC857))),
+            const SizedBox(height: 12),
+            Flexible(child: SingleChildScrollView(child: Column(children: awards.map((award) {
+              final earned = _unlockedAchievements.contains(award.$1);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(color: earned ? const Color(0xFF33252B) : const Color(0xFF211B23), borderRadius: BorderRadius.circular(14), border: Border.all(color: earned ? const Color(0xFFFFC857).withValues(alpha: .55) : Colors.white12)),
+                child: Row(children: [
+                  Icon(award.$4, color: earned ? const Color(0xFFFFC857) : Colors.white30, size: 25),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(award.$2, style: TextStyle(color: earned ? Colors.white : Colors.white54, fontWeight: FontWeight.bold, fontSize: 12)),
+                    Text(award.$3, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                  ])),
+                  Icon(earned ? Icons.verified : Icons.lock_outline, color: earned ? Colors.greenAccent : Colors.white30, size: 18),
+                ]),
+              );
+            }).toList())),
+            const SizedBox(height: 4),
+            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('بستن', style: TextStyle(color: Color(0xFFFF79B8))))),
+          ]),
+        ),
+      ),
+    );
   }
 
   Widget _achievementRow(String id, String title) => Padding(
