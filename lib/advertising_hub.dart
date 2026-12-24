@@ -88,7 +88,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   Future<bool> _saveDraft(Map<String, dynamic> draft) async {
     // Never carry drafts loaded for one account into another account's bucket.
     final ownerKey = _activeDraftsKey;
-    if (ownerKey != _draftsKey) return false;
+    if (ownerKey != _draftsKey || _draftStorageIssue) return false;
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) {
