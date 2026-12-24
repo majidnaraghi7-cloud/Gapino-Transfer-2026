@@ -28,6 +28,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   bool _dailyChallengeClaimed = false;
   String _dailyDateKey = '';
   int _weeklyRaceCount = 0, _weeklyCupPoints = 0;
+  int _seasonRaces = 0, _seasonPoints = 0, _seasonWins = 0, _knockoutWins = 0;
+  String _seasonPeriodKey = '';
   bool _weeklyRewardClaimed = false;
   String _weeklyPeriodKey = '';
   List<String> _raceHistory = <String>[];
@@ -42,6 +44,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int get _driverLevel => (_driverXp ~/ 100) + 1;
   int get _levelProgress => _driverXp % 100;
   String get _todayKey => DateTime.now().toIso8601String().substring(0, 10);
+  String get _seasonKey => DateTime.now().toIso8601String().substring(0, 7);
+  String get _seasonRank => _seasonPoints >= 12000 ? 'قهرمان' : _seasonPoints >= 8000 ? 'الماسی' : _seasonPoints >= 4000 ? 'طلایی' : _seasonPoints >= 1500 ? 'نقره‌ای' : 'برنزی';
   String get _weeklyKey {
     final now = DateTime.now();
     final monday = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - 1));
@@ -99,6 +103,24 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (!mounted) return;
     setState(() {
       _raceWins = prefs.getInt('speed_race_wins_v1') ?? 0;
+      _seasonPeriodKey = prefs.getString('speed_race_season_period_v1') ?? '';
+      if (_seasonPeriodKey != _seasonKey) {
+        _seasonPeriodKey = _seasonKey;
+        _seasonRaces = 0;
+        _seasonPoints = 0;
+        _seasonWins = 0;
+        _knockoutWins = 0;
+        prefs.setString('speed_race_season_period_v1', _seasonPeriodKey);
+        prefs.setInt('speed_race_season_races_v1', 0);
+        prefs.setInt('speed_race_season_points_v1', 0);
+        prefs.setInt('speed_race_season_wins_v1', 0);
+        prefs.setInt('speed_race_knockout_wins_v1', 0);
+      } else {
+        _seasonRaces = prefs.getInt('speed_race_season_races_v1') ?? 0;
+        _seasonPoints = prefs.getInt('speed_race_season_points_v1') ?? 0;
+        _seasonWins = prefs.getInt('speed_race_season_wins_v1') ?? 0;
+        _knockoutWins = prefs.getInt('speed_race_knockout_wins_v1') ?? 0;
+      }
       _garageCredits = prefs.getInt('speed_race_garage_credits_v1') ?? 0;
       _driverXp = prefs.getInt('speed_race_driver_xp_v1') ?? 0;
       _dailyDateKey = prefs.getString('speed_race_daily_date_v1') ?? '';
@@ -151,6 +173,21 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (_driftTicks >= 5) unlocked.add('drift_master');
     _weeklyRaceCount++;
     _weeklyCupPoints += max(0, _score);
+    _seasonRaces++;
+    _seasonPoints += max(0, _score);
+    final seasonWon = _score > _rivalScore;
+    if (seasonWon) {
+      _seasonWins++;
+      _knockoutWins++;
+      if (_knockoutWins >= 3) {
+        _garageCredits += 120;
+        _driverXp += 100;
+        _knockoutWins = 0;
+        _message = 'قهرمانی حذفی! ۱۲۰ اعتبار و ۱۰۰ XP دریافت کردی.';
+      }
+    } else {
+      _knockoutWins = 0;
+    }
     if (_weeklyRaceCount >= 3 && !_weeklyRewardClaimed) {
       _weeklyRewardClaimed = true;
       final rewardCredits = _weeklyCupPoints >= 1800 ? 180 : _weeklyCupPoints >= 1200 ? 140 : 100;
@@ -170,6 +207,11 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     await prefs.setInt('speed_race_daily_progress_v1', _dailyProgress);
     await prefs.setBool('speed_race_daily_claimed_v1', _dailyChallengeClaimed);
     await prefs.setString('speed_race_daily_date_v1', _dailyDateKey);
+    await prefs.setInt('speed_race_season_races_v1', _seasonRaces);
+    await prefs.setInt('speed_race_season_points_v1', _seasonPoints);
+    await prefs.setInt('speed_race_season_wins_v1', _seasonWins);
+    await prefs.setInt('speed_race_knockout_wins_v1', _knockoutWins);
+    await prefs.setString('speed_race_season_period_v1', _seasonPeriodKey);
     await prefs.setInt('speed_race_weekly_races_v1', _weeklyRaceCount);
     await prefs.setInt('speed_race_weekly_points_v1', _weeklyCupPoints);
     await prefs.setBool('speed_race_weekly_claimed_v1', _weeklyRewardClaimed);
@@ -509,6 +551,11 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               Row(children: [Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (_weeklyRaceCount / 3).clamp(0.0, 1.0), minHeight: 7, backgroundColor: Colors.white12, color: const Color(0xFFFFC857)))), const SizedBox(width: 8), Text('${_weeklyRaceCount.clamp(0, 3)}/۳', style: const TextStyle(color: Colors.white70, fontSize: 11))]),
               Text('امتیاز جام این هفته: $_weeklyCupPoints • رتبه: ${_weeklyCupPoints >= 1800 ? 'طلایی' : _weeklyCupPoints >= 1200 ? 'نقره‌ای' : 'برنزی'}', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 11)),
               Text(_weeklyRewardClaimed ? 'جایزه جام دریافت شد.' : 'جوایز پس از سه مسابقه: برنزی ۱۰۰/۸۰ XP • نقره‌ای ۱۴۰/۱۱۰ XP • طلایی ۱۸۰/۱۴۰ XP (اعتبار/XP)', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+              const SizedBox(height: 8),
+              const Text('جدول فصل ماهانه', style: TextStyle(color: Color(0xFFFFC857), fontSize: 12, fontWeight: FontWeight.bold)),
+              Text('فصل $_seasonPeriodKey • رتبه: $_seasonRank', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 12, fontWeight: FontWeight.bold)),
+              Text('امتیاز فصل: $_seasonPoints • مسابقات: $_seasonRaces • پیروزی‌ها: $_seasonWins', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              Text('مسیر حذفی: $_knockoutWins از ۳ پیروزی متوالی تا فینال', style: const TextStyle(color: Colors.white54, fontSize: 11)),
               const SizedBox(height: 8),
               const Text('عملکرد به تفکیک خودرو', style: TextStyle(color: Color(0xFFFFC857), fontSize: 12, fontWeight: FontWeight.bold)),
               ...List.generate(_cars.length, (index) => _carPerformanceRow(index)),
