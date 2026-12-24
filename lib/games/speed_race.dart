@@ -24,6 +24,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _missionChain = 0;
   int _raceWins = 0;
   int _driverXp = 0, _lastXpReward = 0;
+  int _dailyProgress = 0, _dailyLoginReward = 0;
+  bool _dailyChallengeClaimed = false;
+  String _dailyDateKey = '';
   List<String> _raceHistory = <String>[];
   Set<String> _unlockedAchievements = <String>{};
   bool _missionClaimed = false;
@@ -35,6 +38,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   static const _carUnlockLevels = [1, 3, 5];
   int get _driverLevel => (_driverXp ~/ 100) + 1;
   int get _levelProgress => _driverXp % 100;
+  String get _todayKey => DateTime.now().toIso8601String().substring(0, 10);
+  int get _dailyChallengeType => DateTime.now().difference(DateTime(2026, 1, 1)).inDays % 3;
+  int get _dailyChallengeTarget => _dailyChallengeType == 0 ? 5 : 3;
+  String get _dailyChallengeTitle => switch (_dailyChallengeType) {
+    0 => 'چالش روزانه: پنج بار تغییر مسیر',
+    1 => 'چالش روزانه: سه بار نیترو',
+    _ => 'چالش روزانه: سه بار دریفت',
+  };
+  String get _dailyChallengeAction => ['lane', 'nitro', 'drift'][_dailyChallengeType];
   bool _isCarUnlocked(int index) => _driverLevel >= _carUnlockLevels[index];
   static const _weatherOptions = ['آفتابی', 'بارانی', 'مه‌آلود'];
 
@@ -79,6 +91,24 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (!mounted) return;
     setState(() {
       _raceWins = prefs.getInt('speed_race_wins_v1') ?? 0;
+      _dailyDateKey = prefs.getString('speed_race_daily_date_v1') ?? '';
+      if (_dailyDateKey != _todayKey) {
+        _dailyDateKey = _todayKey;
+        _dailyProgress = 0;
+        _dailyChallengeClaimed = false;
+        _dailyLoginReward = 20;
+        _garageCredits += _dailyLoginReward;
+        _driverXp += 15;
+        prefs.setInt('speed_race_garage_credits_v1', _garageCredits);
+        prefs.setInt('speed_race_driver_xp_v1', _driverXp);
+        prefs.setInt('speed_race_daily_progress_v1', 0);
+        prefs.setBool('speed_race_daily_claimed_v1', false);
+        prefs.setString('speed_race_daily_date_v1', _dailyDateKey);
+      } else {
+        _dailyProgress = prefs.getInt('speed_race_daily_progress_v1') ?? 0;
+        _dailyChallengeClaimed = prefs.getBool('speed_race_daily_claimed_v1') ?? false;
+      }
+      _garageCredits = prefs.getInt('speed_race_garage_credits_v1') ?? _garageCredits;
       _driverXp = prefs.getInt('speed_race_driver_xp_v1') ?? 0;
       final savedCar = prefs.getInt('speed_race_car_index_v1') ?? 0;
       _carIndex = savedCar >= 0 && savedCar < _cars.length && _driverLevel >= _carUnlockLevels[savedCar] ? savedCar : 0;
@@ -100,6 +130,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (history.length > 20) history.removeRange(20, history.length);
     await prefs.setInt('speed_race_wins_v1', wins);
     await prefs.setInt('speed_race_driver_xp_v1', _driverXp);
+    await prefs.setInt('speed_race_garage_credits_v1', _garageCredits);
+    await prefs.setInt('speed_race_daily_progress_v1', _dailyProgress);
+    await prefs.setBool('speed_race_daily_claimed_v1', _dailyChallengeClaimed);
+    await prefs.setString('speed_race_daily_date_v1', _dailyDateKey);
     await prefs.setInt('speed_race_car_index_v1', _carIndex);
     await prefs.setStringList('speed_race_achievements_v1', unlocked.toList());
     await prefs.setStringList('speed_race_history_v1', history);
@@ -207,10 +241,34 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     _rivalScore += 1 + difficulty;
   }
 
+  void _recordDailyAction(String action) {
+    if (_dailyChallengeClaimed || action != _dailyChallengeAction) return;
+    _dailyProgress = min(_dailyChallengeTarget, _dailyProgress + 1);
+    if (_dailyProgress >= _dailyChallengeTarget) {
+      _dailyChallengeClaimed = true;
+      _garageCredits += 30;
+      _driverXp += 25;
+      _message = 'چالش روزانه تکمیل شد؛ ۳۰ اعتبار و ۲۵ تجربه دریافت کردی!';
+    }
+    unawaited(_persistDailyProgress());
+  }
+
+  Future<void> _persistDailyProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('speed_race_garage_credits_v1', _garageCredits);
+    await prefs.setInt('speed_race_driver_xp_v1', _driverXp);
+    await prefs.setInt('speed_race_daily_progress_v1', _dailyProgress);
+    await prefs.setBool('speed_race_daily_claimed_v1', _dailyChallengeClaimed);
+    await prefs.setString('speed_race_daily_date_v1', _todayKey);
+  }
+
   void _changeLane(int lane) {
     if (!_running || lane < 0 || lane > 2) return;
     setState(() {
-      if (lane != _lane && _missionAction == 'lane') _missionProgress++;
+      if (lane != _lane) {
+        if (_missionAction == 'lane') _missionProgress++;
+        _recordDailyAction('lane');
+      }
       _lane = lane;
       if (_collisionWarning) {
         _collisionWarning = false;
@@ -223,6 +281,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (!_running || _nitro < 25) return;
     setState(() {
       if (_missionAction == 'nitro') _missionProgress++;
+      _recordDailyAction('nitro');
       _nitro -= 25;
       _nitroActive = true;
       _message = 'نیترو فعال شد! از رقیب فاصله بگیر.';
@@ -233,6 +292,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (!_running) return;
     setState(() {
       if (_missionAction == 'drift') _missionProgress++;
+      _recordDailyAction('drift');
       _driftTicks = 3;
       _policeHeat = max(0, _policeHeat - 12);
       _message = 'دریفت موفق؛ امتیاز اضافه و کاهش تعقیب پلیس!';
@@ -395,6 +455,13 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const SizedBox(height: 5),
               ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: _levelProgress / 100, minHeight: 8, backgroundColor: Colors.white12, color: const Color(0xFFFF79B8))),
               const Text('خودروها در سطح‌های ۱، ۳ و ۵ باز می‌شوند.', style: TextStyle(color: Colors.white54, fontSize: 10)),
+              const SizedBox(height: 10),
+              Text('جایزه ورود امروز: ${_dailyLoginReward > 0 ? '+${_dailyLoginReward} اعتبار و ۱۵ XP' : 'دریافت‌شده'}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              const SizedBox(height: 6),
+              Text(_dailyChallengeTitle, style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Row(children: [Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: _dailyProgress / _dailyChallengeTarget, minHeight: 7, backgroundColor: Colors.white12, color: const Color(0xFFFF79B8)))), const SizedBox(width: 8), Text('$_dailyProgress/${_dailyChallengeTarget}', style: const TextStyle(color: Colors.white70, fontSize: 11))]),
+              Text(_dailyChallengeClaimed ? 'چالش امروز تکمیل شد • پاداش ۳۰ اعتبار و ۲۵ XP دریافت شد.' : 'پاداش تکمیل: ۳۰ اعتبار + ۲۵ XP', style: const TextStyle(color: Colors.white54, fontSize: 10)),
               const SizedBox(height: 8),
               const Text('عملکرد به تفکیک خودرو', style: TextStyle(color: Color(0xFFFFC857), fontSize: 12, fontWeight: FontWeight.bold)),
               ...List.generate(_cars.length, (index) => _carPerformanceRow(index)),
