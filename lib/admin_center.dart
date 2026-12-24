@@ -145,6 +145,14 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   }) async {
     if (_busyActions.contains(key)) return;
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('برای انجام عملیات مدیریتی ابتدا وارد حساب مجاز شوید.')),
+        );
+      }
+      return;
+    }
     setState(() => _busyActions.add(key));
     try {
       await action();
