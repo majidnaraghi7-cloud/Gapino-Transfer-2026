@@ -447,10 +447,10 @@ class PageTitle extends StatelessWidget {
         Row(children: [
           Container(width: 4, height: 27, decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [accent ?? gold, purple]),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [accent ?? gold, purple]),
           )),
           const SizedBox(width: 10),
-          Expanded(child: Text(title, style: const TextStyle(
+          Expanded(child: Text(title, style: TextStyle(
             fontSize: 25, fontWeight: FontWeight.w900, color: accent ?? gold, height: 1.35,
           ))),
         ]),
