@@ -80,7 +80,10 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   }
   String get _localDraftsKey => 'gapino_ad_drafts_${api.currentUser?['id']?.toString() ?? ''}';
 
+  int _localDraftLoadVersion = 0;
+
   Future<void> _loadLocalAdDrafts() async {
+    final version = ++_localDraftLoadVersion;
     final userId = api.currentUser?['id']?.toString();
     if (userId == null || userId.isEmpty) {
       if (mounted) setState(() { _localAdDrafts = []; _loadingLocalDrafts = false; });
@@ -95,10 +98,10 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
           : (jsonDecode(raw) as List)
               .map((item) => Map<String, dynamic>.from(item as Map))
               .toList();
-      if (!mounted || key != _localDraftsKey) return;
+      if (!mounted || version != _localDraftLoadVersion || key != _localDraftsKey) return;
       setState(() { _localAdDrafts = loaded; _loadingLocalDrafts = false; });
     } catch (error) {
-      if (mounted && key == _localDraftsKey) {
+      if (mounted && version == _localDraftLoadVersion && key == _localDraftsKey) {
         setState(() { _localAdDrafts = []; _loadingLocalDrafts = false; });
         message('خواندن پیش‌نویس‌های محلی ممکن نشد: $error');
       }
