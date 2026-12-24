@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
 import 'advertising_hub.dart';
 
@@ -13,12 +15,15 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   final panel = const Color(0xFF211A32);
   bool busy = false;
   bool _ready = false;
+  List<Map<String, dynamic>> _localDrafts = [];
+  String? _draftOwnerKey;
   late Future<List<Map<String,dynamic>>> ads;
   late Future<List<Map<String,dynamic>>> services;
   @override
   void initState(){super.initState();_initialize();}
   Future<void> _initialize() async {
     await api.restore();
+    await _loadLocalDrafts();
     if (!mounted) return;
     if (api.configured && api.isLoggedIn) {
       setState(() { reload(); _ready = true; });
@@ -28,6 +33,65 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   }
   void reload(){ads=api.advertisements();services=api.services();}
   void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+
+  Future<void> _loadLocalDrafts() async {
+    final ownerId = api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty) return;
+    final ownerKey = 'gapino_ad_drafts_$ownerId';
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(ownerKey);
+    var drafts = <Map<String, dynamic>>[];
+    if (raw != null) {
+      try {
+        drafts = (jsonDecode(raw) as List)
+            .map((item) => Map<String, dynamic>.from(item as Map))
+            .toList();
+      } catch (_) {
+        drafts = [];
+      }
+    }
+    if (!mounted || api.currentUser?['id']?.toString() != ownerId) return;
+    setState(() {
+      _draftOwnerKey = ownerKey;
+      _localDrafts = drafts;
+    });
+  }
+
+  Widget localDraftsSection() => Card(
+    color: panel,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(child: Text('پیش‌نویس‌های همین حساب',
+              style: TextStyle(color: gold, fontWeight: FontWeight.bold))),
+            Text('${_localDrafts.length} مورد',
+              style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          ]),
+          const SizedBox(height: 8),
+          if (_localDrafts.isEmpty)
+            const Text('پیش‌نویس محلی‌ای برای این حساب ثبت نشده است.',
+              style: TextStyle(color: Colors.white60))
+          else
+            ..._localDrafts.map((draft) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.drafts_outlined, color: Color(0xFFFFC857)),
+              title: Text((draft['title'] ?? 'بدون عنوان').toString()),
+              subtitle: Text(
+                '${draft['duration_hours'] ?? 24} ساعت • ذخیره‌شده روی این دستگاه',
+              ),
+            )),
+          const Text(
+            'پیش‌نویس‌ها فقط متعلق به حساب واردشده‌اند و تا زمان ارسال و تأیید سرور منتشر نمی‌شوند.',
+            style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Future<void> submitAd() async {
     final t=TextEditingController(),d=TextEditingController(),i=TextEditingController();
     int h=12;
@@ -116,6 +180,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       card(Icons.campaign,'تبلیغات تصویری','ثبت آگهی با مدت ۱۲، ۲۴ یا ۳۶ ساعت',submitAd),
       card(Icons.storefront,'بازار خدمات','معرفی مشاغل و خدمات؛ انتشار پس از بررسی مدیر',submitService),
       adsSection(),
+      localDraftsSection(),
       section('خدمات منتشرشده',services,'title'),
       if(admin)adminPanel(),
       if(busy)const LinearProgressIndicator(),
