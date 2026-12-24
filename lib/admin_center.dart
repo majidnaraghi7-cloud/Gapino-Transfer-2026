@@ -292,12 +292,32 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
     child:TextField(controller:controller,keyboardType:TextInputType.number,
       style:const TextStyle(color:Colors.white),decoration:InputDecoration(
         labelText:label,labelStyle:const TextStyle(color:Colors.white60),
-        filled:true,fillColor:_bg,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12)))));
+        filled:true,fillColor:const Color(0xFF171219),
+        contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:14),
+        enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),
+          borderSide:BorderSide(color:_gold.withValues(alpha:.14))),
+        focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),
+          borderSide:const BorderSide(color:_gold,width:1.3)))));
 
   Widget _surface(Widget child) => Container(
     margin: const EdgeInsets.fromLTRB(14, 7, 14, 7), padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: _gold.withValues(alpha:.18))),
+    decoration: BoxDecoration(
+      color: _panel,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: _gold.withValues(alpha: .22)),
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF302129), Color(0xFF20171D)],
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: .22),
+          blurRadius: 18,
+          offset: const Offset(0, 7),
+        ),
+      ],
+    ),
     child: child,
   );
 
@@ -308,7 +328,18 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
     appBar: AppBar(
-      backgroundColor: _bg, title: const Text('مرکز مدیریت گپینو', style: TextStyle(color:_gold, fontWeight:FontWeight.bold)),
+      elevation: 0,
+      backgroundColor: _bg,
+      flexibleSpace: const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF321D27), Color(0xFF100D16)],
+          ),
+        ),
+      ),
+      title: const Text('مرکز مدیریت گپینو', style: TextStyle(color:_gold, fontWeight:FontWeight.w900, letterSpacing: .2)),
       actions: [
         if (_partialLoadIssue)
           const Padding(
@@ -320,7 +351,17 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
           ),
         IconButton(onPressed:_load, tooltip:'تازه‌سازی اطلاعات', icon:const Icon(Icons.refresh_rounded)),
       ],
-      bottom: TabBar(controller:_tabs, isScrollable:true, indicatorColor:_gold, labelColor:_gold,
+      bottom: TabBar(
+        controller: _tabs,
+        isScrollable: true,
+        indicatorColor: _gold,
+        indicatorWeight: 3,
+        indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: Colors.white10,
+        labelColor: _gold,
+        unselectedLabelColor: Colors.white54,
+        labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
         tabs: const [Tab(icon:Icon(Icons.flag_outlined),text:'گزارش‌ها'),Tab(icon:Icon(Icons.people_outline),text:'کاربران'),Tab(icon:Icon(Icons.receipt_long),text:'درآمد'),Tab(icon:Icon(Icons.history),text:'سوابق')]),
     ),
     body: _loading ? const Center(child:CircularProgressIndicator(color:_gold))
