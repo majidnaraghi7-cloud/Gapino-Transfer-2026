@@ -418,6 +418,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
   bool _casePaused = false;
   bool _progressLoading = true;
   bool _progressSaveFailed = false;
+  bool _rewardGranted = false;
   int _renderQuality = 3, _activeRenderTier = 1;
   int _qualitySampleCount = 0;
   double _qualityDeltaSum = 0;
@@ -594,6 +595,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
             _solved = saved['solved'] == true &&
                 evaluatedOutcome != MysteryOutcome.incomplete;
             _outcome = _solved ? evaluatedOutcome : null;
+            _rewardGranted = saved['rewardGranted'] == true;
           });
         }
       }
@@ -608,12 +610,14 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
     MysteryCaseEngine engine,
     bool solved,
     MysteryOutcome? outcome,
+    bool rewardGranted = false,
   ) async {
     try {
       await _progressStore.save(
         engine: engine,
         solved: solved,
         outcome: outcome,
+        rewardGranted: rewardGranted,
       );
       if (mounted && _progressSaveFailed) {
         setState(() => _progressSaveFailed = false);
@@ -627,9 +631,10 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
     final engine = _engine;
     final solved = _solved;
     final outcome = _outcome;
+    final rewardGranted = _rewardGranted;
     _saveQueue = _saveQueue
         .catchError((_) {})
-        .then((_) => _persistProgress(engine, solved, outcome));
+        .then((_) => _persistProgress(engine, solved, outcome, rewardGranted));
   }
 
   void _updateEngine(MysteryCaseEngine next) {
@@ -904,18 +909,20 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
           ]),
           const SizedBox(height:6),
           FilledButton.icon(
-            onPressed:_casePaused || _engine.evaluate(difficulty: widget.stage, stage: widget.stage)==MysteryOutcome.incomplete ? null : (){
+            onPressed:_casePaused || _engine.evaluate(difficulty: widget.stage, stage: widget.stage)==MysteryOutcome.incomplete ? null : () async {
+              final result = _engine.evaluate(difficulty: widget.stage, stage: widget.stage);
+              final outcomeScore = result == MysteryOutcome.correct
+                  ? 100 * widget.stage
+                  : result == MysteryOutcome.partial ? 45 * widget.stage : 0;
+              final grantReward = outcomeScore > 0 && !_rewardGranted;
               setState(() {
-                _outcome=_engine.evaluate(difficulty: widget.stage, stage: widget.stage);
-                _solved=true;
+                _outcome = result;
+                _solved = true;
+                if (grantReward) _rewardGranted = true;
               });
               _saveProgress();
-              final outcomeScore = _engine.evaluate(difficulty: widget.stage, stage: widget.stage) == MysteryOutcome.correct
-                  ? 100 * widget.stage
-                  : _engine.evaluate(difficulty: widget.stage, stage: widget.stage) == MysteryOutcome.partial
-                      ? 45 * widget.stage
-                      : 0;
-              if(outcomeScore>0) widget.onScore(outcomeScore);
+              await _saveQueue.catchError((_) {});
+              if (mounted && grantReward) widget.onScore(outcomeScore);
             },
             icon:const Icon(Icons.gavel_rounded),
             label:const Text('ثبت نتیجه پرونده'),
