@@ -218,7 +218,7 @@ Future<void> _openStageFlow(
   );
 }
 
-class _GameCard extends StatelessWidget {
+class _GameCard extends StatefulWidget {
   const _GameCard({
     required this.title,
     required this.english,
@@ -238,10 +238,22 @@ class _GameCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
+  State<_GameCard> createState() => _GameCardState();
+}
+
+class _GameCardState extends State<_GameCard> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: _pressed ? .975 : 1,
+    duration: const Duration(milliseconds: 130),
+    curve: Curves.easeOutCubic,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
-      onTap: onTap,
+      onHighlightChanged: (value) => setState(() => _pressed = value),
+      onTap: widget.onTap,
       borderRadius: BorderRadius.circular(27),
       child: Ink(
         height: 178,
@@ -252,15 +264,15 @@ class _GameCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              accent.withValues(alpha: .27),
+              widget.accent.withValues(alpha: .27),
               const Color(0xFF1C111D),
               const Color(0xFF09070D),
             ],
           ),
-          border: Border.all(color: accent.withValues(alpha: .55), width: 1.15),
+          border: Border.all(color: widget.accent.withValues(alpha: .55), width: 1.15),
           boxShadow: [
             BoxShadow(
-              color: accent.withValues(alpha: .18),
+              color: widget.accent.withValues(alpha: .18),
               blurRadius: 25,
               offset: const Offset(0, 11),
             ),
@@ -282,7 +294,7 @@ class _GameCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [accent.withValues(alpha: .24), accent.withValues(alpha: 0)],
+                    colors: [widget.accent.withValues(alpha: .24), widget.accent.withValues(alpha: 0)],
                   ),
                 ),
               ),
@@ -298,14 +310,14 @@ class _GameCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [accent.withValues(alpha: .42), const Color(0xFF111421)],
+                    colors: [widget.accent.withValues(alpha: .42), const Color(0xFF111421)],
                   ),
-                  border: Border.all(color: accent.withValues(alpha: .65)),
+                  border: Border.all(color: widget.accent.withValues(alpha: .65)),
                   boxShadow: [
-                    BoxShadow(color: accent.withValues(alpha: .24), blurRadius: 18),
+                    BoxShadow(color: widget.accent.withValues(alpha: .24), blurRadius: 18),
                   ],
                 ),
-                child: Icon(icon, size: 42, color: accent),
+                child: Icon(widget.icon, size: 42, color: widget.accent),
               ),
             ),
             Column(
@@ -317,28 +329,28 @@ class _GameCard extends StatelessWidget {
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: accent,
+                        color: widget.accent,
                         shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: accent, blurRadius: 8)],
+                        boxShadow: [BoxShadow(color: widget.accent, blurRadius: 8)],
                       ),
                     ),
                     const SizedBox(width: 9),
                     Text(
-                      english,
+                      widget.english,
                       style: TextStyle(
-                        color: accent,
+                        color: widget.accent,
                         fontSize: 9,
                         letterSpacing: 1.8,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                     const Spacer(),
-                    Icon(Icons.arrow_outward_rounded, color: accent, size: 19),
+                    Icon(Icons.arrow_outward_rounded, color: widget.accent, size: 19),
                   ],
                 ),
                 const Spacer(),
                 Text(
-                  title,
+                  widget.title,
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
@@ -349,7 +361,7 @@ class _GameCard extends StatelessWidget {
                 SizedBox(
                   width: MediaQuery.sizeOf(context).width * .67,
                   child: Text(
-                    description,
+                    widget.description,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5),
@@ -357,8 +369,8 @@ class _GameCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  tag,
-                  style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.w800),
+                  widget.tag,
+                  style: TextStyle(color: widget.accent, fontSize: 10, fontWeight: FontWeight.w800),
                 ),
               ],
             ),
@@ -366,5 +378,6 @@ class _GameCard extends StatelessWidget {
         ),
       ),
     ),
+    ),
   );
-}
+}}
