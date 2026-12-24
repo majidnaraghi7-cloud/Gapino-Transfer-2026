@@ -506,7 +506,19 @@ func _save_case_progress() -> void:
 
 func _load_case_progress() -> void:
 	if not FileAccess.file_exists(progress_file_path):
-		return
+		# Import the pre-bridge save only into the guest's first stage. Never
+		# expose an old shared save to a signed-in account or another stage.
+		if owner_id == "guest" and stage_number == 1 and FileAccess.file_exists("user://room13_progress.json"):
+			var legacy := FileAccess.open("user://room13_progress.json", FileAccess.READ)
+			if legacy != null:
+				var legacy_text := legacy.get_as_text()
+				legacy.close()
+				var migrated := FileAccess.open(progress_file_path, FileAccess.WRITE)
+				if migrated != null:
+					migrated.store_string(legacy_text)
+					migrated.close()
+		if not FileAccess.file_exists(progress_file_path):
+			return
 	var file := FileAccess.open(progress_file_path, FileAccess.READ)
 	if file == null:
 		_report_diagnostic("R13-LOAD-001", "بازیابی پیشرفت", "FileAccess.open failed: " + str(FileAccess.get_open_error()), true)
