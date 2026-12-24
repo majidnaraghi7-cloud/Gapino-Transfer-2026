@@ -114,7 +114,7 @@ $checks = [
         && strpos($api, "header('Vary: Origin');") !== false,
     'message sends enforce conversation membership and bilateral block restrictions' =>
         strpos($api, "SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u") !== false
-        && strpos($api, "JOIN user_blocks b ON (b.blocker_id=peer.user_id AND b.blocked_id=\$me)") !== false
+        && strpos($api, "JOIN user_blocks b ON (b.blocker_id=peer.user_id AND b.blocked_id=:me)") !== false
         && strpos($api, "ارسال پیام به‌دلیل مسدودسازی امکان‌پذیر نیست") !== false,
     'message replies must reference a message in the same destination' =>
         strpos($api, "SELECT id FROM messages WHERE id=:id AND conversation_id=:destination") !== false
