@@ -77,13 +77,27 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
     // Never carry drafts loaded for one account into another account's bucket.
     final ownerKey = _activeDraftsKey;
     if (ownerKey != _draftsKey) return false;
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return false;
-    final nextDrafts = [draft, ..._drafts];
-    await prefs.setString(ownerKey, jsonEncode(nextDrafts));
-    if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return false;
-    setState(() => _drafts = nextDrafts);
-    return true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) {
+        return false;
+      }
+      final nextDrafts = [draft, ..._drafts];
+      // SharedPreferences reports whether the write reached its backing store.
+      // Never show a draft as saved when persistence was rejected.
+      final persisted = await prefs.setString(ownerKey, jsonEncode(nextDrafts));
+      if (!persisted ||
+          !mounted ||
+          ownerKey != _activeDraftsKey ||
+          ownerKey != _draftsKey) {
+        return false;
+      }
+      setState(() => _drafts = nextDrafts);
+      return true;
+    } catch (_) {
+      // Storage failures are surfaced to the caller as an unsuccessful save.
+      return false;
+    }
   }
 
   Future<void> _newAd() async {
