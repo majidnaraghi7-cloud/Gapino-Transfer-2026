@@ -53,7 +53,15 @@ class _WalletPageState extends State<WalletPage> {
       // history outage degrade only that section instead of hiding the
       // authoritative wallet balance and coin packages.
       final walletFuture = ApiService.instance.wallet();
-      final transactionsFuture = ApiService.instance.walletTransactions();
+      String? transactionsError;
+      // Attach the error handler immediately: if the wallet request fails
+      // first, a later transaction failure must not become an unhandled future.
+      final transactionsFuture = ApiService.instance.walletTransactions().catchError(
+        (Object error) {
+          transactionsError = error.toString().replaceFirst('Exception: ', '');
+          return <Map<String, dynamic>>[];
+        },
+      );
       final walletResult = await walletFuture;
       if (!mounted || version != _loadVersion) return;
       if (ownerId == null || ownerId != ApiService.instance.currentUser?['id']?.toString()) {
@@ -67,13 +75,7 @@ class _WalletPageState extends State<WalletPage> {
         });
         return;
       }
-      List<Map<String, dynamic>> transactions = [];
-      String? transactionsError;
-      try {
-        transactions = await transactionsFuture;
-      } catch (error) {
-        transactionsError = error.toString().replaceFirst('Exception: ', '');
-      }
+      final transactions = await transactionsFuture;
       if (!mounted || version != _loadVersion) return;
       if (ownerId == null || ownerId != ApiService.instance.currentUser?['id']?.toString()) {
         setState(() {
