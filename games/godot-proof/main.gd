@@ -26,6 +26,12 @@ var verdict_panel: PanelContainer
 var verdict_result: Label
 var verdict_submitted := false
 var verdict_suspect_id := ""
+var launch_config: Dictionary = {}
+var stage_number := 1
+var owner_id := "guest"
+var launch_id := ""
+var progress_file_path := "user://room13_progress_guest_stage_1.json"
+var started_at_msec := 0
 
 const DIAGNOSTIC_PREFIX := "[GAPINO][ROOM13]"
 
@@ -50,7 +56,23 @@ const EVIDENCE := [
 	{"id":"case", "title":"چمدان قفل‌شده", "detail":"قفل چمدان دست‌کاری شده؛ شماره حک‌شده روی آن ۱۳ است.", "pos":Vector3(2.15, 0.14, -1.55), "color":Color(0.34,0.22,0.16)}
 ]
 
+func _read_launch_config() -> Dictionary:
+	if Engine.has_singleton("GapinoHostPlugin"):
+		var bridge = Engine.get_singleton("GapinoHostPlugin")
+		if bridge != null and bridge.has_method("getLaunchConfig"):
+			var parsed: Variant = JSON.parse_string(str(bridge.getLaunchConfig()))
+			if typeof(parsed) == TYPE_DICTIONARY:
+				return parsed
+	return {"gameCode":"mystery_case","stage":1,"ownerId":"editor-preview","launchId":"editor-preview"}
+
 func _ready() -> void:
+	launch_config = _read_launch_config()
+	stage_number = clampi(int(launch_config.get("stage", 1)), 1, 4)
+	owner_id = str(launch_config.get("ownerId", "guest"))
+	launch_id = str(launch_config.get("launchId", "editor-preview"))
+	var owner_scope := owner_id.sha256_text().substr(0, 16)
+	progress_file_path = "user://room13_progress_%s_stage_%d.json" % [owner_scope, stage_number]
+	started_at_msec = Time.get_ticks_msec()
 	_build_room()
 	_build_camera()
 	_build_hud()
@@ -468,13 +490,14 @@ func _refresh_case_board() -> void:
 
 func _save_case_progress() -> void:
 	var payload := {
-		"version": 2,
+		"version": 3,
+		"stage": stage_number,
 		"collected": collected.keys(),
 		"interviews": interview_progress.keys(),
 		"verdict_submitted": verdict_submitted,
 		"verdict_suspect": verdict_suspect_id
 	}
-	var file := FileAccess.open("user://room13_progress.json", FileAccess.WRITE)
+	var file := FileAccess.open(progress_file_path, FileAccess.WRITE)
 	if file == null:
 		_report_diagnostic("R13-SAVE-001", "ذخیره پیشرفت", "FileAccess.open failed: " + str(FileAccess.get_open_error()), true)
 		return
@@ -482,9 +505,9 @@ func _save_case_progress() -> void:
 	file.close()
 
 func _load_case_progress() -> void:
-	if not FileAccess.file_exists("user://room13_progress.json"):
+	if not FileAccess.file_exists(progress_file_path):
 		return
-	var file := FileAccess.open("user://room13_progress.json", FileAccess.READ)
+	var file := FileAccess.open(progress_file_path, FileAccess.READ)
 	if file == null:
 		_report_diagnostic("R13-LOAD-001", "بازیابی پیشرفت", "FileAccess.open failed: " + str(FileAccess.get_open_error()), true)
 		return
@@ -626,23 +649,31 @@ func _submit_verdict(suspect_id: String) -> void:
 	if suspect_id == inferred_winner:
 		verdict_result.text = "پرونده حل شد. انتخاب شما با بیشترین وزنِ تناقض‌های تأییدشده مطابقت دارد: %s. امتیاز تطبیق: آرش %d، نادر %d، لیلا %d." % [inferred_name, int(scores.get("manager", 0)), int(scores.get("guest", 0)), int(scores.get("staff", 0))]
 		status_label.text = "تحلیل شواهد موفق بود"
-		_send_score_to_gapino(100)
+		_send_game_result(100, "completed")
 	else:
 		verdict_result.text = "نتیجه‌گیری با ارزیابی شواهد سازگار نیست. بیشترین تناقض‌های تأییدشده به %s مربوط است. امتیازها — آرش %d، نادر %d، لیلا %d." % [inferred_name, int(scores.get("manager", 0)), int(scores.get("guest", 0)), int(scores.get("staff", 0))]
 		status_label.text = "نتیجه‌گیری نیازمند بازبینی"
-		_send_score_to_gapino(0)
+		_send_game_result(0, "completed")
 	interview_detail.text = verdict_result.text
 	verdict_panel.show()
 
-func _send_score_to_gapino(score: int) -> void:
+func _send_game_result(score: int, result_status: String) -> void:
 	if not Engine.has_singleton("GapinoHostPlugin"):
-		_report_diagnostic("R13-BRIDGE-001", "ارسال امتیاز", "GapinoHostPlugin singleton is unavailable; score was not delivered.", true)
+		_report_diagnostic("R13-BRIDGE-001", "ارسال نتیجه", "GapinoHostPlugin singleton is unavailable; result was not delivered.", true)
 		return
 	var bridge = Engine.get_singleton("GapinoHostPlugin")
-	if bridge == null or not bridge.has_method("submitScore"):
-		_report_diagnostic("R13-BRIDGE-002", "ارسال امتیاز", "Bridge singleton does not expose submitScore(score).", true)
+	if bridge == null or not bridge.has_method("submitGameResult"):
+		_report_diagnostic("R13-BRIDGE-002", "ارسال نتیجه", "Bridge does not expose submitGameResult(json).", true)
 		return
-	bridge.submitScore(score)
+	var payload := {
+		"gameCode": "mystery_case",
+		"stage": stage_number,
+		"score": maxi(0, score),
+		"status": result_status,
+		"durationSeconds": maxi(0, int((Time.get_ticks_msec() - started_at_msec) / 1000)),
+		"launchId": launch_id
+	}
+	bridge.submitGameResult(JSON.stringify(payload))
 
 func _build_evidence() -> void:
 	for clue in EVIDENCE:
