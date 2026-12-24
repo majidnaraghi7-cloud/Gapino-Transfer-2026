@@ -15,6 +15,7 @@ class AdminCenterPage extends StatefulWidget {
 class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 4, vsync: this);
   bool _loading = true;
+  final Set<String> _busyActions = <String>{};
   int _loadVersion = 0;
   String? _error;
   List<Map<String,dynamic>> _reports = [], _users = [], _audit = [];
@@ -89,56 +90,105 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
     }
   }
 
-  Future<void> _decision(Map<String,dynamic> report, String status, {bool block = false}) async {
+  Future<void> _runAdminAction(
+    String key,
+    Future<void> Function() action, {
+    String? successMessage,
+  }) async {
+    if (_busyActions.contains(key)) return;
+    setState(() => _busyActions.add(key));
     try {
-      await ApiService.instance.adminDecideReport(report['id'].toString(), status, blockTarget: block);
+      await action();
+      if (!mounted) return;
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تصمیم ثبت شد.')));
-    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+      if (successMessage != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(successMessage)),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyActions.remove(key));
+    }
   }
 
-  Future<void> _toggleUser(Map<String,dynamic> user, bool blocked) async {
-    try {
-      await ApiService.instance.adminSetUserStatus(user['id'].toString(), blocked ? 'active' : 'blocked');
-      await _load();
-    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+  Future<void> _decision(Map<String,dynamic> report, String status, {bool block = false}) {
+    final id = report['id'].toString();
+    return _runAdminAction(
+      'report:$id',
+      () => ApiService.instance.adminDecideReport(id, status, blockTarget: block),
+      successMessage: 'تصمیم ثبت شد.',
+    );
+  }
+
+  Future<void> _toggleUser(Map<String,dynamic> user, bool blocked) {
+    final id = user['id'].toString();
+    return _runAdminAction(
+      'user:$id',
+      () => ApiService.instance.adminSetUserStatus(id, blocked ? 'active' : 'blocked'),
+    );
   }
 
 
   Future<void> _savePrices() async {
-    int? p12=int.tryParse(_price12.text), p24=int.tryParse(_price24.text), p36=int.tryParse(_price36.text);
-    int? monthly=int.tryParse(_goldMonthly.text), yearly=int.tryParse(_goldYearly.text);
-    int? c500=int.tryParse(_coin500.text), c1500=int.tryParse(_coin1500.text), c4000=int.tryParse(_coin4000.text), c10000=int.tryParse(_coin10000.text);
-    int? chatCost=int.tryParse(_chatRequestCost.text);
-    if([p12,p24,p36,monthly,yearly,c500,c1500,c4000,c10000,chatCost].any((v)=>v==null || v<0) || [p12,p24,p36,monthly,yearly,c500,c1500,c4000,c10000].any((v)=>v==null || v<=0)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('همه تعرفه‌ها باید عدد مثبت باشند.'))); return;
-    }
-    try {
-      await ApiService.instance.adminSaveRevenuePrices(
-        adPrices:{'12':p12!,'24':p24!,'36':p36!},
-        goldPlans:[
-          {'code':'gold_monthly','title':'Gold ماهانه','days':30,'price':monthly!},
-          {'code':'gold_yearly','title':'Gold سالانه','days':365,'price':yearly!},
-        ],
-        coinPackages:[
-          {'code':'coins_500','title':'۵۰۰ سکه','coins':500,'bonus':0,'price':c500!},
-          {'code':'coins_1500','title':'۱۵۰۰ سکه','coins':1500,'bonus':100,'price':c1500!},
-          {'code':'coins_4000','title':'۴۰۰۰ سکه','coins':4000,'bonus':400,'price':c4000!},
-          {'code':'coins_10000','title':'۱۰۰۰۰ سکه','coins':10000,'bonus':1500,'price':c10000!},
-        ],
-        chatRequestCoinCost:chatCost!,
+    const key = 'save-prices';
+    if (_busyActions.contains(key)) return;
+    final values = [
+      int.tryParse(_price12.text),
+      int.tryParse(_price24.text),
+      int.tryParse(_price36.text),
+      int.tryParse(_goldMonthly.text),
+      int.tryParse(_goldYearly.text),
+      int.tryParse(_coin500.text),
+      int.tryParse(_coin1500.text),
+      int.tryParse(_coin4000.text),
+      int.tryParse(_coin10000.text),
+      int.tryParse(_chatRequestCost.text),
+    ];
+    if (values.any((value) => value == null || value < 0) ||
+        values.take(9).any((value) => value == 0)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('همه تعرفه‌ها باید عدد مثبت باشند.')),
       );
-      await _load();
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعرفه‌ها ذخیره شدند.')));
-    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString()))); }
+      return;
+    }
+    final p12 = values[0]!, p24 = values[1]!, p36 = values[2]!;
+    final monthly = values[3]!, yearly = values[4]!;
+    final c500 = values[5]!, c1500 = values[6]!;
+    final c4000 = values[7]!, c10000 = values[8]!;
+    final chatCost = values[9]!;
+    await _runAdminAction(
+      key,
+      () => ApiService.instance.adminSaveRevenuePrices(
+        adPrices: {'12': p12, '24': p24, '36': p36},
+        goldPlans: [
+          {'code': 'gold_monthly', 'title': 'Gold ماهانه', 'days': 30, 'price': monthly},
+          {'code': 'gold_yearly', 'title': 'Gold سالانه', 'days': 365, 'price': yearly},
+        ],
+        coinPackages: [
+          {'code': 'coins_500', 'title': '۵۰۰ سکه', 'coins': 500, 'bonus': 0, 'price': c500},
+          {'code': 'coins_1500', 'title': '۱۵۰۰ سکه', 'coins': 1500, 'bonus': 100, 'price': c1500},
+          {'code': 'coins_4000', 'title': '۴۰۰۰ سکه', 'coins': 4000, 'bonus': 400, 'price': c4000},
+          {'code': 'coins_10000', 'title': '۱۰۰۰۰ سکه', 'coins': 10000, 'bonus': 1500, 'price': c10000},
+        ],
+        chatRequestCoinCost: chatCost,
+      ),
+      successMessage: 'تعرفه‌ها ذخیره شدند.',
+    );
   }
 
-  Future<void> _setRevenueStatus(String kind, Map<String,dynamic> item, String status) async {
-    try {
-      await ApiService.instance.adminSetRevenueStatus(kind,item['id'].toString(),status);
-      await _load();
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('وضعیت با موفقیت تغییر کرد.')));
-    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString()))); }
+  Future<void> _setRevenueStatus(String kind, Map<String,dynamic> item, String status) {
+    final id = item['id'].toString();
+    return _runAdminAction(
+      'revenue:$kind:$id',
+      () => ApiService.instance.adminSetRevenueStatus(kind, id, status),
+      successMessage: 'وضعیت با موفقیت تغییر کرد.',
+    );
   }
 
   Widget _priceField(String label, TextEditingController controller) => Padding(
