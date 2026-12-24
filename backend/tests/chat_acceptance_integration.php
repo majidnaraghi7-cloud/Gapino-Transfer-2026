@@ -23,7 +23,7 @@ function check(bool $condition, string $message): void {
 }
 
 $suffix = bin2hex(random_bytes(5));
-$userA = $userB = null;
+$userA = $userB = $conversationOne = null;
 try {
     $insert = $pdo->prepare('INSERT INTO users(phone,display_name) VALUES(:phone,:name) RETURNING id');
     $insert->execute(['phone' => '+1881' . $suffix, 'name' => 'Acceptance user A']);
@@ -105,6 +105,7 @@ try {
     fwrite(STDERR, $e->getMessage() . PHP_EOL);
     exit(1);
 } finally {
+    if ($conversationOne !== null) $pdo->prepare('DELETE FROM conversations WHERE id=:c')->execute(['c' => $conversationOne]);
     if ($userA !== null) $pdo->prepare('DELETE FROM users WHERE id=:u')->execute(['u' => $userA]);
     if ($userB !== null) $pdo->prepare('DELETE FROM users WHERE id=:u')->execute(['u' => $userB]);
 }
