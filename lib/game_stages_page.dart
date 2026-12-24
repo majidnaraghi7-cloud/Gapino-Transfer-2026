@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
+import 'wallet_state.dart';
 
 const _stageGold = Color(0xFFFFC857);
 const _stageBg = Color(0xFF100D1B);
@@ -79,6 +80,7 @@ class _GameStagesPageState extends State<GameStagesPage> {
     setState(() => _busy = true);
     try {
       await ApiService.instance.unlockGameStage(widget.gameCode, stage);
+      await WalletState.refresh();
       await _load();
       if (!mounted) return;
       Navigator.pop(context, stage);
