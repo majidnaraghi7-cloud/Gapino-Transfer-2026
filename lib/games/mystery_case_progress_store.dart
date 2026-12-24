@@ -28,12 +28,15 @@ class MysteryCaseProgressStore {
     required MysteryOutcome? outcome,
   }) async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(_storageKey, jsonEncode({
+    final persisted = await preferences.setString(_storageKey, jsonEncode({
       'version': 1,
       'engine': engine.toMap(),
       'solved': solved,
       'outcome': outcome?.name,
     }));
+    if (!persisted) {
+      throw StateError('ذخیره پیشرفت پرونده در حافظه دستگاه انجام نشد.');
+    }
   }
 
   Future<void> clear() async {
