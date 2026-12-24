@@ -313,6 +313,11 @@ class _HomePageState extends State<HomePage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        drawerEnableOpenDragGesture: true,
+        drawer: _GapinoNavigationDrawer(
+          selectedIndex: tab,
+          onSelected: (index) => setState(() => tab = index),
+        ),
         body: SafeArea(
           child: AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context)
@@ -382,6 +387,133 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+}
+
+class _GapinoNavigationDrawer extends StatelessWidget {
+  const _GapinoNavigationDrawer({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  static const _items = <(IconData, String, String)>[
+    (Icons.grid_view_rounded, 'خانه', 'صفحه اصلی گپینو'),
+    (Icons.forum_rounded, 'گفتگو', 'پیام‌ها و گفتگوها'),
+    (Icons.explore_rounded, 'کشف', 'چالش‌ها، بازی‌ها و دانستنی‌ها'),
+    (Icons.campaign_rounded, 'آگهی‌ها', 'مرکز آگهی‌ها و خدمات'),
+    (Icons.person_rounded, 'حساب من', 'پروفایل و تنظیمات حساب'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Drawer(
+    width: MediaQuery.sizeOf(context).width < 340
+        ? MediaQuery.sizeOf(context).width * .88
+        : 304,
+    backgroundColor: const Color(0xFF100D12),
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF211914), Color(0xFF100D12), Color(0xFF090A0E)],
+        ),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('GAPINO', style: TextStyle(
+                          color: gold, fontSize: 24,
+                          fontWeight: FontWeight.w900, letterSpacing: 2,
+                        )),
+                        SizedBox(height: 4),
+                        Text('PLAY • LEARN • GROW', style: TextStyle(
+                          color: Colors.white60, fontSize: 10, letterSpacing: 1.1,
+                        )),
+                        SizedBox(height: 7),
+                        Text('Majid Naraghizadeh', style: TextStyle(
+                          color: Color(0xFFFFD66B), fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        )),
+                      ],
+                    ),
+                  ),
+                  const GapinoBrandMark(size: 66, showCreator: false),
+                ],
+              ),
+            ),
+            const Divider(color: Color(0x33FFD66B), height: 1, indent: 18, endIndent: 18),
+            const Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(22, 18, 22, 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text('دسترسی سریع', style: TextStyle(
+                  color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w700,
+                )),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                children: List.generate(_items.length, (index) {
+                  final item = _items[index];
+                  final selected = selectedIndex == index;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Semantics(
+                      button: true,
+                      selected: selected,
+                      label: item.$2,
+                      child: ListTile(
+                        selected: selected,
+                        selectedTileColor: const Color(0x443E321B),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: selected
+                              ? const BorderSide(color: Color(0x66FFD66B))
+                              : BorderSide.none,
+                        ),
+                        leading: Icon(item.$1, color: selected ? gold : Colors.white60),
+                        title: Text(item.$2, style: TextStyle(
+                          color: selected ? Colors.white : Colors.white70,
+                          fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                        )),
+                        subtitle: Text(item.$3, style: const TextStyle(
+                          color: Colors.white38, fontSize: 10,
+                        )),
+                        trailing: selected
+                            ? const Icon(Icons.check_circle_rounded, color: gold, size: 18)
+                            : const Icon(Icons.chevron_left_rounded, color: Colors.white30),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onSelected(index);
+                        },
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 12, 20, 18),
+              child: Text('GAPINO • Premium Experience', style: TextStyle(
+                color: Colors.white30, fontSize: 10, letterSpacing: .6,
+              )),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _PremiumNavigationBar extends StatelessWidget {
