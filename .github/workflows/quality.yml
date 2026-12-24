@@ -54,6 +54,8 @@ jobs:
           php-version: '8.2'
           extensions: pdo_pgsql
           coverage: none
+      - name: Install backend Composer dependencies
+        run: composer install --working-dir=backend --no-interaction --prefer-dist --no-progress
       - name: Validate PHP syntax
         run: php -l backend/public/index.php
       - name: Validate PHP source files
@@ -70,6 +72,8 @@ jobs:
         run: php backend/tests/group_role_concurrency.php
       - name: Run PostgreSQL marketplace ownership and visibility checks
         run: php backend/tests/marketplace_integration.php
+      - name: Run marketplace HTTP end-to-end checks
+        run: php backend/tests/marketplace_http_integration.php
       - name: Run PostgreSQL report and block integration checks
         run: php backend/tests/report_block_integration.php
       - name: Run PostgreSQL moderation decision integration checks
