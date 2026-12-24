@@ -299,7 +299,17 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   @override void dispose() { WidgetsBinding.instance.removeObserver(this); _timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
-    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF100912)),
+    appBar: AppBar(
+      title: const Text('مسابقه سرعت • سه‌بعدی'),
+      backgroundColor: const Color(0xFF100912),
+      actions: [
+        IconButton(
+          tooltip: 'بازنشانی زاویه دوربین',
+          onPressed: () => setState(() => _yaw = 0),
+          icon: const Icon(Icons.center_focus_strong_rounded),
+        ),
+      ],
+    ),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('رکورد', _bestScore.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
