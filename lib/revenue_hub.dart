@@ -518,7 +518,17 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         ]),
       );
     }),
-    if(s.hasError)Text(s.error.toString()),
+    if(s.hasError) ...[
+      Text(s.error.toString(), style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          onPressed: () => setState(() => ads = api.advertisements()),
+          icon: const Icon(Icons.refresh_rounded, size: 16),
+          label: const Text('بارگذاری دوباره آگهی‌ها'),
+        ),
+      ),
+    ],
     if(s.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),
     if(s.hasData&&s.data!.isEmpty)const Text('آگهی فعالی برای نمایش وجود ندارد.'),
     ...?s.data?.map((a)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
