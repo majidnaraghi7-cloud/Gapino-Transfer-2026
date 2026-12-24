@@ -444,7 +444,7 @@ class ApiService {
   Future<Map<String, dynamic>> unlockGameStage(
     String gameCode,
     int stage,
-  ) {
+  ) async {
     if (!const {'speed_race', 'mystery_case'}.contains(gameCode) ||
         stage < 1 || stage > 4) {
       throw ArgumentError('مرحله یا بازی انتخاب‌شده معتبر نیست.');
