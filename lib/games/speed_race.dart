@@ -973,9 +973,23 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     return Column(children: rows);
   }
 
+  String _drillRank(int best, List<int> thresholds) {
+    if (best >= thresholds[3]) return 'الماس';
+    if (best >= thresholds[2]) return 'طلا';
+    if (best >= thresholds[1]) return 'نقره';
+    if (best >= thresholds[0]) return 'برنز';
+    return 'در انتظار آزمون';
+  }
+
   Widget _trainingDrillsCard() {
     Widget drill(String title, String detail, int progress, int best, int target, IconData icon) {
       final ratio = (progress / target).clamp(0.0, 1.0).toDouble();
+      final rankThresholds = title == 'تمرین سرعت'
+          ? const [150, 300, 500, 700]
+          : title == 'تمرین دریفت'
+              ? const [2, 4, 5, 8]
+              : const [1, 2, 3, 4];
+      final rank = _drillRank(best, rankThresholds);
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -983,6 +997,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
             Icon(icon, color: const Color(0xFFFF79B8), size: 16),
             const SizedBox(width: 6),
             Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold))),
+            Text(rank, style: const TextStyle(color: Color(0xFFFFC857), fontSize: 9, fontWeight: FontWeight.bold)),
+            const SizedBox(width: 6),
             Text('$progress / $target', style: const TextStyle(color: Color(0xFFFFC857), fontSize: 9)),
           ]),
           const SizedBox(height: 3),
@@ -1005,6 +1021,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         drill('تمرین سرعت', 'هدف: امتیاز مسابقه', _speedDrillProgress, _speedDrillBest, 500, Icons.speed),
         drill('تمرین دریفت', 'هدف: دریفت‌های موفق', _driftDrillProgress, _driftDrillBest, 5, Icons.rotate_right),
         drill('تمرین کنترل مسیر', 'هدف: پیشرفت مأموریت', _controlDrillProgress, _controlDrillBest, _missionTarget, Icons.alt_route),
+        const Text('درجه‌بندی هر مهارت: برنز، نقره، طلا و الماس؛ رتبه بر اساس بهترین رکورد واقعی همان مهارت تعیین می‌شود.', style: TextStyle(color: Colors.white38, fontSize: 9)),
+        const SizedBox(height: 3),
         const Text('پیشرفت و بهترین نتیجه هر مهارت روی همین دستگاه نگهداری می‌شود.', style: TextStyle(color: Colors.white38, fontSize: 9)),
       ]),
     );
