@@ -16,13 +16,27 @@ class MysteryCaseProgressStore {
     final preferences = await SharedPreferences.getInstance();
     final encoded = preferences.getString(_storageKey);
     if (encoded == null || encoded.isEmpty) return null;
+
+    // Treat persisted checkpoints as untrusted input. Keep malformed or
+    // unsupported data intact for recovery instead of silently deleting it
+    // and starting a fresh case over the player's previous progress.
+    final Object? decoded;
     try {
-      final decoded = jsonDecode(encoded);
-      if (decoded is Map<String, dynamic>) return decoded;
+      decoded = jsonDecode(encoded);
     } on FormatException {
-      await preferences.remove(_storageKey);
+      throw const FormatException('ذخیره پیشرفت پرونده قابل خواندن نیست.');
     }
-    return null;
+    if (decoded is! Map<String, dynamic> ||
+        decoded['version'] != 1 ||
+        decoded['engine'] is! Map<String, dynamic> ||
+        decoded['solved'] is! bool ||
+        (decoded['outcome'] != null &&
+            !MysteryOutcome.values.any(
+              (value) => value.name == decoded['outcome'],
+            ))) {
+      throw const FormatException('ساختار ذخیره پیشرفت پرونده معتبر نیست.');
+    }
+    return decoded;
   }
 
   Future<void> save({
