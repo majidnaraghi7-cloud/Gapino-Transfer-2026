@@ -227,6 +227,13 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
           onChanged: (value) { if (value != null) unawaited(_changeRenderQuality(value)); },
         ),
       ),
+      if (_renderQuality == 3) ...[
+        const SizedBox(width: 8),
+        Text(
+          'فعال: ${_activeRenderTier == 0 ? 'اقتصادی' : _activeRenderTier == 2 ? 'بالا' : 'متعادل'}',
+          style: const TextStyle(color: Colors.white54, fontSize: 11),
+        ),
+      ],
     ],
   );
 
