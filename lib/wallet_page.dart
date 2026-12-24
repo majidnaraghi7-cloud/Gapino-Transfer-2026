@@ -17,6 +17,7 @@ class _WalletPageState extends State<WalletPage> {
   Map<String,dynamic> _wallet = {};
   List<Map<String,dynamic>> _packages = [];
   List<Map<String,dynamic>> _transactions = [];
+  String? _transactionsError;
   int _loadVersion = 0;
 
   @override
@@ -28,18 +29,27 @@ class _WalletPageState extends State<WalletPage> {
     try {
       // Wallet and transaction history are independent reads. Fetch them
       // together, and ignore stale responses from an earlier refresh.
-      final results = await Future.wait<Object>([
-        ApiService.instance.wallet(),
-        ApiService.instance.walletTransactions(),
-      ]);
+      // Start both independent requests together, but let a transaction
+      // history outage degrade only that section instead of hiding the
+      // authoritative wallet balance and coin packages.
+      final walletFuture = ApiService.instance.wallet();
+      final transactionsFuture = ApiService.instance.walletTransactions();
+      final walletResult = await walletFuture;
       if (!mounted || version != _loadVersion) return;
-      final walletResult = results[0] as Map<String, dynamic>;
-      final transactions = results[1] as List<Map<String, dynamic>>;
+      List<Map<String, dynamic>> transactions = [];
+      String? transactionsError;
+      try {
+        transactions = await transactionsFuture;
+      } catch (error) {
+        transactionsError = error.toString().replaceFirst('Exception: ', '');
+      }
+      if (!mounted || version != _loadVersion) return;
       final data = Map<String,dynamic>.from(walletResult['wallet'] ?? {});
       setState(() {
         _wallet = data;
         _packages = List<Map<String,dynamic>>.from(walletResult['packages'] ?? []);
         _transactions = transactions;
+        _transactionsError = transactionsError;
         _loading = false;
       });
     } catch (e) {
@@ -123,7 +133,33 @@ class _WalletPageState extends State<WalletPage> {
         _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('تاریخچه تراکنش‌ها',style:TextStyle(color:_walletGold,fontWeight:FontWeight.bold,fontSize:18)),
           const SizedBox(height:8),
-          if(_transactions.isEmpty) const Padding(padding:EdgeInsets.symmetric(vertical:18),child:Center(child:Text('هنوز تراکنشی ثبت نشده است.',style:TextStyle(color:Colors.white54)))),
+          if (_transactionsError != null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.orange.withValues(alpha: .08),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.orangeAccent.withValues(alpha: .25)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline_rounded, color: Colors.orangeAccent, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(
+                    'تاریخچه موقتاً در دسترس نیست؛ موجودی کیف پول جداگانه دریافت شده است. \${_transactionsError}',
+                    style: const TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.6),
+                  )),
+                  IconButton(
+                    tooltip: 'تلاش دوباره',
+                    onPressed: _loading ? null : _load,
+                    icon: const Icon(Icons.refresh_rounded, color: Colors.orangeAccent),
+                  ),
+                ],
+              ),
+            ),
+          if(_transactionsError == null && _transactions.isEmpty) const Padding(padding:EdgeInsets.symmetric(vertical:18),child:Center(child:Text('هنوز تراکنشی ثبت نشده است.',style:TextStyle(color:Colors.white54)))),
           ..._transactions.map((t){
             final purchased=int.tryParse(t['purchased_delta']?.toString()??'0')??0;
             final bonus=int.tryParse(t['bonus_delta']?.toString()??'0')??0;
