@@ -131,6 +131,10 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
         ),
       ),
     );
+    // The modal route can still build its outgoing frame after its future
+    // resolves. Wait for that frame to finish before disposing controllers
+    // still referenced by the sheet's TextFields.
+    await WidgetsBinding.instance.endOfFrame;
     title.dispose();
     description.dispose();
     image.dispose();
