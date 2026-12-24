@@ -358,9 +358,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
         ];
     }
   }
-  late final _floor=_mat(const Color(0xFF1A202B),rough:.8);
-  late final _wood=_mat(const Color(0xFF4B3025));
-  late final _brass=_mat(const Color(0xFFD7A94F),metal:.92,rough:.18);
+  late final _floor=_mat(widget.stage % 4 == 2 ? const Color(0xFF252432) : widget.stage % 4 == 3 ? const Color(0xFF1D2930) : widget.stage % 4 == 0 ? const Color(0xFF29231F) : const Color(0xFF1A202B),rough:.8);
+  late final _wood=_mat(widget.stage % 4 == 3 ? const Color(0xFF35434A) : widget.stage % 4 == 2 ? const Color(0xFF51402D) : const Color(0xFF4B3025));
+  late final _brass=_mat(widget.stage % 4 == 3 ? const Color(0xFF9CB7BD) : const Color(0xFFD7A94F),metal:.92,rough:.18);
   late final _glass=_mat(const Color(0xFF8CD5DC),metal:.55,rough:.12);
   late final _paper=_mat(const Color(0xFFD8C9A5),rough:.9);
   late final _red=_mat(const Color(0xFF8B263B));
@@ -487,20 +487,23 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     _saveProgress();
   }
 
+  double get _caseOffsetX => widget.stage % 4 == 2 ? .42 : widget.stage % 4 == 3 ? -.36 : widget.stage % 4 == 0 ? .2 : 0;
+  double get _caseOffsetZ => widget.stage % 4 == 2 ? -.24 : widget.stage % 4 == 3 ? .32 : 0;
+
   List<Widget> _scene()=>[
     SceneNode(components:[DirectionalLightComponent(DirectionalLight(
       direction:vm.Vector3(-.6,-1,-.45),color:vm.Vector3(1,.78,.55),intensity:3.1,
       castsShadow:true,shadowCascadeCount:1,shadowMapResolution:768,shadowMaxDistance:20,
     ))]),
     SceneMesh(geometry:_floorGeo,material:_floor,position:vm.Vector3(0,-.15,0)),
-    SceneMesh(geometry:_tableGeo,material:_wood,position:vm.Vector3(0,.72,0)),
+    SceneMesh(geometry:_tableGeo,material:_wood,position:vm.Vector3(_caseOffsetX,.72,_caseOffsetZ)),
     for(final x in [-1.48,1.48]) for(final z in [-.88,.88])
-      SceneMesh(geometry:_leg,material:_brass,position:vm.Vector3(x,.1,z)),
-    SceneMesh(name:'mystery_clue_broken_glass',geometry:_cup,material:_selected==0?_red:_glass,position:vm.Vector3(-.85,1.08,-.15)),
-    SceneMesh(name:'mystery_clue_brass_key',geometry:_key,material:_selected==1?_red:_brass,position:vm.Vector3(.12,1.03,-.38)),
-    SceneMesh(name:'mystery_clue_burned_letter',geometry:_sheet,material:_selected==2?_red:_paper,position:vm.Vector3(.8,1.02,.25)),
-    SceneMesh(name:'mystery_clue_hidden_box',geometry:_box,material:_selected==3?_red:_wood,position:vm.Vector3(1.1,.98,-.65)),
-    SceneMesh(geometry:_orb,material:_brass,position:vm.Vector3(-.1,1.08,.45)),
+      SceneMesh(geometry:_leg,material:_brass,position:vm.Vector3(x+_caseOffsetX,.1,z+_caseOffsetZ)),
+    SceneMesh(name:'mystery_clue_broken_glass',geometry:_cup,material:_selected==0?_red:_glass,position:vm.Vector3(-.85+_caseOffsetX,1.08,-.15+_caseOffsetZ)),
+    SceneMesh(name:'mystery_clue_brass_key',geometry:_key,material:_selected==1?_red:_brass,position:vm.Vector3(.12+_caseOffsetX,1.03,-.38+_caseOffsetZ)),
+    SceneMesh(name:'mystery_clue_burned_letter',geometry:_sheet,material:_selected==2?_red:_paper,position:vm.Vector3(.8+_caseOffsetX,1.02,.25+_caseOffsetZ)),
+    SceneMesh(name:'mystery_clue_hidden_box',geometry:_box,material:_selected==3?_red:_wood,position:vm.Vector3(1.1+_caseOffsetX,.98,-.65+_caseOffsetZ)),
+    SceneMesh(geometry:_orb,material:_brass,position:vm.Vector3(-.1+_caseOffsetX,1.08,.45+_caseOffsetZ)),
   ];
   String get _caseTitle {
     switch (widget.stage % 4) {
@@ -548,6 +551,19 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       title:Text('پرونده مرموز • سه‌بعدی | مرحله ${_faDigits(widget.stage)}'),
       backgroundColor:const Color(0xFF171525),
       actions:[
+        IconButton(
+          tooltip: 'توقف موقت',
+          icon: const Icon(Icons.pause_circle_outline_rounded, color: _gold),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              backgroundColor: const Color(0xFF211C30),
+              title: const Text('پرونده متوقف شد', style: TextStyle(color: _gold)),
+              content: const Text('پیشرفت پرونده ذخیره می‌شود. برای ادامه، پنجره را ببند.'),
+              actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('ادامه پرونده'))],
+            ),
+          ),
+        ),
         TextButton.icon(
           onPressed:()=>Navigator.of(context).push(
             MaterialPageRoute<void>(builder:(_)=>const GoldHubPage(initialTab:1)),
