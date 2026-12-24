@@ -576,7 +576,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
-        streak = (prefs.getInt('gapino_challenge_streak') ?? 0).clamp(0, 1000000);
+        streak = (prefs.getInt('gapino_challenge_streak') ?? 0).clamp(0, 1000000).toInt();
         if (prefs.getString('gapino_challenge_day') == dayKey) {
           completed = true;
           savedScore = prefs.getInt('gapino_challenge_score') ?? 0;
