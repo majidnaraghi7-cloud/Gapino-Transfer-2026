@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'wallet_page.dart';
 
-const _goldInk = Color(0xFF100D1B);
-const _goldPanel = Color(0xFF211A32);
-const _goldAccent = Color(0xFFFFC857);
+const _goldInk = Color(0xFF08090B);
+const _goldPanel = Color(0xFF171719);
+const _goldAccent = Color(0xFFFFD43B);
 
 class GoldHubPage extends StatelessWidget {
   const GoldHubPage({super.key});
@@ -148,9 +148,9 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
                 gradient: const LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [Color(0xFF604B24), Color(0xFF2A2131), _goldInk],
+                  colors: [Color(0xFF80610A), Color(0xFF302609), _goldInk],
                 ),
-                border: Border.all(color: _goldAccent.withValues(alpha: .3)),
+                border: Border.all(color: _goldAccent.withValues(alpha: .48)),
               ),
               child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.workspace_premium_rounded, color: _goldAccent, size: 34),
@@ -170,7 +170,7 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
                 decoration: BoxDecoration(
                   color: _goldPanel,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: _goldAccent.withValues(alpha: .18)),
+                  border: Border.all(color: _goldAccent.withValues(alpha: .28)),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text((plan['title'] ?? 'اشتراک Gold').toString(), style: const TextStyle(color: _goldAccent, fontSize: 16, fontWeight: FontWeight.w900)),
