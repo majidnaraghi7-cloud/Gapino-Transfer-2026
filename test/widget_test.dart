@@ -8,6 +8,7 @@ import 'package:gapino/chat_hub.dart';
 import 'package:gapino/revenue_hub.dart';
 import 'package:gapino/gold_hub.dart';
 import 'package:gapino/board_games_hub.dart';
+import 'package:gapino/presentation/gapino_hub.dart';
 
 void main() {
   setUp(() {
@@ -173,4 +174,26 @@ void main() {
     expect(find.text('فال روزانه'), findsNothing);
     expect(find.text('تاروت نمادین'), findsNothing);
   });
+  testWidgets('Dashboard stacks discovery cards on narrow screens without overflow', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(300, 760);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: GapinoDashboard(
+          onOpenChat: () {},
+          onOpenGames: () {},
+          onOpenChallenge: () {},
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('چالش روزانه'), findsOneWidget);
+    expect(find.text('بازی‌ها'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
 }
