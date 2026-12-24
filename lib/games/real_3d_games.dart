@@ -676,9 +676,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.cloud_done_outlined, color: Color(0xFF63D6A4), size: 14),
+                Icon(Icons.phone_android_rounded, color: Color(0xFF63D6A4), size: 14),
                 SizedBox(width: 5),
-                Text('ذخیره محلی آماده است', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                Text('پیشرفت روی همین دستگاه ذخیره می‌شود', style: TextStyle(color: Colors.white54, fontSize: 10)),
               ],
             ),
           ),
