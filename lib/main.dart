@@ -436,9 +436,9 @@ class _GapinoNavigationDrawer extends StatelessWidget {
                           fontWeight: FontWeight.w900, letterSpacing: 2,
                         )),
                         SizedBox(height: 4),
-                        Text('PLAY • LEARN • GROW', style: TextStyle(
-                          color: Colors.white60, fontSize: 10, letterSpacing: 1.1,
-                        )),
+                        Text('در لحظه زندگی کن', style: TextStyle(color: gold, fontSize: 11, fontWeight: FontWeight.w900, shadows: [Shadow(color: gold, blurRadius: 12), Shadow(color: Colors.black, offset: Offset(1, 2), blurRadius: 2)])),
+                        SizedBox(height: 3),
+                        Text('LIVE IN THE MOMENT', style: TextStyle(color: Color(0xFFFFE6A0), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w900, shadows: [Shadow(color: gold, blurRadius: 10), Shadow(color: Colors.black, offset: Offset(1, 2), blurRadius: 2)])),
                         SizedBox(height: 7),
                         Text('Majid Naraghizadeh', style: TextStyle(
                           color: Color(0xFFFFD66B), fontSize: 11,
@@ -679,9 +679,9 @@ class Dashboard extends StatelessWidget {
           fontSize: 36, fontWeight: FontWeight.w900,
           letterSpacing: 4, color: gold,
         )),
-        Text('PLAY • LEARN • GROW', style: TextStyle(
-          letterSpacing: 2, color: Colors.white70,
-        )),
+        Text('در لحظه زندگی کن', style: TextStyle(fontWeight: FontWeight.w900, color: gold, shadows: [Shadow(color: gold, blurRadius: 12), Shadow(color: Colors.black, offset: Offset(1, 2), blurRadius: 2)])),
+        SizedBox(height: 3),
+        Text('LIVE IN THE MOMENT', style: TextStyle(letterSpacing: 1.5, fontWeight: FontWeight.w900, color: gold, shadows: [Shadow(color: gold, blurRadius: 10), Shadow(color: Colors.black, offset: Offset(1, 2), blurRadius: 2)])),
         SizedBox(height: 5),
         Text('Majid Naraghizadeh', style: TextStyle(
           color: gold, fontStyle: FontStyle.italic,
@@ -1863,7 +1863,7 @@ class ProfilePage extends StatelessWidget {
     const Center(child: Text('Founder & Creator of GAPINO',
       style: TextStyle(color: Colors.white70, letterSpacing: 1, fontSize: 12))),
     const SizedBox(height: 8),
-    const Center(child: Text('PLAY • LEARN • GROW',
+    const Center(child: Text('LIVE IN THE MOMENT',
       style: TextStyle(color: gold, letterSpacing: 2, fontSize: 12))),
     PremiumCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1896,7 +1896,7 @@ class ProfilePage extends StatelessWidget {
       const Text('گپینو؛ فضایی برای بازی، یادگیری و رشد ذهنی.',
         textAlign: TextAlign.center, style: TextStyle(height: 1.8)),
       const SizedBox(height: 12),
-      const Text('PLAY • LEARN • GROW',
+      const Text('LIVE IN THE MOMENT',
         style: TextStyle(letterSpacing: 2, color: gold, fontWeight: FontWeight.bold)),
     ])),
     const SizedBox(height: 20),
