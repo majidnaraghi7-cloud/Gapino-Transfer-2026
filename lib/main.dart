@@ -177,29 +177,43 @@ class GameScore {
     );
   }
 
-  static Future<bool> unlockStage(String game, int stage, int amount) async {
+  static Future<bool> unlockStage(String game, int stage, int amount) {
     final key = '$game|$stage';
-    if (unlockedStages.contains(key) || stage == 1) return true;
-    if (coins < amount) return false;
-    final nextCoins = coins - amount;
-    final nextStages = {...unlockedStages, key};
-    final prefs = await SharedPreferences.getInstance();
-    final coinsSaved = await prefs.setInt('gapino_coins', nextCoins);
-    final stagesSaved = await prefs.setStringList(
-      'gapino_unlocked_stages',
-      nextStages.toList(),
-    );
-    if (!coinsSaved || !stagesSaved) {
+    if (stage < 1 || amount < 0) return Future.value(false);
+    final operation = _saveQueue.catchError((_) {}).then((_) async {
+      if (unlockedStages.contains(key) || stage == 1) return true;
+      if (coins < amount) return false;
+      final nextCoins = coins - amount;
+      final nextStages = {...unlockedStages, key};
+      final prefs = await SharedPreferences.getInstance();
+      final coinsSaved = await prefs.setInt('gapino_coins', nextCoins);
+      if (!coinsSaved) {
+        persistenceFailed = true;
+        return false;
+      }
+      final stagesSaved = await prefs.setStringList(
+        'gapino_unlocked_stages',
+        nextStages.toList(),
+      );
+      if (!stagesSaved) {
+        // Restore the previous balance if stage persistence failed. If the
+        // rollback itself fails, retain a visible persistence warning.
+        final rolledBack = await prefs.setInt('gapino_coins', coins);
+        persistenceFailed = !rolledBack;
+        return false;
+      }
+      coins = nextCoins;
+      unlockedStages
+        ..clear()
+        ..addAll(nextStages);
+      coinBalance.value = coins;
+      persistenceFailed = false;
+      return true;
+    });
+    _saveQueue = operation.then<void>((_) {}).catchError((_) {
       persistenceFailed = true;
-      return false;
-    }
-    coins = nextCoins;
-    unlockedStages
-      ..clear()
-      ..addAll(nextStages);
-    coinBalance.value = coins;
-    persistenceFailed = false;
-    return true;
+    });
+    return operation;
   }
 
   static void add(int points) {
@@ -209,17 +223,15 @@ class GameScore {
     if (total > best) best = total;
     coins += max(1, points ~/ 10);
     coinBalance.value = coins;
-    final savedTotal = total;
-    final savedBest = best;
-    final savedPlayed = played;
-    final savedCoins = coins;
+    // Read the latest in-memory values when this queued write executes. This
+    // prevents an older score snapshot from overwriting a later wallet unlock.
     _saveQueue = _saveQueue.catchError((_) {}).then((_) async {
       final prefs = await SharedPreferences.getInstance();
       final results = await Future.wait<bool>([
-        prefs.setInt('gapino_game_total', savedTotal),
-        prefs.setInt('gapino_game_best', savedBest),
-        prefs.setInt('gapino_game_played', savedPlayed),
-        prefs.setInt('gapino_coins', savedCoins),
+        prefs.setInt('gapino_game_total', total),
+        prefs.setInt('gapino_game_best', best),
+        prefs.setInt('gapino_game_played', played),
+        prefs.setInt('gapino_coins', coins),
       ]);
       if (results.any((saved) => !saved)) {
         persistenceFailed = true;
