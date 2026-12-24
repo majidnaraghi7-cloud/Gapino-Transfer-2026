@@ -220,6 +220,14 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
           return;
         }
         if (!mounted) return;
+        // SharedPreferences persistence yields asynchronously. The write is
+        // scoped to the original owner's key, but never publish that owner's
+        // list into the UI if another account became active meanwhile.
+        if (ownerKey != _localDraftsKey ||
+            api.currentUser?['id']?.toString() != userId) {
+          message('پیش‌نویس حساب قبلی به‌روزرسانی شد؛ فهرست حساب فعلی تغییر نکرد.');
+          return;
+        }
         setState(() { _localAdDrafts = latest; reload(); });
         final ad = result['advertisement'];
         final status = ad is Map ? (ad['status'] ?? 'pending_payment').toString() : 'pending_payment';
