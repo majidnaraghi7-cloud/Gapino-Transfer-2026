@@ -379,7 +379,7 @@ class _HomePageState extends State<HomePage> {
                           ? DiscoverHubPage(initialIndex: discoverIndex)
                           : pages[tab],
                     ),
-              )),
+              ))),
               const GapinoBrandFooter(),
             ],
           ),
