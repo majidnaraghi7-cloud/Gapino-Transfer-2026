@@ -277,7 +277,10 @@ class _WorldCard extends StatelessWidget {
   final double height;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$title، $subtitle',
+    child: SizedBox(
     height: height,
     child: Material(
       color: Colors.transparent,
@@ -312,7 +315,7 @@ class _WorldCard extends StatelessWidget {
         ),
       ),
     ),
-  );
+  ));
 }
 
 class _NextExperience extends StatelessWidget {
