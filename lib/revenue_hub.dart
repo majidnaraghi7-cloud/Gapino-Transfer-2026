@@ -140,7 +140,17 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
                 ? item['created_at']?.toString() == createdAt
                 : item['title']?.toString() == title &&
                     item['description']?.toString() == description);
-        if (removeIndex >= 0) latest.removeAt(removeIndex);
+        if (removeIndex < 0) {
+          // The server accepted the request, but the local draft changed or
+          // disappeared while the request was in flight. Never rewrite the
+          // current account's newer draft list from a stale snapshot.
+          if (mounted) {
+            message('آگهی در سرور ثبت شد، اما پیش‌نویس محلی در این فاصله تغییر کرده است؛ فهرست محلی دست‌نخورده باقی ماند.');
+            setState(reload);
+          }
+          return;
+        }
+        latest.removeAt(removeIndex);
         final persisted = await prefs.setString(ownerKey, jsonEncode(latest));
         if (!persisted) {
           if (mounted) {
