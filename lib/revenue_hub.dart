@@ -115,7 +115,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
                 TextField(controller: d, maxLines: 3, maxLength: 1200,
                     decoration: const InputDecoration(labelText: 'شرح آگهی')),
                 TextField(controller: image, keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(labelText: 'نشانی HTTPS تصویر (اختیاری)')),
+                    decoration: const InputDecoration(labelText: 'نشانی HTTPS تصویر')),
                 DropdownButtonFormField<int>(
                   value: duration,
                   decoration: const InputDecoration(labelText: 'مدت نمایش'),
@@ -144,10 +144,9 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         message('عنوان و شرح آگهی را وارد کنید.');
         return;
       }
-      if (imageUrl.isNotEmpty &&
-          (imageUri == null || imageUri.scheme != 'https' ||
-              imageUri.host.isEmpty || imageUri.userInfo.isNotEmpty ||
-              imageUrl.length > 2048)) {
+      if (imageUrl.isEmpty || imageUri == null || imageUri.scheme != 'https' ||
+          imageUri.host.isEmpty || imageUri.userInfo.isNotEmpty ||
+          imageUrl.length > 2048) {
         message('نشانی تصویر باید HTTPS معتبر باشد.');
         return;
       }
@@ -182,11 +181,20 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         );
         message(result['message']?.toString() ?? 'درخواست آگهی ارسال شد.');
       } catch (error) {
-        if (ownerKey != null) {
+        final details = error.toString();
+        final normalized = details.toLowerCase();
+        final isNetworkFailure =
+            normalized.contains('socketexception') ||
+            normalized.contains('failed host lookup') ||
+            normalized.contains('connection refused') ||
+            normalized.contains('connection reset') ||
+            normalized.contains('timed out') ||
+            normalized.contains('clientexception');
+        if (isNetworkFailure && ownerKey != null) {
           await _storeLocalAdDraft(ownerKey, draft);
           message('ارتباط با سرور برقرار نشد؛ پیش‌نویس روی گوشی ذخیره شد. انتشار انجام نشده است.');
         } else {
-          message(error.toString());
+          message(details.replaceFirst('Exception: ', ''));
         }
       } finally {
         if (mounted) setState(() => busy = false);
