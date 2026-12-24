@@ -301,8 +301,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     await prefs.setStringList('speed_race_achievements_v1', unlocked.toList());
     await prefs.setStringList('speed_race_history_v1', history);
     await prefs.setInt('speed_race_all_time_best_v1', _allTimeBestScore);
+    await prefs.setString('speed_race_all_time_best_at_v1', _allTimeBestAt);
     for (var index = 0; index < _cars.length; index++) {
       await prefs.setInt('speed_race_all_time_car_best_$index', _allTimeCarBestScores[index]);
+      await prefs.setString('speed_race_all_time_car_best_at_$index', _allTimeCarBestAt[index]);
       await prefs.setInt('speed_race_all_time_car_wins_$index', _allTimeCarWins[index]);
       await prefs.setInt('speed_race_all_time_car_races_$index', _allTimeCarRaceCounts[index]);
       await prefs.setInt('speed_race_all_time_car_score_total_$index', _allTimeCarScoreTotals[index]);
@@ -982,7 +984,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     );
   }
 
-    String _formatRecordDate(String value) {
+  String _formatRecordDate(String value) {
     final date = DateTime.tryParse(value);
     if (date == null) return 'تاریخ ثبت موجود نیست';
     final local = date.toLocal();
