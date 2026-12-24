@@ -47,7 +47,11 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
   @override
   void initState() {
     super.initState();
-    _plans = ApiService.instance.goldPlans();
+    // Capture synchronous configuration errors as a Future so an unconfigured
+    // server is rendered by the normal error state instead of escaping initState.
+    _plans = Future<List<Map<String, dynamic>>>.sync(
+      () => ApiService.instance.goldPlans(),
+    );
   }
 
   @override
