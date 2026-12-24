@@ -50,7 +50,7 @@ class Real3DSpeedRacePage extends StatefulWidget {
 class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsBindingObserver {
   Timer? _timer;
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
-  int _tickCount = 0, _boostTicks = 0;
+  int _tickCount = 0, _boostTicks = 0, _hazardSequenceIndex = 0;
   double _hazardZ = -13;
   bool _running = false, _done = false, _paused = false, _pausedByLifecycle = false;
   int _renderQuality = 3, _activeRenderTier = 1, _bestScore = 0;
@@ -230,9 +230,16 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     ],
   );
 
+  int _nextHazardLane() {
+    final direction = widget.stage.isEven ? 1 : 2;
+    final lane = (_hazardSequenceIndex * direction + widget.stage - 1) % 3;
+    _hazardSequenceIndex++;
+    return lane;
+  }
+
   void _start() {
     _timer?.cancel();
-    setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _running=true; _done=false; _paused=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
+    setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _hazardSequenceIndex=0; _yaw=0; _running=true; _done=false; _paused=false; _pausedByLifecycle=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
     _startRaceLoop();
   }
 
@@ -245,7 +252,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
         _hazardZ += (boosting ? 8.2 : (5.2 + (widget.stage - 1) * .55)) * .05;
         if (_hazardZ >= 2.0) {
           if (_hazard == _lane) { _finish('برخورد با مانع؛ مسابقه پایان یافت.'); return; }
-          _hazard = math.Random().nextInt(3);
+          _hazard = _nextHazardLane();
           _hazardZ = -13;
           _combo++;
           _score += 25 + math.min(_combo, 8) * 2;
@@ -299,6 +306,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   }
 
   void _finish(String why, {bool completed = false}) {
+    if (_done || (!_running && !_paused)) return;
     _timer?.cancel();
     _running = false;
     _paused = false;
