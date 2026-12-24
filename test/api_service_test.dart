@@ -5,6 +5,29 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gapino/api_service.dart';
 
 void main() {
+  group('API request and report guards', () {
+    test('allows public requests without a session', () {
+      expect(canIssueAuthenticatedRequest(requiresAuth: false, isLoggedIn: false), isTrue);
+    });
+
+    test('blocks protected requests without a session', () {
+      expect(canIssueAuthenticatedRequest(requiresAuth: true, isLoggedIn: false), isFalse);
+      expect(canIssueAuthenticatedRequest(requiresAuth: true, isLoggedIn: true), isTrue);
+    });
+
+    test('accepts reports with a target and a non-empty reason', () {
+      expect(isValidReportSubmission(targetUserId: 'user-1', reason: 'Spam'), isTrue);
+      expect(isValidReportSubmission(messageId: 'message-1', reason: 'Abuse'), isTrue);
+    });
+
+    test('rejects reports with missing targets or blank fields', () {
+      expect(isValidReportSubmission(reason: 'Spam'), isFalse);
+      expect(isValidReportSubmission(targetUserId: ' ', reason: 'Spam'), isFalse);
+      expect(isValidReportSubmission(messageId: 'message-1', reason: '  '), isFalse);
+      expect(isValidReportSubmission(targetUserId: 'user-1', messageId: ' ', reason: 'Spam'), isFalse);
+    });
+  });
+
   group('offline outbox entry validation', () {
     const validEntry = <String, dynamic>{
       'owner_user_id': 'account-a',
