@@ -26,6 +26,7 @@ class _WalletPageState extends State<WalletPage> {
 
   Future<void> _load() async {
     final version = ++_loadVersion;
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
     setState(() { _loading = true; _error = null; });
     try {
       // Wallet and transaction history are independent reads. Fetch them
@@ -37,6 +38,17 @@ class _WalletPageState extends State<WalletPage> {
       final transactionsFuture = ApiService.instance.walletTransactions();
       final walletResult = await walletFuture;
       if (!mounted || version != _loadVersion) return;
+      if (ownerId == null || ownerId != ApiService.instance.currentUser?['id']?.toString()) {
+        setState(() {
+          _wallet = {};
+          _packages = [];
+          _transactions = [];
+          _transactionsError = null;
+          _loading = false;
+          _error = 'حساب کاربری تغییر کرده است؛ کیف پول را دوباره بارگذاری کنید.';
+        });
+        return;
+      }
       List<Map<String, dynamic>> transactions = [];
       String? transactionsError;
       try {
@@ -45,6 +57,17 @@ class _WalletPageState extends State<WalletPage> {
         transactionsError = error.toString().replaceFirst('Exception: ', '');
       }
       if (!mounted || version != _loadVersion) return;
+      if (ownerId == null || ownerId != ApiService.instance.currentUser?['id']?.toString()) {
+        setState(() {
+          _wallet = {};
+          _packages = [];
+          _transactions = [];
+          _transactionsError = null;
+          _loading = false;
+          _error = 'حساب کاربری تغییر کرده است؛ کیف پول را دوباره بارگذاری کنید.';
+        });
+        return;
+      }
       final data = Map<String,dynamic>.from(walletResult['wallet'] ?? {});
       setState(() {
         _wallet = data;
@@ -54,7 +77,8 @@ class _WalletPageState extends State<WalletPage> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted || version != _loadVersion) return;
+      if (!mounted || version != _loadVersion ||
+          ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
       setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }
