@@ -138,7 +138,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
           }),
           onPanEnd: (_) {
             if (_swipeDistance.abs() > 28 && _running) {
-              setState(() => _lane = (_lane + (_swipeDistance < 0 ? 1 : -1)).clamp(0, 2));
+              setState(() => _lane = (_lane + (_swipeDistance < 0 ? 1 : -1)).clamp(0, 2).toInt());
             }
             _swipeDistance = 0;
           },
