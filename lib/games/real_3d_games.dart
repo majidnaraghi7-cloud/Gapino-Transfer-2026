@@ -128,7 +128,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   List<Widget> _scene() {
     final nodes = <Widget>[
       SceneNode(components: [DirectionalLightComponent(DirectionalLight(
-        direction: vm.Vector3(-.55, -1, -.7), color: vm.Vector3(1, .84, .68),
+        color: vm.Vector3(1, .84, .68),
         intensity: 3.2, castsShadow: true, shadowCascadeCount: 1,
         shadowMapResolution: 768, shadowMaxDistance: 28,
       ))]),
@@ -703,7 +703,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
 
   List<Widget> _scene()=>[
     SceneNode(components:[DirectionalLightComponent(DirectionalLight(
-      direction:vm.Vector3(-.6,-1,-.45),color:vm.Vector3(1,.78,.55),intensity:3.1,
+      color:vm.Vector3(1,.78,.55),intensity:3.1,
       castsShadow:true,shadowCascadeCount:1,shadowMapResolution:768,shadowMaxDistance:20,
     ))]),
     SceneMesh(geometry:_floorGeo,material:_floor,position:vm.Vector3(0,-.15,0)),
