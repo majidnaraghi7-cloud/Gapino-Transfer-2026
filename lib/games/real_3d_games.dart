@@ -451,12 +451,17 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
   late final _wood=_mat(widget.stage % 4 == 3 ? const Color(0xFF35434A) : widget.stage % 4 == 2 ? const Color(0xFF51402D) : const Color(0xFF4B3025));
   late final _brass=_mat(widget.stage % 4 == 3 ? const Color(0xFF9CB7BD) : const Color(0xFFD7A94F),metal:.92,rough:.18);
   late final _glass=_mat(const Color(0xFF8CD5DC),metal:.55,rough:.12);
+  late final _card=_mat(const Color(0xFF6FB8C9),metal:.35,rough:.3);
   late final _paper=_mat(const Color(0xFFD8C9A5),rough:.9);
   late final _red=_mat(const Color(0xFF8B263B));
   late final _floorGeo=CuboidGeometry(vm.Vector3(8,.25,8));
   late final _tableGeo=CuboidGeometry(vm.Vector3(3.4,.22,2.2));
   late final _leg=CuboidGeometry(vm.Vector3(.18,1.1,.18));
   late final _box=CuboidGeometry(vm.Vector3(.65,.38,.55));
+  late final _drawerGeo=CuboidGeometry(vm.Vector3(.82,.48,.62));
+  late final _artifactGeo=CuboidGeometry(vm.Vector3(.48,.16,.42));
+  late final _signGeo=CuboidGeometry(vm.Vector3(.52,.08,.34));
+  late final _accessCardGeo=CuboidGeometry(vm.Vector3(.56,.035,.38));
   late final _sheet=CuboidGeometry(vm.Vector3(.72,.035,.52));
   late final _key=CylinderGeometry(bottomRadius:.11,topRadius:.11,height:.5);
   late final _cup=CylinderGeometry(bottomRadius:.19,topRadius:.13,height:.45);
@@ -622,10 +627,25 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
     SceneMesh(geometry:_tableGeo,material:_wood,position:vm.Vector3(_caseOffsetX,.72,_caseOffsetZ)),
     for(final x in [-1.48,1.48]) for(final z in [-.88,.88])
       SceneMesh(geometry:_leg,material:_brass,position:vm.Vector3(x+_caseOffsetX,.1,z+_caseOffsetZ)),
-    SceneMesh(name:'mystery_clue_broken_glass',geometry:_cup,material:_selected==0?_red:_glass,position:vm.Vector3(-.85+_caseOffsetX,1.08,-.15+_caseOffsetZ)),
-    SceneMesh(name:'mystery_clue_brass_key',geometry:_key,material:_selected==1?_red:_brass,position:vm.Vector3(.12+_caseOffsetX,1.03,-.38+_caseOffsetZ)),
+    SceneMesh(
+      name:'mystery_clue_broken_glass',
+      geometry:widget.stage % 4 == 2 ? _artifactGeo : widget.stage % 4 == 0 ? _signGeo : _cup,
+      material:_selected==0?_red:_glass,
+      position:vm.Vector3(-.85+_caseOffsetX,1.08,-.15+_caseOffsetZ),
+    ),
+    SceneMesh(
+      name:'mystery_clue_brass_key',
+      geometry:widget.stage % 4 == 3 ? _accessCardGeo : _key,
+      material:_selected==1?_red:widget.stage % 4 == 3 ? _card : _brass,
+      position:vm.Vector3(.12+_caseOffsetX,1.03,-.38+_caseOffsetZ),
+    ),
     SceneMesh(name:'mystery_clue_burned_letter',geometry:_sheet,material:_selected==2?_red:_paper,position:vm.Vector3(.8+_caseOffsetX,1.02,.25+_caseOffsetZ)),
-    SceneMesh(name:'mystery_clue_hidden_box',geometry:_box,material:_selected==3?_red:_wood,position:vm.Vector3(1.1+_caseOffsetX,.98,-.65+_caseOffsetZ)),
+    SceneMesh(
+      name:'mystery_clue_hidden_box',
+      geometry:widget.stage % 4 == 3 ? _drawerGeo : _box,
+      material:_selected==3?_red:_wood,
+      position:vm.Vector3(1.1+_caseOffsetX,.98,-.65+_caseOffsetZ),
+    ),
     SceneMesh(geometry:_orb,material:_brass,position:vm.Vector3(-.1+_caseOffsetX,1.08,.45+_caseOffsetZ)),
   ];
   String get _caseTitle {
