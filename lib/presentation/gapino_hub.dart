@@ -61,28 +61,37 @@ class GapinoDashboard extends StatelessWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             sliver: SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  Row(children: [
-                    Expanded(child: _WorldCard(
-                      title: 'چالش روزانه',
-                      subtitle: '۵ پرسش؛ امتیاز و رکورد',
-                      icon: Icons.bolt_rounded,
-                      accent: _gold,
-                      height: 170,
-                      onTap: onOpenChallenge,
-                    )),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final challenge = _WorldCard(
+                    title: 'چالش روزانه',
+                    subtitle: '۵ پرسش؛ امتیاز و رکورد',
+                    icon: Icons.bolt_rounded,
+                    accent: _gold,
+                    height: 170,
+                    onTap: onOpenChallenge,
+                  );
+                  final games = _WorldCard(
+                    title: 'بازی‌ها',
+                    subtitle: 'وارد میدان شو',
+                    icon: Icons.sports_esports_rounded,
+                    accent: const Color(0xFFE0444F),
+                    height: 170,
+                    onTap: onOpenGames,
+                  );
+                  if (constraints.maxWidth < 340) {
+                    return Column(children: [
+                      SizedBox(width: double.infinity, child: challenge),
+                      const SizedBox(height: 12),
+                      SizedBox(width: double.infinity, child: games),
+                    ]);
+                  }
+                  return Row(children: [
+                    Expanded(child: challenge),
                     const SizedBox(width: 12),
-                    Expanded(child: _WorldCard(
-                      title: 'بازی‌ها',
-                      subtitle: 'وارد میدان شو',
-                      icon: Icons.sports_esports_rounded,
-                      accent: const Color(0xFFE0444F),
-                      height: 170,
-                      onTap: onOpenGames,
-                    )),
-                  ]),
-                ],
+                    Expanded(child: games),
+                  ]);
+                },
               ),
             ),
           ),
