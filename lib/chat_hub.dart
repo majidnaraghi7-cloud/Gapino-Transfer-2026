@@ -31,6 +31,8 @@ class _ChatHubPageState extends State<ChatHubPage> {
   int _section = 0;
   int _loadVersion = 0;
   final TextEditingController _conversationSearch = TextEditingController();
+  final TextEditingController _groupSearch = TextEditingController();
+  final TextEditingController _roomSearch = TextEditingController();
   final TextEditingController _loginPhone = TextEditingController();
   final TextEditingController _loginCode = TextEditingController();
   bool _otpRequested = false;
@@ -409,6 +411,12 @@ class _ChatHubPageState extends State<ChatHubPage> {
   }
 
   Widget _groupList() {
+    final query = _groupSearch.text.trim().toLowerCase();
+    final filteredGroups = _groups.where((group) {
+      final title = (group['title'] ?? '').toString().toLowerCase();
+      final description = (group['description'] ?? '').toString().toLowerCase();
+      return query.isEmpty || title.contains(query) || description.contains(query);
+    }).toList();
     return Column(
       children: [
         Padding(
@@ -429,16 +437,38 @@ class _ChatHubPageState extends State<ChatHubPage> {
             ],
           ),
         ),
+        if (_groups.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: TextField(
+              controller: _groupSearch,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'جستجو در گروه‌ها',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _groupSearch.text.isEmpty ? null : IconButton(
+                  tooltip: 'پاک کردن جستجو',
+                  onPressed: () { _groupSearch.clear(); setState(() {}); },
+                  icon: const Icon(Icons.close_rounded),
+                ),
+                filled: true,
+                fillColor: _chatSurface,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
         Expanded(
           child: _groups.isEmpty
               ? _empty(icon: Icons.groups_2_outlined, title: 'هنوز عضو گروهی نیستی', body: 'می‌توانی اولین گروه خودت را بسازی و بعداً اعضا را دعوت کنی.')
-              : ListView.separated(
+              : filteredGroups.isEmpty
+                  ? _empty(icon: Icons.search_off_rounded, title: 'گروهی پیدا نشد', body: 'عبارت جستجو را تغییر بده یا پاک کن.')
+                  : ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
-                  itemCount: _groups.length,
+                  itemCount: filteredGroups.length,
                   separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
                   itemBuilder: (context, index) {
-                    final group = _groups[index];
+                    final group = filteredGroups[index];
                     final title = (group['title'] ?? 'گروه گپینو').toString();
                     return ListTile(
                       leading: const CircleAvatar(backgroundColor: Color(0xFF263B49), child: Icon(Icons.groups_rounded, color: Color(0xFF79D7E8))),
@@ -480,6 +510,8 @@ class _ChatHubPageState extends State<ChatHubPage> {
     _loginPhone.dispose();
     _loginCode.dispose();
     _conversationSearch.dispose();
+    _groupSearch.dispose();
+    _roomSearch.dispose();
     super.dispose();
   }
 
@@ -819,6 +851,12 @@ class _ChatHubPageState extends State<ChatHubPage> {
   }
 
   Widget _roomList() {
+    final query = _roomSearch.text.trim().toLowerCase();
+    final filteredRooms = _rooms.where((room) {
+      final title = (room['title'] ?? '').toString().toLowerCase();
+      final description = (room['description'] ?? '').toString().toLowerCase();
+      return query.isEmpty || title.contains(query) || description.contains(query);
+    }).toList();
     if (_rooms.isEmpty) {
       return _empty(
         icon: Icons.public_off_rounded,
@@ -826,13 +864,37 @@ class _ChatHubPageState extends State<ChatHubPage> {
         body: 'برای دیدن اتاق‌های گفتگو، صفحه را دوباره بارگذاری کن.',
       );
     }
-    return ListView.separated(
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+          child: TextField(
+            controller: _roomSearch,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'جستجو در اتاق‌های عمومی',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _roomSearch.text.isEmpty ? null : IconButton(
+                tooltip: 'پاک کردن جستجو',
+                onPressed: () { _roomSearch.clear(); setState(() {}); },
+                icon: const Icon(Icons.close_rounded),
+              ),
+              filled: true,
+              fillColor: _chatSurface,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+        Expanded(
+          child: filteredRooms.isEmpty
+              ? _empty(icon: Icons.search_off_rounded, title: 'اتاقی پیدا نشد', body: 'عبارت جستجو را تغییر بده یا پاک کن.')
+              : ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
-      itemCount: _rooms.length,
+      itemCount: filteredRooms.length,
       separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
       itemBuilder: (context, index) {
-        final room = _rooms[index];
+        final room = filteredRooms[index];
         final title = room['title'].toString();
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -859,6 +921,9 @@ class _ChatHubPageState extends State<ChatHubPage> {
           ).then((_) => _load()),
         );
       },
+    ),
+        ),
+      ],
     );
   }
 
