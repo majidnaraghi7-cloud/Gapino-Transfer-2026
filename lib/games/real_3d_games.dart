@@ -418,6 +418,26 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
               style: TextStyle(color: Color(0xFFFF9A9A), fontSize: 12),
             ),
           ),
+        if (!_progressLoading) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('پیشرفت تحقیقات', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              Text('${_engine.progressPercent}٪', style: const TextStyle(color: _gold, fontWeight: FontWeight.w800)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: _engine.progressPercent / 100,
+              minHeight: 7,
+              backgroundColor: const Color(0xFF302A3D),
+              valueColor: const AlwaysStoppedAnimation<Color>(_gold),
+            ),
+          ),
+        ],
         if(_found==15 && !_solved) ...[
           const SizedBox(height:10),
           const Text('اتاق بررسی شواهد • ارتباط مدارک',style:TextStyle(color:_gold,fontWeight:FontWeight.w800)),
