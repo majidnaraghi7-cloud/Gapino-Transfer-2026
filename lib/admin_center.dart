@@ -41,6 +41,18 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
     final version = ++_loadVersion;
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
     setState(() { _loading = true; _error = null; _partialLoadIssue = false; });
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
+      setState(() {
+        _reports = [];
+        _users = [];
+        _audit = [];
+        _revenue = {};
+        _loading = false;
+        _partialLoadIssue = false;
+        _error = 'برای دسترسی به مرکز مدیریت ابتدا با حساب مجاز وارد شوید.';
+      });
+      return;
+    }
     try {
       final results = await Future.wait<Map<String, dynamic>?>([
         ApiService.instance.adminModeration().catchError((_) => null),
