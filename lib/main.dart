@@ -562,28 +562,61 @@ class DiscoverHubPage extends StatelessWidget {
     length: 3,
     child: Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(18, 16, 18, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('دنیای کشف گپینو', style: TextStyle(color: gold, fontSize: 23, fontWeight: FontWeight.w900)),
-              SizedBox(height: 4),
-              Text('یک خانه برای بازی، یادگیری و محتوای منتخب', style: TextStyle(color: Colors.white60, fontSize: 12)),
-            ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(17, 17, 17, 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(23),
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [Color(0xFF39202A), Color(0xFF191417), Color(0xFF0B0C0E)],
+              ),
+              border: Border.all(color: gold.withValues(alpha: .22)),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: .22), blurRadius: 20, offset: const Offset(0, 8)),
+              ],
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.explore_rounded, color: gold, size: 18),
+                  SizedBox(width: 7),
+                  Text('GAPINO DISCOVER', style: TextStyle(color: gold, fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w900)),
+                ]),
+                SizedBox(height: 9),
+                Text('دنیای کشف گپینو', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+                SizedBox(height: 5),
+                Text('چالش روزانه، بازی و دانستنی‌های منتخب؛ هر روز یک تجربه تازه.', style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.7)),
+              ],
+            ),
           ),
         ),
-        const TabBar(
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: [
-            Tab(text: 'چالش روزانه', icon: Icon(Icons.bolt_rounded)),
-            Tab(text: 'بازی‌ها', icon: Icon(Icons.sports_esports_rounded)),
-            Tab(text: 'دانستنی‌ها', icon: Icon(Icons.psychology_alt_rounded)),
-          ],
-          indicatorColor: gold,
-          labelColor: gold,
-          unselectedLabelColor: Colors.white54,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            dividerColor: Colors.transparent,
+            indicatorSize: TabBarIndicatorSize.tab,
+            indicator: BoxDecoration(
+              color: const Color(0xFF39202A),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: gold.withValues(alpha: .35)),
+            ),
+            labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+            unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            tabs: const [
+              Tab(text: 'چالش روزانه', icon: Icon(Icons.bolt_rounded)),
+              Tab(text: 'بازی‌ها', icon: Icon(Icons.sports_esports_rounded)),
+              Tab(text: 'دانستنی‌ها', icon: Icon(Icons.psychology_alt_rounded)),
+            ],
+            labelColor: gold,
+            unselectedLabelColor: Colors.white54,
+          ),
         ),
         const Expanded(
           child: TabBarView(
@@ -758,12 +791,20 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
           Text('پرسش ${index + 1} از ۵', style: const TextStyle(color: Colors.white60)),
         ]),
         const SizedBox(height: 10),
-        ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (index + 1) / 5, minHeight: 7, backgroundColor: Colors.white12, color: gold)),
+        ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (index + 1) / 5, minHeight: 8, backgroundColor: const Color(0xFF3A2630), color: const Color(0xFFFFD43B))),
         const SizedBox(height: 12),
         Text('امتیاز: $score از ۱۰۰', style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
       ])),
       PremiumCard(child: Column(children: [
-        Text(q.category, style: const TextStyle(color: gold)),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF9B3047).withValues(alpha: .16),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFF9B3047).withValues(alpha: .42)),
+          ),
+          child: Text(q.category, style: const TextStyle(color: Color(0xFFE9A4B0), fontSize: 11, fontWeight: FontWeight.w800)),
+        ),
         const SizedBox(height: 14),
         Text(q.question, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, height: 1.7)),
       ])),
