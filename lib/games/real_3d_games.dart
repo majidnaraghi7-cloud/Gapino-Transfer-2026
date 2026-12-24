@@ -21,8 +21,9 @@ Material _mat(Color c, {double metal = .3, double rough = .4}) =>
     ..roughnessFactor = rough;
 
 class Real3DSpeedRacePage extends StatefulWidget {
-  const Real3DSpeedRacePage({super.key, required this.onScore});
+  const Real3DSpeedRacePage({super.key, required this.onScore, this.stage = 1});
   final ValueChanged<int> onScore;
+  final int stage;
   @override State<Real3DSpeedRacePage> createState() => _Real3DSpeedRacePageState();
 }
 class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
@@ -90,7 +91,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       setState(() {
         _tickCount++;
         final boosting = _boostTicks > 0;
-        _hazardZ += (boosting ? 8.2 : 5.2) * .05;
+        _hazardZ += (boosting ? 8.2 : (5.2 + (widget.stage - 1) * .55)) * .05;
         if (_hazardZ >= 2.0) {
           if (_hazard == _lane) { _finish('برخورد با مانع؛ مسابقه پایان یافت.'); return; }
           _hazard = math.Random().nextInt(3);
@@ -185,8 +186,9 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
 }
 
 class Real3DMysteryCasePage extends StatefulWidget {
-  const Real3DMysteryCasePage({super.key, required this.onScore});
+  const Real3DMysteryCasePage({super.key, required this.onScore, this.stage = 1});
   final ValueChanged<int> onScore;
+  final int stage;
   @override State<Real3DMysteryCasePage> createState()=>_Real3DMysteryCasePageState();
 }
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
@@ -249,8 +251,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             : mask,
       );
       _solved = saved['solved'] == true &&
-          restored.evaluate() != MysteryOutcome.incomplete;
-      _outcome = _solved ? restoredOutcome ?? restored.evaluate() : null;
+          restored.evaluate(difficulty: widget.stage) != MysteryOutcome.incomplete;
+      _outcome = _solved ? restoredOutcome ?? restored.evaluate(difficulty: widget.stage) : null;
     });
   }
 
@@ -409,13 +411,18 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           ]),
           const SizedBox(height:6),
           FilledButton.icon(
-            onPressed:_engine.evaluate()==MysteryOutcome.incomplete ? null : (){
+            onPressed:_engine.evaluate(difficulty: widget.stage)==MysteryOutcome.incomplete ? null : (){
               setState(() {
                 _outcome=_engine.evaluate();
                 _solved=true;
               });
               _saveProgress();
-              if(_engine.outcomeScore>0) widget.onScore(_engine.outcomeScore);
+              final outcomeScore = _engine.evaluate(difficulty: widget.stage) == MysteryOutcome.correct
+                  ? 100 * widget.stage
+                  : _engine.evaluate(difficulty: widget.stage) == MysteryOutcome.partial
+                      ? 45 * widget.stage
+                      : 0;
+              if(outcomeScore>0) widget.onScore(outcomeScore);
             },
             icon:const Icon(Icons.gavel_rounded),
             label:const Text('ثبت نتیجه پرونده'),
