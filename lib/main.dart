@@ -1110,6 +1110,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
   int durationHours = 1;
   String selectedCategory = 'کسب‌وکار';
   List<Map<String, dynamic>> localAds = [];
+  Future<void> _localAdsWriteQueue = Future<void>.value();
   static const adCategories = ['کسب‌وکار', 'محصولات', 'خدمات', 'استخدام', 'رویدادها', 'آموزش'];
   static const slots = {
     'ساعات کم‌تقاضا (۲۳ تا ۸)': 0.7,
@@ -1138,17 +1139,17 @@ class _AdCenterPageState extends State<AdCenterPage> {
   }
 
   Future<void> _deleteLocalAd(int index) async {
-    if (index < 0 || index >= localAds.length) return;
-    final target = localAds[index];
-    final nextAds = List<Map<String, dynamic>>.from(localAds)
-      ..removeAt(index);
-    try {
+    final operation = _localAdsWriteQueue.catchError((_) {}).then((_) async {
+      if (index < 0 || index >= localAds.length) return;
+      final nextAds = List<Map<String, dynamic>>.from(localAds)..removeAt(index);
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setString(
-        'gapino_local_ads', jsonEncode(nextAds),
-      );
+      final saved = await prefs.setString('gapino_local_ads', jsonEncode(nextAds));
       if (!saved) throw StateError('ذخیره حذف آگهی انجام نشد.');
       if (mounted) setState(() => localAds = nextAds);
+    });
+    _localAdsWriteQueue = operation;
+    try {
+      await operation;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1173,15 +1174,18 @@ class _AdCenterPageState extends State<AdCenterPage> {
       'hours': durationHours,
       'createdAt': DateTime.now().toIso8601String(),
     };
-    final nextAds = [ad, ...localAds];
-    try {
+    final operation = _localAdsWriteQueue.catchError((_) {}).then((_) async {
+      // Read the latest list after earlier writes have completed.
+      final nextAds = [ad, ...localAds];
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setString(
-        'gapino_local_ads', jsonEncode(nextAds),
-      );
+      final saved = await prefs.setString('gapino_local_ads', jsonEncode(nextAds));
       if (!saved) throw StateError('ذخیره آگهی محلی انجام نشد.');
+      if (mounted) setState(() => localAds = nextAds);
+    });
+    _localAdsWriteQueue = operation;
+    try {
+      await operation;
       if (!mounted) return;
-      setState(() => localAds = nextAds);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('آگهی به‌صورت محلی روی همین دستگاه ذخیره شد؛ هنوز برای عموم منتشر نشده است.')),
       );
