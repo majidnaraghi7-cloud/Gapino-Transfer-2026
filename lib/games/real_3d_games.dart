@@ -49,7 +49,7 @@ class Real3DSpeedRacePage extends StatefulWidget {
   final ValueChanged<int> onScore;
   @override State<Real3DSpeedRacePage> createState() => _Real3DSpeedRacePageState();
 }
-class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
+class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsBindingObserver {
   Timer? _timer;
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
   int _tickCount = 0, _boostTicks = 0, _bestScore = 0;
@@ -114,7 +114,23 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_loadBestScore());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if ((state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.paused ||
+            state == AppLifecycleState.detached) &&
+        _running) {
+      _timer?.cancel();
+      if (!mounted) return;
+      setState(() {
+        _running = false;
+        _message = 'مسابقه به دلیل خروج از برنامه متوقف شد؛ برای شروع دوباره آماده‌ای.';
+      });
+    }
   }
 
   Future<void> _loadBestScore() async {
@@ -192,7 +208,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     }
   }
   void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _message='نیترو فعال شد!'; }); }
-  @override void dispose() { _timer?.cancel(); super.dispose(); }
+  @override void dispose() { WidgetsBinding.instance.removeObserver(this); _timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
     appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
