@@ -81,7 +81,7 @@ func _build_world() -> void:
 		for side in [-1.0, 1.0]:
 			var height := rng.randf_range(3.2, 7.0)
 			var width := rng.randf_range(1.7, 2.8)
-			var x := side * rng.randf_range(7.0, 9.0)
+			var x: float = float(side) * rng.randf_range(7.0, 9.0)
 			_box(self, "CityTower", Vector3(x, height * 0.5 - 0.1, float(z)), Vector3(width, height, 3.2), tower_material)
 			for floor_index in range(1, 4):
 				_box(self, "TowerWindowBand", Vector3(x, float(floor_index) * height * 0.23, float(z) + 1.62), Vector3(width * 0.68, 0.055, 0.035), window_material)
@@ -282,7 +282,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		touch_start = event.position
 		touch_active = true
 	elif event is InputEventMouseButton and not event.pressed and touch_active:
-		var dx := event.position.x - touch_start.x
+		var dx: float = event.position.x - touch_start.x
 		if absf(dx) > 36.0:
 			_change_lane(1 if dx < 0.0 else -1)
 		touch_active = false
