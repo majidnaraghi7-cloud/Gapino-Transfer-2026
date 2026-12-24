@@ -97,6 +97,7 @@ required_imports = [
     "import org.godotengine.godot.plugin.GodotPlugin",
     "import org.godotengine.godot.plugin.UsedByGodot",
     "import io.flutter.plugin.common.MethodChannel",
+    "import org.json.JSONObject",
 ]
 for item in required_imports:
     if item not in source:
@@ -109,41 +110,82 @@ if "gapino/godot" not in source:
     private var godotFragment: GodotFragment? = null
     private var gapinoPlugin: GapinoHostPlugin? = null
     private var gapinoChannel: MethodChannel? = null
+    private var pendingLaunchConfig: String? = null
+    private var gameResultDelivered: Boolean = false
 
     override fun configureFlutterEngine(flutterEngine: io.flutter.embedding.engine.FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gapino/godot")
         gapinoChannel = channel
         channel.setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "launchProof" -> {
+            when (call.method) {
+                "launchGame" -> {
+                    val gameCode = call.argument<String>("gameCode") ?: ""
+                    val stage = call.argument<Int>("stage") ?: 0
+                    val ownerId = call.argument<String>("ownerId") ?: "guest"
+                    val launchId = call.argument<String>("launchId") ?: ""
+                    if (gameCode !in setOf("speed_race", "mystery_case") ||
+                        stage !in 1..4 || launchId.isBlank()) {
+                        result.error("INVALID_GAME_LAUNCH", "Invalid game, stage, or launch ID.", null)
+                    } else {
                         try {
-                            val existing = supportFragmentManager.findFragmentByTag("gapino_godot")
-                            if (existing == null) {
-                                val fragment = GodotFragment()
-                                godotFragment = fragment
-                                supportFragmentManager.beginTransaction()
-                                    .setReorderingAllowed(true)
-                                    .add(android.R.id.content, fragment, "gapino_godot")
-                                    .addToBackStack("gapino_godot")
-                                    .commit()
-                            } else {
-                                godotFragment = existing as? GodotFragment
+                            if (supportFragmentManager.backStackEntryCount > 0) {
+                                supportFragmentManager.popBackStackImmediate()
                             }
+                            supportFragmentManager.findFragmentByTag("gapino_godot")?.let {
+                                supportFragmentManager.beginTransaction().remove(it).commitNow()
+                            }
+                            pendingLaunchConfig = JSONObject()
+                                .put("gameCode", gameCode)
+                                .put("stage", stage)
+                                .put("ownerId", ownerId)
+                                .put("launchId", launchId)
+                                .toString()
+                            gameResultDelivered = false
+                            gapinoPlugin = null
+                            val fragment = GodotFragment()
+                            godotFragment = fragment
+                            supportFragmentManager.beginTransaction()
+                                .setReorderingAllowed(true)
+                                .add(android.R.id.content, fragment, "gapino_godot")
+                                .addToBackStack("gapino_godot")
+                                .commit()
                             result.success(true)
                         } catch (error: Exception) {
                             result.error("GODOT_FRAGMENT_FAILED", error.message, null)
                         }
                     }
-                    "closeProof" -> {
-                        if (supportFragmentManager.backStackEntryCount > 0) {
-                            supportFragmentManager.popBackStack()
-                        }
-                        result.success(true)
-                    }
-                    else -> result.notImplemented()
                 }
+                "closeGame" -> {
+                    if (supportFragmentManager.backStackEntryCount > 0) {
+                        supportFragmentManager.popBackStackImmediate()
+                    }
+                    resetGapinoGame()
+                    result.success(true)
+                }
+                else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun resetGapinoGame() {
+        godotFragment = null
+        gapinoPlugin = null
+        pendingLaunchConfig = null
+        gameResultDelivered = false
+    }
+
+    override fun onBackPressed() {
+        val active = supportFragmentManager.findFragmentByTag("gapino_godot")
+        if (active != null) {
+            gapinoChannel?.invokeMethod("gameExited", null)
+            if (supportFragmentManager.backStackEntryCount > 0) {
+                supportFragmentManager.popBackStack()
+            }
+            resetGapinoGame()
+        } else {
+            super.onBackPressed()
+        }
     }
 
     override fun getActivity() = this
@@ -152,30 +194,91 @@ if "gapino/godot" not in source:
 
     override fun getHostPlugins(godot: Godot): Set<GodotPlugin> {
         if (gapinoPlugin == null) {
-            gapinoPlugin = GapinoHostPlugin(godot) { score ->
-                runOnUiThread { gapinoChannel?.invokeMethod("scoreSubmitted", score) }
-            }
+            val launchConfig = pendingLaunchConfig ?: "{}"
+            gapinoPlugin = GapinoHostPlugin(
+                godot,
+                launchConfig,
+                { payload ->
+                    runOnUiThread {
+                        try {
+                            val expected = JSONObject(pendingLaunchConfig ?: "{}")
+                            val actual = JSONObject(payload)
+                            val valid = expected.optString("launchId") == actual.optString("launchId") &&
+                                expected.optString("gameCode") == actual.optString("gameCode") &&
+                                expected.optInt("stage") == actual.optInt("stage")
+                            if (valid && !gameResultDelivered) {
+                                gameResultDelivered = true
+                                gapinoChannel?.invokeMethod("gameResult", payload)
+                            }
+                        } catch (error: Exception) {
+                            gapinoChannel?.invokeMethod("gameBridgeError", error.message)
+                        }
+                    }
+                },
+                {
+                    runOnUiThread {
+                        gapinoChannel?.invokeMethod("gameExited", null)
+                    }
+                },
+                { message ->
+                    runOnUiThread {
+                        gapinoChannel?.invokeMethod("gameBridgeError", message)
+                    }
+                }
+            )
         }
         return setOf(gapinoPlugin!!)
     }
 """
     class_plugin = """
-class GapinoHostPlugin(godot: Godot, private val onScore: (Int) -> Unit) : GodotPlugin(godot) {
+class GapinoHostPlugin(
+    godot: Godot,
+    private val launchConfigJson: String,
+    private val onResult: (String) -> Unit,
+    private val onExit: () -> Unit,
+    private val onError: (String) -> Unit
+) : GodotPlugin(godot) {
     override fun getPluginName() = "GapinoHostPlugin"
 
     @UsedByGodot
+    fun getLaunchConfig(): String = launchConfigJson
+
+    @UsedByGodot
+    fun submitGameResult(resultJson: String) {
+        onResult(resultJson)
+    }
+
+    @UsedByGodot
+    fun exitGame() {
+        onExit()
+    }
+
+    @UsedByGodot
+    fun reportBridgeError(message: String) {
+        onError(message)
+    }
+
+    @UsedByGodot
     fun submitScore(score: Int) {
-        onScore(score)
+        try {
+            val payload = JSONObject(launchConfigJson)
+                .put("score", score.coerceAtLeast(0))
+                .put("status", "completed")
+                .put("durationSeconds", 0)
+            onResult(payload.toString())
+        } catch (_: Exception) {
+            onError("Legacy score callback could not create a result payload.")
+        }
     }
 }
 """
     if source.rstrip().endswith("{"):
-        source = source.rstrip() + "\n" + body + "\n}\n" + class_plugin
+        source = source.rstrip() + "\\n" + body + "\\n}\\n" + class_plugin
     else:
         close = source.rfind("}")
         if close < 0:
             fail("ACTIVITY_STRUCTURE", "MainActivity class closing brace not found.")
-        source = source[:close] + body + source[close:] + "\n" + class_plugin
+        source = source[:close] + body + source[close:] + "\\n" + class_plugin
 activity.write_text(source)
 
 manifest = app / "src/main/AndroidManifest.xml"
