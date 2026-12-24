@@ -50,6 +50,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _coachGoalsCompleted = 0;
   int _speedDrillProgress = 0, _driftDrillProgress = 0, _controlDrillProgress = 0;
   int _speedDrillBest = 0, _driftDrillBest = 0, _controlDrillBest = 0;
+  List<String> _drillRankHistory = <String>[];
   String _weather = 'آفتابی';
   static const _cars = ['اسپرت قرمز', 'کوپه آبی', 'سوپراسپرت مشکی'];
   static const _carUnlockLevels = [1, 3, 5];
@@ -234,6 +235,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _speedDrillBest = prefs.getInt('speed_race_drill_speed_best_v1') ?? 0;
       _driftDrillBest = prefs.getInt('speed_race_drill_drift_best_v1') ?? 0;
       _controlDrillBest = prefs.getInt('speed_race_drill_control_best_v1') ?? 0;
+      _drillRankHistory = prefs.getStringList('speed_race_drill_rank_history_v1') ?? <String>[];
       _speedDrillProgress = _speedDrillBest;
       _driftDrillProgress = _driftDrillBest;
       _controlDrillProgress = _controlDrillBest;
@@ -295,6 +297,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     await prefs.setInt('speed_race_drill_speed_best_v1', _speedDrillBest);
     await prefs.setInt('speed_race_drill_drift_best_v1', _driftDrillBest);
     await prefs.setInt('speed_race_drill_control_best_v1', _controlDrillBest);
+    await prefs.setStringList('speed_race_drill_rank_history_v1', _drillRankHistory);
     await prefs.setInt('speed_race_wins_v1', wins);
     await prefs.setInt('speed_race_driver_xp_v1', _driverXp);
     await prefs.setInt('speed_race_garage_credits_v1', _garageCredits);
@@ -406,12 +409,26 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _missionChain = 0;
     }
     final won = _score > _rivalScore;
+    final previousSpeedRank = _drillRankLevel(_speedDrillBest, const [150, 300, 500, 700]);
+    final previousDriftRank = _drillRankLevel(_driftDrillBest, const [2, 4, 5, 8]);
+    final previousControlRank = _drillRankLevel(_controlDrillBest, const [1, 2, 3, 4]);
     _speedDrillProgress = max(_speedDrillProgress, _score);
     _driftDrillProgress = max(_driftDrillProgress, _driftTicks);
     _controlDrillProgress = max(_controlDrillProgress, _missionProgress);
     _speedDrillBest = max(_speedDrillBest, _speedDrillProgress);
     _driftDrillBest = max(_driftDrillBest, _driftDrillProgress);
     _controlDrillBest = max(_controlDrillBest, _controlDrillProgress);
+    void recordRank(String skill, int previousRank, int currentRank, int best) {
+      if (currentRank > previousRank) {
+        _drillRankHistory.insert(0, '${DateTime.now().toIso8601String()}|$skill|$currentRank|$best');
+      }
+    }
+    recordRank('سرعت', previousSpeedRank, _drillRankLevel(_speedDrillBest, const [150, 300, 500, 700]), _speedDrillBest);
+    recordRank('دریفت', previousDriftRank, _drillRankLevel(_driftDrillBest, const [2, 4, 5, 8]), _driftDrillBest);
+    recordRank('کنترل مسیر', previousControlRank, _drillRankLevel(_controlDrillBest, const [1, 2, 3, 4]), _controlDrillBest);
+    if (_drillRankHistory.length > 30) {
+      _drillRankHistory = _drillRankHistory.take(30).toList();
+    }
     _coachGoalsCompleted = (won ? 1 : 0) +
         (_missionClaimed ? 1 : 0) +
         (_driftTicks >= 5 ? 1 : 0);
@@ -973,6 +990,14 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     return Column(children: rows);
   }
 
+  int _drillRankLevel(int best, List<int> thresholds) {
+    var level = 0;
+    for (final threshold in thresholds) {
+      if (best >= threshold) level++;
+    }
+    return level;
+  }
+
   String _drillRank(int best, List<int> thresholds) {
     if (best >= thresholds[3]) return 'الماس';
     if (best >= thresholds[2]) return 'طلا';
@@ -1023,6 +1048,28 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         drill('تمرین کنترل مسیر', 'هدف: پیشرفت مأموریت', _controlDrillProgress, _controlDrillBest, _missionTarget, Icons.alt_route),
         const Text('درجه‌بندی هر مهارت: برنز، نقره، طلا و الماس؛ رتبه بر اساس بهترین رکورد واقعی همان مهارت تعیین می‌شود.', style: TextStyle(color: Colors.white38, fontSize: 9)),
         const SizedBox(height: 3),
+        const SizedBox(height: 8),
+        const Divider(color: Colors.white12, height: 12),
+        const Text('پرونده مهارت و ارتقای رتبه', style: TextStyle(color: Color(0xFFFFC857), fontSize: 10, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 5),
+        if (_drillRankHistory.isEmpty)
+          const Text('هنوز ارتقای رتبه‌ای ثبت نشده است؛ با بهبود رکوردها مسیر پیشرفتت اینجا نمایش داده می‌شود.', style: TextStyle(color: Colors.white54, fontSize: 9))
+        else
+          ..._drillRankHistory.take(5).map((entry) {
+            final parts = entry.split('|');
+            if (parts.length < 4) return const SizedBox.shrink();
+            final date = DateTime.tryParse(parts[0]);
+            final dateLabel = date == null ? 'تاریخ نامشخص' : '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
+            final rank = int.tryParse(parts[2]) ?? 0;
+            final rankName = rank >= 4 ? 'الماس' : rank == 3 ? 'طلا' : rank == 2 ? 'نقره' : 'برنز';
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(children: [
+                Expanded(child: Text('${parts[1]} • ارتقا به $rankName', style: const TextStyle(color: Colors.white70, fontSize: 9))),
+                Text('$dateLabel • ${parts[3]}', style: const TextStyle(color: Colors.white38, fontSize: 8)),
+              ]),
+            );
+          }),
         const Text('پیشرفت و بهترین نتیجه هر مهارت روی همین دستگاه نگهداری می‌شود.', style: TextStyle(color: Colors.white38, fontSize: 9)),
       ]),
     );
