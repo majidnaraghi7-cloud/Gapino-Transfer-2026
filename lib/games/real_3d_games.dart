@@ -165,11 +165,19 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     }
   }
 
-  Future<void> _saveRaceStats(String storageKey) async {
+  Future<void> _saveRaceStats(
+    String storageKey, {
+    required int started,
+    required int completed,
+  }) async {
+    // Capture the values belonging to this write before awaiting storage.
+    // A later race or session transition must not alter this snapshot.
+    final startedSnapshot = started;
+    final completedSnapshot = completed.clamp(0, startedSnapshot);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('$storageKey.started', _racesStarted);
-      await prefs.setInt('$storageKey.completed', _racesCompleted);
+      await prefs.setInt('$storageKey.started', startedSnapshot);
+      await prefs.setInt('$storageKey.completed', completedSnapshot);
     } catch (_) {
       // Race stats are optional local progression; gameplay remains available.
     }
@@ -179,7 +187,11 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     _timer?.cancel();
     _activeRaceStorageKey = _bestScoreStorageKey;
     setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _racesStarted++; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
-    unawaited(_saveRaceStats(_activeRaceStorageKey!));
+    unawaited(_saveRaceStats(
+      _activeRaceStorageKey!,
+      started: _racesStarted,
+      completed: _racesCompleted,
+    ));
     _timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (!mounted || !_running) return;
       setState(() {
@@ -222,7 +234,11 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     final raceStorageKey = _activeRaceStorageKey;
     if (completed && raceStorageKey != null && raceStorageKey == _bestScoreStorageKey) {
       _racesCompleted++;
-      unawaited(_saveRaceStats(raceStorageKey));
+      unawaited(_saveRaceStats(
+        raceStorageKey,
+        started: _racesStarted,
+        completed: _racesCompleted,
+      ));
     }
     final sameAccount = raceStorageKey != null && raceStorageKey == _bestScoreStorageKey;
     if (completed && reward > 0 && sameAccount) {
