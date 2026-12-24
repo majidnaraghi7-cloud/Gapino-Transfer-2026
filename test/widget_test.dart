@@ -81,8 +81,11 @@ void main() {
     expect(find.text('دنیای فیلم'), findsNothing);
     expect(find.text('دیوان حافظ'), findsNothing);
 
-    await tester.tap(find.text('بازی‌ها'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.descendant(
+      of: find.byType(TabBar),
+      matching: find.text('بازی‌ها'),
+    ));
+    await tester.pump(const Duration(milliseconds: 900));
     await tester.pump();
     expect(find.text('دنیای بازی‌های گپینو'), findsOneWidget);
     expect(find.text('مسابقه سرعت'), findsOneWidget);
