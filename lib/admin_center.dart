@@ -48,7 +48,19 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         ApiService.instance.adminAudit().catchError((_) => null),
         ApiService.instance.adminRevenue().catchError((_) => null),
       ]);
-      if (!mounted || version != _loadVersion || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
+      if (!mounted || version != _loadVersion) return;
+      if (ownerId == null || ownerId != ApiService.instance.currentUser?['id']?.toString()) {
+        setState(() {
+          _reports = [];
+          _users = [];
+          _audit = [];
+          _revenue = {};
+          _loading = false;
+          _partialLoadIssue = false;
+          _error = 'حساب کاربری تغییر کرده است؛ اطلاعات مدیریت دوباره بارگذاری شود.';
+        });
+        return;
+      }
       if (results.every((result) => result == null)) {
         throw Exception('اطلاعات مرکز مدیریت دریافت نشد؛ اتصال و سطح دسترسی را بررسی کنید.');
       }
@@ -97,7 +109,19 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         _loading = false;
       });
     } catch (e) {
-      if (!mounted || version != _loadVersion || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
+      if (!mounted || version != _loadVersion) return;
+      if (ownerId != ApiService.instance.currentUser?['id']?.toString()) {
+        setState(() {
+          _reports = [];
+          _users = [];
+          _audit = [];
+          _revenue = {};
+          _loading = false;
+          _partialLoadIssue = false;
+          _error = 'حساب کاربری تغییر کرده است؛ اطلاعات مدیریت دوباره بارگذاری شود.';
+        });
+        return;
+      }
       setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }
