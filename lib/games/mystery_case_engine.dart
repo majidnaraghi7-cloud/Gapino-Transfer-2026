@@ -127,7 +127,10 @@ class MysteryCaseEngine {
   int get outcomeScore {
     switch (evaluate()) {
       case MysteryOutcome.correct: return 100;
-      case MysteryOutcome.partial: return 45;
+      case MysteryOutcome.partial:
+        // Reward a stronger deduction when multiple evidence links support
+        // the correct suspect, while keeping a single-link solve meaningful.
+        return connectedLinks.length >= 2 ? 70 : 45;
       case MysteryOutcome.incomplete:
       case MysteryOutcome.incorrect: return 0;
     }
