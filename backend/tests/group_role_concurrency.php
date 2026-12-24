@@ -79,6 +79,43 @@ try {
     $q->execute(['r' => $roomId, 'u' => $userIds['admin']]);
     check($q->fetchColumn() === 'owner', 'the selected existing member becomes the owner');
 
+    // A concurrent leave must serialize against promotion of that same member to owner.
+    $a->beginTransaction();
+    $q = $a->prepare('SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE');
+    $q->execute(['r' => $roomId, 'u' => $userIds['admin']]);
+    check($q->fetchColumn() === 'owner', 'second transfer starts from the new owner');
+    $q = $a->prepare('SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE');
+    $q->execute(['r' => $roomId, 'u' => $userIds['member']]);
+    check($q->fetchColumn() === 'member', 'the transfer target is still an ordinary member');
+
+    $b->beginTransaction();
+    $leaveBlocked = false;
+    try {
+        $q = $b->prepare('SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE NOWAIT');
+        $q->execute(['r' => $roomId, 'u' => $userIds['member']]);
+    } catch (PDOException $e) {
+        $leaveBlocked = $e->getCode() === '55P03';
+    }
+    $b->rollBack();
+    check($leaveBlocked, 'a concurrent leave waits for the transfer target membership lock');
+
+    $a->prepare("UPDATE room_members SET role='admin' WHERE room_id=:r AND user_id=:u")
+        ->execute(['r' => $roomId, 'u' => $userIds['admin']]);
+    $a->prepare("UPDATE room_members SET role='owner' WHERE room_id=:r AND user_id=:u")
+        ->execute(['r' => $roomId, 'u' => $userIds['member']]);
+    $a->commit();
+
+    $b->beginTransaction();
+    $q = $b->prepare('SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE');
+    $q->execute(['r' => $roomId, 'u' => $userIds['member']]);
+    $leaveRole = $q->fetchColumn();
+    $b->rollBack();
+    check($leaveRole === 'owner', 'leave observes the committed owner role and must reject departure');
+
+    $q = $a->prepare("SELECT COUNT(*) FROM room_members WHERE room_id=:r AND role='owner'");
+    $q->execute(['r' => $roomId]);
+    check((int)$q->fetchColumn() === 1, 'concurrent transfer and leave preserve exactly one owner');
+
     echo $checks . ' group role concurrency integration checks passed.' . PHP_EOL;
 } catch (Throwable $e) {
     foreach ([$a, $b] as $db) if ($db->inTransaction()) $db->rollBack();
