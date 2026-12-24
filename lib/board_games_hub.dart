@@ -243,9 +243,31 @@ class _GameCard extends StatefulWidget {
 
 class _GameCardState extends State<_GameCard> {
   bool _pressed = false;
+  double _tiltX = 0;
+  double _tiltY = 0;
+
+  void _setCardTilt(TapDownDetails details, BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    final size = MediaQuery.sizeOf(context);
+    setState(() {
+      _tiltY = ((details.localPosition.dx / size.width) - .5) * .045;
+      _tiltX = -((details.localPosition.dy / 178) - .5) * .045;
+    });
+  }
+
+  void _resetCardTilt() {
+    if (_tiltX == 0 && _tiltY == 0) return;
+    setState(() { _tiltX = 0; _tiltY = 0; });
+  }
 
   @override
-  Widget build(BuildContext context) => AnimatedScale(
+  Widget build(BuildContext context) => Transform(
+    alignment: Alignment.center,
+    transform: Matrix4.identity()
+      ..setEntry(3, 2, .0012)
+      ..rotateX(_tiltX)
+      ..rotateY(_tiltY),
+    child: AnimatedScale(
     scale: _pressed ? .975 : 1,
     duration: MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -254,6 +276,9 @@ class _GameCardState extends State<_GameCard> {
     child: Material(
     color: Colors.transparent,
     child: InkWell(
+      onTapDown: (details) => _setCardTilt(details, context),
+      onTapUp: (_) => _resetCardTilt(),
+      onTapCancel: _resetCardTilt,
       onHighlightChanged: (value) => setState(() => _pressed = value),
       onTap: widget.onTap,
       borderRadius: BorderRadius.circular(27),
@@ -379,6 +404,7 @@ class _GameCardState extends State<_GameCard> {
           ],
         ),
       ),
+    ),
     ),
     ),
   );
