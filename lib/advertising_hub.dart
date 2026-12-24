@@ -85,7 +85,19 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
     });
   }
 
-  Future<bool> _saveDraft(Map<String, dynamic> draft) async {
+  Future<void> _draftSaveQueue = Future<void>.value();
+
+  Future<bool> _saveDraft(Map<String, dynamic> draft) {
+    // Serialize writes so two quick submissions cannot overwrite each other's
+    // locally persisted drafts using the same stale in-memory snapshot.
+    final operation = _draftSaveQueue
+        .catchError((_) {})
+        .then((_) => _persistDraft(draft));
+    _draftSaveQueue = operation.then<void>((_) {}).catchError((_) {});
+    return operation;
+  }
+
+  Future<bool> _persistDraft(Map<String, dynamic> draft) async {
     // Never carry drafts loaded for one account into another account's bucket.
     final ownerKey = _activeDraftsKey;
     if (ownerKey != _draftsKey || _draftStorageIssue) return false;
