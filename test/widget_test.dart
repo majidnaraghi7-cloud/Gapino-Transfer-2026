@@ -218,7 +218,7 @@ void main() {
 
   testWidgets('Ads destination stays focused on ads and services, not duplicate Gold sales', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: RevenueHubPage()));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('مرکز تبلیغات گپینو'), findsOneWidget);
     expect(find.text('اشتراک Gold'), findsNothing);
@@ -371,12 +371,12 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     final newAdButton = find.text('ثبت آگهی جدید');
     await tester.ensureVisible(newAdButton);
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(newAdButton);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
 
     await tester.enterText(find.byType(TextField).at(0), 'آگهی حساب الف');
     await tester.enterText(find.byType(TextField).at(1), 'شرح پیش‌نویس حساب الف');
