@@ -227,33 +227,36 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   double get _renderPixelRatio => _activeRenderTier == 0 ? .62 : _activeRenderTier == 2 ? 1.0 : .82;
   double get _renderMaxFrameRate => _renderQuality == 3 ? 60 : _activeRenderTier == 0 ? 30 : _activeRenderTier == 2 ? 60 : 45;
 
-  Widget _renderQualityControl() => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      const Text('کیفیت سه‌بعدی', style: TextStyle(color: Colors.white70, fontSize: 12)),
-      const SizedBox(width: 8),
-      DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
-          value: _renderQuality,
-          dropdownColor: const Color(0xFF211C30),
-          style: const TextStyle(color: _gold, fontSize: 12),
-          items: const [
-            DropdownMenuItem(value: 0, child: Text('اقتصادی')),
-            DropdownMenuItem(value: 1, child: Text('متعادل')),
-            DropdownMenuItem(value: 2, child: Text('بالا')),
-            DropdownMenuItem(value: 3, child: Text('خودکار')),
-          ],
-          onChanged: (value) { if (value != null) unawaited(_changeRenderQuality(value)); },
+  Widget _renderQualityControl() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 2,
+      children: [
+        const Text('کیفیت سه‌بعدی', style: TextStyle(color: Colors.white70, fontSize: 12)),
+        DropdownButtonHideUnderline(
+          child: DropdownButton<int>(
+            value: _renderQuality,
+            dropdownColor: const Color(0xFF211C30),
+            style: const TextStyle(color: _gold, fontSize: 12),
+            items: const [
+              DropdownMenuItem(value: 0, child: Text('اقتصادی')),
+              DropdownMenuItem(value: 1, child: Text('متعادل')),
+              DropdownMenuItem(value: 2, child: Text('بالا')),
+              DropdownMenuItem(value: 3, child: Text('خودکار')),
+            ],
+            onChanged: (value) { if (value != null) unawaited(_changeRenderQuality(value)); },
+          ),
         ),
-      ),
-      if (_renderQuality == 3) ...[
-        const SizedBox(width: 8),
-        Text(
-          'فعال: ${_activeRenderTier == 0 ? 'اقتصادی' : _activeRenderTier == 2 ? 'بالا' : 'متعادل'}',
-          style: const TextStyle(color: Colors.white54, fontSize: 11),
-        ),
+        if (_renderQuality == 3)
+          Text(
+            'فعال: ${_activeRenderTier == 0 ? 'اقتصادی' : _activeRenderTier == 2 ? 'بالا' : 'متعادل'}',
+            style: const TextStyle(color: Colors.white54, fontSize: 11),
+          ),
       ],
-    ],
+    ),
   );
 
   int _nextHazardLane() {
