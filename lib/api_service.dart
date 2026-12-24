@@ -628,9 +628,12 @@ class ApiService {
     required String title, required String category,
     required String description, required String contact,
     String priceLabel = '',
+    String? idempotencyKey,
   }) => _request('POST', '/v1/services', auth: true, data: {
     'title': title, 'category': category, 'description': description,
     'contact': contact, 'price_label': priceLabel,
+    if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+      'idempotency_key': idempotencyKey,
   });
 
   Future<List<Map<String, dynamic>>> goldPlans() async {
