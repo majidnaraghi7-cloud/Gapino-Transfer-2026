@@ -988,6 +988,25 @@ class QuestionBank {
 }
 
 
+class _KnowledgeMetric extends StatelessWidget {
+  const _KnowledgeMetric(this.icon, this.value, this.label);
+  final IconData icon;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Row(children: [
+      Icon(icon, color: gold.withValues(alpha: .9), size: 17),
+      const SizedBox(width: 6),
+      Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
+        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 9)),
+      ])),
+    ]),
+  );
+}
+
 class KnowledgePage extends StatefulWidget {
   const KnowledgePage({super.key});
 
@@ -1054,40 +1073,127 @@ class _KnowledgePageState extends State<KnowledgePage> {
   @override
   Widget build(BuildContext context) {
     if (!started) {
-      return ListView(children: [
-        const PageTitle('دانستنی‌ها', 'موضوع را انتخاب کن و دانش خودت را به چالش بکش'),
-        PremiumCard(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('انتخاب موضوع مسابقه',
-              style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: categories.map((item) =>
-              ChoiceChip(
-                label: Text(item),
-                selected: category == item,
-                onSelected: (_) => setState(() => category = item),
-                selectedColor: purple,
-              )).toList()),
-          ],
-        )),
-        PremiumCard(child: Column(children: [
-          const Text('شیوه رقابت', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      final availableCount = QuestionBank.all.where((q) =>
+        category == 'همه موضوعات' || q.category == category).length;
+      return ListView(
+        padding: const EdgeInsets.only(bottom: 22),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Container(
+              padding: const EdgeInsets.all(19),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(25),
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF49202D), Color(0xFF20151D), Color(0xFF0B0C0E)],
+                ),
+                border: Border.all(color: gold.withValues(alpha: .34)),
+                boxShadow: [
+                  BoxShadow(color: purple.withValues(alpha: .18), blurRadius: 24, offset: const Offset(0, 10)),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: const [
+                    Icon(Icons.auto_awesome_rounded, color: gold, size: 17),
+                    SizedBox(width: 7),
+                    Text('GAPINO KNOWLEDGE', style: TextStyle(color: gold, fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w900)),
+                  ]),
+                  const SizedBox(height: 12),
+                  const Text('دانشت را به چالش بکش', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Colors.white)),
+                  const SizedBox(height: 6),
+                  const Text('موضوع دلخواهت را انتخاب کن و در یک رقابت کوتاه، امتیاز جمع کن.', style: TextStyle(color: Colors.white70, height: 1.7, fontSize: 12)),
+                  const SizedBox(height: 16),
+                  Row(children: [
+                    _knowledgeMetric(Icons.quiz_outlined, '${QuestionBank.all.length}', 'پرسش موجود'),
+                    const SizedBox(width: 18),
+                    _knowledgeMetric(Icons.category_outlined, '${categories.length - 1}', 'موضوع'),
+                    const SizedBox(width: 18),
+                    _knowledgeMetric(Icons.bolt_rounded, '۱۰', 'امتیاز پاسخ'),
+                  ]),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 7),
+            child: Row(children: [
+              const Expanded(child: Text('انتخاب موضوع', style: TextStyle(color: gold, fontSize: 17, fontWeight: FontWeight.w900))),
+              Text('${availableCount} پرسش', style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 9,
+              children: categories.map((item) {
+                final selectedCategory = category == item;
+                final count = item == 'همه موضوعات'
+                    ? QuestionBank.all.length
+                    : QuestionBank.all.where((q) => q.category == item).length;
+                return ChoiceChip(
+                  avatar: selectedCategory
+                      ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
+                      : null,
+                  label: Text('${item}  ·  ${count}'),
+                  selected: selectedCategory,
+                  onSelected: (_) => setState(() => category = item),
+                  selectedColor: const Color(0xFF713044),
+                  backgroundColor: const Color(0xFF171316),
+                  side: BorderSide(color: selectedCategory ? gold.withValues(alpha: .55) : Colors.white.withValues(alpha: .09)),
+                  labelStyle: TextStyle(color: selectedCategory ? Colors.white : Colors.white70, fontSize: 11, fontWeight: selectedCategory ? FontWeight.w900 : FontWeight.w600),
+                  showCheckmark: false,
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              padding: const EdgeInsets.all(17),
+              decoration: BoxDecoration(
+                color: const Color(0xFF151316),
+                borderRadius: BorderRadius.circular(23),
+                border: Border.all(color: gold.withValues(alpha: .20)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: const [
+                    Icon(Icons.emoji_events_rounded, color: gold, size: 20),
+                    SizedBox(width: 8),
+                    Text('مسابقه انفرادی', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+                  ]),
+                  const SizedBox(height: 7),
+                  const Text('۱۰ پرسش تصادفی از موضوع انتخابی؛ هر پاسخ درست ۱۰ امتیاز.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.7)),
+                  const SizedBox(height: 15),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: availableCount == 0 ? null : startMatch,
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('شروع مسابقه'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: gold,
+                        foregroundColor: const Color(0xFF171014),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
-          SizedBox(width: double.infinity, child: FilledButton.icon(
-            onPressed: startMatch,
-            icon: const Icon(Icons.person),
-            label: const Text('مسابقه انفرادی'),
-          )),
-          const SizedBox(height: 8),
-          const Text('هر دور شامل ۱۰ پرسش تصادفی از موضوع انتخابی است؛ پاسخ درست ۱۰ امتیاز دارد.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
-        ])),
-        PremiumCard(child: Text(
-          'موضوعات قابل انتخاب: ادبیات، جغرافیا، آشپزی، تاریخ، ورزش، علوم، فناوری، روان‌شناسی، موسیقی و موضوعات عمومی و تخصصی دیگر.',
-          style: const TextStyle(height: 1.8))),
-      ]);
+        ],
+      );
     }
 
     if (finished) {
