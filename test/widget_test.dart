@@ -188,7 +188,20 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    final dashboardScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('چالش روزانه'),
+      260,
+      scrollable: dashboardScroll,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('چالش روزانه'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('بازی‌ها'),
+      180,
+      scrollable: dashboardScroll,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('بازی‌ها'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
