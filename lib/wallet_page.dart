@@ -24,6 +24,12 @@ class _WalletPageState extends State<WalletPage> {
   @override
   void initState() { super.initState(); _load(); }
 
+  @override
+  void dispose() {
+    _loadVersion++;
+    super.dispose();
+  }
+
   Future<void> _load() async {
     final version = ++_loadVersion;
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
