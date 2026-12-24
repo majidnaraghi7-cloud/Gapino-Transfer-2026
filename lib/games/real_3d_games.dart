@@ -426,7 +426,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
         ]),
       ])),
       const GameBrandFooter(),
-    ]))),
+    ])),
     ),
   );
   Widget _stat(String a,String b)=>Column(children:[Text(a,style:const TextStyle(color:Colors.white54,fontSize:11)),Text(b,style:const TextStyle(color:_gold,fontSize:21,fontWeight:FontWeight.w900))]);
@@ -986,7 +986,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
         ),
       ]))),
       const GameBrandFooter(),
-    ]))),
+    ])),
     ),
   );
 }
