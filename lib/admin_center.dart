@@ -360,9 +360,10 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
             const Text('مدیریت آگهی‌ها',style:TextStyle(color:_gold,fontWeight:FontWeight.bold,fontSize:17)),
             ...((_revenue['ads'] as List? ?? []).map((a)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text((a['title']??'بدون عنوان').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
-              Text('مدت: ${a['duration_hours']??'—'} ساعت • قیمت: ${a['price']??'—'} • وضعیت: ${a['status']??'—'}',style:const TextStyle(color:Colors.white54,fontSize:11)),
+              Text('مدت: ${a['duration_hours']??'—'} ساعت • قیمت: ${a['price']??'—'} • وضعیت: ${a['status']??'—'} • پرداخت: ${a['payment_status']??'نامشخص'}',style:const TextStyle(color:Colors.white54,fontSize:11)),
               Wrap(spacing:6,children:[
-                if(a['status']=='pending_review') OutlinedButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'active'),child:const Text('تأیید انتشار')),
+                if(a['status']=='pending_review' && a['payment_status']=='paid') OutlinedButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'active'),child:const Text('تأیید انتشار')),
+                if(a['status']=='pending_review' && a['payment_status']!='paid') const Padding(padding:EdgeInsets.symmetric(horizontal:8,vertical:10),child:Text('انتشار پس از تأیید پرداخت',style:TextStyle(color:Colors.orangeAccent,fontSize:12))),
                 if(a['status']!='rejected') TextButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'rejected'),child:const Text('رد آگهی')),
                 if(a['status']=='active') TextButton(onPressed:()=>_setRevenueStatus('ads',Map<String,dynamic>.from(a),'paused'),child:const Text('توقف')),
               ])
