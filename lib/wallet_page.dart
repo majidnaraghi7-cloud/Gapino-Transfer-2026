@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 
-const _walletGold = Color(0xFFFFD27A);
-const _walletBg = Color(0xFF100D16);
-const _walletPanel = Color(0xFF24171D);
+const _walletGold = Color(0xFFFFD43B);
+const _walletBg = Color(0xFF08090B);
+const _walletPanel = Color(0xFF171719);
 
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
@@ -171,9 +171,17 @@ class _WalletPageState extends State<WalletPage> {
     width: double.infinity, margin: const EdgeInsets.symmetric(horizontal:16,vertical:8),
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color:_walletPanel, borderRadius:BorderRadius.circular(22),
-      border:Border.all(color:_walletGold.withValues(alpha:.2)),
-      boxShadow:[BoxShadow(color:_walletGold.withValues(alpha:.05),blurRadius:18,spreadRadius:1)],
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [_walletPanel, _walletBg],
+      ),
+      borderRadius:BorderRadius.circular(22),
+      border:Border.all(color:_walletGold.withValues(alpha:.24)),
+      boxShadow:[
+        BoxShadow(color:_walletGold.withValues(alpha:.055),blurRadius:22,spreadRadius:1,offset:const Offset(0,8)),
+        BoxShadow(color:Colors.black.withValues(alpha:.28),blurRadius:16,offset:const Offset(0,7)),
+      ],
     ), child:child,
   );
 
