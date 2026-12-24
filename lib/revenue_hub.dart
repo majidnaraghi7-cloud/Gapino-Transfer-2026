@@ -141,6 +141,13 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         ),
       );
       if (ok != true || !mounted) return;
+      // The active account may change while the confirmation dialog is open.
+      // Recheck before making the authenticated server request.
+      if (ownerKey != _localDraftsKey ||
+          api.currentUser?['id']?.toString() != userId) {
+        message('حساب کاربری هنگام تأیید تغییر کرده است؛ پیش‌نویس ارسال نشد.');
+        return;
+      }
       final imageUrl = image.text.trim();
       final uri = Uri.tryParse(imageUrl);
       final title = draft['title']?.toString().trim() ?? '';
