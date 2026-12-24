@@ -25,10 +25,14 @@ class _WalletPageState extends State<WalletPage> {
   Future<void> _claimDailyBonus() async {
     if (_claimingBonus) return;
     setState(() => _claimingBonus = true);
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
     try {
       final result = await ApiService.instance.claimDailyCoinBonus();
-      await _load();
-      if (!mounted) return;
+      if (mounted && ApiService.instance.currentUser?['id']?.toString() == ownerId) {
+        await _load();
+      }
+      if (!mounted ||
+          ApiService.instance.currentUser?['id']?.toString() != ownerId) return;
       final awarded = int.tryParse(result['coins_awarded']?.toString() ?? '0') ?? 0;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(awarded > 0 ? '۱۰ سکه پاداش روزانه به کیف پول اضافه شد.' : 'پاداش امروز قبلاً دریافت شده است.'),
@@ -82,15 +86,33 @@ class _WalletPageState extends State<WalletPage> {
 
   Future<void> _load() async {
     final version = ++_loadVersion;
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
+      WalletState.balance.value = 0;
+      if (!mounted) return;
+      setState(() {
+        _wallet = {};
+        _packages = [];
+        _transactions = [];
+        _loading = false;
+        _error = 'برای مشاهده کیف پول، ابتدا وارد حساب گپینو شوید.';
+      });
+      return;
+    }
     setState(() { _loading = true; _error = null; });
     try {
       // Wallet and transaction history are independent reads. Fetch them
-      // together, and ignore stale responses from an earlier refresh.
+      // together, and bind the result to the account that started this load.
       final results = await Future.wait<Object>([
         ApiService.instance.wallet(),
         ApiService.instance.walletTransactions(),
       ]);
       if (!mounted || version != _loadVersion) return;
+      if (ApiService.instance.currentUser?['id']?.toString() != ownerId ||
+          !ApiService.instance.isLoggedIn) {
+        await _load();
+        return;
+      }
       final walletResult = results[0] as Map<String, dynamic>;
       final transactions = results[1] as List<Map<String, dynamic>>;
       final data = Map<String,dynamic>.from(walletResult['wallet'] ?? {});
