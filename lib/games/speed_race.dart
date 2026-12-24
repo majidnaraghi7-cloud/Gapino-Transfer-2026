@@ -27,7 +27,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _dailyProgress = 0, _dailyLoginReward = 0;
   bool _dailyChallengeClaimed = false;
   String _dailyDateKey = '';
-  int _weeklyRaceCount = 0;
+  int _weeklyRaceCount = 0, _weeklyCupPoints = 0;
   bool _weeklyRewardClaimed = false;
   String _weeklyPeriodKey = '';
   List<String> _raceHistory = <String>[];
@@ -106,12 +106,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       if (_weeklyPeriodKey != _weeklyKey) {
         _weeklyPeriodKey = _weeklyKey;
         _weeklyRaceCount = 0;
+        _weeklyCupPoints = 0;
         _weeklyRewardClaimed = false;
         prefs.setInt('speed_race_weekly_races_v1', 0);
+        prefs.setInt('speed_race_weekly_points_v1', 0);
         prefs.setBool('speed_race_weekly_claimed_v1', false);
         prefs.setString('speed_race_weekly_period_v1', _weeklyPeriodKey);
       } else {
         _weeklyRaceCount = prefs.getInt('speed_race_weekly_races_v1') ?? 0;
+        _weeklyCupPoints = prefs.getInt('speed_race_weekly_points_v1') ?? 0;
         _weeklyRewardClaimed = prefs.getBool('speed_race_weekly_claimed_v1') ?? false;
       }
       if (_dailyDateKey != _todayKey) {
@@ -146,14 +149,17 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (_missionChain >= 5) unlocked.add('mission_chain');
     if (_score >= 500) unlocked.add('speed_demon');
     if (_driftTicks >= 5) unlocked.add('drift_master');
-    if (_weeklyRewardClaimed) unlocked.add('weekly_champion');
     _weeklyRaceCount++;
+    _weeklyCupPoints += max(0, _score);
     if (_weeklyRaceCount >= 3 && !_weeklyRewardClaimed) {
       _weeklyRewardClaimed = true;
-      _garageCredits += 100;
-      _driverXp += 80;
-      _message = 'رویداد هفتگی تکمیل شد؛ ۱۰۰ اعتبار و ۸۰ XP جایزه گرفتی!';
+      final rewardCredits = _weeklyCupPoints >= 1800 ? 180 : _weeklyCupPoints >= 1200 ? 140 : 100;
+      final rewardXp = _weeklyCupPoints >= 1800 ? 140 : _weeklyCupPoints >= 1200 ? 110 : 80;
+      _garageCredits += rewardCredits;
+      _driverXp += rewardXp;
+      _message = 'جام هفتگی تکمیل شد؛ $_weeklyCupPoints امتیاز و $rewardCredits اعتبار و $rewardXp XP جایزه گرفتی!';
     }
+    if (_weeklyRewardClaimed) unlocked.add('weekly_champion');
     final won = _score > _rivalScore;
     final history = List<String>.from(_raceHistory);
     history.insert(0, '${DateTime.now().toIso8601String()}|${widget.stage}|$_score|$_rivalScore|${won ? 1 : 0}|$_weather|$_carIndex');
@@ -165,6 +171,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     await prefs.setBool('speed_race_daily_claimed_v1', _dailyChallengeClaimed);
     await prefs.setString('speed_race_daily_date_v1', _dailyDateKey);
     await prefs.setInt('speed_race_weekly_races_v1', _weeklyRaceCount);
+    await prefs.setInt('speed_race_weekly_points_v1', _weeklyCupPoints);
     await prefs.setBool('speed_race_weekly_claimed_v1', _weeklyRewardClaimed);
     await prefs.setString('speed_race_weekly_period_v1', _weeklyPeriodKey);
     await prefs.setInt('speed_race_car_index_v1', _carIndex);
@@ -500,7 +507,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const Text('سه مسابقه را در این هفته کامل کن.', style: TextStyle(color: Colors.white70, fontSize: 11)),
               const SizedBox(height: 4),
               Row(children: [Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (_weeklyRaceCount / 3).clamp(0.0, 1.0), minHeight: 7, backgroundColor: Colors.white12, color: const Color(0xFFFFC857)))), const SizedBox(width: 8), Text('${_weeklyRaceCount.clamp(0, 3)}/۳', style: const TextStyle(color: Colors.white70, fontSize: 11))]),
-              Text(_weeklyRewardClaimed ? 'جایزه هفتگی دریافت شده است.' : 'جایزه: ۱۰۰ اعتبار + ۸۰ XP', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+              Text('امتیاز جام این هفته: $_weeklyCupPoints • رتبه: ${_weeklyCupPoints >= 1800 ? 'طلایی' : _weeklyCupPoints >= 1200 ? 'نقره‌ای' : 'برنزی'}', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 11)),
+              Text(_weeklyRewardClaimed ? 'جایزه جام دریافت شد.' : 'جوایز پس از سه مسابقه: برنزی ۱۰۰/۸۰ XP • نقره‌ای ۱۴۰/۱۱۰ XP • طلایی ۱۸۰/۱۴۰ XP (اعتبار/XP)', style: const TextStyle(color: Colors.white54, fontSize: 10)),
               const SizedBox(height: 8),
               const Text('عملکرد به تفکیک خودرو', style: TextStyle(color: Color(0xFFFFC857), fontSize: 12, fontWeight: FontWeight.bold)),
               ...List.generate(_cars.length, (index) => _carPerformanceRow(index)),
