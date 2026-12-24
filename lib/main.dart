@@ -692,8 +692,6 @@ class Dashboard extends StatelessWidget {
       ])),
       const SizedBox(height: 20),
       PremiumCard(child: Column(children: [
-        const Text('بازی کن، یاد بگیر، رشد کن',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
         const SizedBox(height: 15),
         ValueListenableBuilder<int>(
           valueListenable: GameScore.revision,
@@ -1863,8 +1861,11 @@ class ProfilePage extends StatelessWidget {
     const Center(child: Text('Founder & Creator of GAPINO',
       style: TextStyle(color: Colors.white70, letterSpacing: 1, fontSize: 12))),
     const SizedBox(height: 8),
-    const Center(child: Text('LIVE IN THE MOMENT',
-      style: TextStyle(color: gold, letterSpacing: 2, fontSize: 12))),
+    const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Text('در لحظه زندگی کن', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 13, shadows: [Shadow(color: gold, blurRadius: 12), Shadow(color: Colors.black, offset: Offset(1, 2), blurRadius: 2)])),
+      SizedBox(height: 3),
+      Text('LIVE IN THE MOMENT', style: TextStyle(color: gold, letterSpacing: 1.5, fontSize: 12, fontWeight: FontWeight.w900, shadows: [Shadow(color: gold, blurRadius: 10), Shadow(color: Colors.black, offset: Offset(1, 2), blurRadius: 2)])),
+    ])),
     PremiumCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1896,8 +1897,11 @@ class ProfilePage extends StatelessWidget {
       const Text('گپینو؛ فضایی برای بازی، یادگیری و رشد ذهنی.',
         textAlign: TextAlign.center, style: TextStyle(height: 1.8)),
       const SizedBox(height: 12),
+      const Text('در لحظه زندگی کن',
+        style: TextStyle(color: gold, fontWeight: FontWeight.w900, shadows: [Shadow(color: gold, blurRadius: 10), Shadow(color: Colors.black, offset: Offset(1, 2), blurRadius: 2)])),
+      const SizedBox(height: 3),
       const Text('LIVE IN THE MOMENT',
-        style: TextStyle(letterSpacing: 2, color: gold, fontWeight: FontWeight.bold)),
+        style: TextStyle(letterSpacing: 1.5, color: gold, fontWeight: FontWeight.w900, shadows: [Shadow(color: gold, blurRadius: 10), Shadow(color: Colors.black, offset: Offset(1, 2), blurRadius: 2)])),
     ])),
     const SizedBox(height: 20),
   ]),
