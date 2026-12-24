@@ -131,7 +131,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     final seasonHistory = prefs.getStringList('speed_race_season_history_v1') ?? <String>[];
     final weeklySkillHistory = prefs.getStringList('speed_race_weekly_skill_history_v1') ?? <String>[];
     final previousWeeklySkillPeriod = prefs.getString('speed_race_weekly_skill_period_v1') ?? '';
-    var savedSkillStage = (prefs.getInt('speed_race_weekly_skill_stage_v1') ?? 1).clamp(1, 4);
+    var savedSkillStage = (prefs.getInt('speed_race_weekly_skill_stage_v1') ?? 1).clamp(1, 4).toInt();
     var savedSkillStreak = max(0, prefs.getInt('speed_race_weekly_skill_streak_v1') ?? 0);
     if (previousWeeklySkillPeriod.isNotEmpty && previousWeeklySkillPeriod != _weeklyKey) {
       final oldSpeed = prefs.getInt('speed_race_weekly_skill_speed_v1') ?? 0;
@@ -1083,7 +1083,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   }
 
   Widget _weeklySkillChallengeCard() {
-    final stage = _weeklySkillStage.clamp(1, 4);
+    final stage = _weeklySkillStage.clamp(1, 4).toInt();
     final goals = <Map<String, Object>>[
       {'name': 'سرعت', 'value': _weeklySkillSpeed, 'target': 1500 * stage, 'icon': Icons.speed},
       {'name': 'دریفت', 'value': _weeklySkillDrift, 'target': 8 * stage, 'icon': Icons.rotate_right},
