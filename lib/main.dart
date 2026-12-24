@@ -2000,16 +2000,25 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
             )),
             IconButton(
               tooltip: 'به‌روزرسانی اطلاعات حساب',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               onPressed: _refreshAccount,
               icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
             ),
             IconButton(
               tooltip: 'ویرایش پروفایل',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               onPressed: () => _editProfile(user),
               icon: const Icon(Icons.edit_rounded, color: gold),
             ),
             IconButton(
               tooltip: 'خروج از حساب',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               onPressed: _loggingOut ? null : _logout,
               icon: _loggingOut
                   ? const SizedBox(
