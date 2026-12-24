@@ -8,6 +8,8 @@ const _gold = Color(0xFFFFD43B);
 const _violet = Color(0xFF9B3047);
 const _cyan = Color(0xFFE9C66A);
 const _muted = Color(0xFFB7B1B5);
+const _speedPink = Color(0xFFFF4FA3);
+const _caseBurgundy = Color(0xFF9B3047);
 
 class GapinoDashboard extends StatelessWidget {
   const GapinoDashboard({
@@ -389,8 +391,8 @@ class GapinoGamesHub extends StatelessWidget {
   final VoidCallback onOpenFortune;
 
   static const _games = <_GameInfo>[
-    _GameInfo('highway', 'مسابقه سرعت', 'رانندگی، سبقت و واکنش سریع', Icons.directions_car_filled_rounded, Color(0xFF58C6E8), 'RACING'),
-    _GameInfo('mystery', 'پرونده مرموز', 'سرنخ‌ها را پیدا کن و راز را کشف کن', Icons.manage_search_rounded, Color(0xFFB18AFF), 'DETECTIVE'),
+    _GameInfo('highway', 'مسابقه سرعت', 'رانندگی، سبقت و واکنش سریع', Icons.directions_car_filled_rounded, _speedPink, 'RACING'),
+    _GameInfo('mystery', 'پرونده مرموز', 'سرنخ‌ها را پیدا کن و راز را کشف کن', Icons.manage_search_rounded, _caseBurgundy, 'DETECTIVE'),
   ];
 
   @override
@@ -420,7 +422,7 @@ class GapinoGamesHub extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(25),
-              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF343064), Color(0xFF171B36)]),
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF40202E), Color(0xFF171216), Color(0xFF090A0C)]),
               border: Border.all(color: _violet.withValues(alpha: .32)),
             ),
             child: Stack(children: [
@@ -475,7 +477,7 @@ class _LargeGameCard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
-          gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [game.accent.withValues(alpha: .28), const Color(0xFF171B2B), const Color(0xFF111522)]),
+          gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [game.accent.withValues(alpha: .25), const Color(0xFF171719), const Color(0xFF090A0C)]),
           border: Border.all(color: game.accent.withValues(alpha: .35)),
           boxShadow: [BoxShadow(color: game.accent.withValues(alpha: .09), blurRadius: 22, offset: const Offset(0, 9))],
         ),
