@@ -1533,6 +1533,14 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
   }
 
   @override
+  void dispose() {
+    // Invalidate any pending restore/profile request when this card leaves
+    // the tree, so no later refresh can be treated as current.
+    _accountLoadVersion++;
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>?>(
     future: _account,
     builder: (context, snapshot) {
