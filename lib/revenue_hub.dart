@@ -347,12 +347,18 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       }
       setState(() => busy = true);
       try {
+        final requestKey = 'ad-form:$ownerId:${DateTime.now().microsecondsSinceEpoch}';
         final result = await api.submitAdvertisement(
           title: title,
           description: description,
           imageUrl: imageUrl,
           durationHours: hours,
+          idempotencyKey: requestKey,
         );
+        if (!mounted || !api.isLoggedIn ||
+            ownerId != api.currentUser?['id']?.toString()) {
+          return;
+        }
         final ad = result['advertisement'];
         final status = ad is Map ? (ad['status'] ?? 'pending_payment').toString() : 'pending_payment';
         message(result['message']?.toString() ??
@@ -441,6 +447,10 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
           contact: contactValue,
           priceLabel: priceValue,
         );
+        if (!mounted || !api.isLoggedIn ||
+            ownerId != api.currentUser?['id']?.toString()) {
+          return;
+        }
         message(result['message']?.toString() ??
             'درخواست خدمت برای بررسی مدیر ثبت شد.');
         if (mounted) setState(reload);
