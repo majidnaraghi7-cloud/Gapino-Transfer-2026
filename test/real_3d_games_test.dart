@@ -17,6 +17,22 @@ void main() {
     });
   });
 
+  group('raceLaneAfterSwipe', () {
+    test('accepts a short fast flick to the right', () {
+      expect(raceLaneAfterSwipe(lane: 1, distance: -12, velocity: -420), 2);
+    });
+    test('accepts a deliberate swipe even when release velocity is low', () {
+      expect(raceLaneAfterSwipe(lane: 1, distance: 45, velocity: 80), 0);
+    });
+    test('ignores a short slow movement', () {
+      expect(raceLaneAfterSwipe(lane: 1, distance: 12, velocity: 120), 1);
+    });
+    test('never moves outside the three available lanes', () {
+      expect(raceLaneAfterSwipe(lane: 2, distance: -80, velocity: -500), 2);
+      expect(raceLaneAfterSwipe(lane: 0, distance: 80, velocity: 500), 0);
+    });
+  });
+
   group('MysteryCaseEngine', () {
     test('does not allow connecting evidence before both clues are found', () {
       const engine = MysteryCaseEngine();
