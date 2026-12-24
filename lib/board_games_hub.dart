@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'games/real_3d_games.dart';
 import 'game_stages_page.dart';
 import 'gold_hub.dart';
@@ -350,7 +351,9 @@ class _GameCardState extends State<_GameCard> {
                     BoxShadow(color: widget.accent.withValues(alpha: .24), blurRadius: 18),
                   ],
                 ),
-                child: Icon(widget.icon, size: 42, color: widget.accent),
+                child: widget.title.contains('سرعت')
+                    ? SvgPicture.asset('assets/visuals/sports_car.svg', fit: BoxFit.contain)
+                    : SvgPicture.asset('assets/visuals/diamond.svg', fit: BoxFit.contain),
               ),
             ),
             Column(
