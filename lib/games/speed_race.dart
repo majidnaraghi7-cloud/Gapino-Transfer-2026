@@ -33,6 +33,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   bool _weeklyRewardClaimed = false;
   String _weeklyPeriodKey = '';
   List<String> _raceHistory = <String>[];
+  List<String> _seasonHistory = <String>[];
   Set<String> _unlockedAchievements = <String>{};
   bool _missionClaimed = false;
   bool _running = false, _finished = false, _nitroActive = false;
@@ -106,9 +107,22 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   Future<void> _loadAchievements() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
+    final previousPeriod = prefs.getString('speed_race_season_period_v1') ?? '';
+    final previousRaces = prefs.getInt('speed_race_season_races_v1') ?? 0;
+    final previousPoints = prefs.getInt('speed_race_season_points_v1') ?? 0;
+    final previousWins = prefs.getInt('speed_race_season_wins_v1') ?? 0;
+    final seasonHistory = prefs.getStringList('speed_race_season_history_v1') ?? <String>[];
+    if (previousPeriod.isNotEmpty && previousPeriod != _seasonKey && previousRaces > 0) {
+      final previousRank = previousPoints >= 12000 ? 'قهرمان' : previousPoints >= 8000 ? 'الماسی' : previousPoints >= 4000 ? 'طلایی' : previousPoints >= 1500 ? 'نقره‌ای' : 'برنزی';
+      seasonHistory.insert(0, '$previousPeriod|$previousRaces|$previousPoints|$previousWins|$previousRank');
+      if (seasonHistory.length > 12) seasonHistory.removeRange(12, seasonHistory.length);
+      await prefs.setStringList('speed_race_season_history_v1', seasonHistory);
+    }
+    if (!mounted) return;
     setState(() {
+      _seasonHistory = seasonHistory;
       _raceWins = prefs.getInt('speed_race_wins_v1') ?? 0;
-      _seasonPeriodKey = prefs.getString('speed_race_season_period_v1') ?? '';
+      _seasonPeriodKey = previousPeriod;
       if (_seasonPeriodKey != _seasonKey) {
         _seasonPeriodKey = _seasonKey;
         _seasonRaces = 0;
@@ -862,6 +876,20 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
             Text('$unlocked از ${awards.length} نشان دریافت شده • $_raceWins پیروزی', style: const TextStyle(color: Colors.white60, fontSize: 11)),
             const SizedBox(height: 10),
             ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: unlocked / awards.length, minHeight: 8, backgroundColor: Colors.white12, color: const Color(0xFFFFC857))),
+            const SizedBox(height: 12),
+            const Text('سوابق فصل‌های گذشته', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold, fontSize: 12)),
+            const SizedBox(height: 6),
+            if (_seasonHistory.isEmpty)
+              const Text('پس از پایان نخستین فصل، کارنامه آن در این بخش ثبت می‌شود.', style: TextStyle(color: Colors.white54, fontSize: 10))
+            else
+              ..._seasonHistory.take(4).map((record) {
+                final parts = record.split('|');
+                if (parts.length < 5) return const SizedBox.shrink();
+                return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(children: [
+                  Expanded(child: Text(parts[0], style: const TextStyle(color: Colors.white70, fontSize: 11))),
+                  Text('${parts[4]} • ${parts[2]} امتیاز • ${parts[3]} برد', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 10)),
+                ]));
+              }),
             const SizedBox(height: 12),
             Flexible(child: SingleChildScrollView(child: Column(children: awards.map((award) {
               final earned = _unlockedAchievements.contains(award.$1);
