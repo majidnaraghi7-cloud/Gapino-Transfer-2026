@@ -1367,6 +1367,7 @@ class _AccountIdentityCard extends StatefulWidget {
 
 class _AccountIdentityCardState extends State<_AccountIdentityCard> {
   Future<Map<String, dynamic>?>? _account;
+  bool _loggingOut = false;
 
   @override
   void initState() {
@@ -1386,9 +1387,28 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
   }
 
   Future<void> _logout() async {
-    await ApiService.instance.logout();
-    if (!mounted) return;
-    setState(() => _account = _loadAccount());
+    if (_loggingOut) return;
+    setState(() => _loggingOut = true);
+    try {
+      await ApiService.instance.logout();
+      if (!mounted) return;
+      setState(() => _account = _loadAccount());
+    } catch (error) {
+      if (!mounted) return;
+      // ApiService clears the in-memory session before reporting a local
+      // credential-removal failure. Refresh the card so it cannot imply that
+      // the user is still authenticated.
+      setState(() => _account = _loadAccount());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'خروج از حساب انجام شد، اما پاک‌سازی اطلاعات ذخیره‌شده کامل نشد: ${error.toString().replaceFirst('Exception: ', '')}',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _loggingOut = false);
+    }
   }
 
   void _openSignIn() {
@@ -1558,8 +1578,14 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
             ),
             IconButton(
               tooltip: 'خروج از حساب',
-              onPressed: _logout,
-              icon: const Icon(Icons.logout_rounded, color: Colors.white70),
+              onPressed: _loggingOut ? null : _logout,
+              icon: _loggingOut
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70),
+                    )
+                  : const Icon(Icons.logout_rounded, color: Colors.white70),
             ),
           ]),
         ),
