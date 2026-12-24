@@ -215,6 +215,8 @@ class _ChatHubPageState extends State<ChatHubPage> {
   );
 
   Future<void> _startPrivateChat() async {
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !_api.isLoggedIn || _busy) return;
     final phone = TextEditingController();
     final selectedPhone = await showDialog<String>(
       context: context,
@@ -243,16 +245,19 @@ class _ChatHubPageState extends State<ChatHubPage> {
       ),
     );
     phone.dispose();
-    if (selectedPhone == null || selectedPhone.isEmpty || !mounted) return;
+    if (selectedPhone == null || selectedPhone.isEmpty || !mounted ||
+        ownerId != _api.currentUser?['id']?.toString() || !_api.isLoggedIn) return;
 
     setState(() => _busy = true);
     try {
       final user = await _api.findUserByPhone(selectedPhone);
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString() || !_api.isLoggedIn) return;
       final id = user['id']?.toString();
       if (id == null || id.isEmpty) throw Exception('شناسه کاربر معتبر نیست.');
       final result = await _api.createChatRequest(id);
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString() || !_api.isLoggedIn) return;
       await _load();
-      if (!mounted) return;
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       final conversationId = result['conversation_id']?.toString();
       if (conversationId != null && conversationId.isNotEmpty) {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => ChatThreadPage(
@@ -269,7 +274,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
         )));
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
         );
