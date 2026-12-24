@@ -30,6 +30,20 @@ void main() {
     });
   });
 
+  group('raceBestScore', () {
+    test('keeps the previous record when a run scores less', () {
+      expect(raceBestScore(current: 120, previous: 250), 250);
+    });
+
+    test('replaces the record when a completed run scores more', () {
+      expect(raceBestScore(current: 310, previous: 250), 310);
+    });
+
+    test('keeps an equal record stable', () {
+      expect(raceBestScore(current: 250, previous: 250), 250);
+    });
+  });
+
   group('raceScoreReward', () {
     test('does not award points when the player crashes', () {
       expect(raceScoreReward(completed: false, score: 240), 0);
