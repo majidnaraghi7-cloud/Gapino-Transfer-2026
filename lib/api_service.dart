@@ -481,9 +481,9 @@ class ApiService {
     final normalizedBio = bio.trim();
     final normalizedAvatarUrl = avatarUrl.trim();
 
-    if (normalizedName.isEmpty || normalizedName.length > 80) {
+    if (normalizedName.length > 80) {
       throw ArgumentError.value(displayName, 'displayName',
-          'نام نمایشی باید بین ۱ تا ۸۰ نویسه باشد.');
+          'نام نمایشی نباید بیشتر از ۸۰ نویسه باشد.');
     }
     if (normalizedBio.length > 300) {
       throw ArgumentError.value(bio, 'bio',
@@ -494,7 +494,9 @@ class ApiService {
       if (normalizedAvatarUrl.length > 2048 ||
           avatarUri == null ||
           avatarUri.scheme != 'https' ||
-          !avatarUri.hasAuthority) {
+          !avatarUri.hasAuthority ||
+          avatarUri.host.isEmpty ||
+          avatarUri.userInfo.isNotEmpty) {
         throw ArgumentError.value(avatarUrl, 'avatarUrl',
             'نشانی تصویر باید یک URL معتبر HTTPS با حداکثر ۲۰۴۸ نویسه باشد.');
       }
