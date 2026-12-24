@@ -34,7 +34,7 @@ try {
     $user = $pdo->prepare('INSERT INTO users(phone,display_name,is_admin) VALUES(:phone,:name,:admin) RETURNING id');
     $user->execute(['phone' => '+1991' . $suffix, 'name' => 'Moderation reporter', 'admin' => 'false']);
     $reporter = $user->fetchColumn();
-    $user->execute(['phone' => '+1992' . $suffix, 'name' => 'Moderation target', 'admin' => false]);
+    $user->execute(['phone' => '+1992' . $suffix, 'name' => 'Moderation target', 'admin' => 'false']);
     $target = $user->fetchColumn();
     $user->execute(['phone' => '+1993' . $suffix, 'name' => 'Moderation admin', 'admin' => 'true']);
     $admin = $user->fetchColumn();
