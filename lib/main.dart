@@ -139,6 +139,7 @@ class _GapinoPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
     final curved = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,
@@ -314,7 +315,9 @@ class _HomePageState extends State<HomePage> {
       child: Scaffold(
         body: SafeArea(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 760),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 520),
             switchInCurve: Curves.easeOutQuart,
             switchOutCurve: Curves.easeInCubic,
             layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -325,6 +328,7 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
             transitionBuilder: (child, animation) {
+              if (MediaQuery.disableAnimationsOf(context)) return child;
               final curved = CurvedAnimation(
                 parent: animation,
                 curve: Curves.easeOutQuart,
@@ -394,46 +398,66 @@ class _PremiumNavigationBar extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 9),
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
-      decoration: BoxDecoration(
-        color: const Color(0xF01B1419),
-        borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: Colors.white.withValues(alpha: .10)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 8))],
-      ),
-      child: Row(
-        children: List.generate(_items.length, (index) {
-          final selected = selectedIndex == index;
-          final item = _items[index];
-          return Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(17),
-              onTap: () => onSelected(index),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(17),
-                  gradient: selected ? const LinearGradient(colors: [Color(0xFF594314), Color(0xFF2A2417)]) : null,
-                  border: selected ? Border.all(color: const Color(0xFFFFD66B).withValues(alpha: .42)) : null,
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(10) > 12;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xF01B1419),
+          borderRadius: BorderRadius.circular(23),
+          border: Border.all(color: Colors.white.withValues(alpha: .10)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 8))],
+        ),
+        child: Row(
+          children: List.generate(_items.length, (index) {
+            final selected = selectedIndex == index;
+            final item = _items[index];
+            return Expanded(
+              child: Semantics(
+                button: true,
+                selected: selected,
+                label: item.$2,
+                child: Tooltip(
+                  message: item.$2,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(17),
+                    onTap: () => onSelected(index),
+                    child: AnimatedContainer(
+                      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 1),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(17),
+                        gradient: selected ? const LinearGradient(colors: [Color(0xFF594314), Color(0xFF2A2417)]) : null,
+                        border: selected ? Border.all(color: const Color(0xFFFFD66B).withValues(alpha: .42)) : null,
+                      ),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(item.$1, size: 20, color: selected ? const Color(0xFFFFD66B) : Colors.white54),
+                        if (!compact) ...[
+                          const SizedBox(height: 3),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(item.$2, maxLines: 1, softWrap: false,
+                              style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                                color: selected ? Colors.white : Colors.white54)),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  ),
                 ),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(item.$1, size: 20, color: selected ? const Color(0xFFFFD66B) : Colors.white54),
-                  const SizedBox(height: 4),
-                  Text(item.$2, style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.w900 : FontWeight.w600, color: selected ? Colors.white : Colors.white54)),
-                ]),
               ),
-            ),
-          );
-        }),
+            );
+          }),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class PageTitle extends StatelessWidget {
