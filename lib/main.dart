@@ -1498,7 +1498,8 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
         ),
       );
       if (saved != true || !mounted) return;
-      if (ownerId != ApiService.instance.currentUser?['id']?.toString()) {
+      if (!ApiService.instance.isLoggedIn ||
+          ownerId != ApiService.instance.currentUser?['id']?.toString()) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('حساب کاربری تغییر کرده است؛ ویرایش پروفایل لغو شد.')),
         );
@@ -1529,7 +1530,8 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
         const SnackBar(content: Text('پروفایل با موفقیت به‌روزرسانی شد.')),
       );
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted ||
+          ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('ذخیره پروفایل انجام نشد: $error')),
       );
