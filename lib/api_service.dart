@@ -19,6 +19,24 @@ bool isValidOutboxEntry(Map<String, dynamic> item) {
       clientMessageId is String && clientMessageId.isNotEmpty;
 }
 
+/// Prevents protected endpoints from being called with an absent session.
+bool canIssueAuthenticatedRequest({required bool requiresAuth, required bool isLoggedIn}) =>
+    !requiresAuth || isLoggedIn;
+
+/// Rejects empty or incomplete abuse reports before they reach the API.
+bool isValidReportSubmission({
+  String? targetUserId,
+  String? messageId,
+  required String reason,
+}) {
+  final hasTarget = targetUserId?.trim().isNotEmpty == true ||
+      messageId?.trim().isNotEmpty == true;
+  return hasTarget &&
+      (targetUserId == null || targetUserId.trim().isNotEmpty) &&
+      (messageId == null || messageId.trim().isNotEmpty) &&
+      reason.trim().isNotEmpty;
+}
+
 class ApiService {
   ApiService._();
   static final ApiService instance = ApiService._();
@@ -73,6 +91,9 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false}) async {
+    if (!canIssueAuthenticatedRequest(requiresAuth: auth, isLoggedIn: isLoggedIn)) {
+      throw StateError('برای این عملیات ابتدا وارد حساب کاربری شوید.');
+    }
     if (!configured) throw Exception('نشانی سرور هنوز تنظیم نشده است.');
     final uri = Uri.parse('$baseUrl$path');
     final headers = <String, String>{'Content-Type': 'application/json', 'Accept': 'application/json'};
@@ -215,6 +236,9 @@ class ApiService {
   }
 
   Future<void> reportUser({required String userId, String? messageId, required String reason}) async {
+    if (!isValidReportSubmission(targetUserId: userId, messageId: messageId, reason: reason)) {
+      throw ArgumentError('شناسه کاربر و دلیل گزارش باید معتبر و غیرخالی باشند.');
+    }
     await _request('POST', '/v1/reports', auth: true, data: {
       'target_user_id': userId,
       if (messageId != null) 'message_id': messageId,
@@ -223,6 +247,9 @@ class ApiService {
   }
 
   Future<void> reportMessage({required String messageId, required String reason}) async {
+    if (!isValidReportSubmission(messageId: messageId, reason: reason)) {
+      throw ArgumentError('شناسه پیام و دلیل گزارش باید معتبر و غیرخالی باشند.');
+    }
     await _request('POST', '/v1/reports', auth: true, data: {
       'message_id': messageId,
       'reason': reason,
