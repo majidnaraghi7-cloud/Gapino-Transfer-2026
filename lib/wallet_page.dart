@@ -248,7 +248,10 @@ class _WalletPageState extends State<WalletPage> {
           const SizedBox(height:8),
           if (_transactionsError == null && _transactions.isNotEmpty)
             Builder(builder: (context) {
-              final netChange = _transactions.fold<int>(0, (total, transaction) {
+              final filteredTransactions = _transactions.where((transaction) =>
+                  _transactionFilter == 'all' ||
+                  transaction['transaction_type']?.toString() == _transactionFilter);
+              final netChange = filteredTransactions.fold<int>(0, (total, transaction) {
                 final purchased = int.tryParse(transaction['purchased_delta']?.toString() ?? '0') ?? 0;
                 final bonus = int.tryParse(transaction['bonus_delta']?.toString() ?? '0') ?? 0;
                 return total + purchased + bonus;
@@ -268,7 +271,7 @@ class _WalletPageState extends State<WalletPage> {
                     Text(_number(_transactions.length), style: const TextStyle(color: _walletGold, fontWeight: FontWeight.bold, fontSize: 18)),
                   ])),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    const Text('خالص تغییر این فهرست', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                    const Text('خالص تغییر فیلتر انتخاب‌شده', style: TextStyle(color: Colors.white54, fontSize: 10)),
                     const SizedBox(height: 4),
                     Text(
                       '${netChange > 0 ? '+' : ''}${_number(netChange)} سکه',
