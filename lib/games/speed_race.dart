@@ -18,6 +18,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _lane = 1, _trafficLane = 0, _rivalLane = 2;
   int _score = 0, _rivalScore = 0, _seconds = 45;
   int _nitro = 100, _policeHeat = 0, _driftTicks = 0;
+  int _raceDriftCount = 0, _raceControlCount = 0;
   int _garageCredits = 0, _engineLevel = 0, _handlingLevel = 0, _carIndex = 0;
   int _lastReward = 0;
   int _missionProgress = 0, _missionReward = 0;
@@ -287,8 +288,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     _weeklyRaceCount++;
     _weeklyCupPoints += max(0, _score);
     _weeklySkillSpeed += max(0, _score);
-    _weeklySkillDrift += max(0, _driftDrillProgress);
-    _weeklySkillControl += max(0, _controlDrillProgress);
+    _weeklySkillDrift += _raceDriftCount;
+    _weeklySkillControl += _raceControlCount;
     if (!_weeklySkillRewardClaimed && _weeklySkillSpeed >= 1500 && _weeklySkillDrift >= 8 && _weeklySkillControl >= 6) {
       _weeklySkillRewardClaimed = true;
       _garageCredits += 60;
@@ -398,6 +399,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _nitro = 100;
       _policeHeat = 0;
       _driftTicks = 0;
+      _raceDriftCount = 0;
+      _raceControlCount = 0;
       _nitroActive = false;
       _collisionWarning = false;
       _running = true;
@@ -534,6 +537,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (!_running || lane < 0 || lane > 2) return;
     setState(() {
       if (lane != _lane) {
+        _raceControlCount++;
         if (_missionAction == 'lane') _missionProgress++;
         _recordDailyAction('lane');
       }
@@ -560,6 +564,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (!_running) return;
     setState(() {
       if (_missionAction == 'drift') _missionProgress++;
+      _raceDriftCount++;
       _recordDailyAction('drift');
       _driftTicks = 3;
       _policeHeat = max(0, _policeHeat - 12);
