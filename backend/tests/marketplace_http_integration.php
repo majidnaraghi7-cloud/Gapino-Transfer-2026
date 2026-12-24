@@ -100,7 +100,7 @@ try {
 
     $ownerToken = makeToken($ownerId, $secret);
     $adminToken = makeToken($adminId, $secret);
-    $server = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $root . '/public', $root . '/public/index.php'], $descriptors, $pipes, $root, $environment);
+    $server = proc_open([PHP_BINARY, '-d', 'variables_order=EGPCS', '-S', '127.0.0.1:' . $port, '-t', $root . '/public', $root . '/public/index.php'], $descriptors, $pipes, $root, $environment);
     if (!is_resource($server)) throw new RuntimeException('Unable to start PHP HTTP test server.');
     fclose($pipes[0]);
     $base = 'http://127.0.0.1:' . $port;
