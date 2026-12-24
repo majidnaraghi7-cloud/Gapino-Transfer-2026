@@ -1401,6 +1401,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     Expanded(
                       child: TextField(
                         controller: _message,
+                        onChanged: (_) => setState(() {}),
                         minLines: 1,
                         maxLines: 4,
                         textInputAction: TextInputAction.send,
@@ -1415,7 +1416,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
-                      onPressed: _sending ? null : _send,
+                      onPressed: _sending || _message.text.trim().isEmpty ? null : _send,
                       icon: _sending
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.send_rounded),
