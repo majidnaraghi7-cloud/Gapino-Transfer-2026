@@ -860,7 +860,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   Future<void> _send() async {
     final value = _message.text.trim();
-    if (value.isEmpty || _sending) return;
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (value.isEmpty || _sending || ownerId == null || ownerId.isEmpty || !_api.isLoggedIn) return;
     setState(() => _sending = true);
     _message.clear();
     try {
@@ -869,9 +870,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       } else {
         await _api.sendPrivateMessage(widget.destinationId, value, replyTo: _replyingTo?['id']?.toString());
       }
-      if (!mounted) return;
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       setState(() => _replyingTo = null);
       await _refresh();
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       if (_scroll.hasClients) {
         await _scroll.animateTo(
           0,
@@ -880,7 +882,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       // Restore the failed send only if the user has not started composing
       // a newer message while the request was in flight.
       if (_message.text.trim().isEmpty) {
@@ -893,6 +895,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _message.dispose();
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _showMessageActions(Map<String, dynamic> item, bool mine) async {
