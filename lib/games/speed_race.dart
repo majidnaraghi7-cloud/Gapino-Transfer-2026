@@ -849,6 +849,35 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     return best;
   }
 
+  int _bestScoreForCar(int carIndex) {
+    var best = 0;
+    for (final entry in _raceHistory) {
+      final parts = entry.split('|');
+      if (parts.length >= 7 && int.tryParse(parts[6]) == carIndex) {
+        best = max(best, int.tryParse(parts[2]) ?? 0);
+      }
+    }
+    return best;
+  }
+
+  int _winsForCar(int carIndex) {
+    var wins = 0;
+    for (final entry in _raceHistory) {
+      final parts = entry.split('|');
+      if (parts.length >= 7 && int.tryParse(parts[6]) == carIndex && parts[4] == '1') wins++;
+    }
+    return wins;
+  }
+
+  int _bestHistoricalScore() {
+    var best = 0;
+    for (final entry in _raceHistory) {
+      final parts = entry.split('|');
+      if (parts.length >= 3) best = max(best, int.tryParse(parts[2]) ?? 0);
+    }
+    return best;
+  }
+
   void _showHallOfFame() {
     final awards = <(String, String, String, IconData)>[
       ('first_win', 'اولین پیروزی', 'ثبت نخستین برد در مسابقه', Icons.flag),
@@ -876,6 +905,22 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
             Text('$unlocked از ${awards.length} نشان دریافت شده • $_raceWins پیروزی', style: const TextStyle(color: Colors.white60, fontSize: 11)),
             const SizedBox(height: 10),
             ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: unlocked / awards.length, minHeight: 8, backgroundColor: Colors.white12, color: const Color(0xFFFFC857))),
+            const SizedBox(height: 12),
+            const Text('رکوردهای تاریخی راننده', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold, fontSize: 12)),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(child: _hallRecordCard('بهترین امتیاز', '${_bestHistoricalScore()}', Icons.speed)),
+              const SizedBox(width: 7),
+              Expanded(child: _hallRecordCard('مجموع پیروزی‌ها', '$_raceWins', Icons.emoji_events)),
+            ]),
+            const SizedBox(height: 8),
+            ...List.generate(_cars.length, (index) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                Expanded(child: Text(_cars[index], style: const TextStyle(color: Colors.white70, fontSize: 11))),
+                Text('رکورد ${_bestScoreForCar(index)} • ${_winsForCar(index)} برد', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 10)),
+              ]),
+            )),
             const SizedBox(height: 12),
             const Text('سوابق فصل‌های گذشته', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold, fontSize: 12)),
             const SizedBox(height: 6),
@@ -915,6 +960,23 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       ),
     );
   }
+
+  Widget _hallRecordCard(String label, String value, IconData icon) => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: const Color(0xFF2A2029),
+      borderRadius: BorderRadius.circular(13),
+      border: Border.all(color: const Color(0xFFFFC857).withValues(alpha: .28)),
+    ),
+    child: Row(children: [
+      Icon(icon, color: const Color(0xFFFFC857), size: 19),
+      const SizedBox(width: 7),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 9)),
+        Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+      ])),
+    ]),
+  );
 
   Widget _achievementRow(String id, String title) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
