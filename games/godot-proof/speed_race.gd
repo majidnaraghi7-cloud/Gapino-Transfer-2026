@@ -148,7 +148,7 @@ func _build_hud() -> void:
 	start_button = _make_button(layer, "شروع مسابقه", Vector2(690, 440), Vector2(240, 72), _start_race)
 	_update_hud()
 
-func _make_button(parent: Control, caption: String, position: Vector2, size: Vector2, action: Callable) -> Button:
+func _make_button(parent: Node, caption: String, position: Vector2, size: Vector2, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.position = position
@@ -193,7 +193,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			touch_start = event.position
 			touch_active = true
 		elif touch_active:
-			var dx := event.position.x - touch_start.x
+			var dx: float = event.position.x - touch_start.x
 			if absf(dx) > 36.0:
 				_change_lane(-1 if dx < 0.0 else 1)
 			touch_active = false
