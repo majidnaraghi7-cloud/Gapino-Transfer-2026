@@ -35,6 +35,24 @@ $checks = [
     'moderation audit table has required admin and report references' =>
         strpos($auditMigration, 'admin_id UUID NOT NULL REFERENCES users(id)') !== false
         && strpos($auditMigration, 'report_id UUID REFERENCES reports(id)') !== false,
+    'paid coin spending locks the wallet row' =>
+        strpos($api, 'SELECT purchased_balance,bonus_balance FROM coin_wallets WHERE user_id=:u FOR UPDATE') !== false,
+    'bonus coins are spent before purchased coins' =>
+        strpos($api, '$bonusSpent=min((int)$wallet[\'bonus_balance\'],$cost)') !== false
+        && strpos($api, '$purchasedSpent=$cost-$bonusSpent') !== false,
+    'coin debit and ledger entry share a transaction' =>
+        strpos($api, 'UPDATE coin_wallets SET purchased_balance=purchased_balance-:p,bonus_balance=bonus_balance-:b') !== false
+        && strpos($api, 'INSERT INTO coin_transactions(user_id,transaction_type,purchased_delta,bonus_delta,reference_key,description)') !== false
+        && strpos($api, '$pdo->commit(); out([\'request\'=>$request') !== false,
+    'coin ledger reference keys are unique' =>
+        strpos($schema, 'reference_key VARCHAR(120) UNIQUE') !== false
+        || strpos(file_get_contents($root . '/database/migrations/007_coin_wallet.sql'), 'reference_key VARCHAR(120) UNIQUE') !== false,
+    'cancelled paid chat requests do not silently claim refunds' =>
+        strpos($api, "'refund_issued'=>false") !== false
+        && strpos($api, 'لغو درخواست به‌معنای بازگشت خودکار سکه نیست') !== false,
+    'coin purchase checkout remains disabled until gateway integration' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), 'Deliberately disabled until a real gateway, signed callbacks and reconciliation are configured.') !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "out(['error'=>'درگاه پرداخت واقعی هنوز پیکربندی نشده است؛ هیچ مبلغی دریافت نشده.'],501)") !== false,
     'inviter role is revalidated under row lock before acceptance' =>
         strpos($api, 'FOR UPDATE') !== false
         && strpos($api, 'in_array($role,[\'owner\',\'admin\'],true)') !== false,
