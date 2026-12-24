@@ -92,7 +92,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
 
   Future<void> _runAdminAction(
     String key,
-    Future<void> Function() action, {
+    Future<dynamic> Function() action, {
     String? successMessage,
   }) async {
     if (_busyActions.contains(key)) return;
