@@ -56,7 +56,7 @@ jobs:
               end = s.find('>', start)
               if end < 0:
                   raise SystemExit('Malformed <application> opening tag')
-              metadata = '\\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />'
+              metadata = '\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />'
               s = s[:end + 1] + metadata + s[end + 1:]
               p.write_text(s)
           PY
