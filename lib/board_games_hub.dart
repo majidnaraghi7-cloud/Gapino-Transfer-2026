@@ -95,10 +95,13 @@ class BoardGamesHubPage extends StatelessWidget {
             icon: Icons.speed_rounded,
             accent: const Color(0xFFFFA64D),
             tag: 'هیجان و واکنش سریع',
-            onTap: () => Navigator.push(
+            onTap: () => _openStageFlow(
               context,
-              MaterialPageRoute(
-                builder: (_) => Real3DSpeedRacePage(onScore: onScore ?? (_) {}),
+              gameCode: 'speed_race',
+              gameTitle: 'مسابقه سرعت',
+              gameBuilder: (stage) => Real3DSpeedRacePage(
+                onScore: onScore ?? (_) {},
+                stage: stage,
               ),
             ),
           ),
@@ -134,10 +137,13 @@ class BoardGamesHubPage extends StatelessWidget {
             icon: Icons.manage_search_rounded,
             accent: const Color(0xFFB18CFF),
             tag: 'تحقیق و استدلال',
-            onTap: () => Navigator.push(
+            onTap: () => _openStageFlow(
               context,
-              MaterialPageRoute(
-                builder: (_) => Real3DMysteryCasePage(onScore: onScore ?? (_) {}),
+              gameCode: 'mystery_case',
+              gameTitle: 'پرونده مرموز',
+              gameBuilder: (stage) => Real3DMysteryCasePage(
+                onScore: onScore ?? (_) {},
+                stage: stage,
               ),
             ),
           ),
@@ -168,6 +174,25 @@ class BoardGamesHubPage extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+Future<void> _openStageFlow(
+  BuildContext context, {
+  required String gameCode,
+  required String gameTitle,
+  required Widget Function(int stage) gameBuilder,
+}) async {
+  final stage = await Navigator.push<int>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => GameStagesPage(gameCode: gameCode, gameTitle: gameTitle),
+    ),
+  );
+  if (stage == null || !context.mounted) return;
+  await Navigator.push<void>(
+    context,
+    MaterialPageRoute(builder: (_) => gameBuilder(stage)),
   );
 }
 
