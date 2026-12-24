@@ -28,6 +28,17 @@ class _WalletPageState extends State<WalletPage> {
     final version = ++_loadVersion;
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
     setState(() { _loading = true; _error = null; });
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
+      setState(() {
+        _wallet = {};
+        _packages = [];
+        _transactions = [];
+        _transactionsError = null;
+        _loading = false;
+        _error = 'برای مشاهده کیف پول و تراکنش‌ها ابتدا وارد حساب کاربری شوید.';
+      });
+      return;
+    }
     try {
       // Wallet and transaction history are independent reads. Fetch them
       // together, and ignore stale responses from an earlier refresh.
