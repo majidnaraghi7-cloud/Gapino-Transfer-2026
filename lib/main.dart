@@ -660,8 +660,19 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       final scoreSaved = await prefs.setInt('gapino_challenge_score', score);
       final streakSaved = await prefs.setInt('gapino_challenge_streak', nextStreak);
       if (!daySaved || !scoreSaved || !streakSaved) {
+        // Roll back the day marker if any part of the result failed to persist;
+        // otherwise a partial write could incorrectly lock the next launch.
+        final previousDay = lastDay;
+        if (previousDay == null) {
+          await prefs.remove('gapino_challenge_day');
+        } else {
+          await prefs.setString('gapino_challenge_day', previousDay);
+        }
         throw StateError('Daily challenge progress could not be persisted.');
       }
+      // Award the result only after the daily completion record is durable.
+      // The completed-day guard prevents awarding the same challenge twice.
+      GameScore.add(score);
       if (!mounted) return;
       setState(() {
         completed = true;
