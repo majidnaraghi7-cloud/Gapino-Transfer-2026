@@ -17,6 +17,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   bool _ready = false;
   bool _loadingLocalDrafts = true;
   bool _accountDraftSyncScheduled = false;
+  Future<Map<String, dynamic>>? _adminRevenueFuture;
   String? _visibleDraftOwner;
   List<Map<String, dynamic>> _localAdDrafts = [];
   late Future<List<Map<String,dynamic>>> ads;
@@ -582,8 +583,15 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       ),
     ),
   );
-  Widget adminPanel()=>FutureBuilder<Map<String,dynamic>>(future:api.adminRevenue(),builder:(c,s){
-    if(s.hasError)return Card(color:panel,child:ListTile(title:const Text('پنل مدیریت'),subtitle:Text(s.error.toString())));
+  Widget adminPanel()=>FutureBuilder<Map<String,dynamic>>(future:_adminRevenueFuture ??= api.adminRevenue(),builder:(c,s){
+    if(s.hasError)return Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('پنل مدیریت'),
+      Text(s.error.toString()),
+      Align(alignment:Alignment.centerRight,child:TextButton.icon(
+        onPressed:busy ? null : () => setState(() => _adminRevenueFuture = api.adminRevenue()),
+        icon:const Icon(Icons.refresh_rounded),label:const Text('تلاش دوباره'),
+      )),
+    ])));
     if(!s.hasData)return Card(color:panel,child:const LinearProgressIndicator());
     final a=(s.data!['ads'] as List? ??[]).map((e)=>Map<String,dynamic>.from(e)).toList();
     final v=(s.data!['services'] as List? ??[]).map((e)=>Map<String,dynamic>.from(e)).toList();
@@ -604,7 +612,10 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     setState(() => busy = true);
     try {
       await api.adminSetRevenueStatus(kind, id, status);
-      if (mounted) setState(reload);
+      if (mounted) setState(() {
+        reload();
+        _adminRevenueFuture = api.adminRevenue();
+      });
     } catch (error) {
       message(error.toString().replaceFirst('Exception: ', ''));
     } finally {
