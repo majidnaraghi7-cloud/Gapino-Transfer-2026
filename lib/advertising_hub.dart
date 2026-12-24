@@ -124,6 +124,73 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
     }
   }
 
+  Future<void> _deleteDraft(String createdAt) async {
+    final ownerKey = _activeDraftsKey;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: const Text('حذف پیش‌نویس'),
+        content: const Text('این پیش‌نویس فقط از حافظه همین گوشی حذف می‌شود. ادامه می‌دهی؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف پیش‌نویس'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    if (ownerKey != _activeDraftsKey || ownerKey != _draftsKey) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('حساب کاربری تغییر کرده است؛ حذف انجام نشد.')),
+      );
+      return;
+    }
+
+    final operation = _draftSaveQueue.catchError((_) {}).then((_) async {
+      if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) {
+        return false;
+      }
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) {
+          return false;
+        }
+        final nextDrafts = _drafts
+            .where((draft) => draft['created_at']?.toString() != createdAt)
+            .toList();
+        if (nextDrafts.length == _drafts.length) return false;
+        final persisted = await prefs.setString(ownerKey, jsonEncode(nextDrafts));
+        if (!persisted ||
+            !mounted ||
+            ownerKey != _activeDraftsKey ||
+            ownerKey != _draftsKey) {
+          return false;
+        }
+        setState(() => _drafts = nextDrafts);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    });
+    _draftSaveQueue = operation.then<void>((_) {}).catchError((_) {});
+    final deleted = await operation;
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(deleted
+              ? 'پیش‌نویس حذف شد.'
+              : 'حذف پیش‌نویس انجام نشد؛ دوباره تلاش کن.'),
+        ),
+      );
+    }
+  }
+
   Future<void> _newAd() async {
     // Bind the form to the account that opened it. A session switch while the
     // bottom sheet is visible must not move its contents into another account.
@@ -278,9 +345,24 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
               margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: _gold.withValues(alpha: .18))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(ad['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w800, color: _gold)),
+                Row(children: [
+                  Expanded(
+                    child: Text(
+                      ad['title']?.toString() ?? 'بدون عنوان',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: _gold),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'حذف پیش‌نویس',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _loading
+                        ? null
+                        : () => _deleteDraft(ad['created_at']?.toString() ?? ''),
+                    icon: const Icon(Icons.delete_outline_rounded, color: Colors.white60),
+                  ),
+                ]),
                 const SizedBox(height: 5),
-                Text(ad['description'].toString(), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.6)),
+                Text(ad['description']?.toString() ?? '', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.6)),
                 const SizedBox(height: 8),
                 Text('${ad['duration_hours']} ساعت • پیش‌نویس محلی', style: const TextStyle(color: Colors.white54, fontSize: 11)),
               ]),
