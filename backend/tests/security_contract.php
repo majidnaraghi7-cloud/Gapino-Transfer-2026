@@ -85,21 +85,21 @@ $checks = [
         && strpos($api, 'if($membership[\'role\']===\'owner\')') !== false
         && strpos($api, "\$pdo->commit(); out(['left'=>true]);") !== false,
     'advertisement image URLs require HTTPS and reject credentials and oversized values' =>
-        strpos(file_get_contents($root . '/public/revenue.php'), "strtolower((string)($imageParts['scheme']??''))!=='https'") !== false
+        strpos(file_get_contents($root . '/public/revenue.php'), "strtolower((string)(\$imageParts['scheme']??''))!=='https'") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), 'isset($imageParts[\'user\'])') !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), 'strlen($image)>2048') !== false,
     'advertisement owner and price are server-derived from authenticated user and configured tariff' =>
         strpos(file_get_contents($root . '/public/revenue.php'), "INSERT INTO advertisements(owner_id,title,description,image_url,duration_hours,price)") !== false
-        && strpos(file_get_contents($root . '/public/revenue.php'), "'u'=>$u['id']") !== false
-        && strpos(file_get_contents($root . '/public/revenue.php'), "'p'=>$price") !== false,
+        && strpos(file_get_contents($root . '/public/revenue.php'), "'u'=>\$u['id']") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "'p'=>\$price") !== false,
     'advertisement and revenue order creation commit or roll back atomically' =>
         strpos(file_get_contents($root . '/public/revenue.php'), '$pdo->beginTransaction();') !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), '$pdo->commit();') !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
     'service listing owner is derived from authenticated user and admin review is protected' =>
         strpos(file_get_contents($root . '/public/revenue.php'), "INSERT INTO service_listings(owner_id,title,category,description,contact,price_label)") !== false
-        && strpos(file_get_contents($root . '/public/revenue.php'), "'u'=>$u['id']") !== false
-        && strpos(file_get_contents($root . '/public/revenue.php'), "if (empty($u['is_admin'])) out(['error'=>'دسترسی مدیر لازم است'],403);") !== false,
+        && strpos(file_get_contents($root . '/public/revenue.php'), "'u'=>\$u['id']") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "if (empty(\$u['is_admin'])) out(['error'=>'دسترسی مدیر لازم است'],403);") !== false,
     'advertisement activation requires pending review and a paid order' =>
         strpos(file_get_contents($root . '/public/revenue.php'), "a.status='pending_review'") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), "o.status='paid'") !== false,
@@ -107,7 +107,7 @@ $checks = [
         strpos($api, 'mb_strlen($displayName)>80') !== false
         && strpos($api, 'mb_strlen($bio)>300') !== false
         && strpos($api, 'mb_strlen($avatarUrl)>2048') !== false
-        && strpos($api, "strtolower((string)($parts['scheme']??''))!=='https'") !== false,
+        && strpos($api, "strtolower((string)(\$parts['scheme']??''))!=='https'") !== false,
 ];
 
 $failed = [];
