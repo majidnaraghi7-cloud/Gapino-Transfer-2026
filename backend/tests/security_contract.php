@@ -99,7 +99,9 @@ $checks = [
         && strpos(file_get_contents($root . '/public/revenue.php'), 'isset($imageParts[\'user\'])') !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), 'strlen($image)>2048') !== false,
     'advertisement owner and price are server-derived from authenticated user and configured tariff' =>
-        strpos(file_get_contents($root . '/public/revenue.php'), "INSERT INTO advertisements(owner_id,title,description,image_url,duration_hours,price)") !== false
+        strpos(file_get_contents($root . '/public/revenue.php'), "INSERT INTO advertisements(owner_id,title,description,image_url,duration_hours,price,idempotency_key)") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "ON CONFLICT (owner_id,idempotency_key)") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "SELECT id,status,price,duration_hours,title,description,image_url FROM advertisements WHERE owner_id=:u AND idempotency_key=:k FOR UPDATE") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), "'u'=>\$u['id']") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), "'p'=>\$price") !== false,
     'advertisement and revenue order creation commit or roll back atomically' =>
