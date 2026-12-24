@@ -1,0 +1,86 @@
+name: Build Gapino Installable Preview APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gapino-installable-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Build installable Android preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GAPINO_API_BASE_URL: ${{ vars.GAPINO_API_BASE_URL }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files when absent
+        run: |
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            flutter create --platforms=android --project-name gapino .
+          fi
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Enable Flutter GPU metadata
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          marker = 'io.flutter.embedding.android.EnableFlutterGPU'
+          if marker not in s:
+              start = s.find('<application')
+              if start < 0:
+                  raise SystemExit('AndroidManifest.xml has no <application> element')
+              end = s.find('>', start)
+              if end < 0:
+                  raise SystemExit('Malformed <application> opening tag')
+              metadata = '\\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />'
+              s = s[:end + 1] + metadata + s[end + 1:]
+              p.write_text(s)
+          PY
+
+      - name: Generate launcher icon
+        run: dart run flutter_launcher_icons
+
+      - name: Build installable debug APK
+        run: |
+          if [ -n "$GAPINO_API_BASE_URL" ]; then
+            case "$GAPINO_API_BASE_URL" in
+              https://*) ;;
+              *) echo "::error::GAPINO_API_BASE_URL must use HTTPS."; exit 1 ;;
+            esac
+            flutter build apk --debug --dart-define="API_BASE_URL=${GAPINO_API_BASE_URL%/}"
+          else
+            echo "Building an offline-capable preview. Server-backed features remain unavailable until an HTTPS API URL is configured."
+            flutter build apk --debug
+          fi
+
+      - name: Upload installable preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-installable-preview-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
