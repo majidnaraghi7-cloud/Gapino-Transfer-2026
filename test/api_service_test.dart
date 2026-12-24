@@ -114,6 +114,17 @@ void main() {
     expect(queue.single['owner_user_id'], 'account-a');
   });
 
+  test('game stage API rejects invalid game codes and stage numbers locally', () async {
+    await expectLater(
+      api.unlockGameStage('unknown_game', 1),
+      throwsA(isA<ArgumentError>()),
+    );
+    await expectLater(
+      api.unlockGameStage('speed_race', 5),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
   test('sending an offline message without a valid account is rejected', () async {
     await expectLater(
       api.sendRoomMessage('room-7', 'Should not be queued'),
