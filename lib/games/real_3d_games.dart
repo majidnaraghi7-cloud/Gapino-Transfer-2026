@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 import 'mystery_case_engine.dart';
 import 'mystery_case_progress_store.dart';
+import '../gold_hub.dart';
 
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
@@ -123,7 +124,19 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   @override void dispose() { _timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
-    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
+    appBar: AppBar(
+      title: const Text('مسابقه سرعت • سه‌بعدی'),
+      backgroundColor: const Color(0xFF171525),
+      actions: [
+        TextButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const GoldHubPage(initialTab: 1)),
+          ),
+          icon: const Icon(Icons.add_shopping_cart_rounded, color: _gold),
+          label: const Text('خرید سکه', style: TextStyle(color: _gold)),
+        ),
+      ],
+    ),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
@@ -284,7 +297,19 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
-    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF171525)),
+    appBar:AppBar(
+      title:const Text('پرونده مرموز • سه‌بعدی'),
+      backgroundColor:const Color(0xFF171525),
+      actions:[
+        TextButton.icon(
+          onPressed:()=>Navigator.of(context).push(
+            MaterialPageRoute<void>(builder:(_)=>const GoldHubPage(initialTab:1)),
+          ),
+          icon:const Icon(Icons.add_shopping_cart_rounded,color:_gold),
+          label:const Text('خرید سکه',style:TextStyle(color:_gold)),
+        ),
+      ],
+    ),
     body:SafeArea(child:Column(children:[
       const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_gold,fontWeight:FontWeight.w900))),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
