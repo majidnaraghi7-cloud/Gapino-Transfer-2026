@@ -172,16 +172,21 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       setState(() => busy = true);
       try {
         final draftCreatedAt = draft['created_at']?.toString() ?? '';
-        if (draftCreatedAt.isEmpty) {
-          message('این پیش‌نویس شناسهٔ پایدار ندارد؛ ابتدا آن را دوباره ذخیره کنید.');
+        final draftTimestamp = DateTime.tryParse(draftCreatedAt);
+        if (draftTimestamp == null) {
+          message('زمان ثبت پیش‌نویس معتبر نیست؛ پیش‌نویس را دوباره ذخیره کنید.');
           return;
         }
+        // ISO timestamps may contain characters rejected by the API's
+        // idempotency-key contract. A numeric suffix stays stable on retries.
+        final requestKey =
+            'ad-draft:${draftTimestamp.toUtc().microsecondsSinceEpoch}';
         final result = await api.submitAdvertisement(
           title: title,
           description: description,
           imageUrl: imageUrl,
           durationHours: hours,
-          idempotencyKey: 'ad-draft:$draftCreatedAt',
+          idempotencyKey: requestKey,
         );
         final prefs = await SharedPreferences.getInstance();
         if (ownerKey != _localDraftsKey || api.currentUser?['id']?.toString() != userId) {
