@@ -957,7 +957,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
       return GamePage(
         title: 'پایان مسابقه',
         description: winner,
-        child: Column(children: [
+        child: GapinoAtmosphere(palette: GapinoPalette.knowledge, child: Column(children: [
           PremiumCard(child: Column(children: [
             Text('امتیاز شما: $scoreOne'),
             const SizedBox(height: 8),
