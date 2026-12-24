@@ -55,6 +55,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   int _tickCount = 0, _boostTicks = 0, _bestScore = 0;
   int _racesStarted = 0, _racesCompleted = 0;
   Future<void> _raceStatsSaveQueue = Future<void>.value();
+  Future<void> _raceBestScoreSaveQueue = Future<void>.value();
   String? _activeRaceStorageKey;
   String get _bestScoreStorageKey {
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
@@ -157,13 +158,20 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     }
   }
 
-  Future<void> _saveBestScore(int score, {required String storageKey}) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(storageKey, score);
-    } catch (_) {
-      // The current race remains playable if local persistence is unavailable.
-    }
+  Future<void> _saveBestScore(int score, {required String storageKey}) {
+    // Serialize best-score writes so a slower earlier save cannot overwrite
+    // a newer personal record after back-to-back completed races.
+    final scoreSnapshot = score;
+    final pending = _raceBestScoreSaveQueue.catchError((_) {}).then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(storageKey, scoreSnapshot);
+      } catch (_) {
+        // The current race remains playable if local persistence is unavailable.
+      }
+    });
+    _raceBestScoreSaveQueue = pending;
+    return pending;
   }
 
   Future<void> _saveRaceStats(
