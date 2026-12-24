@@ -54,6 +54,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
   int _tickCount = 0, _boostTicks = 0, _bestScore = 0;
   int _racesStarted = 0, _racesCompleted = 0;
+  Future<void> _raceStatsSaveQueue = Future<void>.value();
   String? _activeRaceStorageKey;
   String get _bestScoreStorageKey {
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
@@ -169,18 +170,22 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     String storageKey, {
     required int started,
     required int completed,
-  }) async {
-    // Capture the values belonging to this write before awaiting storage.
-    // A later race or session transition must not alter this snapshot.
+  }) {
+    // Capture immutable values, then serialize writes so an older async save
+    // cannot finish after and overwrite a newer progression snapshot.
     final startedSnapshot = started;
-    final completedSnapshot = completed.clamp(0, startedSnapshot);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('$storageKey.started', startedSnapshot);
-      await prefs.setInt('$storageKey.completed', completedSnapshot);
-    } catch (_) {
-      // Race stats are optional local progression; gameplay remains available.
-    }
+    final completedSnapshot = completed.clamp(0, startedSnapshot).toInt();
+    final pending = _raceStatsSaveQueue.catchError((_) {}).then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('$storageKey.started', startedSnapshot);
+        await prefs.setInt('$storageKey.completed', completedSnapshot);
+      } catch (_) {
+        // Race stats are optional local progression; gameplay remains available.
+      }
+    });
+    _raceStatsSaveQueue = pending;
+    return pending;
   }
 
   void _start() {
