@@ -10,6 +10,8 @@ import 'mystery_case_progress_store.dart';
 
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
+const _speedPink = Color(0xFFFF4FA3);
+const _caseBurgundy = Color(0xFF9B3047);
 
 /// Competitive race rewards are granted only for a completed run.
 int raceScoreReward({required bool completed, required int score}) =>
@@ -69,7 +71,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   double _yaw = 0;
   double _swipeDistance = 0;
   late final _road = _mat(const Color(0xFF202633), rough: .8);
-  late final _goldMat = _mat(_gold, metal: .9, rough: .2);
+  late final _goldMat = _mat(_speedPink, metal: .9, rough: .2);
   late final _red = _mat(const Color(0xFFE83F5B), metal: .8, rough: .2);
   late final _blue = _mat(const Color(0xFF32BDE0), metal: .8, rough: .2);
   late final _orange = _mat(const Color(0xFFFF8A35));
@@ -297,7 +299,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   @override void dispose() { WidgetsBinding.instance.removeObserver(this); _timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
-    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
+    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF100912)),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('رکورد', _bestScore.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
@@ -318,13 +320,13 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
           children: [
             Text('مسابقه‌ها: $_racesStarted', style: const TextStyle(color: Colors.white54, fontSize: 11)),
             const SizedBox(width: 18),
-            Text('تکمیل‌شده: $_racesCompleted', style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
+            Text('تکمیل‌شده: $_racesCompleted', style: const TextStyle(color: _speedPink, fontSize: 11, fontWeight: FontWeight.w700)),
           ],
         ),
       ),
       Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
-        child: ColoredBox(color: const Color(0xFF141A27), child: GestureDetector(
+        child: ColoredBox(color: const Color(0xFF160D17), child: GestureDetector(
           onPanStart: (_) => _swipeDistance = 0,
           onPanUpdate: (d) => setState(() {
             _swipeDistance += d.delta.dx;
@@ -347,10 +349,10 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
         )),
       ))),
       Padding(padding: const EdgeInsets.all(14), child: Column(children: [
-        Text(_message, textAlign: TextAlign.center, style: const TextStyle(color: _gold, fontWeight: FontWeight.w700)),
+        Text(_message, textAlign: TextAlign.center, style: const TextStyle(color: _speedPink, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Row(children: [
-          const Icon(Icons.bolt_rounded, color: _gold, size: 18),
+          const Icon(Icons.bolt_rounded, color: _speedPink, size: 18),
           const SizedBox(width: 8),
           const Text('شارژ نیترو', style: TextStyle(color: Colors.white70, fontSize: 12)),
           const SizedBox(width: 10),
@@ -360,16 +362,16 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
               value: (_nitro / 100).clamp(0.0, 1.0),
               minHeight: 9,
               backgroundColor: Colors.white12,
-              valueColor: const AlwaysStoppedAnimation<Color>(_gold),
+              valueColor: const AlwaysStoppedAnimation<Color>(_speedPink),
             ),
           )),
           const SizedBox(width: 8),
-          Text('$_nitro%', style: const TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 12)),
+          Text('$_nitro%', style: const TextStyle(color: _speedPink, fontWeight: FontWeight.bold, fontSize: 12)),
         ]),
         const SizedBox(height: 8),
         Row(children: List.generate(3, (i) => Expanded(child: Padding(padding: const EdgeInsets.all(4), child: FilledButton(
           onPressed: _running ? () => setState(() => _lane=i) : null,
-          style: FilledButton.styleFrom(backgroundColor: _lane==i ? _gold : const Color(0xFF39304F), foregroundColor: Colors.black),
+          style: FilledButton.styleFrom(backgroundColor: _lane==i ? _gold : const Color(0xFF3A1830), foregroundColor: Colors.black),
           child: Text('مسیر ' + (i+1).toString()),
         ))))),
         Row(children: [
@@ -380,7 +382,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
       ])),
     ])),
   );
-  Widget _stat(String a,String b)=>Column(children:[Text(a,style:const TextStyle(color:Colors.white54,fontSize:11)),Text(b,style:const TextStyle(color:_gold,fontSize:21,fontWeight:FontWeight.w900))]);
+  Widget _stat(String a,String b)=>Column(children:[Text(a,style:const TextStyle(color:Colors.white54,fontSize:11)),Text(b,style:const TextStyle(color:_speedPink,fontSize:21,fontWeight:FontWeight.w900))]);
 }
 
 class Real3DMysteryCasePage extends StatefulWidget {
@@ -525,9 +527,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
-    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF171525)),
+    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF241018)),
     body:SafeArea(child:Column(children:[
-      const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_gold,fontWeight:FontWeight.w900))),
+      const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_caseBurgundy,fontWeight:FontWeight.w900))),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(24),
         child:GestureDetector(
@@ -554,7 +556,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: _gold)),
+                SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: _caseBurgundy)),
                 SizedBox(width: 9),
                 Text('در حال بازیابی پیشرفت قبلی...', style: TextStyle(color: Colors.white70, fontSize: 11)),
               ],
@@ -567,7 +569,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                     ? 'نتیجه درست است، اما بخشی از ارتباط شواهد جا مانده.'
                     : 'اتهام با شواهد پرونده سازگار نیست.')
             : 'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.',
-          textAlign:TextAlign.center,style:const TextStyle(color:_gold,fontWeight:FontWeight.w700)),
+          textAlign:TextAlign.center,style:const TextStyle(color:_caseBurgundy,fontWeight:FontWeight.w700)),
         const SizedBox(height:8),
         Wrap(spacing:7,runSpacing:7,children:List.generate(_clues.length,(i){
           final found=(_found&(1<<i))!=0;
@@ -576,8 +578,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             avatar:Icon(_clues[i].$3,size:17,color:found?_gold:Colors.white70),
             label:Text((found?'✓ ':'')+_clues[i].$1),
             onSelected:(_progressLoading || _solved)?null:(_)=>_inspect(i),
-            selectedColor:const Color(0xFF51406F),
-            backgroundColor:const Color(0xFF211C30),
+            selectedColor:const Color(0xFF713044),
+            backgroundColor:const Color(0xFF2A1720),
             labelStyle:const TextStyle(color:Colors.white),
           );
         })),
@@ -597,7 +599,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text('پیشرفت تحقیقات', style: TextStyle(color: Colors.white70, fontSize: 12)),
-              Text('${_engine.progressPercent}٪', style: const TextStyle(color: _gold, fontWeight: FontWeight.w800)),
+              Text('${_engine.progressPercent}٪', style: const TextStyle(color: _caseBurgundy, fontWeight: FontWeight.w800)),
             ],
           ),
           const SizedBox(height: 5),
@@ -606,8 +608,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
             child: LinearProgressIndicator(
               value: _engine.progressPercent / 100,
               minHeight: 7,
-              backgroundColor: const Color(0xFF302A3D),
-              valueColor: const AlwaysStoppedAnimation<Color>(_gold),
+              backgroundColor: const Color(0xFF39202A),
+              valueColor: const AlwaysStoppedAnimation<Color>(_caseBurgundy),
             ),
           ),
           const SizedBox(height: 8),
@@ -627,7 +629,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
         ],
         if(_found==15 && !_solved) ...[
           const SizedBox(height:10),
-          const Text('اتاق بررسی شواهد • ارتباط مدارک',style:TextStyle(color:_gold,fontWeight:FontWeight.w800)),
+          const Text('اتاق بررسی شواهد • ارتباط مدارک',style:TextStyle(color:_caseBurgundy,fontWeight:FontWeight.w800)),
           Wrap(spacing:6,runSpacing:4,children:[
             for(final item in const [('timeline','زمان‌بندی'),('access','دسترسی'),('trace','ردپا')])
               ChoiceChip(
@@ -636,8 +638,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 onSelected:_engine.availableLinks.contains(item.$1)
                     ? (_) => _updateEngine(_engine.connectEvidence(item.$1))
                     : null,
-                selectedColor:const Color(0xFF51406F),
-                backgroundColor:const Color(0xFF211C30),
+                selectedColor:const Color(0xFF713044),
+                backgroundColor:const Color(0xFF2A1720),
                 labelStyle:const TextStyle(color:Colors.white),
               ),
           ]),
@@ -651,8 +653,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 onSelected:_engine.availableInterviews.contains(person.$1)
                     ? (_) => _updateEngine(_engine.interviewSuspect(person.$1))
                     : null,
-                selectedColor:const Color(0xFF51406F),
-                backgroundColor:const Color(0xFF211C30),
+                selectedColor:const Color(0xFF713044),
+                backgroundColor:const Color(0xFF2A1720),
                 labelStyle:const TextStyle(color:Colors.white),
               ),
           ]),
@@ -673,8 +675,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 onSelected:_engine.interviewedSuspects.contains(person.$1)
                     ? (_) => _updateEngine(_engine.selectSuspect(person.$1))
                     : null,
-                selectedColor:const Color(0xFF51406F),
-                backgroundColor:const Color(0xFF211C30),
+                selectedColor:const Color(0xFF713044),
+                backgroundColor:const Color(0xFF2A1720),
                 labelStyle:const TextStyle(color:Colors.white),
               ),
           ]),
@@ -723,7 +725,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                   ? 'مسئول درست شناسایی شد؛ برای امتیاز کامل همه ارتباط‌ها لازم بود.'
                   : 'نتیجه با شواهد موجود تناقض دارد؛ امتیازی ثبت نشد.',
           textAlign:TextAlign.center,
-          style:const TextStyle(color:_gold),
+          style:const TextStyle(color:_caseBurgundy),
         ),
       ]))),
     ])),
