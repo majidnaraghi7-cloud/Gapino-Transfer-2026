@@ -81,9 +81,11 @@ class MysteryCaseEngine {
     );
   }
 
-  MysteryOutcome evaluate() {
+  MysteryOutcome evaluate({int difficulty = 1}) {
+    final requiredLinks = difficulty >= 4 ? 3 : difficulty >= 3 ? 2 : 1;
     if (!allEvidenceCollected || suspectId == null ||
-        !interviewedSuspects.contains(suspectId) || connectedLinks.isEmpty) {
+        !interviewedSuspects.contains(suspectId) ||
+        connectedLinks.length < requiredLinks) {
       return MysteryOutcome.incomplete;
     }
     if (suspectId != 'archivist') return MysteryOutcome.incorrect;
