@@ -1,10 +1,5 @@
 <?php
 declare(strict_types=1);
-
-/**
- * Static regression contracts for security-sensitive routes.
- * These checks complement, but do not replace, database-backed integration tests.
- */
 $root = dirname(__DIR__);
 $api = file_get_contents($root . '/public/index.php');
 $schema = file_get_contents($root . '/database/schema.sql');
@@ -31,7 +26,7 @@ $checks = [
         && strpos($api, "status='cancelled'") !== false,
     'inviter role is revalidated under row lock before acceptance' =>
         strpos($api, 'FOR UPDATE') !== false
-        && strpos($api, "in_array($role,['owner','admin'],true)") !== false,
+        && strpos($api, 'in_array($role,[\'owner\',\'admin\'],true)') !== false,
 ];
 
 $failed = [];
