@@ -1590,8 +1590,12 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
       final phone = (user['phone'] ?? '').toString();
       final bio = (user['bio'] ?? '').toString().trim();
       final avatarUrl = (user['avatar_url'] ?? '').toString().trim();
-      final hasSecureAvatar = Uri.tryParse(avatarUrl)?.scheme == 'https' &&
-          Uri.tryParse(avatarUrl)?.hasAuthority == true;
+      final avatarUri = Uri.tryParse(avatarUrl);
+      final hasSecureAvatar = avatarUri != null &&
+          avatarUri.scheme == 'https' &&
+          avatarUri.host.isNotEmpty &&
+          avatarUri.userInfo.isEmpty &&
+          avatarUrl.length <= 2048;
       final profileFields = [
         name.trim().isNotEmpty && name != 'کاربر گپینو',
         phone.trim().isNotEmpty,
