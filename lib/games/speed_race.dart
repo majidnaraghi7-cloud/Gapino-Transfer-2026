@@ -18,6 +18,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _score = 0, _rivalScore = 0, _seconds = 45;
   int _nitro = 100, _policeHeat = 0, _driftTicks = 0;
   int _garageCredits = 0, _engineLevel = 0, _handlingLevel = 0, _carIndex = 0;
+  int _lastReward = 0;
   bool _running = false, _finished = false, _nitroActive = false;
   bool _collisionWarning = false;
   String _message = 'از ترافیک سبقت بگیر و از راننده رقیب جلو بزن.';
@@ -39,6 +40,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _rivalLane = 2;
       _score = 0;
       _rivalScore = 0;
+      _lastReward = 0;
       _seconds = 45;
       _nitro = 100;
       _policeHeat = 0;
@@ -94,7 +96,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     _finished = true;
     _message = reason;
     if (_score > _rivalScore) {
-      _garageCredits += 25 + widget.stage * 5;
+      _lastReward = 25 + widget.stage * 5;
+      _garageCredits += _lastReward;
       widget.onScore(_score ~/ 3 + 20);
     }
   }
@@ -291,7 +294,25 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         Text(_message, textAlign: TextAlign.center, style: TextStyle(color: accent)),
         const SizedBox(height: 10),
         if (!_running) ...[
-          if (_finished) Text(_score > _rivalScore ? 'پیروز شدی! اعتبار گاراژ گرفتی.' : 'رقیب رایانه‌ای جلو افتاد؛ دوباره تلاش کن.', textAlign: TextAlign.center, style: TextStyle(color: accent)),
+          if (_finished) Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF211522),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: accent.withValues(alpha: .35)),
+            ),
+            child: Column(children: [
+              Text(
+                _score > _rivalScore ? 'پیروزی در مسابقه!' : _score == _rivalScore ? 'مسابقه مساوی شد!' : 'این مسابقه را واگذار کردی',
+                style: TextStyle(color: accent, fontSize: 17, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 7),
+              Text('اختلاف امتیاز: ${(_score - _rivalScore).abs()}'),
+              const SizedBox(height: 4),
+              Text(_lastReward > 0 ? 'پاداش گاراژ: $_lastReward اعتبار' : 'این دور پاداش گاراژ نداشت.'),
+              Text('موجودی گاراژ: $_garageCredits اعتبار', style: const TextStyle(color: Colors.white70)),
+            ]),
+          ),
           FilledButton.icon(key: const ValueKey('startRaceButton'), onPressed: _start, icon: const Icon(Icons.flag), label: Text(_finished ? 'مسابقه دوباره' : 'شروع مسابقه')),
           OutlinedButton.icon(onPressed: _openGarage, icon: const Icon(Icons.garage), label: const Text('ورود به گاراژ')),
         ],
