@@ -922,7 +922,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
               });
               _saveProgress();
               await _saveQueue.catchError((_) {});
-              if (mounted && grantReward) widget.onScore(outcomeScore);
+              if (mounted && grantReward && !_progressSaveFailed) {
+                widget.onScore(outcomeScore);
+              }
             },
             icon:const Icon(Icons.gavel_rounded),
             label:const Text('ثبت نتیجه پرونده'),
