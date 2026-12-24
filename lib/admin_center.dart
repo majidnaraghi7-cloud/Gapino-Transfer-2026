@@ -91,16 +91,21 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         throw Exception('اطلاعات مرکز مدیریت دریافت نشد؛ اتصال و سطح دسترسی را بررسی کنید.');
       }
       setState(() {
-        if (results[0] != null) {
-          _reports = List<Map<String,dynamic>>.from(results[0]!['reports'] ?? []);
-        }
-        if (results[1] != null) {
-          _users = List<Map<String,dynamic>>.from(results[1]!['users'] ?? []);
-        }
-        if (results[2] != null) {
-          _audit = List<Map<String,dynamic>>.from(results[2]!['audit_logs'] ?? []);
-        }
-        if (results[3] != null) _revenue = Map<String,dynamic>.from(results[3]!);
+        // A failed section must not keep displaying a previous refresh's data.
+        // Clear only the unavailable section and let the partial-load warning
+        // explain that its current server state could not be confirmed.
+        _reports = results[0] == null
+            ? []
+            : List<Map<String,dynamic>>.from(results[0]!['reports'] ?? []);
+        _users = results[1] == null
+            ? []
+            : List<Map<String,dynamic>>.from(results[1]!['users'] ?? []);
+        _audit = results[2] == null
+            ? []
+            : List<Map<String,dynamic>>.from(results[2]!['audit_logs'] ?? []);
+        _revenue = results[3] == null
+            ? {}
+            : Map<String,dynamic>.from(results[3]!);
         _partialLoadIssue = results.any((result) => result == null);
         dynamic decodeSetting(dynamic value) {
           if (value is String) { try { return jsonDecode(value); } catch (_) { return value; } }
