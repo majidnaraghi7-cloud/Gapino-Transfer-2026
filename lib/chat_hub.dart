@@ -881,7 +881,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       }
     } catch (e) {
       if (!mounted) return;
-      _message.text = value;
+      // Restore the failed send only if the user has not started composing
+      // a newer message while the request was in flight.
+      if (_message.text.trim().isEmpty) {
+        _message.text = value;
+        _message.selection = TextSelection.collapsed(offset: _message.text.length);
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
