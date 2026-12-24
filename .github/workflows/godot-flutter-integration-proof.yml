@@ -9,6 +9,7 @@ on:
       - 'lib/godot_game_bridge.dart'
       - 'lib/board_games_hub.dart'
       - 'tooling/prepare_godot_flutter_android.py'
+      - 'tooling/verify_godot_flutter_bridge.py'
       - '.github/workflows/godot-flutter-integration-proof.yml'
   push:
     branches:
