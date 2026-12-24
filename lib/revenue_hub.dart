@@ -109,6 +109,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   }
 
   Future<void> _submitLocalAdDraft(Map<String, dynamic> draft) async {
+    if (busy) return;
     final userId = api.currentUser?['id']?.toString();
     if (userId == null || userId.isEmpty || !api.configured || !api.isLoggedIn) {
       message('برای ارسال پیش‌نویس، اتصال سرور و ورود به همان حساب لازم است.');
