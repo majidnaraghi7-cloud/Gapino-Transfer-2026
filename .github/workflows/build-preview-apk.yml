@@ -70,8 +70,11 @@ jobs:
               p.write_text(s[:end + 1] + metadata + s[end + 1:])
           PY
 
-      - name: Generate the original Gapino launcher icon
-        run: dart run flutter_launcher_icons
+      - name: Generate the approved Gapino launcher artwork
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tools/generate_gapino_launcher.py
+          dart run flutter_launcher_icons
 
       # ARM64-only preview avoids bundling native libraries for other CPU architectures.
       # This remains a debug UI/offline preview, not a production-connected release.
