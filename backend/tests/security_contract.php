@@ -68,6 +68,18 @@ $checks = [
     'inviter role is revalidated under row lock before acceptance' =>
         strpos($api, 'FOR UPDATE') !== false
         && strpos($api, 'in_array($role,[\'owner\',\'admin\'],true)') !== false,
+    'only group owners may change member roles' =>
+        strpos($api, "if(!$actor || $actor['role']!=='owner')") !== false
+        && strpos($api, "UPDATE room_members SET role=:role") !== false,
+    'group admins may remove only ordinary members and never the owner' =>
+        strpos($api, "if($target['role']==='owner' || ($actor['role']==='admin' && $target['role']!=='member'))") !== false,
+    'private group member directory requires current membership' =>
+        strpos($api, "room_members rm JOIN rooms r ON r.id=rm.room_id WHERE rm.room_id=:r AND rm.user_id=:u AND r.is_public=FALSE") !== false,
+    'private group message access requires membership while public rooms remain readable' =>
+        strpos($api, "r.is_public=TRUE OR EXISTS(SELECT 1 FROM room_members rm WHERE rm.room_id=r.id AND rm.user_id=:u)") !== false,
+    'group invitations can only be sent by current owners or admins' =>
+        strpos($api, "if(!$actor || !in_array($actor['role'],['owner','admin'],true))") !== false
+        && strpos($api, "INSERT INTO group_invitations(room_id,inviter_id,invitee_id)") !== false,
 ];
 
 $failed = [];
