@@ -95,9 +95,23 @@ class _WalletPageState extends State<WalletPage> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted || version != _loadVersion ||
-          ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
-      setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
+      if (!mounted || version != _loadVersion) return;
+      if (ownerId != ApiService.instance.currentUser?['id']?.toString() ||
+          !ApiService.instance.isLoggedIn) {
+        setState(() {
+          _wallet = {};
+          _packages = [];
+          _transactions = [];
+          _transactionsError = null;
+          _loading = false;
+          _error = 'حساب کاربری هنگام دریافت اطلاعات کیف پول تغییر کرد؛ دوباره تلاش کنید.';
+        });
+        return;
+      }
+      setState(() {
+        _loading = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
 
