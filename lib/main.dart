@@ -1404,14 +1404,22 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
       }
       final name = (user['display_name'] ?? 'کاربر گپینو').toString();
       final phone = (user['phone'] ?? '').toString();
+      final bio = (user['bio'] ?? '').toString().trim();
+      final avatarUrl = (user['avatar_url'] ?? '').toString().trim();
+      final hasSecureAvatar = Uri.tryParse(avatarUrl)?.scheme == 'https' &&
+          Uri.tryParse(avatarUrl)?.hasAuthority == true;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: PremiumCard(
           child: Row(children: [
-            const CircleAvatar(
+            CircleAvatar(
               radius: 25,
-              backgroundColor: Color(0xFF4A252D),
-              child: Icon(Icons.person_rounded, color: gold, size: 27),
+              backgroundColor: const Color(0xFF4A252D),
+              backgroundImage: hasSecureAvatar ? NetworkImage(avatarUrl) : null,
+              onBackgroundImageError: hasSecureAvatar ? (_, __) {} : null,
+              child: hasSecureAvatar
+                  ? null
+                  : const Icon(Icons.person_rounded, color: gold, size: 27),
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(
@@ -1421,6 +1429,8 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
                     style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
                 if (phone.isNotEmpty) Text(phone, textDirection: TextDirection.ltr,
                     style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                if (bio.isNotEmpty) Text(bio, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.4)),
                 const Text('حساب متصل', style: TextStyle(color: Colors.greenAccent, fontSize: 11)),
               ],
             )),
