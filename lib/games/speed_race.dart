@@ -46,6 +46,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   bool _running = false, _finished = false, _nitroActive = false;
   bool _collisionWarning = false;
   String _message = 'از ترافیک سبقت بگیر و از راننده رقیب جلو بزن.';
+  String _coachFeedback = '';
+  int _coachGoalsCompleted = 0;
   String _weather = 'آفتابی';
   static const _cars = ['اسپرت قرمز', 'کوپه آبی', 'سوپراسپرت مشکی'];
   static const _carUnlockLevels = [1, 3, 5];
@@ -393,6 +395,18 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _missionChain = 0;
     }
     final won = _score > _rivalScore;
+    _coachGoalsCompleted = (won ? 1 : 0) +
+        (_missionClaimed ? 1 : 0) +
+        (_driftTicks >= 5 ? 1 : 0);
+    if (_coachGoalsCompleted == 3) {
+      _coachFeedback = 'عالی! هر سه هدف مربی را کامل کردی. همین ترکیب را در مسابقه بعدی تکرار کن.';
+    } else if (!won) {
+      _coachFeedback = 'هدف بعدی: برای عبور از رقیب، تغییر مسیر را زودتر انجام بده و نیترو را در مسیر باز نگه دار.';
+    } else if (!_missionClaimed) {
+      _coachFeedback = 'هدف بعدی: مأموریت مسابقه را کامل کن تا زنجیره موفقیت و پاداش بیشتری بگیری.';
+    } else {
+      _coachFeedback = 'هدف بعدی: پنج دریفت موفق ثبت کن تا کنترل خودرو و امتیاز مهارتی‌ات بهتر شود.';
+    }
     if (won) {
       _lastReward = 25 + widget.stage * 5;
       _garageCredits += _lastReward;
@@ -783,6 +797,39 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               Text(_missionReward > 0 ? 'پاداش مأموریت: $_missionReward اعتبار' : 'پاداش مأموریت: دریافت نشد.'),
               Text('زنجیره موفق فعلی: $_missionChain از ۵ مأموریت'),
               Text('تجربه این مسابقه: +$_lastXpReward XP • سطح راننده: $_driverLevel'),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF171018),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFF79B8).withValues(alpha: .35)),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Row(children: [
+                    Icon(Icons.school, color: Color(0xFFFFC857), size: 17),
+                    SizedBox(width: 6),
+                    Text('بازخورد مربی رانندگی', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold, fontSize: 11)),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text('اهداف تکمیل‌شده: $_coachGoalsCompleted از ۳', style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                  const SizedBox(height: 5),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: _coachGoalsCompleted / 3,
+                      minHeight: 6,
+                      backgroundColor: Colors.white12,
+                      color: const Color(0xFFFF79B8),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(_coachFeedback, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                  const SizedBox(height: 4),
+                  const Text('اهداف: پیروزی • تکمیل مأموریت • پنج دریفت موفق', style: TextStyle(color: Colors.white38, fontSize: 9)),
+                ]),
+              ),
               Text('موجودی گاراژ: $_garageCredits اعتبار', style: const TextStyle(color: Colors.white70)),
             ]),
           ),
