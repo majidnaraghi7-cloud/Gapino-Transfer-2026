@@ -227,6 +227,7 @@ class _WalletPageState extends State<WalletPage> {
               ('spend', 'مصرف'),
               ('refund', 'بازگشت'),
               ('game_reward', 'پاداش بازی'),
+              ('admin_adjustment', 'اصلاح مدیریتی'),
             ].map((filter) => ChoiceChip(
               label: Text(filter.$2),
               selected: _transactionFilter == filter.$1,
