@@ -21,13 +21,20 @@ if ($method === 'GET' && $path === '/v1/ads') {
 }
 if ($method === 'POST' && $path === '/v1/ads') {
   $b=body(); $title=trim((string)($b['title']??'')); $desc=trim((string)($b['description']??'')); $image=trim((string)($b['image_url']??'')); $hours=(int)($b['duration_hours']??0);
-  if($title===''||mb_strlen($title)>120||$desc===''||mb_strlen($desc)>1200||!filter_var($image,FILTER_VALIDATE_URL)||!in_array($hours,[12,24,36],true)) out(['error'=>'عنوان، توضیح، نشانی معتبر تصویر و مدت ۱۲/۲۴/۳۶ ساعت الزامی است'],422);
+  if($title===''||mb_strlen($title)>120||$desc===''||mb_strlen($desc)>1200||strlen($image)>2048||!filter_var($image,FILTER_VALIDATE_URL)||!in_array($hours,[12,24,36],true)) out(['error'=>'عنوان، توضیح، نشانی معتبر تصویر و مدت ۱۲/۲۴/۳۶ ساعت الزامی است'],422);
+  $imageParts=parse_url($image);
+  if(!is_array($imageParts)||strtolower((string)($imageParts['scheme']??''))!=='https'||empty($imageParts['host'])||isset($imageParts['user'])||isset($imageParts['pass'])) out(['error'=>'نشانی تصویر باید HTTPS معتبر باشد'],422);
   $p=db()->prepare("SELECT setting_value->>:h FROM revenue_settings WHERE setting_key='ad_prices'"); $p->execute(['h'=>(string)$hours]); $price=$p->fetchColumn();
   if($price===false || (int)$price<=0) out(['error'=>'تعرفه معتبر تبلیغات هنوز توسط مدیر تعیین نشده است'],503);
   $price=(int)$price;
-  $q=db()->prepare("INSERT INTO advertisements(owner_id,title,description,image_url,duration_hours,price) VALUES(:u,:t,:d,:i,:h,:p) RETURNING id,status,price,duration_hours");
-  $q->execute(['u'=>$u['id'],'t'=>$title,'d'=>$desc,'i'=>$image,'h'=>$hours,'p'=>$price]);
-  $ad=$q->fetch(); db()->prepare("INSERT INTO revenue_orders(user_id,item_type,item_id,amount) VALUES(:u,'advertisement',:id,:p)")->execute(['u'=>$u['id'],'id'=>$ad['id'],'p'=>$price]);
+  $pdo=db(); $pdo->beginTransaction();
+  try {
+    $q=$pdo->prepare("INSERT INTO advertisements(owner_id,title,description,image_url,duration_hours,price) VALUES(:u,:t,:d,:i,:h,:p) RETURNING id,status,price,duration_hours");
+    $q->execute(['u'=>$u['id'],'t'=>$title,'d'=>$desc,'i'=>$image,'h'=>$hours,'p'=>$price]);
+    $ad=$q->fetch();
+    $pdo->prepare("INSERT INTO revenue_orders(user_id,item_type,item_id,amount) VALUES(:u,'advertisement',:id,:p)")->execute(['u'=>$u['id'],'id'=>$ad['id'],'p'=>$price]);
+    $pdo->commit();
+  } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
   out(['advertisement'=>$ad,'message'=>'درخواست ثبت شد؛ تا اتصال درگاه پرداخت و تأیید مدیر منتشر نمی‌شود.'],201);
 }
 if ($method === 'GET' && $path === '/v1/services') {
