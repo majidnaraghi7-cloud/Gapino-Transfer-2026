@@ -34,6 +34,7 @@ The API also provides:
 - `GET/POST /v1/ads` — public active ads and authenticated ad submissions (image URL, 12/24/36-hour duration).
 - `GET/POST /v1/services` — public approved service listings and authenticated submissions.
 - `GET /v1/revenue/plans` — Gold plan catalogue.
+- `GET /v1/game-stages` and `POST /v1/game-stages/{game}/{stage}/unlock` — server-priced stage catalogue and transactional, idempotent coin spending for Speed Race and Mystery Case.
 - `POST /v1/revenue/checkout` — intentionally returns HTTP 501 until a real payment gateway is integrated.
 - `GET /v1/admin/revenue` and `POST /v1/admin/revenue/prices` — admin-only revenue overview and configurable ad/Gold prices.
 - `POST /v1/admin/revenue/ads/{id}/status` and `POST /v1/admin/revenue/services/{id}/status` — admin moderation.
