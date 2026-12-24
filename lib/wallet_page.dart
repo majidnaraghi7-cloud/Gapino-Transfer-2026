@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
+import 'wallet_state.dart';
 
 const _walletGold = Color(0xFFFFC857);
 const _walletBg = Color(0xFF100D1B);
@@ -18,24 +19,104 @@ class _WalletPageState extends State<WalletPage> {
   List<Map<String,dynamic>> _packages = [];
   List<Map<String,dynamic>> _transactions = [];
   int _loadVersion = 0;
+  String? _selectedPackageCode;
+  bool _claimingBonus = false;
+
+  Future<void> _claimDailyBonus() async {
+    if (_claimingBonus) return;
+    setState(() => _claimingBonus = true);
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    try {
+      final result = await ApiService.instance.claimDailyCoinBonus();
+      if (mounted && ApiService.instance.currentUser?['id']?.toString() == ownerId) {
+        await _load();
+      }
+      if (!mounted ||
+          ApiService.instance.currentUser?['id']?.toString() != ownerId) return;
+      final awarded = int.tryParse(result['coins_awarded']?.toString() ?? '0') ?? 0;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(awarded > 0 ? '۱۰ سکه پاداش روزانه به کیف پول اضافه شد.' : 'پاداش امروز قبلاً دریافت شده است.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.toString().replaceFirst('Exception: ', '')),
+        backgroundColor: Colors.red.shade800,
+      ));
+    } finally {
+      if (mounted) setState(() => _claimingBonus = false);
+    }
+  }
+
+  void _confirmPackage(Map<String, dynamic> package) {
+    final code = package['code']?.toString();
+    setState(() => _selectedPackageCode = code);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _walletPanel,
+        title: const Text('تأیید بسته سکه', style: TextStyle(color: _walletGold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text((package['title'] ?? 'بسته سکه').toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text('دریافتی: ${_number(package['coins'])} سکه'),
+            Text('هدیه: ${_number(package['bonus'])} سکه'),
+            Text('مبلغ: ${_number(package['price'])} ریال'),
+            const SizedBox(height: 12),
+            const Text(
+              'درگاه پرداخت هنوز متصل نیست. هیچ مبلغی دریافت و هیچ سکه‌ای شارژ نمی‌شود.',
+              style: TextStyle(color: Colors.orangeAccent, height: 1.6, fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('متوجه شدم')),
+          const FilledButton(onPressed: null, child: Text('پرداخت فعلاً غیرفعال است')),
+        ],
+      ),
+    );
+  }
+
 
   @override
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
     final version = ++_loadVersion;
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
+      WalletState.balance.value = 0;
+      if (!mounted) return;
+      setState(() {
+        _wallet = {};
+        _packages = [];
+        _transactions = [];
+        _loading = false;
+        _error = 'برای مشاهده کیف پول، ابتدا وارد حساب گپینو شوید.';
+      });
+      return;
+    }
     setState(() { _loading = true; _error = null; });
     try {
       // Wallet and transaction history are independent reads. Fetch them
-      // together, and ignore stale responses from an earlier refresh.
+      // together, and bind the result to the account that started this load.
       final results = await Future.wait<Object>([
         ApiService.instance.wallet(),
         ApiService.instance.walletTransactions(),
       ]);
       if (!mounted || version != _loadVersion) return;
+      if (ApiService.instance.currentUser?['id']?.toString() != ownerId ||
+          !ApiService.instance.isLoggedIn) {
+        await _load();
+        return;
+      }
       final walletResult = results[0] as Map<String, dynamic>;
       final transactions = results[1] as List<Map<String, dynamic>>;
       final data = Map<String,dynamic>.from(walletResult['wallet'] ?? {});
+      WalletState.balance.value = int.tryParse(data['total_balance']?.toString() ?? '') ?? 0;
       setState(() {
         _wallet = data;
         _packages = List<Map<String,dynamic>>.from(walletResult['packages'] ?? []);
@@ -44,6 +125,11 @@ class _WalletPageState extends State<WalletPage> {
       });
     } catch (e) {
       if (!mounted || version != _loadVersion) return;
+      if (ApiService.instance.currentUser?['id']?.toString() != ownerId ||
+          !ApiService.instance.isLoggedIn) {
+        await _load();
+        return;
+      }
       setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }
@@ -98,25 +184,61 @@ class _WalletPageState extends State<WalletPage> {
           ]),
           const SizedBox(height:12),
           const Text('موجودی از سرور دریافت می‌شود و در گوشی قابل دستکاری نیست.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white54,fontSize:11)),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _claimingBonus ? null : _claimDailyBonus,
+              icon: _claimingBonus
+                  ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.card_giftcard_rounded),
+              label: const Text('دریافت پاداش روزانه • ۱۰ سکه'),
+            ),
+          ),
+
         ])),
         _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('بسته‌های سکه',style:TextStyle(color:_walletGold,fontWeight:FontWeight.bold,fontSize:18)),
           const SizedBox(height:8),
-          ..._packages.map((p)=>Container(
-            margin:const EdgeInsets.symmetric(vertical:5),padding:const EdgeInsets.all(12),
-            decoration:BoxDecoration(color:_walletBg,borderRadius:BorderRadius.circular(15),border:Border.all(color:Colors.white10)),
-            child:Row(children:[
-              const Icon(Icons.toll_rounded,color:_walletGold,size:28),const SizedBox(width:10),
-              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text((p['title']??'بسته سکه').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
-                Text('هدیه: ${_number(p['bonus'])} سکه',style:const TextStyle(color:Colors.white54,fontSize:11)),
-              ])),
-              Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
-                Text('${_number(p['coins'])} سکه',style:const TextStyle(color:_walletGold,fontWeight:FontWeight.bold)),
-                Text((int.tryParse(p['price']?.toString()??'0')??0)>0?'قیمت: ${_number(p['price'])} ریال':'درگاه پرداخت تنظیم نشده',style:const TextStyle(color:Colors.white54,fontSize:10)),
-              ]),
-            ]),
-          )),
+
+          if (_packages.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 18),
+              child: Center(child: Text('بسته‌ای از سرور دریافت نشد؛ برای تازه‌سازی صفحه را به پایین بکشید.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54))),
+            ),
+          ..._packages.map((p) {
+            final selected = _selectedPackageCode == p['code']?.toString();
+            return Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(15),
+                onTap: () => _confirmPackage(p),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 5),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFF342A40) : _walletBg,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: selected ? _walletGold : Colors.white10),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.toll_rounded, color: _walletGold, size: 28),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text((p['title'] ?? 'بسته سکه').toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text('هدیه: ${_number(p['bonus'])} سکه', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                    ])),
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text('${_number(p['coins'])} سکه', style: const TextStyle(color: _walletGold, fontWeight: FontWeight.bold)),
+                      Text((int.tryParse(p['price']?.toString() ?? '0') ?? 0) > 0 ? 'قیمت: ${_number(p['price'])} ریال' : 'قیمت تعیین نشده', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                    ]),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.chevron_left_rounded, color: _walletGold),
+                  ]),
+                ),
+              ),
+            );
+          }),
           const SizedBox(height:8),
           const Text('خرید آنلاین تا اتصال درگاه امن غیرفعال است؛ هیچ مبلغی دریافت نمی‌شود.',style:TextStyle(color:Colors.orangeAccent,fontSize:11,height:1.6)),
         ])),

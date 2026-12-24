@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
 import 'advertising_hub.dart';
 
@@ -13,12 +15,15 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   final panel = const Color(0xFF211A32);
   bool busy = false;
   bool _ready = false;
+  List<Map<String, dynamic>> _localDrafts = [];
+  String? _draftOwnerKey;
   late Future<List<Map<String,dynamic>>> ads;
   late Future<List<Map<String,dynamic>>> services;
   @override
   void initState(){super.initState();_initialize();}
   Future<void> _initialize() async {
     await api.restore();
+    await _loadLocalDrafts();
     if (!mounted) return;
     if (api.configured && api.isLoggedIn) {
       setState(() { reload(); _ready = true; });
@@ -28,25 +33,203 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   }
   void reload(){ads=api.advertisements();services=api.services();}
   void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
-  Future<void> submitAd() async {
-    final t=TextEditingController(),d=TextEditingController(),i=TextEditingController();
-    int h=12;
-    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,ss)=>AlertDialog(
-      backgroundColor:panel,title:const Text('ثبت آگهی تصویری'),
-      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextField(controller:t,decoration:const InputDecoration(labelText:'عنوان')),
-        TextField(controller:d,maxLines:3,decoration:const InputDecoration(labelText:'شرح آگهی')),
-        TextField(controller:i,decoration:const InputDecoration(labelText:'نشانی اینترنتی تصویر')),
-        DropdownButtonFormField<int>(value:h,decoration:const InputDecoration(labelText:'مدت نمایش'),items:const [12,24,36].map((v)=>DropdownMenuItem(value:v,child:Text('$v ساعت'))).toList(),onChanged:(v){if(v!=null)ss(()=>h=v);}),
-      ])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('لغو')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('ثبت'))],
-    )));
-    if(ok!=true)return;
-    setState(()=>busy=true);
-    try{final r=await api.submitAdvertisement(title:t.text.trim(),description:d.text.trim(),imageUrl:i.text.trim(),durationHours:h);message(r['message'].toString());}
-    catch(e){message(e.toString());}
-    finally{if(mounted)setState(()=>busy=false);}
+
+  Future<void> _loadLocalDrafts() async {
+    final ownerId = api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty) return;
+    final ownerKey = 'gapino_ad_drafts_$ownerId';
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(ownerKey);
+    var drafts = <Map<String, dynamic>>[];
+    if (raw != null) {
+      try {
+        drafts = (jsonDecode(raw) as List)
+            .map((item) => Map<String, dynamic>.from(item as Map))
+            .toList();
+      } catch (_) {
+        drafts = [];
+      }
+    }
+    if (!mounted || api.currentUser?['id']?.toString() != ownerId) return;
+    setState(() {
+      _draftOwnerKey = ownerKey;
+      _localDrafts = drafts;
+    });
   }
+
+  Widget localDraftsSection() => Card(
+    color: panel,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(child: Text('پیش‌نویس‌های همین حساب',
+              style: TextStyle(color: gold, fontWeight: FontWeight.bold))),
+            Text('${_localDrafts.length} مورد',
+              style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          ]),
+          const SizedBox(height: 8),
+          if (_localDrafts.isEmpty)
+            const Text('پیش‌نویس محلی‌ای برای این حساب ثبت نشده است.',
+              style: TextStyle(color: Colors.white60))
+          else
+            ..._localDrafts.map((draft) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.drafts_outlined, color: Color(0xFFFFC857)),
+              title: Text((draft['title'] ?? 'بدون عنوان').toString()),
+              subtitle: Text(
+                '${draft['duration_hours'] ?? 24} ساعت • ذخیره‌شده روی این دستگاه',
+              ),
+            )),
+          const Text(
+            'پیش‌نویس‌ها فقط متعلق به حساب واردشده‌اند و تا زمان ارسال و تأیید سرور منتشر نمی‌شوند.',
+            style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Future<void> submitAd() async {
+    final ownerIdAtOpen = api.currentUser?['id']?.toString();
+    final ownerKey = ownerIdAtOpen == null || ownerIdAtOpen.isEmpty
+        ? null
+        : 'gapino_ad_drafts_$ownerIdAtOpen';
+    final t = TextEditingController();
+    final d = TextEditingController();
+    final image = TextEditingController();
+    int duration = 12;
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, refresh) => AlertDialog(
+            backgroundColor: panel,
+            title: const Text('ثبت آگهی تصویری'),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(controller: t, maxLength: 120,
+                    decoration: const InputDecoration(labelText: 'عنوان')),
+                TextField(controller: d, maxLines: 3, maxLength: 1200,
+                    decoration: const InputDecoration(labelText: 'شرح آگهی')),
+                TextField(controller: image, keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(labelText: 'نشانی HTTPS تصویر')),
+                DropdownButtonFormField<int>(
+                  value: duration,
+                  decoration: const InputDecoration(labelText: 'مدت نمایش'),
+                  items: const [12, 24, 36]
+                      .map((v) => DropdownMenuItem(value: v, child: Text('$v ساعت')))
+                      .toList(),
+                  onChanged: (v) { if (v != null) refresh(() => duration = v); },
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('لغو')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('ثبت')),
+            ],
+          ),
+        ),
+      );
+      if (ok != true || !mounted) return;
+      final title = t.text.trim();
+      final description = d.text.trim();
+      final imageUrl = image.text.trim();
+      final imageUri = imageUrl.isEmpty ? null : Uri.tryParse(imageUrl);
+      if (title.isEmpty || description.isEmpty) {
+        message('عنوان و شرح آگهی را وارد کنید.');
+        return;
+      }
+      if (imageUrl.isEmpty || imageUri == null || imageUri.scheme != 'https' ||
+          imageUri.host.isEmpty || imageUri.userInfo.isNotEmpty ||
+          imageUrl.length > 2048) {
+        message('نشانی تصویر باید HTTPS معتبر باشد.');
+        return;
+      }
+      final draft = <String, dynamic>{
+        'title': title,
+        'description': description,
+        'image_url': imageUrl,
+        'duration_hours': duration,
+        'created_at': DateTime.now().toIso8601String(),
+        'status': 'draft',
+      };
+      // The form belongs to the account that opened it. If the account
+      // changes while the dialog is open, never submit it with another
+      // account's token; retain it only in the original owner's local drafts.
+      if (ownerKey == null ||
+          api.currentUser?['id']?.toString() != ownerIdAtOpen) {
+        if (ownerKey != null) {
+          await _storeLocalAdDraft(ownerKey, draft);
+          message('حساب تغییر کرده است؛ پیش‌نویس فقط برای حساب قبلی ذخیره شد.');
+        } else {
+          message('حساب کاربری تغییر کرده است؛ آگهی ارسال نشد.');
+        }
+        return;
+      }
+      setState(() => busy = true);
+      try {
+        final result = await api.submitAdvertisement(
+          title: title,
+          description: description,
+          imageUrl: imageUrl,
+          durationHours: duration,
+        );
+        message(result['message']?.toString() ?? 'درخواست آگهی ارسال شد.');
+      } catch (error) {
+        final details = error.toString();
+        final normalized = details.toLowerCase();
+        final isNetworkFailure =
+            normalized.contains('socketexception') ||
+            normalized.contains('failed host lookup') ||
+            normalized.contains('connection refused') ||
+            normalized.contains('connection reset') ||
+            normalized.contains('timed out') ||
+            normalized.contains('clientexception');
+        if (isNetworkFailure) {
+          await _storeLocalAdDraft(ownerKey, draft);
+          message('ارتباط با سرور برقرار نشد؛ پیش‌نویس روی گوشی ذخیره شد. انتشار انجام نشده است.');
+        } else {
+          message(details.replaceFirst('Exception: ', ''));
+        }
+      } finally {
+        if (mounted) setState(() => busy = false);
+      }
+    } finally {
+      t.dispose();
+      d.dispose();
+      image.dispose();
+    }
+  }
+
+  Future<void> _storeLocalAdDraft(
+    String ownerKey,
+    Map<String, dynamic> draft,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(ownerKey);
+    var drafts = <Map<String, dynamic>>[];
+    if (raw != null) {
+      try {
+        drafts = (jsonDecode(raw) as List)
+            .map((item) => Map<String, dynamic>.from(item as Map))
+            .toList();
+      } catch (_) {
+        drafts = [];
+      }
+    }
+    drafts.insert(0, draft);
+    await prefs.setString(ownerKey, jsonEncode(drafts));
+    if (mounted && _draftOwnerKey == ownerKey &&
+        api.currentUser?['id']?.toString() == ownerKey.substring('gapino_ad_drafts_'.length)) {
+      setState(() => _localDrafts = drafts);
+    }
+  }
+
   Future<void> submitService() async {
     final t=TextEditingController(),cat=TextEditingController(),d=TextEditingController(),contact=TextEditingController(),price=TextEditingController();
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(backgroundColor:panel,title:const Text('ثبت خدمت یا کسب‌وکار'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -116,6 +299,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       card(Icons.campaign,'تبلیغات تصویری','ثبت آگهی با مدت ۱۲، ۲۴ یا ۳۶ ساعت',submitAd),
       card(Icons.storefront,'بازار خدمات','معرفی مشاغل و خدمات؛ انتشار پس از بررسی مدیر',submitService),
       adsSection(),
+      localDraftsSection(),
       section('خدمات منتشرشده',services,'title'),
       if(admin)adminPanel(),
       if(busy)const LinearProgressIndicator(),

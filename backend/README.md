@@ -34,13 +34,15 @@ The API also provides:
 - `GET/POST /v1/ads` — public active ads and authenticated ad submissions (image URL, 12/24/36-hour duration).
 - `GET/POST /v1/services` — public approved service listings and authenticated submissions.
 - `GET /v1/revenue/plans` — Gold plan catalogue.
+- `GET /v1/game-stages` and `POST /v1/game-stages/{game}/{stage}/unlock` — server-priced stage catalogue and transactional, idempotent coin spending for Speed Race and Mystery Case.
+- `POST /v1/wallet/daily-bonus` — one fixed 10-coin bonus per UTC day, issued and deduplicated by the server.
 - `POST /v1/revenue/checkout` — intentionally returns HTTP 501 until a real payment gateway is integrated.
 - `GET /v1/admin/revenue` and `POST /v1/admin/revenue/prices` — admin-only revenue overview and configurable ad/Gold prices.
 - `POST /v1/admin/revenue/ads/{id}/status` and `POST /v1/admin/revenue/services/{id}/status` — admin moderation.
 
-Apply the updated `database/schema.sql` to PostgreSQL before deploying these endpoints. New ad prices and Gold plan prices default to zero and must be set by an authorized administrator. Ad submissions create pending orders and are not published until payment is verified outside the app and an administrator moves the ad through review to active. Do not treat the current flow as live billing.
+Apply the updated `database/schema.sql` to PostgreSQL before deploying these endpoints. On an existing installation that already has the coin wallet tables, also apply `database/migrations/010_game_stage_unlocks.sql` before exposing game-stage endpoints. Stage costs are currently configured in the API catalog (100, 250, and 500 coins for stages 2–4); change them only with a reviewed server deployment. New ad prices and Gold plan prices default to zero and must be set by an authorized administrator. Ad submissions create pending orders and are not published until payment is verified outside the app and an administrator moves the ad through review to active. Do not treat the current flow as live billing.
 
-Still required before launch: image upload/storage (the current form accepts an image URL), real payment provider integration with signed callbacks and idempotent reconciliation, refund handling, admin bootstrap/role provisioning, audit logs, rate limits, and security/privacy review. The game-pack checkout button is a placeholder until the same gateway is integrated.
+Still required before launch: image upload/storage (the current form accepts an image URL), real payment provider integration with signed callbacks and idempotent reconciliation, refund handling, admin bootstrap/role provisioning, audit logs, rate limits, and security/privacy review. Coin package selection and order confirmation are visible in the app, but purchase remains disabled until the same gateway is integrated. The daily bonus is server-issued and limited to once per UTC day; it is not a substitute for purchase checkout.
 
 ## One-time owner/admin bootstrap
 1. Register the owner's phone number through OTP in the app after the real SMS provider is configured.

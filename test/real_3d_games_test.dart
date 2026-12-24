@@ -60,6 +60,21 @@ void main() {
       expect(engine.evaluate(), MysteryOutcome.partial);
       expect(engine.outcomeScore, 45);
     });
+    test('higher mystery stages require more connected evidence before completion', () {
+      var engine = const MysteryCaseEngine();
+      for (final clue in MysteryCaseEngine.evidenceIds) {
+        engine = engine.collectEvidence(clue);
+      }
+      engine = engine.connectEvidence('timeline')
+          .connectEvidence('access')
+          .interviewSuspect('archivist')
+          .selectSuspect('archivist');
+      expect(engine.evaluate(difficulty: 3), MysteryOutcome.partial);
+      expect(engine.evaluate(difficulty: 4), MysteryOutcome.incomplete);
+      engine = engine.connectEvidence('trace');
+      expect(engine.evaluate(difficulty: 4), MysteryOutcome.correct);
+    });
+
     test('round-trips saved evidence, links, interviews, and suspect choice', () {
       var engine = const MysteryCaseEngine();
       for (final clue in MysteryCaseEngine.evidenceIds) {
@@ -90,7 +105,7 @@ void main() {
 
     test('stores and reloads a checkpoint on device preferences', () async {
       SharedPreferences.setMockInitialValues({});
-      final store = MysteryCaseProgressStore();
+      final store = MysteryCaseProgressStore(ownerId: 'account-a');
       var engine = const MysteryCaseEngine()
           .collectEvidence('brass_key')
           .interviewSuspect('archivist');
@@ -108,6 +123,28 @@ void main() {
       expect(restored.interviewedSuspects, {'archivist'});
       await store.clear();
       expect(await store.load(), isNull);
+    });
+
+
+    test('keeps Mystery Case progress isolated between accounts', () async {
+      SharedPreferences.setMockInitialValues({});
+      final accountA = MysteryCaseProgressStore(ownerId: 'account-a');
+      final accountB = MysteryCaseProgressStore(ownerId: 'account-b');
+      final engine = const MysteryCaseEngine().collectEvidence('brass_key');
+
+      await accountA.save(engine: engine, solved: false, outcome: null);
+      expect(await accountA.load(), isNotNull);
+      expect(await accountB.load(), isNull);
+
+      await accountB.save(
+        engine: const MysteryCaseEngine(),
+        solved: false,
+        outcome: null,
+      );
+      await accountA.clear();
+
+      expect(await accountA.load(), isNull);
+      expect(await accountB.load(), isNotNull);
     });
 
     test('drops impossible progress when a save contains invalid dependencies', () {

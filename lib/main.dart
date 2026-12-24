@@ -11,6 +11,7 @@ import 'chat_hub.dart';
 import 'admin_center.dart';
 import 'gold_hub.dart';
 import 'api_service.dart';
+import 'wallet_state.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -155,41 +156,25 @@ class _GapinoPageTransitionsBuilder extends PageTransitionsBuilder {
   }
 }
 
+String dailyChallengeProgressPrefix(String? ownerId) {
+  if (ownerId == null || ownerId.isEmpty) return 'gapino_challenge_guest';
+  final scope = base64Url.encode(utf8.encode(ownerId)).replaceAll('=', '');
+  return 'gapino_challenge_$scope';
+}
+
+DateTime previousCalendarDay(DateTime date) =>
+    DateTime(date.year, date.month, date.day - 1);
+
 class GameScore {
   static int total = 0;
   static int best = 0;
   static int played = 0;
-  static int coins = 120;
-  static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
-  static final Set<String> unlockedStages = {'all|1'};
-
-  static Future<void> loadCoins() async {
-    final prefs = await SharedPreferences.getInstance();
-    coins = prefs.getInt('gapino_coins') ?? 120;
-    coinBalance.value = coins;
-    unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
-  }
-
-  static Future<bool> unlockStage(String game, int stage, int amount) async {
-    final key = '$game|$stage';
-    if (unlockedStages.contains(key) || stage == 1) return true;
-    if (coins < amount) return false;
-    coins -= amount;
-    unlockedStages.add(key);
-    coinBalance.value = coins;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('gapino_coins', coins);
-    await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
-    return true;
-  }
 
   static void add(int points) {
     total += points;
     played++;
-    if (total > best) best = total;
-    coins += max(1, points ~/ 10);
-    coinBalance.value = coins;
-    SharedPreferences.getInstance().then((prefs) => prefs.setInt('gapino_coins', coins));
+    if (points > best) best = points;
+    // Game score is not currency. Coins are awarded only by the server wallet.
   }
 }
 
@@ -207,8 +192,8 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    GameScore.coinBalance.addListener(_coinsChanged);
-    GameScore.loadCoins();
+    WalletState.balance.addListener(_coinsChanged);
+    WalletState.refresh();
   }
 
   void _coinsChanged() {
@@ -217,7 +202,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    GameScore.coinBalance.removeListener(_coinsChanged);
+    WalletState.balance.removeListener(_coinsChanged);
     super.dispose();
   }
 
@@ -426,7 +411,7 @@ class Dashboard extends StatelessWidget {
           _stat('بهترین رکورد', GameScore.best, Icons.emoji_events),
           _stat('بازی‌ها', GameScore.played, Icons.gamepad),
           ValueListenableBuilder<int>(
-            valueListenable: GameScore.coinBalance,
+            valueListenable: WalletState.balance,
             builder: (_, value, __) => _stat('سکه', value, Icons.monetization_on),
           ),
         ]),
@@ -548,6 +533,7 @@ class DailyChallengePage extends StatefulWidget {
 
 class _DailyChallengePageState extends State<DailyChallengePage> {
   late final String dayKey;
+  late final String progressPrefix;
   late final List<QuizQuestion> questions;
   int index = 0;
   int score = 0;
@@ -564,6 +550,9 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     super.initState();
     final now = DateTime.now();
     dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    progressPrefix = dailyChallengeProgressPrefix(
+      ApiService.instance.currentUser?['id']?.toString(),
+    );
     final seed = now.year * 10000 + now.month * 100 + now.day;
     final pool = List<QuizQuestion>.from(QuestionBank.all)
       ..shuffle(Random(seed));
@@ -576,10 +565,12 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
-        streak = prefs.getInt('gapino_challenge_streak') ?? 0;
-        if (prefs.getString('gapino_challenge_day') == dayKey) {
+        streak = (prefs.getInt('${progressPrefix}_streak') ?? 0).clamp(0, 1000000).toInt();
+        if (prefs.getString('${progressPrefix}_day') == dayKey) {
           completed = true;
-          savedScore = prefs.getInt('gapino_challenge_score') ?? 0;
+          savedScore = (prefs.getInt('${progressPrefix}_score') ?? 0)
+              .clamp(0, 100)
+              .toInt();
         }
         loadingProgress = false;
         storageError = null;
@@ -611,15 +602,14 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final now = DateTime.now();
-      final yesterday = DateTime(now.year, now.month, now.day)
-          .subtract(const Duration(days: 1));
+      final yesterday = previousCalendarDay(now);
       final yesterdayKey = '${yesterday.year.toString().padLeft(4, '0')}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
-      final lastDay = prefs.getString('gapino_challenge_day');
-      final previousStreak = prefs.getInt('gapino_challenge_streak') ?? 0;
+      final lastDay = prefs.getString('${progressPrefix}_day');
+      final previousStreak = prefs.getInt('${progressPrefix}_streak') ?? 0;
       final nextStreak = lastDay == yesterdayKey ? previousStreak + 1 : 1;
-      final daySaved = await prefs.setString('gapino_challenge_day', dayKey);
-      final scoreSaved = await prefs.setInt('gapino_challenge_score', score);
-      final streakSaved = await prefs.setInt('gapino_challenge_streak', nextStreak);
+      final daySaved = await prefs.setString('${progressPrefix}_day', dayKey);
+      final scoreSaved = await prefs.setInt('${progressPrefix}_score', score);
+      final streakSaved = await prefs.setInt('${progressPrefix}_streak', nextStreak);
       if (!daySaved || !scoreSaved || !streakSaved) {
         throw StateError('Daily challenge progress could not be persisted.');
       }
@@ -1284,6 +1274,7 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
 
   Future<void> _logout() async {
     await ApiService.instance.logout();
+    await WalletState.refresh();
     if (!mounted) return;
     setState(() => _account = _loadAccount());
   }
@@ -1293,6 +1284,7 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
       context,
       MaterialPageRoute(builder: (_) => const ChatHubPage()),
     ).then((_) {
+      WalletState.refresh();
       if (mounted) setState(() => _account = _loadAccount());
     });
   }
@@ -1342,6 +1334,20 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
         ),
       );
       if (saved != true || !mounted) return;
+      final displayName = nameController.text.trim();
+      final bio = bioController.text.trim();
+      final avatarUrl = avatarController.text.trim();
+      final avatarUri = avatarUrl.isEmpty ? null : Uri.tryParse(avatarUrl);
+      if (displayName.isEmpty || displayName.length > 80 || bio.length > 300 ||
+          (avatarUrl.isNotEmpty &&
+              (avatarUri == null || avatarUri.scheme != 'https' ||
+               avatarUri.host.isEmpty || avatarUri.userInfo.isNotEmpty ||
+               avatarUrl.length > 2048))) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('نام، توضیحات یا نشانی تصویر معتبر نیست.')),
+        );
+        return;
+      }
       final updated = await ApiService.instance.updateMyProfile(
         displayName: nameController.text.trim(),
         bio: bioController.text.trim(),

@@ -1,0 +1,77 @@
+name: Build Gapino Android Preview APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gapino-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Build ARM64 installable debug preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files when missing
+        run: |
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            flutter create --platforms=android --project-name gapino .
+          fi
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Enable Flutter GPU on Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          marker = 'io.flutter.embedding.android.EnableFlutterGPU'
+          if marker not in s:
+              start = s.find('<application')
+              if start < 0:
+                  raise SystemExit('AndroidManifest.xml has no <application> element')
+              end = s.find('>', start)
+              if end < 0:
+                  raise SystemExit('Malformed <application> opening tag')
+              metadata = '\n        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />'
+              p.write_text(s[:end + 1] + metadata + s[end + 1:])
+          PY
+
+      - name: Generate the original Gapino launcher icon
+        run: dart run flutter_launcher_icons
+
+      # ARM64-only preview avoids bundling native libraries for other CPU architectures.
+      # This remains a debug UI/offline preview, not a production-connected release.
+      - name: Build ARM64 debug preview APK
+        run: flutter build apk --debug --target-platform android-arm64 --dart-define="API_BASE_URL="
+
+      - name: Upload ARM64 preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-android-arm64-debug-preview
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

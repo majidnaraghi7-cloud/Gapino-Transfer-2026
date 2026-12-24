@@ -15,6 +15,7 @@ class AdminCenterPage extends StatefulWidget {
 class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 4, vsync: this);
   bool _loading = true;
+  int _loadVersion = 0;
   String? _error;
   List<Map<String,dynamic>> _reports = [], _users = [], _audit = [];
   Map<String,dynamic> _revenue = {};
@@ -35,6 +36,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
   void dispose() { _tabs.dispose(); _price12.dispose(); _price24.dispose(); _price36.dispose(); _goldMonthly.dispose(); _goldYearly.dispose(); _coin500.dispose(); _coin1500.dispose(); _coin4000.dispose(); _coin10000.dispose(); _chatRequestCost.dispose(); super.dispose(); }
 
   Future<void> _load() async {
+    final version = ++_loadVersion;
     setState(() { _loading = true; _error = null; });
     try {
       final results = await Future.wait([
@@ -43,7 +45,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         ApiService.instance.adminAudit(),
         ApiService.instance.adminRevenue(),
       ]);
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _reports = List<Map<String,dynamic>>.from(results[0]['reports'] ?? []);
         _users = List<Map<String,dynamic>>.from(results[1]['users'] ?? []);
@@ -82,7 +84,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() { _loading = false; _error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }

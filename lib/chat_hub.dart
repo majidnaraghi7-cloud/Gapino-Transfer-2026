@@ -781,12 +781,30 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   Future<void> _refresh({bool silent = false}) async {
     if (_refreshing) return;
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !_api.isLoggedIn) {
+      if (!mounted) return;
+      setState(() {
+        _items = [];
+        _loading = false;
+        _error = 'برای مشاهده پیام‌ها، ابتدا وارد حساب گپینو شوید.';
+      });
+      return;
+    }
     _refreshing = true;
     try {
       final items = widget.isRoom
           ? await _api.messages(widget.destinationId)
           : await _api.conversationMessages(widget.destinationId);
       if (!mounted) return;
+      if (_api.currentUser?['id']?.toString() != ownerId || !_api.isLoggedIn) {
+        setState(() {
+          _items = [];
+          _loading = false;
+          _error = 'حساب کاربری تغییر کرده است؛ گفتگو را دوباره بازخوانی کنید.';
+        });
+        return;
+      }
       setState(() {
         _items = items;
         _loading = false;

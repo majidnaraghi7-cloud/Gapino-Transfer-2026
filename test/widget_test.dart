@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,10 +9,47 @@ import 'package:gapino/chat_hub.dart';
 import 'package:gapino/revenue_hub.dart';
 import 'package:gapino/gold_hub.dart';
 import 'package:gapino/board_games_hub.dart';
+import 'package:gapino/game_stages_page.dart';
+import 'package:gapino/game_branding.dart';
+import 'package:gapino/presentation/gapino_hub.dart';
+import 'package:gapino/advertising_hub.dart';
+import 'package:gapino/api_service.dart';
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+
+  test('GameScore tracks the best individual game, not cumulative points', () {
+    GameScore.total = 0;
+    GameScore.best = 0;
+    GameScore.played = 0;
+    GameScore.add(40);
+    GameScore.add(15);
+    expect(GameScore.total, 55);
+    expect(GameScore.best, 40);
+    expect(GameScore.played, 2);
+    addTearDown(() {
+      GameScore.total = 0;
+      GameScore.best = 0;
+      GameScore.played = 0;
+    });
+  });
+
+  test('daily challenge storage keys are isolated by account', () {
+    final accountA = dailyChallengeProgressPrefix('account-a');
+    final accountB = dailyChallengeProgressPrefix('account-b');
+    final guest = dailyChallengeProgressPrefix(null);
+
+    expect(accountA, isNot(accountB));
+    expect(accountA, isNot(guest));
+    expect(accountB, isNot(guest));
+  });
+
+  test('previous challenge day uses calendar arithmetic across month boundaries', () {
+    expect(previousCalendarDay(DateTime(2026, 1, 1)), DateTime(2025, 12, 31));
+    expect(previousCalendarDay(DateTime(2026, 3, 1)), DateTime(2026, 2, 28));
   });
 
   testWidgets('Gapino app loads', (WidgetTester tester) async {
@@ -23,6 +61,8 @@ void main() {
     expect(find.text('گفتگو'), findsOneWidget);
     expect(find.text('آگهی‌ها'), findsOneWidget);
     expect(find.text('گفتگوها'), findsOneWidget);
+    expect(find.textContaining('فراتر از یک اپلیکیشن'), findsOneWidget);
+    expect(find.textContaining('More than an app'), findsOneWidget);
   });
 
   testWidgets('Discover prioritizes the daily challenge and two approved games', (WidgetTester tester) async {
@@ -81,10 +121,13 @@ void main() {
   testWidgets('Daily challenge restores a completed same-day result', (WidgetTester tester) async {
     final now = DateTime.now();
     final dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    SharedPreferences.setMockInitialValues({});
+    await ApiService.instance.restore();
+    final guestPrefix = dailyChallengeProgressPrefix(null);
     SharedPreferences.setMockInitialValues({
-      'gapino_challenge_day': dayKey,
-      'gapino_challenge_score': 80,
-      'gapino_challenge_streak': 3,
+      '${guestPrefix}_day': dayKey,
+      '${guestPrefix}_score': 80,
+      '${guestPrefix}_streak': 3,
     });
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(body: DailyChallengePage()),
@@ -110,7 +153,7 @@ void main() {
 
     expect(find.text('اشتراک Gold'), findsOneWidget);
     expect(find.text('کیف پول و تراکنش‌ها'), findsOneWidget);
-    expect(find.text('ورود به حساب لازم است'), findsOneWidget);
+    expect(find.text('ورود به حساب لازم است'), findsNothing);
   });
 
   testWidgets('Ads destination stays focused on ads and services, not duplicate Gold sales', (WidgetTester tester) async {
@@ -157,12 +200,56 @@ void main() {
     expect(find.text('دنیای بازی‌های گپینو'), findsOneWidget);
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
+    expect(find.text('گپینو گلد • بسته‌ها و کیف پول'), findsOneWidget);
     expect(find.text('منچ سلطنتی'), findsNothing);
     expect(find.text('شطرنج کلاسیک'), findsNothing);
     expect(find.text('حکم چهارنفره'), findsNothing);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+
+  testWidgets('Guest can open the free first stage without signing in', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await ApiService.instance.restore();
+    int? openedStage;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () async {
+                openedStage = await Navigator.of(context).push<int>(
+                  MaterialPageRoute(
+                    builder: (_) => const GameStagesPage(
+                      gameCode: 'speed_race',
+                      gameTitle: 'مسابقه سرعت',
+                    ),
+                  ),
+                );
+              },
+              child: const Text('آزمایش بازی'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('آزمایش بازی'));
+    await tester.pumpAndSettle();
+    expect(find.text('مسیر آغازین رایگان'), findsOneWidget);
+    expect(find.text('رایگان • حالت مهمان'), findsOneWidget);
+    expect(find.text('Majid Naraghizadeh'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pumpAndSettle();
+    expect(openedStage, 1);
+  });
+
+  testWidgets('Game creator credit renders as a reusable branded footer', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: GameBrandFooter()),
+    ));
+    expect(find.text('Majid Naraghizadeh'), findsOneWidget);
   });
 
   testWidgets('Entertainment hub keeps Hafez as the only fortune feature', (WidgetTester tester) async {
@@ -172,5 +259,81 @@ void main() {
     expect(find.textContaining('فقط دیوان حافظ باقی مانده است'), findsOneWidget);
     expect(find.text('فال روزانه'), findsNothing);
     expect(find.text('تاروت نمادین'), findsNothing);
+  });
+  testWidgets('Dashboard stacks discovery cards on narrow screens without overflow', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(300, 760);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: GapinoDashboard(
+          onOpenChat: () {},
+          onOpenGames: () {},
+          onOpenChallenge: () {},
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final dashboardScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('چالش روزانه'),
+      260,
+      scrollable: dashboardScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('چالش روزانه'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('بازی‌ها'),
+      180,
+      scrollable: dashboardScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('بازی‌ها'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Ad draft remains owned by the account that opened the draft form', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1;
+    SharedPreferences.setMockInitialValues({
+      'gapino_token': 'account-a-token',
+      'gapino_user': '{"id":"account-a","display_name":"Account A"}',
+    });
+    await ApiService.instance.restore();
+
+    await tester.pumpWidget(const MaterialApp(
+      home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
+    ));
+    await tester.pumpAndSettle();
+    final newAdButton = find.text('ثبت آگهی جدید');
+    await tester.ensureVisible(newAdButton);
+    await tester.pumpAndSettle();
+    await tester.tap(newAdButton);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'آگهی حساب الف');
+    await tester.enterText(find.byType(TextField).at(1), 'شرح پیش‌نویس حساب الف');
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_token', 'account-b-token');
+    await prefs.setString(
+      'gapino_user',
+      '{"id":"account-b","display_name":"Account B"}',
+    );
+    await ApiService.instance.restore();
+
+    await tester.tap(find.text('ذخیره پیش‌نویس'));
+    await tester.pumpAndSettle();
+
+    final accountADrafts = jsonDecode(prefs.getString('gapino_ad_drafts_account-a')!) as List;
+    expect(accountADrafts, hasLength(1));
+    expect(accountADrafts.single['title'], 'آگهی حساب الف');
+    expect(prefs.getString('gapino_ad_drafts_account-b'), isNull);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
   });
 }

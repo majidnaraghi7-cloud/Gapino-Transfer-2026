@@ -1,5 +1,78 @@
 <?php
 // Revenue endpoints. Included by index.php after authentication ($u is available).
+// Server-authoritative game-stage catalog and unlocks.
+$gameStageCatalog = [
+  'speed_race' => [
+    ['stage'=>1,'title'=>'مسیر آموزشی','cost'=>0],
+    ['stage'=>2,'title'=>'مسیر شهری','cost'=>100],
+    ['stage'=>3,'title'=>'مسیر حرفه‌ای','cost'=>250],
+    ['stage'=>4,'title'=>'مسیر قهرمانی','cost'=>500],
+  ],
+  'mystery_case' => [
+    ['stage'=>1,'title'=>'پرونده مقدماتی','cost'=>0],
+    ['stage'=>2,'title'=>'پرونده پیشرفته','cost'=>100],
+    ['stage'=>3,'title'=>'پرونده تخصصی','cost'=>250],
+    ['stage'=>4,'title'=>'پرونده استادانه','cost'=>500],
+  ],
+];
+if ($method === 'GET' && $path === '/v1/game-stages') {
+  $pdo=db();
+  foreach(array_keys($gameStageCatalog) as $gameCode) {
+    $q=$pdo->prepare("INSERT INTO game_stage_unlocks(user_id,game_code,stage_number,coins_paid) VALUES(:u,:g,1,0) ON CONFLICT(user_id,game_code,stage_number) DO NOTHING");
+    $q->execute(['u'=>$u['id'],'g'=>$gameCode]);
+  }
+  $q=$pdo->prepare('SELECT game_code,stage_number,coins_paid,unlocked_at FROM game_stage_unlocks WHERE user_id=:u');
+  $q->execute(['u'=>$u['id']]);
+  $unlocked=[];
+  foreach($q->fetchAll() as $row) $unlocked[$row['game_code']][]=(int)$row['stage_number'];
+  out(['catalog'=>$gameStageCatalog,'unlocked'=>$unlocked]);
+}
+if ($method === 'POST' && preg_match('#^/v1/game-stages/(speed_race|mystery_case)/([1-4])/unlock$#', $path, $m)) {
+  $gameCode=$m[1]; $stage=(int)$m[2];
+  $stageConfig=$gameStageCatalog[$gameCode][$stage-1];
+  $cost=(int)$stageConfig['cost'];
+  $pdo=db(); $pdo->beginTransaction();
+  try {
+    // Serialize concurrent attempts for the same account/game/stage before checking idempotency.
+    $lockKey=$u['id'].':'.$gameCode.':'.$stage;
+    $pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:key))')->execute(['key'=>$lockKey]);
+    $q=$pdo->prepare('SELECT stage_number FROM game_stage_unlocks WHERE user_id=:u AND game_code=:g AND stage_number=:s FOR UPDATE');
+    $q->execute(['u'=>$u['id'],'g'=>$gameCode,'s'=>$stage]);
+    if($q->fetch()) { $pdo->commit(); out(['unlocked'=>true,'already_unlocked'=>true,'coins_charged'=>0]); }
+    if($stage>1) {
+      $q=$pdo->prepare('SELECT 1 FROM game_stage_unlocks WHERE user_id=:u AND game_code=:g AND stage_number=:s FOR UPDATE');
+      $q->execute(['u'=>$u['id'],'g'=>$gameCode,'s'=>$stage-1]);
+      if(!$q->fetch()) { $pdo->rollBack(); out(['error'=>'ابتدا باید مرحله قبلی را باز کنید.'],409); }
+    }
+    $pdo->prepare('INSERT INTO coin_wallets(user_id) VALUES(:u) ON CONFLICT(user_id) DO NOTHING')->execute(['u'=>$u['id']]);
+    $q=$pdo->prepare('SELECT purchased_balance,bonus_balance FROM coin_wallets WHERE user_id=:u FOR UPDATE');
+    $q->execute(['u'=>$u['id']]); $wallet=$q->fetch();
+    $total=(int)$wallet['purchased_balance']+(int)$wallet['bonus_balance'];
+    if($total<$cost) { $pdo->rollBack(); out(['error'=>'موجودی سکه برای بازکردن این مرحله کافی نیست.','required'=>$cost,'available'=>$total],409); }
+    $bonusSpent=min((int)$wallet['bonus_balance'],$cost);
+    $purchasedSpent=$cost-$bonusSpent;
+    if($cost>0) {
+      $q=$pdo->prepare('UPDATE coin_wallets SET purchased_balance=purchased_balance-:p,bonus_balance=bonus_balance-:b,updated_at=NOW() WHERE user_id=:u');
+      $q->execute(['p'=>$purchasedSpent,'b'=>$bonusSpent,'u'=>$u['id']]);
+    }
+    $q=$pdo->prepare('INSERT INTO game_stage_unlocks(user_id,game_code,stage_number,coins_paid) VALUES(:u,:g,:s,:c)');
+    $q->execute(['u'=>$u['id'],'g'=>$gameCode,'s'=>$stage,'c'=>$cost]);
+    if($cost>0) {
+      $q=$pdo->prepare("INSERT INTO coin_transactions(user_id,transaction_type,purchased_delta,bonus_delta,reference_key,description) VALUES(:u,'spend',:p,:b,:ref,:description)");
+      $q->execute([
+        'u'=>$u['id'],'p'=>-$purchasedSpent,'b'=>-$bonusSpent,
+        'ref'=>'stage:'.$gameCode.':'.$stage.':'.$u['id'],
+        'description'=>'بازکردن مرحله '.$stage.' بازی '.($gameCode==='speed_race'?'مسابقه سرعت':'پرونده مرموز'),
+      ]);
+    }
+    $pdo->commit();
+    out(['unlocked'=>true,'already_unlocked'=>false,'coins_charged'=>$cost]);
+  } catch(Throwable $e) {
+    if($pdo->inTransaction()) $pdo->rollBack();
+    throw $e;
+  }
+}
+
 // Wallet read APIs. All balances come from server-side wallet tables.
 if ($method === 'GET' && $path === '/v1/wallet') {
   $pdo=db();
@@ -9,6 +82,31 @@ if ($method === 'GET' && $path === '/v1/wallet') {
   $q=$pdo->query("SELECT setting_value FROM revenue_settings WHERE setting_key='coin_packages'");
   $packages=$q->fetchColumn(); $packages=$packages ? json_decode($packages,true) : [];
   out(['wallet'=>$wallet,'packages'=>$packages ?: []]);
+}
+if ($method === 'POST' && $path === '/v1/wallet/daily-bonus') {
+  $pdo=db();
+  $day=gmdate('Y-m-d');
+  $reference='daily_bonus:'.$u['id'].':'.$day;
+  $pdo->beginTransaction();
+  try {
+    $pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:key))')->execute(['key'=>$reference]);
+    $q=$pdo->prepare('SELECT id FROM coin_transactions WHERE user_id=:u AND reference_key=:ref');
+    $q->execute(['u'=>$u['id'],'ref'=>$reference]);
+    if($q->fetch()) {
+      $pdo->commit();
+      out(['claimed'=>false,'already_claimed'=>true,'coins_awarded'=>0,'day'=>$day]);
+    }
+    $pdo->prepare('INSERT INTO coin_wallets(user_id) VALUES(:u) ON CONFLICT(user_id) DO NOTHING')->execute(['u'=>$u['id']]);
+    $q=$pdo->prepare('UPDATE coin_wallets SET bonus_balance=bonus_balance+10,updated_at=NOW() WHERE user_id=:u');
+    $q->execute(['u'=>$u['id']]);
+    $q=$pdo->prepare("INSERT INTO coin_transactions(user_id,transaction_type,purchased_delta,bonus_delta,reference_key,description) VALUES(:u,'bonus',0,10,:ref,'پاداش روزانه ورود')");
+    $q->execute(['u'=>$u['id'],'ref'=>$reference]);
+    $pdo->commit();
+    out(['claimed'=>true,'already_claimed'=>false,'coins_awarded'=>10,'day'=>$day]);
+  } catch(Throwable $e) {
+    if($pdo->inTransaction()) $pdo->rollBack();
+    throw $e;
+  }
 }
 if ($method === 'GET' && $path === '/v1/wallet/transactions') {
   $q=db()->prepare('SELECT id,transaction_type,purchased_delta,bonus_delta,reference_key,description,created_at FROM coin_transactions WHERE user_id=:u ORDER BY created_at DESC LIMIT 100');

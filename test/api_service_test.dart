@@ -114,10 +114,88 @@ void main() {
     expect(queue.single['owner_user_id'], 'account-a');
   });
 
+
+  test('private messages are queued for the active account and conversation', () async {
+    SharedPreferences.setMockInitialValues({
+      'gapino_token': 'account-a-token',
+      'gapino_user': '{"id":"account-a","display_name":"Account A"}',
+    });
+    await api.restore();
+
+    await api.sendPrivateMessage('conversation-9', 'Private offline hello');
+
+    final prefs = await SharedPreferences.getInstance();
+    final queue = jsonDecode(prefs.getString('gapino_outbox')!) as List;
+    expect(queue, hasLength(1));
+    expect(queue.single['owner_user_id'], 'account-a');
+    expect(queue.single['kind'], 'conversation');
+    expect(queue.single['destination_id'], 'conversation-9');
+    expect(queue.single['body'], 'Private offline hello');
+
+    final visible = await api.conversationMessages('conversation-9');
+    expect(visible, hasLength(1));
+    expect(visible.single['body'], 'Private offline hello');
+    expect(visible.single['status'], 'pending');
+  });
+
+  test('cached room messages from another account are never displayed', () async {
+    SharedPreferences.setMockInitialValues({
+      'gapino_token': 'account-b-token',
+      'gapino_user': '{"id":"account-b","display_name":"Account B"}',
+      'gapino_cache_account-a_room_room-7': jsonEncode([
+        {
+          'id': 'private-cache-a',
+          'body': 'Account A private cached message',
+          'created_at': '2026-12-24T10:00:00.000Z',
+        }
+      ]),
+    });
+    await api.restore();
+
+    final visibleToAccountB = await api.messages('room-7');
+
+    expect(visibleToAccountB, isEmpty);
+  });
+
+  test('game stage API rejects invalid game codes and stage numbers locally', () async {
+    await expectLater(
+      api.unlockGameStage('unknown_game', 1),
+      throwsA(isA<ArgumentError>()),
+    );
+    await expectLater(
+      api.unlockGameStage('speed_race', 5),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
   test('sending an offline message without a valid account is rejected', () async {
     await expectLater(
       api.sendRoomMessage('room-7', 'Should not be queued'),
       throwsA(isA<StateError>()),
     );
   });
+  test('offline room messages retain enqueue order in the outbox', () async {
+    SharedPreferences.setMockInitialValues({
+      'gapino_token': 'account-a-token',
+      'gapino_user': '{"id":"account-a","display_name":"Account A"}',
+    });
+    await api.restore();
+
+    await api.sendRoomMessage('room-7', 'First message');
+    await api.sendRoomMessage('room-7', 'Second message');
+    await api.sendRoomMessage('room-7', 'Third message');
+
+    final prefs = await SharedPreferences.getInstance();
+    final queue = jsonDecode(prefs.getString('gapino_outbox')!) as List;
+
+    expect(
+      queue.map((item) => item['body']).toList(),
+      ['First message', 'Second message', 'Third message'],
+    );
+    expect(
+      queue.map((item) => item['client_message_id']).toSet(),
+      hasLength(3),
+    );
+  });
+
 }

@@ -7,10 +7,14 @@ const _goldPanel = Color(0xFF211A32);
 const _goldAccent = Color(0xFFFFC857);
 
 class GoldHubPage extends StatelessWidget {
-  const GoldHubPage({super.key});
+  const GoldHubPage({super.key, this.initialTab = 0});
+
+  /// Opens the wallet tab directly when a player arrives from a game purchase action.
+  final int initialTab;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
+    initialIndex: initialTab.clamp(0, 1),
     length: 2,
     child: Scaffold(
       backgroundColor: _goldInk,
@@ -34,21 +38,30 @@ class GoldHubPage extends StatelessWidget {
   );
 }
 
-class _GoldPlansTab extends StatelessWidget {
+class _GoldPlansTab extends StatefulWidget {
   const _GoldPlansTab();
+
+  @override
+  State<_GoldPlansTab> createState() => _GoldPlansTabState();
+}
+
+class _GoldPlansTabState extends State<_GoldPlansTab> {
+  late Future<List<Map<String, dynamic>>> _plans;
+
+  @override
+  void initState() {
+    super.initState();
+    // The plan catalogue is public; account sign-in is only needed for wallet actions.
+    _plans = Future<List<Map<String, dynamic>>>.sync(
+      () => ApiService.instance.goldPlans(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final api = ApiService.instance;
-    if (!api.isLoggedIn) {
-      return const _GoldMessage(
-        icon: Icons.lock_outline_rounded,
-        title: 'ورود به حساب لازم است',
-        message: 'برای مشاهده طرح‌های اشتراک، ابتدا وارد حساب گپینو شوید.',
-      );
-    }
     return FutureBuilder<List<Map<String, dynamic>>>(
-      future: api.goldPlans(),
+      future: _plans,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(color: _goldAccent));
@@ -57,7 +70,12 @@ class _GoldPlansTab extends StatelessWidget {
           return _GoldMessage(
             icon: Icons.cloud_off_rounded,
             title: 'طرح‌ها در دسترس نیستند',
-            message: 'اتصال امن به سرور برقرار نشد. لطفاً بعداً دوباره تلاش کنید.',
+            message: 'اتصال امن به سرور برقرار نشد. لطفاً دوباره تلاش کنید.',
+            action: TextButton.icon(
+              onPressed: () => setState(() => _plans = api.goldPlans()),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('تلاش دوباره'),
+            ),
           );
         }
         final plans = snapshot.data ?? const <Map<String, dynamic>>[];
@@ -126,10 +144,12 @@ class _GoldPlansTab extends StatelessWidget {
 }
 
 class _GoldMessage extends StatelessWidget {
-  const _GoldMessage({required this.icon, required this.title, required this.message});
   final IconData icon;
   final String title;
   final String message;
+  final Widget? action;
+
+  const _GoldMessage({required this.icon, required this.title, required this.message, this.action});
 
   @override
   Widget build(BuildContext context) => Center(
@@ -141,6 +161,7 @@ class _GoldMessage extends StatelessWidget {
         Text(title, style: const TextStyle(color: _goldAccent, fontSize: 17, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8),
         Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, height: 1.8)),
+        if (action != null) ...[const SizedBox(height: 12), action!],
       ]),
     ),
   );

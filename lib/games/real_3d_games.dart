@@ -5,6 +5,9 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 import 'mystery_case_engine.dart';
 import 'mystery_case_progress_store.dart';
+import '../gold_hub.dart';
+import '../game_branding.dart';
+import '../api_service.dart';
 
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
@@ -20,8 +23,9 @@ Material _mat(Color c, {double metal = .3, double rough = .4}) =>
     ..roughnessFactor = rough;
 
 class Real3DSpeedRacePage extends StatefulWidget {
-  const Real3DSpeedRacePage({super.key, required this.onScore});
+  const Real3DSpeedRacePage({super.key, required this.onScore, this.stage = 1});
   final ValueChanged<int> onScore;
+  final int stage;
   @override State<Real3DSpeedRacePage> createState() => _Real3DSpeedRacePageState();
 }
 class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
@@ -89,7 +93,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       setState(() {
         _tickCount++;
         final boosting = _boostTicks > 0;
-        _hazardZ += (boosting ? 8.2 : 5.2) * .05;
+        _hazardZ += (boosting ? 8.2 : (5.2 + (widget.stage - 1) * .55)) * .05;
         if (_hazardZ >= 2.0) {
           if (_hazard == _lane) { _finish('برخورد با مانع؛ مسابقه پایان یافت.'); return; }
           _hazard = math.Random().nextInt(3);
@@ -123,7 +127,19 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   @override void dispose() { _timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     backgroundColor: _bg,
-    appBar: AppBar(title: const Text('مسابقه سرعت • سه‌بعدی'), backgroundColor: const Color(0xFF171525)),
+    appBar: AppBar(
+      title: Text('مسابقه سرعت • سه‌بعدی | مرحله ${widget.stage}'),
+      backgroundColor: const Color(0xFF171525),
+      actions: [
+        TextButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const GoldHubPage(initialTab: 1)),
+          ),
+          icon: const Icon(Icons.add_shopping_cart_rounded, color: _gold),
+          label: const Text('خرید سکه', style: TextStyle(color: _gold)),
+        ),
+      ],
+    ),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
@@ -166,21 +182,28 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
           Expanded(child: FilledButton.icon(onPressed: _running ? null : _start, icon: const Icon(Icons.flag), label: Text(_done ? 'مسابقه دوباره' : 'شروع مسابقه'))),
         ]),
       ])),
+      const GameBrandFooter(),
     ])),
   );
   Widget _stat(String a,String b)=>Column(children:[Text(a,style:const TextStyle(color:Colors.white54,fontSize:11)),Text(b,style:const TextStyle(color:_gold,fontSize:21,fontWeight:FontWeight.w900))]);
 }
 
 class Real3DMysteryCasePage extends StatefulWidget {
-  const Real3DMysteryCasePage({super.key, required this.onScore});
+  const Real3DMysteryCasePage({super.key, required this.onScore, this.stage = 1});
   final ValueChanged<int> onScore;
+  final int stage;
   @override State<Real3DMysteryCasePage> createState()=>_Real3DMysteryCasePageState();
 }
 class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
-  final _progressStore = MysteryCaseProgressStore();
+  late final MysteryCaseProgressStore _progressStore =
+      MysteryCaseProgressStore(
+    ownerId: ApiService.instance.currentUser?['id']?.toString(),
+  );
   Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
   bool _solved=false;
+  bool _progressLoading = true;
+  bool _progressSaveFailed = false;
   MysteryCaseEngine _engine = const MysteryCaseEngine();
   MysteryOutcome? _outcome;
   double _yaw=.65,_elevation=5.5,_radius=9.5,_scaleStartRadius=9.5;
@@ -214,43 +237,70 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
 
   Future<void> _restoreProgress() async {
-    final saved = await _progressStore.load();
-    if (!mounted || saved == null || saved['version'] != 1) return;
-    final rawEngine = saved['engine'];
-    if (rawEngine is! Map<String, dynamic>) return;
-    final restored = MysteryCaseEngine.fromMap(rawEngine);
-    final rawOutcome = saved['outcome'];
-    MysteryOutcome? restoredOutcome;
-    for (final value in MysteryOutcome.values) {
-      if (value.name == rawOutcome) {
-        restoredOutcome = value;
-        break;
+    try {
+      final saved = await _progressStore.load();
+      if (!mounted) return;
+      if (saved != null && saved['version'] == 1) {
+        final rawEngine = saved['engine'];
+        if (rawEngine is Map<String, dynamic>) {
+          final restored = MysteryCaseEngine.fromMap(rawEngine);
+          final rawOutcome = saved['outcome'];
+          MysteryOutcome? restoredOutcome;
+          for (final value in MysteryOutcome.values) {
+            if (value.name == rawOutcome) {
+              restoredOutcome = value;
+              break;
+            }
+          }
+          setState(() {
+            _engine = restored;
+            _found = _clueIds.asMap().entries.fold<int>(
+              0,
+              (mask, entry) => restored.collectedEvidence.contains(entry.value)
+                  ? mask | (1 << entry.key)
+                  : mask,
+            );
+            _solved = saved['solved'] == true &&
+                restored.evaluate(difficulty: widget.stage) != MysteryOutcome.incomplete;
+            _outcome = _solved
+                ? restoredOutcome ?? restored.evaluate(difficulty: widget.stage)
+                : null;
+          });
+        }
       }
+    } catch (_) {
+      if (mounted) setState(() => _progressSaveFailed = true);
+    } finally {
+      if (mounted) setState(() => _progressLoading = false);
     }
-    setState(() {
-      _engine = restored;
-      _found = _clueIds.asMap().entries.fold<int>(
-        0,
-        (mask, entry) => restored.collectedEvidence.contains(entry.value)
-            ? mask | (1 << entry.key)
-            : mask,
+  }
+
+  Future<void> _persistProgress(
+    MysteryCaseEngine engine,
+    bool solved,
+    MysteryOutcome? outcome,
+  ) async {
+    try {
+      await _progressStore.save(
+        engine: engine,
+        solved: solved,
+        outcome: outcome,
       );
-      _solved = saved['solved'] == true &&
-          restored.evaluate() != MysteryOutcome.incomplete;
-      _outcome = _solved ? restoredOutcome ?? restored.evaluate() : null;
-    });
+      if (mounted && _progressSaveFailed) {
+        setState(() => _progressSaveFailed = false);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _progressSaveFailed = true);
+    }
   }
 
   void _saveProgress() {
     final engine = _engine;
     final solved = _solved;
     final outcome = _outcome;
-    _saveQueue = _saveQueue.then((_) => _progressStore.save(
-      engine: engine,
-      solved: solved,
-      outcome: outcome,
-    ));
-    unawaited(_saveQueue);
+    _saveQueue = _saveQueue
+        .catchError((_) {})
+        .then((_) => _persistProgress(engine, solved, outcome));
   }
 
   void _updateEngine(MysteryCaseEngine next) {
@@ -284,8 +334,22 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
-    appBar:AppBar(title:const Text('پرونده مرموز • سه‌بعدی'),backgroundColor:const Color(0xFF171525)),
-    body:SafeArea(child:Column(children:[
+    appBar:AppBar(
+      title:Text('پرونده مرموز • سه‌بعدی | مرحله ${widget.stage}'),
+      backgroundColor:const Color(0xFF171525),
+      actions:[
+        TextButton.icon(
+          onPressed:()=>Navigator.of(context).push(
+            MaterialPageRoute<void>(builder:(_)=>const GoldHubPage(initialTab:1)),
+          ),
+          icon:const Icon(Icons.add_shopping_cart_rounded,color:_gold),
+          label:const Text('خرید سکه',style:TextStyle(color:_gold)),
+        ),
+      ],
+    ),
+    body:_progressLoading
+        ? const Center(child:CircularProgressIndicator(color:_gold))
+        : SafeArea(child:Column(children:[
       const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_gold,fontWeight:FontWeight.w900))),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(24),
@@ -315,6 +379,15 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                     : 'اتهام با شواهد پرونده سازگار نیست.')
             : 'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.',
           textAlign:TextAlign.center,style:const TextStyle(color:_gold,fontWeight:FontWeight.w700)),
+        if(_progressSaveFailed)
+          const Padding(
+            padding:EdgeInsets.only(bottom:8),
+            child:Text(
+              'ذخیره پیشرفت با مشکل روبه‌رو شد؛ پس از بررسی اتصال ذخیره‌سازی دوباره تلاش کن.',
+              textAlign:TextAlign.center,
+              style:TextStyle(color:Colors.orangeAccent,fontSize:12),
+            ),
+          ),
         const SizedBox(height:8),
         Wrap(spacing:7,runSpacing:7,children:List.generate(_clues.length,(i){
           final found=(_found&(1<<i))!=0;
@@ -384,13 +457,18 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           ]),
           const SizedBox(height:6),
           FilledButton.icon(
-            onPressed:_engine.evaluate()==MysteryOutcome.incomplete ? null : (){
+            onPressed:_engine.evaluate(difficulty: widget.stage)==MysteryOutcome.incomplete ? null : (){
               setState(() {
-                _outcome=_engine.evaluate();
+                _outcome=_engine.evaluate(difficulty: widget.stage);
                 _solved=true;
               });
               _saveProgress();
-              if(_engine.outcomeScore>0) widget.onScore(_engine.outcomeScore);
+              final outcomeScore = _engine.evaluate(difficulty: widget.stage) == MysteryOutcome.correct
+                  ? 100 * widget.stage
+                  : _engine.evaluate(difficulty: widget.stage) == MysteryOutcome.partial
+                      ? 45 * widget.stage
+                      : 0;
+              if(outcomeScore>0) widget.onScore(outcomeScore);
             },
             icon:const Icon(Icons.gavel_rounded),
             label:const Text('ثبت نتیجه پرونده'),
@@ -406,6 +484,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           style:const TextStyle(color:_gold),
         ),
       ]))),
+      const GameBrandFooter(),
     ])),
   );
 }

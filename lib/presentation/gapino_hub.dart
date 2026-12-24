@@ -61,28 +61,37 @@ class GapinoDashboard extends StatelessWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             sliver: SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  Row(children: [
-                    Expanded(child: _WorldCard(
-                      title: 'چالش روزانه',
-                      subtitle: '۵ پرسش؛ امتیاز و رکورد',
-                      icon: Icons.bolt_rounded,
-                      accent: _gold,
-                      height: 170,
-                      onTap: onOpenChallenge,
-                    )),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final challenge = _WorldCard(
+                    title: 'چالش روزانه',
+                    subtitle: '۵ پرسش؛ امتیاز و رکورد',
+                    icon: Icons.bolt_rounded,
+                    accent: _gold,
+                    height: 170,
+                    onTap: onOpenChallenge,
+                  );
+                  final games = _WorldCard(
+                    title: 'بازی‌ها',
+                    subtitle: 'وارد میدان شو',
+                    icon: Icons.sports_esports_rounded,
+                    accent: const Color(0xFFE0444F),
+                    height: 170,
+                    onTap: onOpenGames,
+                  );
+                  if (constraints.maxWidth < 340) {
+                    return Column(children: [
+                      SizedBox(width: double.infinity, child: challenge),
+                      const SizedBox(height: 12),
+                      SizedBox(width: double.infinity, child: games),
+                    ]);
+                  }
+                  return Row(children: [
+                    Expanded(child: challenge),
                     const SizedBox(width: 12),
-                    Expanded(child: _WorldCard(
-                      title: 'بازی‌ها',
-                      subtitle: 'وارد میدان شو',
-                      icon: Icons.sports_esports_rounded,
-                      accent: const Color(0xFFE0444F),
-                      height: 170,
-                      onTap: onOpenGames,
-                    )),
-                  ]),
-                ],
+                    Expanded(child: games),
+                  ]);
+                },
               ),
             ),
           ),
@@ -165,7 +174,7 @@ class _TopBar extends StatelessWidget {
         gradient: const LinearGradient(colors: [_gold, Color(0xFFC68B42)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         boxShadow: [BoxShadow(color: _gold.withValues(alpha: .22), blurRadius: 22, offset: const Offset(0, 7))],
       ),
-      child: const Icon(Icons.bolt_rounded, color: _ink, size: 29),
+      child: Image.asset('assets/gapino_launcher.png', fit: BoxFit.contain),
     ),
     const SizedBox(width: 12),
     const Expanded(child: Column(
@@ -185,7 +194,11 @@ class _CinematicHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 320,
+    height: MediaQuery.sizeOf(context).width < 340
+        ? 590
+        : MediaQuery.sizeOf(context).width < 380
+            ? 430
+            : 320,
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(30),
@@ -222,20 +235,25 @@ class _CinematicHero extends StatelessWidget {
             child: const Text('THE PREMIUM WORLD', style: TextStyle(color: _gold, fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
           ),
           const Spacer(),
-          const Text('فراتر از\\nیک اپلیکیشن معمولی', style: TextStyle(fontSize: 28, height: 1.28, fontWeight: FontWeight.w900, color: Colors.white)),
-          const SizedBox(height: 8),
-          const Text('بازی، سرگرمی و کشف دنیایی تازه؛ همه در گپینو.', style: TextStyle(fontSize: 12, color: Color(0xFFD0D4E7), height: 1.7)),
+          const Text('فراتر از یک اپلیکیشن؛\\nدنیایی برای ارتباط، بازی و یادگیری', style: TextStyle(fontSize: 25, height: 1.38, fontWeight: FontWeight.w900, color: Colors.white)),
+          const SizedBox(height: 7),
+          const Text('More than an app — a world to connect, play, and learn.', style: TextStyle(fontSize: 10, letterSpacing: .15, color: _gold, height: 1.6, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          const Text('یک تجربهٔ یکپارچه برای ارتباط، سرگرمی و کشف.', style: TextStyle(fontSize: 12, color: Color(0xFFD0D4E7), height: 1.7)),
           const SizedBox(height: 12),
           SizedBox(
             height: 40,
             child: FilledButton(
               onPressed: onTap,
               style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: _ink, padding: const EdgeInsets.symmetric(horizontal: 19), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('ورود به دنیای بازی', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-                SizedBox(width: 9),
-                Icon(Icons.arrow_back_rounded, size: 17),
-              ]),
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('ورود به دنیای بازی', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                  SizedBox(width: 9),
+                  Icon(Icons.arrow_back_rounded, size: 17),
+                ]),
+              ),
             ),
           ),
         ]),

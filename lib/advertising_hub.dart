@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'api_service.dart';
 
 /// Offline-first advertising entry point. Drafts stay on this device until
 /// the account and API are connected; no payment or publication is implied.
@@ -17,6 +18,12 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   static const _panel = Color(0xFF24171D);
   List<Map<String, dynamic>> _drafts = [];
   bool _loading = true;
+  String get _draftsKey {
+    final userId = ApiService.instance.currentUser?['id']?.toString();
+    return userId == null || userId.isEmpty
+        ? 'gapino_ad_drafts_guest'
+        : 'gapino_ad_drafts_$userId';
+  }
 
   @override
   void initState() {
@@ -25,32 +32,59 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   }
 
   Future<void> _loadDrafts() async {
+    // Capture the owner before awaiting preferences: an account switch must
+    // never cause one account's drafts to be rendered under another account.
+    final storageKey = _draftsKey;
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('gapino_ad_drafts');
+    final raw = prefs.getString(storageKey);
+    var loaded = <Map<String, dynamic>>[];
     if (raw != null) {
       try {
-        _drafts = (jsonDecode(raw) as List)
+        loaded = (jsonDecode(raw) as List)
             .map((e) => Map<String, dynamic>.from(e as Map)).toList();
       } catch (_) {
-        _drafts = [];
+        loaded = [];
       }
     }
-    if (mounted) setState(() => _loading = false);
+    if (!mounted || _draftsKey != storageKey) return;
+    setState(() {
+      _drafts = loaded;
+      _loading = false;
+    });
   }
 
-  Future<void> _saveDraft(Map<String, dynamic> draft) async {
+  Future<void> _saveDraft(
+    Map<String, dynamic> draft, {
+    required String storageKey,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
-    _drafts.insert(0, draft);
-    await prefs.setString('gapino_ad_drafts', jsonEncode(_drafts));
-    if (mounted) setState(() {});
+    final raw = prefs.getString(storageKey);
+    var ownerDrafts = <Map<String, dynamic>>[];
+    if (raw != null) {
+      try {
+        ownerDrafts = (jsonDecode(raw) as List)
+            .map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      } catch (_) {
+        ownerDrafts = [];
+      }
+    }
+    ownerDrafts.insert(0, draft);
+    await prefs.setString(storageKey, jsonEncode(ownerDrafts));
+
+    // Only refresh this screen if it still represents the account that
+    // started the draft. The write itself always stays with that owner.
+    if (mounted && _draftsKey == storageKey) {
+      setState(() => _drafts = ownerDrafts);
+    }
   }
 
   Future<void> _newAd() async {
+    final storageKey = _draftsKey;
     final title = TextEditingController();
     final description = TextEditingController();
     final image = TextEditingController();
     int duration = 24;
-    final ok = await showModalBottomSheet<bool>(
+    final draft = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: _panel,
@@ -80,8 +114,15 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
               const SizedBox(height: 14),
               FilledButton.icon(
                 onPressed: () {
-                  if (title.text.trim().isEmpty || description.text.trim().isEmpty) return;
-                  Navigator.pop(sheetContext, true);
+                  final adTitle = title.text.trim();
+                  final adDescription = description.text.trim();
+                  if (adTitle.isEmpty || adDescription.isEmpty) return;
+                  Navigator.pop(sheetContext, {
+                    'title': adTitle,
+                    'description': adDescription,
+                    'image_url': image.text.trim(),
+                    'duration_hours': duration,
+                  });
                 },
                 icon: const Icon(Icons.save_outlined), label: const Text('ذخیره پیش‌نویس'),
               ),
@@ -90,15 +131,38 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
         ),
       ),
     );
-    if (ok == true) {
-      await _saveDraft({
-        'title': title.text.trim(), 'description': description.text.trim(),
-        'image_url': image.text.trim(), 'duration_hours': duration,
-        'created_at': DateTime.now().toIso8601String(), 'status': 'draft',
-      });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پیش‌نویس آگهی روی گوشی ذخیره شد.')));
+    // The modal route can still build its outgoing frame after its future
+    // resolves. Wait for that frame to finish before disposing controllers
+    // still referenced by the sheet's TextFields.
+    await WidgetsBinding.instance.endOfFrame;
+    title.dispose();
+    description.dispose();
+    image.dispose();
+
+    if (draft == null) return;
+    final imageUrl = draft['image_url'] as String;
+    final imageUri = imageUrl.isEmpty ? null : Uri.tryParse(imageUrl);
+    if (imageUrl.isNotEmpty &&
+        (imageUri == null || imageUri.scheme != 'https' ||
+         imageUri.host.isEmpty || imageUri.userInfo.isNotEmpty ||
+         imageUrl.length > 2048)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('نشانی تصویر باید HTTPS معتبر باشد.')),
+        );
+      }
+      return;
     }
-    title.dispose(); description.dispose(); image.dispose();
+    await _saveDraft({
+      ...draft,
+      'created_at': DateTime.now().toIso8601String(),
+      'status': 'draft',
+    }, storageKey: storageKey);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('پیش‌نویس آگهی روی گوشی ذخیره شد.')),
+      );
+    }
   }
 
   @override
