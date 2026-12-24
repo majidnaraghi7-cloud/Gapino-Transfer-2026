@@ -19,6 +19,9 @@ on:
     paths:
       - 'games/godot-proof/**'
       - 'lib/games/real_3d_games.dart'
+      - 'lib/godot_game_bridge.dart'
+      - 'lib/board_games_hub.dart'
+      - 'tooling/verify_godot_flutter_bridge.py'
       - 'tooling/prepare_godot_flutter_android.py'
       - '.github/workflows/godot-flutter-integration-proof.yml'
 
