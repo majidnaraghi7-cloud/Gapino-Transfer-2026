@@ -184,7 +184,12 @@ class GameScore {
     _saveQueue = operation.then<void>((_) {}).catchError((_) {
       persistenceFailed = true;
     });
-    await operation;
+    try {
+      await operation;
+    } catch (_) {
+      // Startup should remain usable if local progress cannot be read.
+      persistenceFailed = true;
+    }
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) {
