@@ -103,6 +103,10 @@ CREATE TABLE IF NOT EXISTS advertisements (
  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS advertisements_active_idx ON advertisements(status, expires_at DESC);
+-- Stable per-owner request keys prevent duplicate ad creation after network timeouts.
+ALTER TABLE advertisements ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(120);
+CREATE UNIQUE INDEX IF NOT EXISTS advertisements_owner_idempotency_idx
+ ON advertisements(owner_id,idempotency_key) WHERE idempotency_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS service_listings (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

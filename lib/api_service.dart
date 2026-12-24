@@ -396,9 +396,12 @@ class ApiService {
   Future<Map<String, dynamic>> submitAdvertisement({
     required String title, required String description,
     required String imageUrl, required int durationHours,
+    String? idempotencyKey,
   }) => _request('POST', '/v1/ads', auth: true, data: {
     'title': title, 'description': description,
     'image_url': imageUrl, 'duration_hours': durationHours,
+    if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+      'idempotency_key': idempotencyKey,
   });
 
   Future<List<Map<String, dynamic>>> services() async {

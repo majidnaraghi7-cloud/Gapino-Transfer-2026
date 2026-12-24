@@ -111,11 +111,17 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       }
       setState(() => busy = true);
       try {
+        final draftCreatedAt = draft['created_at']?.toString() ?? '';
+        if (draftCreatedAt.isEmpty) {
+          message('این پیش‌نویس شناسهٔ پایدار ندارد؛ ابتدا آن را دوباره ذخیره کنید.');
+          return;
+        }
         final result = await api.submitAdvertisement(
           title: title,
           description: description,
           imageUrl: imageUrl,
           durationHours: hours,
+          idempotencyKey: 'ad-draft:$draftCreatedAt',
         );
         final prefs = await SharedPreferences.getInstance();
         if (ownerKey != _localDraftsKey || api.currentUser?['id']?.toString() != userId) {
@@ -135,7 +141,14 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
                 : item['title']?.toString() == title &&
                     item['description']?.toString() == description);
         if (removeIndex >= 0) latest.removeAt(removeIndex);
-        await prefs.setString(ownerKey, jsonEncode(latest));
+        final persisted = await prefs.setString(ownerKey, jsonEncode(latest));
+        if (!persisted) {
+          if (mounted) {
+            message('آگهی در سرور ثبت شد، اما پاک‌سازی پیش‌نویس روی گوشی ذخیره نشد؛ تلاش مجدد با همان شناسه، آگهی تکراری نمی‌سازد.');
+            setState(reload);
+          }
+          return;
+        }
         if (!mounted) return;
         setState(() { _localAdDrafts = latest; reload(); });
         final ad = result['advertisement'];
