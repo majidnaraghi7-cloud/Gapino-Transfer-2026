@@ -39,7 +39,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   int _lane = 1, _hazard = 0, _score = 0, _time = 45, _nitro = 100, _combo = 0;
   int _tickCount = 0, _boostTicks = 0;
   double _hazardZ = -13;
-  bool _running = false, _done = false;
+  bool _running = false, _done = false, _paused = false;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
   double _yaw = 0;
   double _swipeDistance = 0;
@@ -93,7 +93,11 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   }
   void _start() {
     _timer?.cancel();
-    setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _running=true; _done=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
+    setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _running=true; _done=false; _paused=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
+    _startRaceLoop();
+  }
+
+  void _startRaceLoop() {
     _timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (!mounted || !_running) return;
       setState(() {
@@ -121,9 +125,32 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
       });
     });
   }
+  }
+
+  void _pauseRace() {
+    if (!_running) return;
+    _timer?.cancel();
+    setState(() {
+      _running = false;
+      _paused = true;
+      _message = 'مسابقه متوقف شد؛ هر زمان آماده بودی ادامه بده.';
+    });
+  }
+
+  void _resumeRace() {
+    if (!_paused || _done) return;
+    setState(() {
+      _paused = false;
+      _running = true;
+      _message = 'مسابقه ادامه پیدا کرد.';
+    });
+    _startRaceLoop();
+  }
+
   void _finish(String why, {bool completed = false}) {
     _timer?.cancel();
     _running = false;
+    _paused = false;
     _done = true;
     _message = why;
     final reward = raceScoreReward(completed: completed, score: _score);
@@ -184,8 +211,10 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
         ))))),
         Row(children: [
           Expanded(child: OutlinedButton.icon(onPressed: _running ? _nitroPress : null, icon: const Icon(Icons.bolt), label: Text('نیترو ' + _nitro.toString() + '%'))),
-          const SizedBox(width: 8),
-          Expanded(child: FilledButton.icon(onPressed: _running ? null : _start, icon: const Icon(Icons.flag), label: Text(_done ? 'مسابقه دوباره' : 'شروع مسابقه'))),
+          const SizedBox(width: 6),
+          Expanded(child: OutlinedButton.icon(onPressed: _running ? _pauseRace : (_paused ? _resumeRace : null), icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded), label: Text(_paused ? 'ادامه' : 'توقف'))),
+          const SizedBox(width: 6),
+          Expanded(child: FilledButton.icon(onPressed: (_running || _paused) ? null : _start, icon: const Icon(Icons.flag), label: Text(_done ? 'دوباره' : 'شروع'))),
         ]),
       ])),
       const GameBrandFooter(),
@@ -220,12 +249,38 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   static const _clueIds = [
     'broken_glass', 'brass_key', 'burned_letter', 'hidden_box',
   ];
-  final _clues=[
-    ('جام شکسته','روی لبه جام اثر انگشت ناقص و تازه ثبت شده است.',Icons.local_bar_rounded),
-    ('کلید برنجی','کلید با قفل اتاق بایگانی تطبیق دارد.',Icons.key_rounded),
-    ('نامه سوخته','بخش باقی‌مانده، ورود ساعت ۲۱:۴۰ را ثبت کرده است.',Icons.mail_rounded),
-    ('جعبه مخفی','الیاف پارچه تیره با لباس مسئول بایگانی هم‌خوانی دارد.',Icons.inventory_2_rounded),
-  ];
+  List<(String, String, IconData)> get _clues {
+    switch (widget.stage % 4) {
+      case 2:
+        return [
+          ('قطعه ویترین', 'لبه شکسته قطعه، اثر دست تازه و گرد شیشه روی دستکش را نشان می‌دهد.', Icons.broken_image_rounded),
+          ('کلید سالن', 'کلید با قفل ویترین اصلی تطبیق دارد و فقط در اختیار مسئول مجموعه بوده است.', Icons.key_rounded),
+          ('برگه ثبت آثار', 'زمان جابه‌جایی اثر با زمان درج‌شده در دفتر ورود هم‌خوانی ندارد.', Icons.description_rounded),
+          ('محفظه پشتی', 'الیاف پارچه تیره در محفظه پنهان‌شده با لباس مسئول انبار تطبیق دارد.', Icons.inventory_2_rounded),
+        ];
+      case 3:
+        return [
+          ('ظرف آزمایش', 'ترک ظرف و رد دست روی میز، حضور فردی را پس از تعطیلی آزمایشگاه نشان می‌دهد.', Icons.science_rounded),
+          ('کارت دسترسی', 'کارت ثبت‌شده برای ورود شبانه به اتاق تجهیزات صادر شده است.', Icons.badge_rounded),
+          ('یادداشت سوخته', 'بخش باقی‌مانده یادداشت، زمان تغییر برنامه آزمایش را آشکار می‌کند.', Icons.description_rounded),
+          ('کشوی قفل‌شده', 'اثر پارچه روی کشو با پوشش مسئول نگهداری تجهیزات هم‌خوان است.', Icons.inventory_2_rounded),
+        ];
+      case 0:
+        return [
+          ('نشان شکسته', 'قطعه شکسته‌شده، اثر تماس تازه و گردوغبار جابه‌جا‌شده دارد.', Icons.broken_image_rounded),
+          ('کلید خدمات', 'کلید با قفل ورودی پشتی تطبیق دارد و سابقه تحویل آن ناقص است.', Icons.key_rounded),
+          ('گزارش نیم‌سوخته', 'بخش باقی‌مانده گزارش، زمان حضور شبانه را ثبت کرده است.', Icons.description_rounded),
+          ('جعبه پنهان', 'الیاف پارچه درون جعبه با لباس مسئول محل تطبیق دارد.', Icons.inventory_2_rounded),
+        ];
+      default:
+        return [
+          ('جام شکسته', 'روی لبه جام اثر انگشت ناقص و تازه ثبت شده است.', Icons.local_bar_rounded),
+          ('کلید برنجی', 'کلید با قفل اتاق بایگانی تطبیق دارد.', Icons.key_rounded),
+          ('نامه سوخته', 'بخش باقی‌مانده، ورود ساعت ۲۱:۴۰ را ثبت کرده است.', Icons.mail_rounded),
+          ('جعبه مخفی', 'الیاف پارچه تیره با لباس مسئول بایگانی هم‌خوانی دارد.', Icons.inventory_2_rounded),
+        ];
+    }
+  }
   late final _floor=_mat(const Color(0xFF1A202B),rough:.8);
   late final _wood=_mat(const Color(0xFF4B3025));
   late final _brass=_mat(const Color(0xFFD7A94F),metal:.92,rough:.18);
@@ -333,6 +388,15 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     SceneMesh(name:'mystery_clue_hidden_box',geometry:_box,material:_selected==3?_red:_wood,position:vm.Vector3(1.1,.98,-.65)),
     SceneMesh(geometry:_orb,material:_brass,position:vm.Vector3(-.1,1.08,.45)),
   ];
+  String get _caseTitle {
+    switch (widget.stage % 4) {
+      case 2: return 'تالار آثار تاریخی';
+      case 3: return 'آزمایشگاه پژوهش';
+      case 0: return 'بخش خدمات ساختمان';
+      default: return 'اتاق بایگانی';
+    }
+  }
+
   int get _evidenceCount =>
       [0, 1, 2, 3].where((i) => (_found & (1 << i)) != 0).length;
 
@@ -382,7 +446,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     body:_progressLoading
         ? const Center(child:CircularProgressIndicator(color:_gold))
         : SafeArea(child:Column(children:[
-      Padding(padding:const EdgeInsets.all(12),child:Text('پرونده ${_faDigits(widget.stage)} • اتاق بایگانی',style:const TextStyle(color:_gold,fontWeight:FontWeight.w900))),
+      Padding(padding:const EdgeInsets.all(12),child:Text('پرونده ${_faDigits(widget.stage)} • ${_caseTitle}',style:const TextStyle(color:_gold,fontWeight:FontWeight.w900))),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(24),
         child:GestureDetector(
