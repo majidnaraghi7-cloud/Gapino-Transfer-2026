@@ -437,11 +437,11 @@ func _refresh_case_board() -> void:
 	lines.append("تناقض‌ها و ابهام‌های ثبت‌شده:")
 	var contradiction_lines := {
 		"manager_corridor":"• آرش: انکار حضور در راهروی شرقی ↔ یادداشتِ راهرو",
-		"manager_key":"• ابهام دسترسی: آرش می‌گوید کلید فقط دست کارکنان بوده؛ نقش مدیریتی او باید با این ادعا سنجیده شود",
-		"guest_phone":"• نادر: انکار تماس ↔ سابقه تماس ساعت ۲۲:۱۴",
+		"manager_key":"• آرش: انکار دریافت کلید ↔ دفتر تحویل دارای امضای او",
+		"guest_phone":"• نادر: انکار تماس ورودی ↔ ثبت تماس از اتاق مدیر به اتاق ۱۳ در ساعت ۲۲:۱۴",
 		"guest_photo":"• نادر: حضور در عکس را تأیید می‌کند؛ نقش فرد پشت به دوربین هنوز مبهم است",
 		"staff_case":"• لیلا: انکار جابه‌جایی چمدان ↔ قفل دستکاری‌شده",
-		"staff_glass":"• لیلا: ادعای نظافت پیش از حادثه ↔ اثر انگشت ناقص روی لیوان"
+		"staff_glass":"• لیلا: انکار ورود پس از ساعت ۲۱ ↔ اثر انگشت تأییدشده پس از ثبت نظافت"
 	}
 	var contradiction_count := 0
 	for key in contradiction_lines:
@@ -583,7 +583,7 @@ func _infer_suspect_from_evidence() -> Dictionary:
 	if interview_progress.has("staff_case") and collected.has("case"):
 		scores["staff"] = int(scores["staff"]) + 1
 	if interview_progress.has("staff_glass") and collected.has("glass"):
-		scores["staff"] = int(scores["staff"]) + 1
+		scores["staff"] = int(scores["staff"]) + 2
 
 	var highest := -1
 	var winners: Array[String] = []
