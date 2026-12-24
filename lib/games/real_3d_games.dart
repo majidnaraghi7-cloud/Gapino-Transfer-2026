@@ -226,14 +226,6 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       final rawEngine = saved['engine'];
       if (rawEngine is! Map<String, dynamic>) return;
       final restored = MysteryCaseEngine.fromMap(rawEngine);
-      final rawOutcome = saved['outcome'];
-      MysteryOutcome? restoredOutcome;
-      for (final value in MysteryOutcome.values) {
-        if (value.name == rawOutcome) {
-          restoredOutcome = value;
-          break;
-        }
-      }
       if (!mounted) return;
       setState(() {
         _engine = restored;
