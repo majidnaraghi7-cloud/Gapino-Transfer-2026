@@ -29,23 +29,78 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   void reload(){ads=api.advertisements();services=api.services();}
   void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
   Future<void> submitAd() async {
-    final t=TextEditingController(),d=TextEditingController(),i=TextEditingController();
-    int h=12;
-    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,ss)=>AlertDialog(
-      backgroundColor:panel,title:const Text('ثبت آگهی تصویری'),
-      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextField(controller:t,decoration:const InputDecoration(labelText:'عنوان')),
-        TextField(controller:d,maxLines:3,decoration:const InputDecoration(labelText:'شرح آگهی')),
-        TextField(controller:i,decoration:const InputDecoration(labelText:'نشانی اینترنتی تصویر')),
-        DropdownButtonFormField<int>(value:h,decoration:const InputDecoration(labelText:'مدت نمایش'),items:const [12,24,36].map((v)=>DropdownMenuItem(value:v,child:Text('$v ساعت'))).toList(),onChanged:(v){if(v!=null)ss(()=>h=v);}),
-      ])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('لغو')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('ثبت'))],
-    )));
-    if(ok!=true)return;
-    setState(()=>busy=true);
-    try{final r=await api.submitAdvertisement(title:t.text.trim(),description:d.text.trim(),imageUrl:i.text.trim(),durationHours:h);message(r['message'].toString());}
-    catch(e){message(e.toString());}
-    finally{if(mounted)setState(()=>busy=false);}
+    final t = TextEditingController();
+    final d = TextEditingController();
+    final i = TextEditingController();
+    var hours = 12;
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => StatefulBuilder(
+          builder: (c, refresh) => AlertDialog(
+            backgroundColor: panel,
+            title: const Text('ثبت آگهی تصویری'),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(controller: t, maxLength: 120,
+                    decoration: const InputDecoration(labelText: 'عنوان')),
+                TextField(controller: d, maxLength: 1200, maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'شرح آگهی')),
+                TextField(controller: i, keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(labelText: 'نشانی تصویر (HTTPS الزامی)')),
+                DropdownButtonFormField<int>(
+                  value: hours,
+                  decoration: const InputDecoration(labelText: 'مدت نمایش'),
+                  items: const [12, 24, 36]
+                      .map((v) => DropdownMenuItem(value: v, child: Text('$v ساعت')))
+                      .toList(),
+                  onChanged: (v) { if (v != null) refresh(() => hours = v); },
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لغو')),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ثبت درخواست')),
+            ],
+          ),
+        ),
+      );
+      if (ok != true || !mounted) return;
+      final title = t.text.trim();
+      final description = d.text.trim();
+      final imageUrl = i.text.trim();
+      final imageUri = Uri.tryParse(imageUrl);
+      if (title.isEmpty || title.length > 120 ||
+          description.isEmpty || description.length > 1200 ||
+          imageUrl.length > 2048 || imageUri == null ||
+          imageUri.scheme != 'https' || imageUri.host.isEmpty ||
+          imageUri.userInfo.isNotEmpty) {
+        message('عنوان، شرح و نشانی تصویر HTTPS معتبر الزامی است.');
+        return;
+      }
+      setState(() => busy = true);
+      try {
+        final result = await api.submitAdvertisement(
+          title: title,
+          description: description,
+          imageUrl: imageUrl,
+          durationHours: hours,
+        );
+        final ad = result['advertisement'];
+        final status = ad is Map ? (ad['status'] ?? 'pending_payment').toString() : 'pending_payment';
+        message(result['message']?.toString() ??
+            'درخواست ثبت شد؛ وضعیت فعلی: $status. انتشار تا تأیید پرداخت و مدیر انجام نمی‌شود.');
+        if (mounted) setState(reload);
+      } catch (error) {
+        message('ثبت آگهی انجام نشد: $error');
+      } finally {
+        if (mounted) setState(() => busy = false);
+      }
+    } finally {
+      t.dispose();
+      d.dispose();
+      i.dispose();
+    }
   }
   Future<void> submitService() async {
     final t=TextEditingController(),cat=TextEditingController(),d=TextEditingController(),contact=TextEditingController(),price=TextEditingController();
@@ -92,7 +147,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     if(!_ready) return const Center(child:CircularProgressIndicator());
     if(!api.configured) return const AdvertisingOfflineHub(reason:'اتصال سرور هنوز برقرار نیست. می‌توانی آگهی را به‌صورت پیش‌نویس ذخیره کنی؛ برای انتشار عمومی و مدیریت تعرفه‌ها، اتصال سرور لازم است.');
     if(!api.isLoggedIn) return const AdvertisingOfflineHub(reason:'برای ثبت و انتشار عمومی آگهی، ابتدا وارد حساب کاربری شو. پیش‌نویس‌ها تا آن زمان روی همین گوشی نگهداری می‌شوند.');
-    return Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:()async{setState(reload);},child:ListView(padding:const EdgeInsets.all(14),children:[
+    return Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:()async{setState(reload);await Future.wait([ads,services]);},child:ListView(padding:const EdgeInsets.all(14),children:[
       Container(
         padding: const EdgeInsets.all(19),
         decoration: BoxDecoration(
@@ -147,7 +202,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       Text('پنل مدیریت درآمد',style:TextStyle(color:gold,fontSize:18,fontWeight:FontWeight.bold)),
       const Text('مجوز مدیر در سمت سرور کنترل می‌شود.'),
       Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:editPrices,icon:const Icon(Icons.price_change),label:const Text('تغییر تعرفه تبلیغات'))),
-      ...a.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('آگهی: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('ads',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'paid',child:Text('تأیید پرداخت بررسی‌شده')),PopupMenuItem(value:'active',child:Text('انتشار')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
+      ...a.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('آگهی: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('ads',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('انتشار پس از تأیید پرداخت درگاه')), ,PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
       ...v.map((x)=>ListTile(title:Text(x['title'].toString()),subtitle:Text('خدمت: '+x['status'].toString()),trailing:PopupMenuButton<String>(onSelected:(z)=>setStatus('services',x['id'].toString(),z),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('تأیید')),PopupMenuItem(value:'rejected',child:Text('رد')),PopupMenuItem(value:'paused',child:Text('توقف'))]))),
     ])));
   });
