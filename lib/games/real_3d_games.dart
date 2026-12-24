@@ -215,31 +215,36 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
 
   Future<void> _restoreProgress() async {
-    final saved = await _progressStore.load();
-    if (!mounted || saved == null || saved['version'] != 1) return;
-    final rawEngine = saved['engine'];
-    if (rawEngine is! Map<String, dynamic>) return;
-    final restored = MysteryCaseEngine.fromMap(rawEngine);
-    final rawOutcome = saved['outcome'];
-    MysteryOutcome? restoredOutcome;
-    for (final value in MysteryOutcome.values) {
-      if (value.name == rawOutcome) {
-        restoredOutcome = value;
-        break;
+    try {
+      final saved = await _progressStore.load();
+      if (!mounted || saved == null || saved['version'] != 1) return;
+      final rawEngine = saved['engine'];
+      if (rawEngine is! Map<String, dynamic>) return;
+      final restored = MysteryCaseEngine.fromMap(rawEngine);
+      final rawOutcome = saved['outcome'];
+      MysteryOutcome? restoredOutcome;
+      for (final value in MysteryOutcome.values) {
+        if (value.name == rawOutcome) {
+          restoredOutcome = value;
+          break;
+        }
       }
+      if (!mounted) return;
+      setState(() {
+        _engine = restored;
+        _found = _clueIds.asMap().entries.fold<int>(
+          0,
+          (mask, entry) => restored.collectedEvidence.contains(entry.value)
+              ? mask | (1 << entry.key)
+              : mask,
+        );
+        _solved = saved['solved'] == true &&
+            restored.evaluate() != MysteryOutcome.incomplete;
+        _outcome = _solved ? restoredOutcome ?? restored.evaluate() : null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _progressSaveFailed = true);
     }
-    setState(() {
-      _engine = restored;
-      _found = _clueIds.asMap().entries.fold<int>(
-        0,
-        (mask, entry) => restored.collectedEvidence.contains(entry.value)
-            ? mask | (1 << entry.key)
-            : mask,
-      );
-      _solved = saved['solved'] == true &&
-          restored.evaluate() != MysteryOutcome.incomplete;
-      _outcome = _solved ? restoredOutcome ?? restored.evaluate() : null;
-    });
   }
 
   void _saveProgress() {
