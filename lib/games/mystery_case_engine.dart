@@ -121,7 +121,8 @@ class MysteryCaseEngine {
     'collectedEvidence': _validEvidence.toList(),
     'connectedLinks': _validLinks.toList(),
     'interviewedSuspects': _validInterviews.toList(),
-    'suspectId': suspectId,
+    'suspectId': suspectId != null && _validInterviews.contains(suspectId)
+        ? suspectId : null,
   };
 
   factory MysteryCaseEngine.fromMap(Map<String, dynamic> map) {
@@ -155,7 +156,7 @@ class MysteryCaseEngine {
       case MysteryOutcome.partial:
         // Reward a stronger deduction when multiple evidence links support
         // the correct suspect, while keeping a single-link solve meaningful.
-        return connectedLinks.length >= 2 ? 70 : 45;
+        return _validLinks.length >= 2 ? 70 : 45;
       case MysteryOutcome.incomplete:
       case MysteryOutcome.incorrect: return 0;
     }
