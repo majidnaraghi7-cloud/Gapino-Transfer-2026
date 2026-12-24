@@ -33,6 +33,16 @@ class MysteryCaseEngine {
   final Set<String> interviewedSuspects;
   final String? suspectId;
 
+  /// Weighted investigation completion: evidence 40%, links 30%,
+  /// interviews 20%, and a supported suspect selection 10%.
+  int get progressPercent {
+    final evidence = collectedEvidence.length / evidenceIds.length * 40;
+    final links = connectedLinks.length / linkRequirements.length * 30;
+    final interviews = interviewedSuspects.length / interviewRequirements.length * 20;
+    final conclusion = suspectId != null && interviewedSuspects.contains(suspectId) ? 10 : 0;
+    return (evidence + links + interviews + conclusion).round().clamp(0, 100);
+  }
+
   bool get allEvidenceCollected => collectedEvidence.containsAll(evidenceIds);
   bool get allInterviewsCompleted => interviewedSuspects.containsAll(interviewRequirements.keys);
   Set<String> get availableLinks => linkRequirements.entries
