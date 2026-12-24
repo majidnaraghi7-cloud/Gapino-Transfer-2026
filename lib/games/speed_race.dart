@@ -48,6 +48,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   String _message = 'از ترافیک سبقت بگیر و از راننده رقیب جلو بزن.';
   String _coachFeedback = '';
   int _coachGoalsCompleted = 0;
+  int _speedDrillProgress = 0, _driftDrillProgress = 0, _controlDrillProgress = 0;
+  int _speedDrillBest = 0, _driftDrillBest = 0, _controlDrillBest = 0;
   String _weather = 'آفتابی';
   static const _cars = ['اسپرت قرمز', 'کوپه آبی', 'سوپراسپرت مشکی'];
   static const _carUnlockLevels = [1, 3, 5];
@@ -229,6 +231,12 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         prefs.setInt('speed_race_all_time_car_score_total_$index', _allTimeCarScoreTotals[index]);
       }
             _unlockedAchievements = (prefs.getStringList('speed_race_achievements_v1') ?? <String>[]).toSet();
+      _speedDrillBest = prefs.getInt('speed_race_drill_speed_best_v1') ?? 0;
+      _driftDrillBest = prefs.getInt('speed_race_drill_drift_best_v1') ?? 0;
+      _controlDrillBest = prefs.getInt('speed_race_drill_control_best_v1') ?? 0;
+      _speedDrillProgress = _speedDrillBest;
+      _driftDrillProgress = _driftDrillBest;
+      _controlDrillProgress = _controlDrillBest;
     });
   }
 
@@ -284,6 +292,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     final history = List<String>.from(_raceHistory);
     history.insert(0, '${DateTime.now().toIso8601String()}|${widget.stage}|$_score|$_rivalScore|${won ? 1 : 0}|$_weather|$_carIndex');
     if (history.length > 20) history.removeRange(20, history.length);
+    await prefs.setInt('speed_race_drill_speed_best_v1', _speedDrillBest);
+    await prefs.setInt('speed_race_drill_drift_best_v1', _driftDrillBest);
+    await prefs.setInt('speed_race_drill_control_best_v1', _controlDrillBest);
     await prefs.setInt('speed_race_wins_v1', wins);
     await prefs.setInt('speed_race_driver_xp_v1', _driverXp);
     await prefs.setInt('speed_race_garage_credits_v1', _garageCredits);
@@ -395,6 +406,12 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _missionChain = 0;
     }
     final won = _score > _rivalScore;
+    _speedDrillProgress = max(_speedDrillProgress, _score);
+    _driftDrillProgress = max(_driftDrillProgress, _driftTicks);
+    _controlDrillProgress = max(_controlDrillProgress, _missionProgress);
+    _speedDrillBest = max(_speedDrillBest, _speedDrillProgress);
+    _driftDrillBest = max(_driftDrillBest, _driftDrillProgress);
+    _controlDrillBest = max(_controlDrillBest, _controlDrillProgress);
     _coachGoalsCompleted = (won ? 1 : 0) +
         (_missionClaimed ? 1 : 0) +
         (_driftTicks >= 5 ? 1 : 0);
@@ -682,6 +699,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               _recentCarPerformanceChart(),
               const SizedBox(height: 9),
               _driverPerformanceInsights(),
+              const SizedBox(height: 9),
+              _trainingDrillsCard(),
               const SizedBox(height: 8),
               const Text('جدول رکوردهای برتر', style: TextStyle(color: Color(0xFFFF79B8), fontWeight: FontWeight.bold)),
               const SizedBox(height: 5),
@@ -952,6 +971,43 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       ));
     }
     return Column(children: rows);
+  }
+
+  Widget _trainingDrillsCard() {
+    Widget drill(String title, String detail, int progress, int best, int target, IconData icon) {
+      final ratio = (progress / target).clamp(0.0, 1.0).toDouble();
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(icon, color: const Color(0xFFFF79B8), size: 16),
+            const SizedBox(width: 6),
+            Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold))),
+            Text('$progress / $target', style: const TextStyle(color: Color(0xFFFFC857), fontSize: 9)),
+          ]),
+          const SizedBox(height: 3),
+          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: ratio, minHeight: 5, backgroundColor: Colors.white12, color: const Color(0xFFFF79B8))),
+          const SizedBox(height: 2),
+          Text('$detail • بهترین نتیجه: $best', style: const TextStyle(color: Colors.white54, fontSize: 9)),
+        ]),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(color: const Color(0xFF211522), borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFFF79B8).withValues(alpha: .25))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.school, color: Color(0xFFFFC857), size: 17),
+          SizedBox(width: 6),
+          Text('برنامه تمرینی راننده', style: TextStyle(color: Color(0xFFFFC857), fontSize: 11, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 5),
+        drill('تمرین سرعت', 'هدف: امتیاز مسابقه', _speedDrillProgress, _speedDrillBest, 500, Icons.speed),
+        drill('تمرین دریفت', 'هدف: دریفت‌های موفق', _driftDrillProgress, _driftDrillBest, 5, Icons.rotate_right),
+        drill('تمرین کنترل مسیر', 'هدف: پیشرفت مأموریت', _controlDrillProgress, _controlDrillBest, _missionTarget, Icons.alt_route),
+        const Text('پیشرفت و بهترین نتیجه هر مهارت روی همین دستگاه نگهداری می‌شود.', style: TextStyle(color: Colors.white38, fontSize: 9)),
+      ]),
+    );
   }
 
   Widget _driverPerformanceInsights() {
