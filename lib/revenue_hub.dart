@@ -159,7 +159,6 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         'created_at': DateTime.now().toIso8601String(),
         'status': 'draft',
       };
-      setState(() => busy = true);
       // The form belongs to the account that opened it. If the account
       // changes while the dialog is open, never submit it with another
       // account's token; retain it only in the original owner's local drafts.
@@ -173,6 +172,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
         }
         return;
       }
+      setState(() => busy = true);
       try {
         final result = await api.submitAdvertisement(
           title: title,
