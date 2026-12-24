@@ -20,6 +20,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
   bool _loading = true;
   bool _busy = false;
   bool _outboxSyncIssue = false;
+  bool _partialLoadIssue = false;
   String? _error;
   List<Map<String, dynamic>> _rooms = [];
   List<Map<String, dynamic>> _conversations = [];
@@ -44,6 +45,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
     setState(() {
       _loading = true;
       _error = null;
+      _partialLoadIssue = false;
     });
     try {
       await _api.restore();
@@ -56,26 +58,27 @@ class _ChatHubPageState extends State<ChatHubPage> {
         return;
       }
 
-      // These independent read requests can run together. The version guard
-      // prevents an older refresh from overwriting a newer screen state.
-      final results = await Future.wait<Object>([
-        _api.rooms(),
-        _api.conversations(),
-        _api.groups(),
-        _api.chatRequests(),
+      // Independent sections load concurrently. A failure in one endpoint
+      // must not hide conversations, rooms, or groups returned by the others.
+      final results = await Future.wait<Object?>([
+        _api.rooms().then<Object?>((value) => value).catchError((_) => null),
+        _api.conversations().then<Object?>((value) => value).catchError((_) => null),
+        _api.groups().then<Object?>((value) => value).catchError((_) => null),
+        _api.chatRequests().then<Object?>((value) => value).catchError((_) => null),
       ]);
       if (!mounted || version != _loadVersion) return;
-      final rooms = results[0] as List<Map<String, dynamic>>;
-      final conversations = results[1] as List<Map<String, dynamic>>;
-      final groups = results[2] as List<Map<String, dynamic>>;
-      final requestData = results[3] as Map<String, dynamic>;
+      if (results.every((value) => value == null)) {
+        throw Exception('اطلاعات پیام‌رسان دریافت نشد؛ اتصال را بررسی و دوباره تلاش کن.');
+      }
+      final requestData = results[3] as Map<String, dynamic>?;
       setState(() {
-        _rooms = rooms;
-        _conversations = conversations;
-        _groups = groups;
-        _chatRequests = List<Map<String, dynamic>>.from(requestData['requests'] ?? []);
-        _freeRequestsRemaining = int.tryParse(requestData['free_requests_remaining']?.toString() ?? '6') ?? 6;
-        _chatRequestCoinCost = int.tryParse(requestData['coin_cost']?.toString() ?? '0') ?? 0;
+        _rooms = (results[0] as List<Map<String, dynamic>>?) ?? [];
+        _conversations = (results[1] as List<Map<String, dynamic>>?) ?? [];
+        _groups = (results[2] as List<Map<String, dynamic>>?) ?? [];
+        _chatRequests = List<Map<String, dynamic>>.from(requestData?['requests'] ?? []);
+        _freeRequestsRemaining = int.tryParse(requestData?['free_requests_remaining']?.toString() ?? '6') ?? 6;
+        _chatRequestCoinCost = int.tryParse(requestData?['coin_cost']?.toString() ?? '0') ?? 0;
+        _partialLoadIssue = results.any((value) => value == null);
         _outboxSyncIssue = _api.hasPendingOutboxSyncIssue;
         _loading = false;
       });
@@ -483,6 +486,28 @@ class _ChatHubPageState extends State<ChatHubPage> {
             ],
           ),
         ),
+        if (_partialLoadIssue)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: Colors.orange.withValues(alpha: .08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.orangeAccent.withValues(alpha: .22)),
+            ),
+            child: Row(children: [
+              const Icon(Icons.info_outline_rounded, color: Colors.orangeAccent, size: 18),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('بخشی از اطلاعات گفتگو دریافت نشد؛ قسمت‌های در دسترس همچنان فعال‌اند.', style: TextStyle(color: Colors.orangeAccent, fontSize: 11))),
+              IconButton(
+                tooltip: 'تلاش دوباره',
+                visualDensity: VisualDensity.compact,
+                onPressed: _loading ? null : _load,
+                icon: const Icon(Icons.refresh_rounded, color: Colors.orangeAccent, size: 19),
+              ),
+            ]),
+          ),
         if (_outboxSyncIssue)
           Container(
             width: double.infinity,
