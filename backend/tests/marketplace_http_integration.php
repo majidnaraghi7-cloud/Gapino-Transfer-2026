@@ -118,7 +118,7 @@ try {
         'image_url'=>'https://example.test/http-marketplace.png',
         'duration_hours'=>12,
     ]);
-    checkHttp($created['status']===201, 'authenticated owner creates an advertisement through HTTP');
+    checkHttp($created['status']===201, 'authenticated owner creates an advertisement through HTTP (HTTP ' . $created['status'] . '): ' . substr((string)($created['raw'] ?? ''), 0, 1000));
     $ad = $created['body']['advertisement'] ?? [];
     $adId = (string)($ad['id'] ?? '');
     checkHttp($adId!=='' && ($ad['status']??'')==='pending_payment' && (int)($ad['price']??0)===1200,
