@@ -7,6 +7,7 @@ import 'package:gapino/content_hub.dart';
 import 'package:gapino/entertainment_page.dart';
 import 'package:gapino/chat_hub.dart';
 import 'package:gapino/revenue_hub.dart';
+import 'package:gapino/advertising_hub.dart';
 import 'package:gapino/gold_hub.dart';
 import 'package:gapino/board_games_hub.dart';
 import 'package:gapino/presentation/gapino_hub.dart';
@@ -116,6 +117,29 @@ void main() {
     expect(find.text('اشتراک Gold'), findsOneWidget);
     expect(find.text('کیف پول و تراکنش‌ها'), findsOneWidget);
     expect(find.text('ورود به حساب لازم است'), findsOneWidget);
+  });
+
+  testWidgets('Advertising drafts reload into the newly active account', (WidgetTester tester) async {
+    await ApiService.instance.logout();
+    SharedPreferences.setMockInitialValues({
+      'gapino_ad_drafts_account-a': '[{"title":"Draft A","description":"Private A"}]',
+      'gapino_ad_drafts_account-b': '[{"title":"Draft B","description":"Private B"}]',
+    });
+    ApiService.instance.currentUser = {'id': 'account-a'};
+    await tester.pumpWidget(const MaterialApp(
+      home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Draft A'), findsOneWidget);
+    expect(find.text('Draft B'), findsNothing);
+
+    ApiService.instance.currentUser = {'id': 'account-b'};
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Draft B'), findsOneWidget);
+    expect(find.text('Draft A'), findsNothing);
+
+    ApiService.instance.currentUser = null;
   });
 
   testWidgets('Ads destination stays focused on ads and services, not duplicate Gold sales', (WidgetTester tester) async {
