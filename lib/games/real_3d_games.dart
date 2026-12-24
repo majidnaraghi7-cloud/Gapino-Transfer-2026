@@ -244,7 +244,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
 
   void _updateEngine(MysteryCaseEngine next) {
     setState(() => _engine = next);
-    unawaited(_saveProgress());
+    _saveProgress();
   }
 
   List<Widget> _scene()=>[
