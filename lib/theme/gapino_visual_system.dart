@@ -152,7 +152,18 @@ class GapinoAtmosphere extends StatefulWidget {
 class _GapinoAtmosphereState extends State<GapinoAtmosphere>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
-    vsync: this, duration: const Duration(seconds: 18))..repeat();
+    vsync: this, duration: const Duration(seconds: 18));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      _motion.stop();
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
+    }
+  }
 
   @override
   void dispose() { _motion.dispose(); super.dispose(); }
@@ -225,7 +236,9 @@ class _GapinoGlassPanelState extends State<GapinoGlassPanel> {
   @override
   Widget build(BuildContext context) => AnimatedScale(
     scale: _pressed && widget.onTap != null ? .985 : 1,
-    duration: const Duration(milliseconds: 140),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 140),
     curve: Curves.easeOutCubic,
     child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
