@@ -83,8 +83,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('دنیای کشف گپینو'), findsOneWidget);
     final drawerRect = tester.getRect(find.byType(Drawer));
-    expect(drawerRect.right, closeTo(430, 1));
-    expect(drawerRect.left, greaterThanOrEqualTo(0));
+    final scaffoldRect = tester.getRect(find.byType(Scaffold).first);
+    expect(drawerRect.right, closeTo(scaffoldRect.right, 1));
+    expect(drawerRect.left, greaterThanOrEqualTo(scaffoldRect.left));
     expect(tester.takeException(), isNull);
 
     addTearDown(tester.view.resetPhysicalSize);
