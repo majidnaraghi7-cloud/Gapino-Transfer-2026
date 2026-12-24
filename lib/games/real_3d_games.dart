@@ -423,14 +423,10 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
         final rawEngine = saved['engine'];
         if (rawEngine is Map<String, dynamic>) {
           final restored = MysteryCaseEngine.fromMap(rawEngine);
-          final rawOutcome = saved['outcome'];
-          MysteryOutcome? restoredOutcome;
-          for (final value in MysteryOutcome.values) {
-            if (value.name == rawOutcome) {
-              restoredOutcome = value;
-              break;
-            }
-          }
+          final evaluatedOutcome = restored.evaluate(
+            difficulty: widget.stage,
+            stage: widget.stage,
+          );
           setState(() {
             _engine = restored;
             _found = _clueIds.asMap().entries.fold<int>(
@@ -440,10 +436,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                   : mask,
             );
             _solved = saved['solved'] == true &&
-                restored.evaluate(difficulty: widget.stage, stage: widget.stage) != MysteryOutcome.incomplete;
-            _outcome = _solved
-                ? restoredOutcome ?? restored.evaluate(difficulty: widget.stage, stage: widget.stage)
-                : null;
+                evaluatedOutcome != MysteryOutcome.incomplete;
+            _outcome = _solved ? evaluatedOutcome : null;
           });
         }
       }
