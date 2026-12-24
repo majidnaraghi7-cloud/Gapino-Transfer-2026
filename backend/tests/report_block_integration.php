@@ -56,12 +56,15 @@ try {
     $reverseCount->execute(['me' => $target, 'target' => $other]);
     check((int)$reverseCount->fetchColumn() === 1, 'unblocking one account cannot remove another account block');
 
+    $pdo->exec('SAVEPOINT self_block_rejection');
     $selfBlockRejected = false;
     try {
         $block->execute(['me' => $reporter, 'target' => $reporter]);
     } catch (PDOException $e) {
         $selfBlockRejected = true;
+        $pdo->exec('ROLLBACK TO SAVEPOINT self_block_rejection');
     }
+    $pdo->exec('RELEASE SAVEPOINT self_block_rejection');
     check($selfBlockRejected, 'database constraint rejects self-block even if application validation is bypassed');
 
     $conversation = $pdo->query('INSERT INTO conversations DEFAULT VALUES RETURNING id')->fetchColumn();
