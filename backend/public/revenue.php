@@ -99,21 +99,17 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
   }
   if ($method==='POST' && preg_match('#^/v1/admin/revenue/(ads|services)/([0-9a-f-]+)/status$#i',$path,$m)) {
     $b=body(); $status=(string)($b['status']??'');
-    $allowed=$m[1]==='ads'?['paid','active','rejected','paused']:['active','rejected','paused'];
+    if($m[1]==='ads' && $status==='paid') {
+      out(['error'=>'تأیید پرداخت فقط از طریق callback امضاشده درگاه مجاز است.'],403);
+    }
+    $allowed=$m[1]==='ads'?['active','rejected','paused']:['active','rejected','paused'];
     if(!in_array($status,$allowed,true)) out(['error'=>'وضعیت نامعتبر است'],422);
 
     // Keep every status transition and its audit record in one transaction.
     // A failed audit insert must never leave an untraceable moderation change.
     $pdo=db(); $pdo->beginTransaction();
     try {
-      if($m[1]==='ads' && $status==='paid') {
-        $order=$pdo->prepare("UPDATE revenue_orders SET status='paid',paid_at=NOW() WHERE item_type='advertisement' AND item_id=:id AND status='pending'");
-        $order->execute(['id'=>$m[2]]);
-        if($order->rowCount()===0) { $pdo->rollBack(); out(['error'=>'سفارش پرداخت‌نشده پیدا نشد؛ ابتدا پرداخت را خارج از برنامه بررسی کنید'],409); }
-        $ad=$pdo->prepare("UPDATE advertisements SET status='pending_review',updated_at=NOW() WHERE id=:id AND status='pending_payment'");
-        $ad->execute(['id'=>$m[2]]);
-        if($ad->rowCount()===0) { $pdo->rollBack(); out(['error'=>'آگهی در وضعیت قابل بررسی نیست'],409); }
-      } elseif($m[1]==='ads' && $status==='active') {
+      if($m[1]==='ads' && $status==='active') {
         $q=$pdo->prepare("UPDATE advertisements a SET status='active',starts_at=NOW(),expires_at=NOW()+(a.duration_hours || ' hours')::interval,updated_at=NOW() WHERE a.id=:id AND a.status='pending_review' AND EXISTS (SELECT 1 FROM revenue_orders o WHERE o.item_type='advertisement' AND o.item_id=a.id AND o.status='paid')");
         $q->execute(['id'=>$m[2]]);
         if($q->rowCount()===0) { $pdo->rollBack(); out(['error'=>'برای انتشار، پرداخت باید قبلاً تأیید شده باشد'],409); }

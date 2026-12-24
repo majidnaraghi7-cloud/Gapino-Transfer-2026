@@ -110,6 +110,10 @@ $checks = [
         strpos(file_get_contents($root . '/public/revenue.php'), "INSERT INTO service_listings(owner_id,title,category,description,contact,price_label)") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), "'u'=>\$u['id']") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), "if (empty(\$u['is_admin'])) out(['error'=>'دسترسی مدیر لازم است'],403);") !== false,
+    'admin cannot manually mark advertisement orders paid; payment confirmation requires a signed gateway callback' =>
+        strpos(file_get_contents($root . '/public/revenue.php'), "if(\$m[1]==='ads' && \$status==='paid')") !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), 'callback امضاشده درگاه') !== false
+        && strpos(file_get_contents($root . '/public/revenue.php'), "'paid','active'") === false,
     'advertisement activation requires pending review and a paid order' =>
         strpos(file_get_contents($root . '/public/revenue.php'), "a.status='pending_review'") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), "o.status='paid'") !== false,
