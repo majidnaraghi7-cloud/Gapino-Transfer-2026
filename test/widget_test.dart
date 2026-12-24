@@ -117,10 +117,13 @@ void main() {
   testWidgets('Daily challenge restores a completed same-day result', (WidgetTester tester) async {
     final now = DateTime.now();
     final dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    SharedPreferences.setMockInitialValues({});
+    await ApiService.instance.restore();
+    final guestPrefix = dailyChallengeProgressPrefix(null);
     SharedPreferences.setMockInitialValues({
-      'gapino_challenge_day': dayKey,
-      'gapino_challenge_score': 80,
-      'gapino_challenge_streak': 3,
+      '${guestPrefix}_day': dayKey,
+      '${guestPrefix}_score': 80,
+      '${guestPrefix}_streak': 3,
     });
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(body: DailyChallengePage()),
@@ -245,6 +248,8 @@ void main() {
   });
 
   testWidgets('Ad draft remains owned by the account that opened the draft form', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1;
     SharedPreferences.setMockInitialValues({
       'gapino_token': 'account-a-token',
       'gapino_user': '{"id":"account-a","display_name":"Account A"}',
@@ -255,7 +260,10 @@ void main() {
       home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ثبت آگهی جدید'));
+    final newAdButton = find.text('ثبت آگهی جدید');
+    await tester.ensureVisible(newAdButton);
+    await tester.pumpAndSettle();
+    await tester.tap(newAdButton);
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), 'آگهی حساب الف');
@@ -276,5 +284,8 @@ void main() {
     expect(accountADrafts, hasLength(1));
     expect(accountADrafts.single['title'], 'آگهی حساب الف');
     expect(prefs.getString('gapino_ad_drafts_account-b'), isNull);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
   });
 }
