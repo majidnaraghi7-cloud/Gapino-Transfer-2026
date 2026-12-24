@@ -10,6 +10,7 @@ const DIAGNOSTIC_PREFIX := "[GAPINO][SPEEDRACE]"
 var rng := RandomNumberGenerator.new()
 var player_lane := 1
 var player: Node3D
+var player_hitbox: Area3D
 var hud_score: Label
 var hud_time: Label
 var hud_status: Label
@@ -118,6 +119,21 @@ func _build_player() -> void:
 	player.name = "PlayerVehicle"
 	player.position = Vector3(LANES[player_lane], 0.0, PLAYER_Z)
 	add_child(player)
+	# Collision is evaluated by Godot's 3D physics broadphase, not by lane-number guesses.
+	player_hitbox = Area3D.new()
+	player_hitbox.name = "VehicleHitbox"
+	player_hitbox.collision_layer = 1
+	player_hitbox.collision_mask = 2
+	player_hitbox.monitoring = true
+	player_hitbox.monitorable = true
+	var player_collision := CollisionShape3D.new()
+	var player_shape := BoxShape3D.new()
+	player_shape.size = Vector3(1.15, 1.0, 1.85)
+	player_collision.shape = player_shape
+	player_collision.position = Vector3(0.0, 0.5, 0.0)
+	player_hitbox.add_child(player_collision)
+	player_hitbox.area_entered.connect(_on_player_area_entered)
+	player.add_child(player_hitbox)
 	var body_material := _material(Color(0.78, 0.12, 0.18), 0.72, 0.24)
 	var glass_material := _material(Color(0.07, 0.15, 0.2), 0.55, 0.2)
 	var wheel_material := _material(Color(0.025, 0.03, 0.04), 0.05, 0.88)
@@ -272,9 +288,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		touch_active = false
 
 func _spawn_hazard() -> void:
-	var hazard := Node3D.new()
+	var hazard := Area3D.new()
 	hazard.name = "TrafficHazard"
 	hazard.add_to_group("race_hazards")
+	hazard.collision_layer = 2
+	hazard.collision_mask = 0
+	hazard.monitoring = false
+	hazard.monitorable = true
+	var hazard_collision := CollisionShape3D.new()
+	var hazard_shape := BoxShape3D.new()
+	hazard_shape.size = Vector3(1.2, 1.0, 1.8)
+	hazard_collision.shape = hazard_shape
+	hazard_collision.position = Vector3(0.0, 0.5, 0.0)
+	hazard.add_child(hazard_collision)
 	var lane := rng.randi_range(0, 2)
 	hazard.set_meta("lane", lane)
 	hazard.position = Vector3(LANES[lane], 0.0, -34.0)
@@ -283,6 +309,12 @@ func _spawn_hazard() -> void:
 	_box(hazard, "HazardBody", Vector3(0, 0.48, 0), Vector3(1.25, 0.55, 1.9), body_material)
 	_box(hazard, "HazardCabin", Vector3(0, 0.9, -0.08), Vector3(0.88, 0.4, 0.82), glass_material)
 	add_child(hazard)
+
+func _on_player_area_entered(area: Area3D) -> void:
+	if not running or finished or not area.is_in_group("race_hazards"):
+		return
+	_report("COLLISION", "physics", "3D vehicle and traffic hitboxes overlapped.")
+	_finish_race(false)
 
 func _physics_process(delta: float) -> void:
 	if not running:
@@ -300,10 +332,6 @@ func _physics_process(delta: float) -> void:
 		spawn_timer = maxf(0.68, 1.45 - elapsed * 0.009)
 	for hazard in get_tree().get_nodes_in_group("race_hazards"):
 		hazard.position.z += speed * delta
-		var hazard_lane := int(hazard.get_meta("lane", -1))
-		if hazard_lane == player_lane and absf(hazard.position.z - PLAYER_Z) < 1.05:
-			_finish_race(false)
-			return
 		if hazard.position.z > PLAYER_Z + 2.0:
 			hazard.queue_free()
 			score += 100 + int(elapsed / 10.0) * 20
