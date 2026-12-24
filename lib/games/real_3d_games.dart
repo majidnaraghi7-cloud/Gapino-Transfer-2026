@@ -772,9 +772,11 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
           onPressed: _solved || _casePaused ? null : () => unawaited(_pauseCase()),
         ),
         TextButton.icon(
-          onPressed:(){
+          onPressed: _progressLoading ? null : () async {
             _saveProgress();
-            Navigator.of(context).push(
+            await _saveQueue.catchError((_) {});
+            if (!mounted) return;
+            await Navigator.of(context).push(
               MaterialPageRoute<void>(builder:(_)=>const GoldHubPage(initialTab:1)),
             );
           },
