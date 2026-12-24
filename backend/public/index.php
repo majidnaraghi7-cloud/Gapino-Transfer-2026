@@ -385,8 +385,25 @@ try {
   }
   $q=db()->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE'); $q->execute(['id'=>$target]);
   if(!$q->fetch()) out(['error'=>'کاربر گزارش‌شده پیدا نشد'],404);
-  $q=db()->prepare('INSERT INTO reports(reporter_id,target_user_id,message_id,reason) VALUES(:r,:t,:m,:reason) RETURNING id,status,created_at');
-  $q->execute(['r'=>$u['id'],'t'=>$target,'m'=>$message!==''?$message:null,'reason'=>$reason]); out(['report'=>$q->fetch()],201);
+  $pdo=db(); $pdo->beginTransaction();
+  try {
+   // Serialize reports per account so parallel requests cannot bypass the rolling limit.
+   $pdo->prepare("SELECT pg_advisory_xact_lock(hashtext('report:' || :reporter))")->execute(['reporter'=>$u['id']]);
+   $q=$pdo->prepare("SELECT COUNT(*) FROM reports WHERE reporter_id=:r AND created_at>=NOW()-INTERVAL '10 minutes'");
+   $q->execute(['r'=>$u['id']]);
+   if((int)$q->fetchColumn()>=5) {
+    $pdo->rollBack();
+    out(['error'=>'محدودیت ثبت گزارش: حداکثر ۵ گزارش در هر ۱۰ دقیقه'],429);
+   }
+   $q=$pdo->prepare('INSERT INTO reports(reporter_id,target_user_id,message_id,reason) VALUES(:r,:t,:m,:reason) RETURNING id,status,created_at');
+   $q->execute(['r'=>$u['id'],'t'=>$target,'m'=>$message!==''?$message:null,'reason'=>$reason]);
+   $report=$q->fetch();
+   $pdo->commit();
+   out(['report'=>$report],201);
+  } catch(Throwable $e) {
+   if($pdo->inTransaction()) $pdo->rollBack();
+   throw $e;
+  }
  }
  if($method==='GET' && $path==='/v1/chat-requests') {
   $q=db()->prepare("SELECT r.id,r.sender_id,r.recipient_id,r.status,r.coins_charged,r.created_at,r.responded_at,
