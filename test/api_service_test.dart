@@ -56,6 +56,14 @@ void main() {
       ), isFalse);
     });
 
+    test('rejects incomplete results for both games', () {
+      for (final game in ['speed_race', 'mystery_case']) {
+        expect(isValidGameRewardClaim(
+          game: game, resultId: validId, completed: false, score: 20,
+        ), isFalse);
+      }
+    });
+
     test('rejects an incomplete Mystery Case result', () {
       expect(isValidGameRewardClaim(
         game: 'mystery_case', resultId: validId, completed: false, score: 20,
