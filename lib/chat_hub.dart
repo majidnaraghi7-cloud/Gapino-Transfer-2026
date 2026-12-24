@@ -999,6 +999,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   bool _loading = true;
   bool _sending = false;
   bool _refreshing = false;
+  String? _itemsOwnerId;
   String? _error;
   Map<String, dynamic>? _replyingTo;
 
@@ -1016,10 +1017,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       if (!mounted) return;
       setState(() {
         _items = [];
+        _itemsOwnerId = null;
         _loading = false;
         _error = 'برای مشاهده گفتگوها ابتدا وارد حساب کاربری شوید.';
       });
       return;
+    }
+    if (_itemsOwnerId != ownerId) {
+      setState(() {
+        _items = [];
+        _itemsOwnerId = ownerId;
+        _loading = true;
+        _error = null;
+      });
     }
     _refreshing = true;
     try {
@@ -1029,6 +1039,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       setState(() {
         _items = items;
+        _itemsOwnerId = ownerId;
         _loading = false;
         _error = null;
       });
@@ -1040,6 +1051,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       });
     } finally {
       _refreshing = false;
+      // If the session changed during the request, immediately fetch for the
+      // newly active account instead of waiting for the next polling tick.
+      final activeOwnerId = _api.currentUser?['id']?.toString();
+      if (mounted && activeOwnerId != ownerId) {
+        scheduleMicrotask(() => _refresh(silent: true));
+      }
     }
   }
 
