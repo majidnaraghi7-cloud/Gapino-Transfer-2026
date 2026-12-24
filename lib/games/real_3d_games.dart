@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Material;
 import 'package:flutter_scene/scene.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 import 'mystery_case_engine.dart';
 import 'mystery_case_progress_store.dart';
@@ -11,6 +12,18 @@ import '../api_service.dart';
 
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
+
+const _renderQualityKey = 'gapino.games.render_quality';
+
+Future<int> _loadRenderQuality() async {
+  final prefs = await SharedPreferences.getInstance();
+  return (prefs.getInt(_renderQualityKey) ?? 1).clamp(0, 2).toInt();
+}
+
+Future<void> _saveRenderQuality(int value) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setInt(_renderQualityKey, value.clamp(0, 2).toInt());
+}
 
 String _faDigits(int value) => value.toString()
     .replaceAll('0', '۰').replaceAll('1', '۱').replaceAll('2', '۲')
@@ -40,6 +53,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
   int _tickCount = 0, _boostTicks = 0;
   double _hazardZ = -13;
   bool _running = false, _done = false, _paused = false;
+  int _renderQuality = 1, _bestScore = 0;
   String _message = 'برای شروع مسابقه آماده‌ای؟';
   double _yaw = 0;
   double _swipeDistance = 0;
@@ -91,6 +105,66 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     nodes.addAll(_car(2.7, -10.5, _blue));
     return nodes;
   }
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreRaceSettings());
+  }
+
+  Future<void> _restoreRaceSettings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final quality = await _loadRenderQuality();
+      if (!mounted) return;
+      setState(() {
+        _renderQuality = quality;
+        _bestScore = prefs.getInt('gapino.speed_race.best.stage_${widget.stage}') ?? 0;
+      });
+    } catch (_) {
+      // The game remains playable with its balanced in-memory defaults.
+    }
+  }
+
+  Future<void> _changeRenderQuality(int value) async {
+    setState(() => _renderQuality = value);
+    try { await _saveRenderQuality(value); } catch (_) {}
+  }
+
+  Future<void> _saveRaceBestScore() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'gapino.speed_race.best.stage_${widget.stage}';
+      final previous = prefs.getInt(key) ?? 0;
+      final next = math.max(previous, _score);
+      await prefs.setInt(key, next);
+      if (mounted && next != _bestScore) setState(() => _bestScore = next);
+    } catch (_) {}
+  }
+
+  double get _renderPixelRatio => _renderQuality == 0 ? .62 : _renderQuality == 2 ? 1.0 : .82;
+  double get _renderMaxFrameRate => _renderQuality == 0 ? 30 : _renderQuality == 2 ? 60 : 45;
+
+  Widget _renderQualityControl() => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      const Text('کیفیت سه‌بعدی', style: TextStyle(color: Colors.white70, fontSize: 12)),
+      const SizedBox(width: 8),
+      DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          value: _renderQuality,
+          dropdownColor: const Color(0xFF211C30),
+          style: const TextStyle(color: _gold, fontSize: 12),
+          items: const [
+            DropdownMenuItem(value: 0, child: Text('اقتصادی')),
+            DropdownMenuItem(value: 1, child: Text('متعادل')),
+            DropdownMenuItem(value: 2, child: Text('بالا')),
+          ],
+          onChanged: (value) { if (value != null) unawaited(_changeRenderQuality(value)); },
+        ),
+      ),
+    ],
+  );
+
   void _start() {
     _timer?.cancel();
     setState(() { _lane=1; _hazard=0; _hazardZ=-13; _score=0; _time=45; _nitro=100; _combo=0; _tickCount=0; _boostTicks=0; _running=true; _done=false; _paused=false; _message='مسابقه آغاز شد؛ از موانع عبور کن.'; });
@@ -153,6 +227,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     _done = true;
     _message = why;
     final reward = raceScoreReward(completed: completed, score: _score);
+    unawaited(_saveRaceBestScore());
     if (completed) widget.onScore(reward);
   }
   void _nitroPress() { if (!_running || _nitro < 20 || _boostTicks > 0) return; setState(() { _boostTicks=10; _message='نیترو فعال شد!'; }); }
@@ -174,8 +249,9 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     ),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-        _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('زنجیره', _combo.toString()),
+        _stat('امتیاز', _score.toString()), _stat('زمان', _time.toString()), _stat('رکورد', _bestScore.toString()),
       ])),
+      _renderQualityControl(),
       Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: ColoredBox(color: const Color(0xFF141A27), child: GestureDetector(
@@ -191,7 +267,8 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
             _swipeDistance = 0;
           },
           child: SceneView.declarative(
-            exposure: 1.15, renderMode: SceneRenderMode.continuous, pixelRatio: .85,
+            exposure: 1.15, renderMode: SceneRenderMode.continuous, pixelRatio: _renderPixelRatio,
+            maxFrameRate: _renderMaxFrameRate,
             cameraBuilder: (_) => PerspectiveCamera(
               fovRadiansY: 58*math.pi/180,
               position: vm.Vector3(_yaw*5,5.6,10.8), target: vm.Vector3(0,.2,-4),
@@ -239,6 +316,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   bool _solved=false;
   bool _progressLoading = true;
   bool _progressSaveFailed = false;
+  int _renderQuality = 1;
   MysteryCaseEngine _engine = const MysteryCaseEngine();
   MysteryOutcome? _outcome;
   double _yaw=.65,_elevation=5.5,_radius=9.5,_scaleStartRadius=9.5;
@@ -298,7 +376,44 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   void initState() {
     super.initState();
     unawaited(_restoreProgress());
+    unawaited(_restoreMysteryRenderQuality());
   }
+
+  Future<void> _restoreMysteryRenderQuality() async {
+    try {
+      final quality = await _loadRenderQuality();
+      if (mounted) setState(() => _renderQuality = quality);
+    } catch (_) {}
+  }
+
+  Future<void> _changeMysteryRenderQuality(int value) async {
+    setState(() => _renderQuality = value);
+    try { await _saveRenderQuality(value); } catch (_) {}
+  }
+
+  double get _renderPixelRatio => _renderQuality == 0 ? .62 : _renderQuality == 2 ? 1.0 : .82;
+  double get _renderMaxFrameRate => _renderQuality == 0 ? 30 : _renderQuality == 2 ? 60 : 45;
+
+  Widget _renderQualityControl() => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      const Text('کیفیت سه‌بعدی', style: TextStyle(color: Colors.white70, fontSize: 12)),
+      const SizedBox(width: 8),
+      DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          value: _renderQuality,
+          dropdownColor: const Color(0xFF211C30),
+          style: const TextStyle(color: _gold, fontSize: 12),
+          items: const [
+            DropdownMenuItem(value: 0, child: Text('اقتصادی')),
+            DropdownMenuItem(value: 1, child: Text('متعادل')),
+            DropdownMenuItem(value: 2, child: Text('بالا')),
+          ],
+          onChanged: (value) { if (value != null) unawaited(_changeMysteryRenderQuality(value)); },
+        ),
+      ),
+    ],
+  );
 
   Future<void> _restoreProgress() async {
     try {
@@ -446,6 +561,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
         ? const Center(child:CircularProgressIndicator(color:_gold))
         : SafeArea(child:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:Text('پرونده ${_faDigits(widget.stage)} • ${_caseTitle}',style:const TextStyle(color:_gold,fontWeight:FontWeight.w900))),
+      _renderQualityControl(),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(24),
         child:GestureDetector(
@@ -458,7 +574,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           }),
           child:SceneView.declarative(
           key:_mysterySceneKey,
-          exposure:1.2,renderMode:SceneRenderMode.continuous,pixelRatio:.9,
+          exposure:1.2,renderMode:SceneRenderMode.continuous,pixelRatio:_renderPixelRatio,
+          maxFrameRate:_renderMaxFrameRate,
           cameraBuilder:(_){
             final camera = PerspectiveCamera(
               fovRadiansY:58*math.pi/180,
