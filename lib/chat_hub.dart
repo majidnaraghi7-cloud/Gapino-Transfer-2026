@@ -1570,9 +1570,32 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                       margin: const EdgeInsets.symmetric(vertical: 4),
                                       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
                                       decoration: BoxDecoration(
-                                        color: mine ? const Color(0xFF39305C) : _chatSurface,
-                                        borderRadius: BorderRadius.circular(17),
-                                        border: Border.all(color: mine ? _chatGold.withValues(alpha: .18) : Colors.white10),
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topRight,
+                                          end: Alignment.bottomLeft,
+                                          colors: mine
+                                              ? const [Color(0xFF49385F), Color(0xFF30253F)]
+                                              : const [Color(0xFF3A2931), Color(0xFF2A2026)],
+                                        ),
+                                        borderRadius: BorderRadius.only(
+                                          topLeft: const Radius.circular(18),
+                                          topRight: const Radius.circular(18),
+                                          bottomLeft: Radius.circular(mine ? 5 : 18),
+                                          bottomRight: Radius.circular(mine ? 18 : 5),
+                                        ),
+                                        border: Border.all(
+                                          color: mine
+                                              ? _chatGold.withValues(alpha: .28)
+                                              : Colors.white.withValues(alpha: .08),
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: (mine ? _chatGold : Colors.black)
+                                                .withValues(alpha: mine ? .07 : .16),
+                                            blurRadius: 13,
+                                            offset: const Offset(0, 5),
+                                          ),
+                                        ],
                                       ),
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
