@@ -93,8 +93,11 @@ class _WalletPageState extends State<WalletPage> {
       });
     } catch (e) {
       if (!mounted || version != _loadVersion) return;
+      if (ownerId != ApiService.instance.currentUser?['id']?.toString() ||
+          !ApiService.instance.isLoggedIn) {
         _showWalletUnavailable('حساب کاربری هنگام دریافت اطلاعات کیف پول تغییر کرد؛ دوباره تلاش کنید.');
         return;
+      }
       setState(() {
         _loading = false;
         _error = e.toString().replaceFirst('Exception: ', '');
