@@ -167,7 +167,7 @@ class GodotGameBridge {
             !validScore ||
             !validDuration ||
             !validSession ||
-            result.status != 'completed') {
+            !const {'completed', 'failed'}.contains(result.status)) {
           throw const FormatException(
             'پاسخ بازی ناقص است یا با نشست فعال مطابقت ندارد.',
           );
