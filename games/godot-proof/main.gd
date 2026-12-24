@@ -578,10 +578,8 @@ func _infer_suspect_from_evidence() -> Dictionary:
 		scores["manager"] = int(scores["manager"]) + 2
 	if interview_progress.has("guest_phone") and collected.has("phone"):
 		scores["guest"] = int(scores["guest"]) + 2
-	if interview_progress.has("guest_photo") and collected.has("photo"):
-		scores["guest"] = int(scores["guest"]) + 1
-	if interview_progress.has("staff_case") and collected.has("case"):
-		scores["staff"] = int(scores["staff"]) + 1
+	# Photo presence and a tampered case establish context, not a contradiction
+	# against either suspect; they must not increase accusation scores.
 	if interview_progress.has("staff_glass") and collected.has("glass"):
 		scores["staff"] = int(scores["staff"]) + 2
 
