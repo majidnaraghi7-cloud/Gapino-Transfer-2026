@@ -353,9 +353,9 @@ class _PremiumNavigationBar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 9),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
       decoration: BoxDecoration(
-        color: const Color(0xF01B1419),
+        color: const Color(0xF51A1217),
         borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: Colors.white.withValues(alpha: .10)),
+        border: Border.all(color: Colors.white.withValues(alpha: .075)),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 8))],
       ),
       child: Row(
@@ -372,7 +372,7 @@ class _PremiumNavigationBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(17),
-                  gradient: selected ? const LinearGradient(colors: [Color(0xFF8E2937), Color(0xFF3A202B)]) : null,
+                  gradient: selected ? const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF9A3944), Color(0xFF542630)]) : null,
                   border: selected ? Border.all(color: const Color(0xFFE56B72).withValues(alpha: .34)) : null,
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -434,15 +434,15 @@ class PremiumCard extends StatelessWidget {
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xFF302344), Color(0xFF191323)],
+        colors: [Color(0xFF38232A), Color(0xFF1B1419)],
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
       ),
       borderRadius: BorderRadius.circular(23),
-      border: Border.all(color: gold.withValues(alpha: 0.27)),
+      border: Border.all(color: gold.withValues(alpha: 0.19)),
       boxShadow: [
         BoxShadow(color: Colors.black.withValues(alpha: .24), blurRadius: 21, offset: const Offset(0, 8)),
-        BoxShadow(color: purple.withValues(alpha: 0.08), blurRadius: 18),
+        BoxShadow(color: purple.withValues(alpha: 0.055), blurRadius: 18),
       ],
     ),
     child: Material(
