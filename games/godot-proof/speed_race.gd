@@ -16,6 +16,12 @@ var hud_status: Label
 var left_button: Button
 var right_button: Button
 var start_button: Button
+var pause_button: Button
+var accelerate_button: Button
+var brake_button: Button
+var accelerating := false
+var braking := false
+var paused := false
 var elapsed := 0.0
 var score := 0
 var speed := 16.0
@@ -145,7 +151,14 @@ func _build_hud() -> void:
 	layer.add_child(hud_status)
 	left_button = _make_button(layer, "◀", Vector2(24, 440), Vector2(100, 72), _move_left)
 	right_button = _make_button(layer, "▶", Vector2(140, 440), Vector2(100, 72), _move_right)
+	accelerate_button = _make_button(layer, "گاز +", Vector2(270, 440), Vector2(112, 72), Callable())
+	brake_button = _make_button(layer, "ترمز", Vector2(394, 440), Vector2(112, 72), Callable())
+	pause_button = _make_button(layer, "توقف", Vector2(518, 440), Vector2(112, 72), _toggle_pause)
 	start_button = _make_button(layer, "شروع مسابقه", Vector2(690, 440), Vector2(240, 72), _start_race)
+	accelerate_button.button_down.connect(func(): accelerating = true)
+	accelerate_button.button_up.connect(func(): accelerating = false)
+	brake_button.button_down.connect(func(): braking = true)
+	brake_button.button_up.connect(func(): braking = false)
 	_update_hud()
 
 func _make_button(parent: Node, caption: String, position: Vector2, size: Vector2, action: Callable) -> Button:
@@ -162,6 +175,10 @@ func _start_race() -> void:
 	for hazard in get_tree().get_nodes_in_group("race_hazards"):
 		hazard.queue_free()
 	elapsed = 0.0
+	accelerating = false
+	braking = false
+	paused = false
+	pause_button.text = "توقف"
 	score = 0
 	speed = 16.0
 	spawn_timer = 0.45
@@ -169,10 +186,27 @@ func _start_race() -> void:
 	player.position.x = LANES[player_lane]
 	running = true
 	finished = false
+	pause_button.disabled = false
 	start_button.text = "در حال مسابقه"
 	start_button.disabled = true
 	hud_status.text = "با لمس چپ و راست یا کشیدن انگشت، مسیر را عوض کن."
 	_update_hud()
+
+func _toggle_pause() -> void:
+	if finished:
+		return
+	if running:
+		running = false
+		paused = true
+		accelerating = false
+		braking = false
+		pause_button.text = "ادامه"
+		hud_status.text = "مسابقه متوقف شد؛ برای ادامه لمس کن."
+	elif paused:
+		running = true
+		paused = false
+		pause_button.text = "توقف"
+		hud_status.text = "مسابقه ادامه یافت."
 
 func _move_left() -> void:
 	_change_lane(-1)
@@ -228,7 +262,12 @@ func _physics_process(delta: float) -> void:
 	if not running:
 		return
 	elapsed += delta
-	speed = minf(29.0, 16.0 + elapsed * 0.32)
+	var target_speed := minf(29.0, 16.0 + elapsed * 0.32)
+	if accelerating:
+		target_speed = minf(34.0, target_speed * 1.22)
+	if braking:
+		target_speed = maxf(8.0, target_speed * 0.58)
+	speed = move_toward(speed, target_speed, 12.0 * delta)
 	spawn_timer -= delta
 	if spawn_timer <= 0.0:
 		_spawn_hazard()
@@ -251,6 +290,10 @@ func _finish_race(completed: bool) -> void:
 		return
 	finished = true
 	running = false
+	paused = false
+	accelerating = false
+	braking = false
+	pause_button.disabled = true
 	start_button.disabled = false
 	start_button.text = "مسابقه دوباره"
 	if completed:
