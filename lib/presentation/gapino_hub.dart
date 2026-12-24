@@ -322,7 +322,10 @@ class _NextExperience extends StatelessWidget {
   const _NextExperience({required this.onTap});
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'انتخاب تجربه بعدی، مسابقه سرعت یا پرونده مرموز',
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
@@ -349,7 +352,7 @@ class _NextExperience extends StatelessWidget {
         ]),
       ),
     ),
-  );
+  ));
 }
 
 class GapinoGamesHub extends StatelessWidget {
