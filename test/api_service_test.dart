@@ -129,14 +129,14 @@ void main() {
 
   test('profile update rejects a display name longer than 80 characters', () async {
     await expectLater(
-      api.updateMyProfile(displayName: 'a' * 81, bio: '', avatarUrl: ''),
+      api.updateMyProfile(displayName: List.filled(81, 'a').join(), bio: '', avatarUrl: ''),
       throwsA(isA<ArgumentError>()),
     );
   });
 
   test('profile update rejects a bio longer than 300 characters', () async {
     await expectLater(
-      api.updateMyProfile(displayName: 'Valid Name', bio: 'b' * 301, avatarUrl: ''),
+      api.updateMyProfile(displayName: 'Valid Name', bio: List.filled(301, 'b').join(), avatarUrl: ''),
       throwsA(isA<ArgumentError>()),
     );
   });
