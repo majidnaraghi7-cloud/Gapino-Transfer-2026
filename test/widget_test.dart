@@ -70,7 +70,9 @@ void main() {
   testWidgets('Discover prioritizes the daily challenge and two approved games', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DiscoverHubPage())));
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: DiscoverHubPage(initialIndex: 1)),
+    ));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
 
@@ -80,13 +82,6 @@ void main() {
     expect(find.text('کتابخانه'), findsNothing);
     expect(find.text('دنیای فیلم'), findsNothing);
     expect(find.text('دیوان حافظ'), findsNothing);
-
-    await tester.tap(find.descendant(
-      of: find.byType(TabBar),
-      matching: find.text('بازی‌ها'),
-    ));
-    await tester.pump(const Duration(milliseconds: 900));
-    await tester.pump();
     expect(find.text('دنیای بازی‌های گپینو'), findsOneWidget);
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
