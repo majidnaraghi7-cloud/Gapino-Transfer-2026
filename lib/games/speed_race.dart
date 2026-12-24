@@ -57,9 +57,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         final usingNitro = _nitroActive;
         _seconds--;
         _trafficLane = _random.nextInt(3);
-        if (_random.nextInt(3) == 0) _rivalLane = _random.nextInt(3);
+        _advanceRival();
         _score += _nitroActive ? 5 + _engineLevel : 2 + _engineLevel;
-        _rivalScore += 2 + widget.stage;
         if (_driftTicks > 0) {
           _score += 4 + _handlingLevel;
           _driftTicks--;
@@ -100,6 +99,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _garageCredits += _lastReward;
       widget.onScore(_score ~/ 3 + 20);
     }
+  }
+
+  void _advanceRival() {
+    final difficulty = widget.stage.clamp(1, 4).toInt();
+    if (_random.nextInt(5) < difficulty) {
+      final nextLanes = [0, 1, 2].where((lane) => lane != _rivalLane).toList();
+      _rivalLane = nextLanes[_random.nextInt(nextLanes.length)];
+    }
+    _rivalScore += 1 + difficulty;
   }
 
   void _changeLane(int lane) {
