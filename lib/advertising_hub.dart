@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'api_service.dart';
 
 /// Offline-first advertising entry point. Drafts stay on this device until
 /// the account and API are connected; no payment or publication is implied.
@@ -17,6 +18,12 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   static const _panel = Color(0xFF24171D);
   List<Map<String, dynamic>> _drafts = [];
   bool _loading = true;
+  String get _draftsKey {
+    final userId = ApiService.instance.currentUser?['id']?.toString();
+    return userId == null || userId.isEmpty
+        ? 'gapino_ad_drafts_guest'
+        : 'gapino_ad_drafts_$userId';
+  }
 
   @override
   void initState() {
@@ -26,7 +33,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
 
   Future<void> _loadDrafts() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('gapino_ad_drafts');
+    final raw = prefs.getString(_draftsKey);
     if (raw != null) {
       try {
         _drafts = (jsonDecode(raw) as List)
@@ -41,7 +48,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   Future<void> _saveDraft(Map<String, dynamic> draft) async {
     final prefs = await SharedPreferences.getInstance();
     _drafts.insert(0, draft);
-    await prefs.setString('gapino_ad_drafts', jsonEncode(_drafts));
+    await prefs.setString(_draftsKey, jsonEncode(_drafts));
     if (mounted) setState(() {});
   }
 
@@ -91,9 +98,23 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
       ),
     );
     if (ok == true) {
+      final imageUrl = image.text.trim();
+      final imageUri = imageUrl.isEmpty ? null : Uri.tryParse(imageUrl);
+      if (imageUrl.isNotEmpty &&
+          (imageUri == null || imageUri.scheme != 'https' ||
+           imageUri.host.isEmpty || imageUri.userInfo.isNotEmpty ||
+           imageUrl.length > 2048)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('نشانی تصویر باید HTTPS معتبر باشد.')),
+          );
+        }
+        title.dispose(); description.dispose(); image.dispose();
+        return;
+      }
       await _saveDraft({
         'title': title.text.trim(), 'description': description.text.trim(),
-        'image_url': image.text.trim(), 'duration_hours': duration,
+        'image_url': imageUrl, 'duration_hours': duration,
         'created_at': DateTime.now().toIso8601String(), 'status': 'draft',
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پیش‌نویس آگهی روی گوشی ذخیره شد.')));
