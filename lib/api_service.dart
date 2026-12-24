@@ -62,33 +62,48 @@ class ApiService {
   bool get isLoggedIn => _token != null && _token!.isNotEmpty;
 
   Future<void> restore() async {
-    // Never retain an in-memory account when the persisted profile is absent.
-    currentUser = null;
+    // Restoring persisted credentials is asynchronous. A login or logout may
+    // complete while preferences are loading, so publish the restored values
+    // only if the session generation is still the one that started this read.
+    final restoreVersion = _sessionVersion;
     final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString('gapino_token');
+    if (_sessionVersion != restoreVersion) return;
+
+    final restoredToken = prefs.getString('gapino_token');
     final raw = prefs.getString('gapino_user');
+    Map<String, dynamic>? restoredUser;
+    var invalidCache = false;
     if (raw != null) {
       try {
         final decoded = jsonDecode(raw);
         if (decoded is Map<String, dynamic> &&
             decoded['id'] != null &&
             decoded['id'].toString().isNotEmpty) {
-          currentUser = decoded;
+          restoredUser = decoded;
         } else {
-          throw const FormatException('Invalid cached user profile');
+          invalidCache = true;
         }
       } catch (_) {
-        // A corrupt local profile must not crash app startup or leave a
-        // token active without a known account identity.
-        _token = null;
-        currentUser = null;
-        await prefs.remove('gapino_token');
-        await prefs.remove('gapino_user');
+        invalidCache = true;
       }
-    } else if (_token != null) {
-      _token = null;
-      await prefs.remove('gapino_token');
     }
+
+    if (invalidCache || (raw == null && restoredToken != null)) {
+      // Do not let cleanup from an old restore erase credentials written by
+      // a newer login while the preference operation was in flight.
+      if (_sessionVersion != restoreVersion) return;
+      await prefs.remove('gapino_token');
+      if (_sessionVersion != restoreVersion) return;
+      await prefs.remove('gapino_user');
+      if (_sessionVersion != restoreVersion) return;
+      _token = null;
+      currentUser = null;
+      return;
+    }
+
+    if (_sessionVersion != restoreVersion) return;
+    _token = restoredToken;
+    currentUser = restoredUser;
     if (isLoggedIn && currentUser != null) unawaited(flushOutbox());
   }
 
