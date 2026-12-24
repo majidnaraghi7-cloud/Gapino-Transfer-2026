@@ -73,16 +73,17 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
     });
   }
 
-  Future<void> _saveDraft(Map<String, dynamic> draft) async {
+  Future<bool> _saveDraft(Map<String, dynamic> draft) async {
     // Never carry drafts loaded for one account into another account's bucket.
     final ownerKey = _activeDraftsKey;
-    if (ownerKey != _draftsKey) return;
+    if (ownerKey != _draftsKey) return false;
     final prefs = await SharedPreferences.getInstance();
-    if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return;
+    if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return false;
     final nextDrafts = [draft, ..._drafts];
     await prefs.setString(ownerKey, jsonEncode(nextDrafts));
     if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return;
     setState(() => _drafts = nextDrafts);
+    return true;
   }
 
   Future<void> _newAd() async {
@@ -145,12 +146,17 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
         title.dispose(); description.dispose(); image.dispose();
         return;
       }
-      await _saveDraft({
+      final saved = await _saveDraft({
         'title': title.text.trim(), 'description': description.text.trim(),
         'image_url': imageUrl, 'duration_hours': duration,
         'created_at': DateTime.now().toIso8601String(), 'status': 'draft',
       });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پیش‌نویس آگهی روی گوشی ذخیره شد.')));
+      if (mounted) {
+        final message = saved
+            ? 'پیش‌نویس آگهی روی گوشی ذخیره شد.'
+            : 'حساب کاربری تغییر کرده است؛ پیش‌نویس ذخیره نشد. دوباره تلاش کنید.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
     }
     title.dispose(); description.dispose(); image.dispose();
   }
