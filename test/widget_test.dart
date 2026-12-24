@@ -82,8 +82,16 @@ void main() {
     // Verify the drawer while it is still open; after selecting a route
     // the drawer animates off-screen and its closed position is not a valid
     // measure of the RTL opening edge.
-    final drawerRect = tester.getRect(find.byType(Drawer));
-    final scaffoldRect = tester.getRect(find.byType(Scaffold).first);
+    final drawerFinder = find.byType(Drawer);
+    final drawerRect = tester.getRect(drawerFinder);
+    // Use the Scaffold that actually owns this Drawer; the first Scaffold in
+    // the widget tree can belong to a nested destination and have a different
+    // width from the root navigation shell.
+    final ownerScaffold = find.ancestor(
+      of: drawerFinder,
+      matching: find.byType(Scaffold),
+    ).first;
+    final scaffoldRect = tester.getRect(ownerScaffold);
     expect(drawerRect.right, closeTo(scaffoldRect.right, 1));
     expect(drawerRect.left, greaterThanOrEqualTo(scaffoldRect.left));
 
