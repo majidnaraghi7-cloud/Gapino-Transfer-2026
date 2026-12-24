@@ -388,7 +388,7 @@ class Real3DMysteryCasePage extends StatefulWidget {
   final int stage;
   @override State<Real3DMysteryCasePage> createState()=>_Real3DMysteryCasePageState();
 }
-class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
+class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with WidgetsBindingObserver {
   late final MysteryCaseProgressStore _progressStore =
       MysteryCaseProgressStore(
     ownerId: ApiService.instance.currentUser?['id']?.toString(),
@@ -461,8 +461,18 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_restoreProgress());
     unawaited(_restoreMysteryRenderQuality());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _saveProgress();
+    }
   }
 
   Future<void> _restoreMysteryRenderQuality() async {
@@ -654,6 +664,13 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
       _engine=_engine.collectEvidence(_clueIds[i]);
     });
     _saveProgress();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _saveProgress();
+    super.dispose();
   }
 
   Future<void> _pauseCase() async {
