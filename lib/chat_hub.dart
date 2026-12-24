@@ -20,6 +20,7 @@ class _ChatHubPageState extends State<ChatHubPage> {
   bool _loading = true;
   bool _busy = false;
   bool _outboxSyncIssue = false;
+  bool _retryingOutbox = false;
   bool _partialLoadIssue = false;
   String? _error;
   List<Map<String, dynamic>> _rooms = [];
@@ -114,6 +115,27 @@ class _ChatHubPageState extends State<ChatHubPage> {
         _outboxSyncIssue = _api.hasPendingOutboxSyncIssue;
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _retryOutboxSync() async {
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (_retryingOutbox || ownerId == null || ownerId.isEmpty || !_api.isLoggedIn) return;
+    setState(() => _retryingOutbox = true);
+    try {
+      await _api.flushOutbox();
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
+      final hasIssue = _api.hasPendingOutboxSyncIssue;
+      setState(() => _outboxSyncIssue = hasIssue);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(hasIssue
+            ? 'همگام‌سازی هنوز کامل نشده است؛ پیام‌های در صف حفظ شده‌اند.'
+            : 'تلاش برای همگام‌سازی پیام‌ها انجام شد.'),
+      ));
+    } finally {
+      if (mounted && ownerId == _api.currentUser?['id']?.toString()) {
+        setState(() => _retryingOutbox = false);
+      }
     }
   }
 
@@ -588,15 +610,23 @@ class _ChatHubPageState extends State<ChatHubPage> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: _chatGold.withOpacity(0.45)),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.sync_problem_rounded, color: _chatGold, size: 18),
-                SizedBox(width: 8),
-                Expanded(
+                const Icon(Icons.sync_problem_rounded, color: _chatGold, size: 18),
+                const SizedBox(width: 8),
+                const Expanded(
                   child: Text(
-                    'همگام‌سازی بعضی پیام‌های در انتظار کامل نشد؛ اتصال را بررسی و صفحه را تازه‌سازی کن.',
+                    'همگام‌سازی بعضی پیام‌های در انتظار کامل نشد؛ اتصال را بررسی و دوباره تلاش کن.',
                     style: TextStyle(color: Colors.white70, fontSize: 12),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'تلاش دوباره برای ارسال پیام‌های در صف',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _retryingOutbox ? null : _retryOutboxSync,
+                  icon: _retryingOutbox
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _chatGold))
+                      : const Icon(Icons.refresh_rounded, color: _chatGold, size: 19),
                 ),
               ],
             ),
