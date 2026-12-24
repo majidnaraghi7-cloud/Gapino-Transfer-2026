@@ -47,6 +47,8 @@ jobs:
         run: php -l backend/public/index.php
       - name: Validate PHP source files
         run: find backend -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run backend security regression contracts
+        run: php backend/tests/security_contract.php
 
   flutter:
     runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}
