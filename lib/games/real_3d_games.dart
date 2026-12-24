@@ -6,6 +6,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'mystery_case_engine.dart';
 import 'mystery_case_progress_store.dart';
 import '../gold_hub.dart';
+import '../game_branding.dart';
 import '../api_service.dart';
 
 const _bg = Color(0xFF080A13);
@@ -181,6 +182,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
           Expanded(child: FilledButton.icon(onPressed: _running ? null : _start, icon: const Icon(Icons.flag), label: Text(_done ? 'مسابقه دوباره' : 'شروع مسابقه'))),
         ]),
       ])),
+      const GameBrandFooter(),
     ])),
   );
   Widget _stat(String a,String b)=>Column(children:[Text(a,style:const TextStyle(color:Colors.white54,fontSize:11)),Text(b,style:const TextStyle(color:_gold,fontSize:21,fontWeight:FontWeight.w900))]);
@@ -482,6 +484,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           style:const TextStyle(color:_gold),
         ),
       ]))),
+      const GameBrandFooter(),
     ])),
   );
 }

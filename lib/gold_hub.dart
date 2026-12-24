@@ -51,26 +51,15 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
   @override
   void initState() {
     super.initState();
-    // Do not call the remote API for a signed-out visitor.
-    _plans = ApiService.instance.isLoggedIn
-        ? Future<List<Map<String, dynamic>>>.sync(
-            () => ApiService.instance.goldPlans(),
-          )
-        : Future<List<Map<String, dynamic>>>.value(
-            const <Map<String, dynamic>>[],
-          );
+    // The plan catalogue is public; account sign-in is only needed for wallet actions.
+    _plans = Future<List<Map<String, dynamic>>>.sync(
+      () => ApiService.instance.goldPlans(),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final api = ApiService.instance;
-    if (!api.isLoggedIn) {
-      return const _GoldMessage(
-        icon: Icons.lock_outline_rounded,
-        title: 'ورود به حساب لازم است',
-        message: 'برای مشاهده طرح‌های اشتراک، ابتدا وارد حساب گپینو شوید.',
-      );
-    }
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _plans,
       builder: (context, snapshot) {

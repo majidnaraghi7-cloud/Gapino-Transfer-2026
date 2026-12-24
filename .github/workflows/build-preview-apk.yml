@@ -60,6 +60,9 @@ jobs:
               p.write_text(s[:end + 1] + metadata + s[end + 1:])
           PY
 
+      - name: Generate the original Gapino launcher icon
+        run: dart run flutter_launcher_icons
+
       # This is an installable UI/offline preview, not a production-connected release.
       - name: Build debug preview APK
         run: flutter build apk --debug --dart-define="API_BASE_URL="

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'wallet_state.dart';
 import 'gold_hub.dart';
+import 'game_branding.dart';
 
 const _stageGold = Color(0xFFFFC857);
 const _stageBg = Color(0xFF100D1B);
@@ -23,6 +24,7 @@ class _GameStagesPageState extends State<GameStagesPage> {
   List<Map<String, dynamic>> _stages = [];
   Set<int> _unlocked = {};
   int _loadVersion = 0;
+  bool _guestMode = false;
 
   @override
   void initState() {
@@ -36,14 +38,21 @@ class _GameStagesPageState extends State<GameStagesPage> {
     if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
       if (!mounted) return;
       setState(() {
-        _stages = [];
-        _unlocked = {};
+        _guestMode = true;
+        _stages = [
+          {
+            'stage': 1,
+            'title': widget.gameCode == 'speed_race' ? 'مسیر آغازین رایگان' : 'پروندهٔ آغازین رایگان',
+            'cost': 0,
+          },
+        ];
+        _unlocked = {1};
         _loading = false;
-        _error = 'برای مشاهده مراحل، ابتدا وارد حساب گپینو شوید.';
+        _error = null;
       });
       return;
     }
-    setState(() { _loading = true; _error = null; });
+    setState(() { _guestMode = false; _loading = true; _error = null; });
     try {
       final result = await ApiService.instance.gameStages();
       final catalog = Map<String, dynamic>.from(result['catalog'] as Map);
@@ -82,10 +91,16 @@ class _GameStagesPageState extends State<GameStagesPage> {
   Future<void> _openStage(Map<String, dynamic> stageInfo) async {
     if (_busy) return;
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
-    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) return;
     final stage = int.tryParse(stageInfo['stage']?.toString() ?? '') ?? 0;
     final cost = int.tryParse(stageInfo['cost']?.toString() ?? '') ?? 0;
     if (stage < 1) return;
+    if (_guestMode) {
+      if (stage == 1 && _unlocked.contains(1)) {
+        Navigator.pop(context, 1);
+      }
+      return;
+    }
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) return;
     if (_unlocked.contains(stage)) {
       Navigator.pop(context, stage);
       return;
@@ -173,9 +188,11 @@ class _GameStagesPageState extends State<GameStagesPage> {
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const Text(
-                    'بازشدن مراحل با کیف پول مشترک گپینو انجام می‌شود. هزینه و وضعیت بازشدن از سرور دریافت می‌شود.',
-                    style: TextStyle(color: Colors.white70, height: 1.7),
+                  Text(
+                    _guestMode
+                        ? 'حالت مهمان فعال است؛ مرحلهٔ اول هر بازی رایگان و بدون ساخت حساب قابل آزمایش است. برای مراحل بعدی و ذخیرهٔ حسابی، وارد گپینو شوید.'
+                        : 'بازشدن مراحل با کیف پول مشترک گپینو انجام می‌شود. هزینه و وضعیت بازشدن از سرور دریافت می‌شود.',
+                    style: const TextStyle(color: Colors.white70, height: 1.7),
                   ),
                   const SizedBox(height: 12),
                   for (final item in _stages)
@@ -190,9 +207,11 @@ class _GameStagesPageState extends State<GameStagesPage> {
                         ),
                         title: Text((item['title'] ?? 'مرحله').toString()),
                         subtitle: Text(
-                          _unlocked.contains(int.tryParse(item['stage'].toString()) ?? 0)
-                              ? 'باز است'
-                              : '${item['cost']} سکه',
+                          _guestMode
+                              ? 'رایگان • حالت مهمان'
+                              : _unlocked.contains(int.tryParse(item['stage'].toString()) ?? 0)
+                                  ? 'باز است'
+                                  : '${item['cost']} سکه',
                           style: const TextStyle(color: Colors.white60),
                         ),
                         trailing: _busy
@@ -208,6 +227,8 @@ class _GameStagesPageState extends State<GameStagesPage> {
                               ),
                       ),
                     ),
+                  const SizedBox(height: 26),
+                  const GameBrandFooter(),
                 ],
               ),
   );

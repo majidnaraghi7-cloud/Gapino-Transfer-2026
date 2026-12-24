@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'games/real_3d_games.dart';
 import 'game_stages_page.dart';
+import 'gold_hub.dart';
+import 'game_branding.dart';
 
 const _ink = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
@@ -20,6 +22,21 @@ class BoardGamesHubPage extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.tonalIcon(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(builder: (_) => const GoldHubPage()),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF3B3020),
+                foregroundColor: _gold,
+              ),
+              icon: const Icon(Icons.workspace_premium_rounded),
+              label: const Text('گپینو گلد • بسته‌ها و کیف پول'),
+            ),
+          ),
+          const SizedBox(height: 14),
           const Text(
             'GAPINO • GAME STUDIO',
             style: TextStyle(
@@ -171,6 +188,8 @@ class BoardGamesHubPage extends StatelessWidget {
               label: const Text('مراحل و بازکردن پرونده‌ها'),
             ),
           ),
+          const SizedBox(height: 26),
+          const GameBrandFooter(),
         ],
       ),
     ),

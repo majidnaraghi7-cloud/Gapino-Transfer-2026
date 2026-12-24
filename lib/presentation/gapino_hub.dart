@@ -174,7 +174,7 @@ class _TopBar extends StatelessWidget {
         gradient: const LinearGradient(colors: [_gold, Color(0xFFC68B42)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         boxShadow: [BoxShadow(color: _gold.withValues(alpha: .22), blurRadius: 22, offset: const Offset(0, 7))],
       ),
-      child: const Icon(Icons.bolt_rounded, color: _ink, size: 29),
+      child: Image.asset('assets/gapino_launcher.png', fit: BoxFit.contain),
     ),
     const SizedBox(width: 12),
     const Expanded(child: Column(
@@ -231,9 +231,11 @@ class _CinematicHero extends StatelessWidget {
             child: const Text('THE PREMIUM WORLD', style: TextStyle(color: _gold, fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
           ),
           const Spacer(),
-          const Text('فراتر از\\nیک اپلیکیشن معمولی', style: TextStyle(fontSize: 28, height: 1.28, fontWeight: FontWeight.w900, color: Colors.white)),
-          const SizedBox(height: 8),
-          const Text('بازی، سرگرمی و کشف دنیایی تازه؛ همه در گپینو.', style: TextStyle(fontSize: 12, color: Color(0xFFD0D4E7), height: 1.7)),
+          const Text('فراتر از یک اپلیکیشن؛\\nدنیایی برای ارتباط، بازی و یادگیری', style: TextStyle(fontSize: 25, height: 1.38, fontWeight: FontWeight.w900, color: Colors.white)),
+          const SizedBox(height: 7),
+          const Text('More than an app — a world to connect, play, and learn.', style: TextStyle(fontSize: 10, letterSpacing: .15, color: _gold, height: 1.6, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          const Text('یک تجربهٔ یکپارچه برای ارتباط، سرگرمی و کشف.', style: TextStyle(fontSize: 12, color: Color(0xFFD0D4E7), height: 1.7)),
           const SizedBox(height: 12),
           SizedBox(
             height: 40,

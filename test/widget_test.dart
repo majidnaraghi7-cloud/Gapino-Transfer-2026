@@ -9,6 +9,8 @@ import 'package:gapino/chat_hub.dart';
 import 'package:gapino/revenue_hub.dart';
 import 'package:gapino/gold_hub.dart';
 import 'package:gapino/board_games_hub.dart';
+import 'package:gapino/game_stages_page.dart';
+import 'package:gapino/game_branding.dart';
 import 'package:gapino/presentation/gapino_hub.dart';
 import 'package:gapino/advertising_hub.dart';
 import 'package:gapino/api_service.dart';
@@ -59,6 +61,8 @@ void main() {
     expect(find.text('گفتگو'), findsOneWidget);
     expect(find.text('آگهی‌ها'), findsOneWidget);
     expect(find.text('گفتگوها'), findsOneWidget);
+    expect(find.textContaining('فراتر از یک اپلیکیشن'), findsOneWidget);
+    expect(find.textContaining('More than an app'), findsOneWidget);
   });
 
   testWidgets('Discover prioritizes the daily challenge and two approved games', (WidgetTester tester) async {
@@ -149,7 +153,7 @@ void main() {
 
     expect(find.text('اشتراک Gold'), findsOneWidget);
     expect(find.text('کیف پول و تراکنش‌ها'), findsOneWidget);
-    expect(find.text('ورود به حساب لازم است'), findsOneWidget);
+    expect(find.text('ورود به حساب لازم است'), findsNothing);
   });
 
   testWidgets('Ads destination stays focused on ads and services, not duplicate Gold sales', (WidgetTester tester) async {
@@ -196,12 +200,57 @@ void main() {
     expect(find.text('دنیای بازی‌های گپینو'), findsOneWidget);
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
+    expect(find.text('گپینو گلد • بسته‌ها و کیف پول'), findsOneWidget);
+    expect(find.text('Majid Naraghizadeh'), findsOneWidget);
     expect(find.text('منچ سلطنتی'), findsNothing);
     expect(find.text('شطرنج کلاسیک'), findsNothing);
     expect(find.text('حکم چهارنفره'), findsNothing);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+
+  testWidgets('Guest can open the free first stage without signing in', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await ApiService.instance.restore();
+    int? openedStage;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () async {
+                openedStage = await Navigator.of(context).push<int>(
+                  MaterialPageRoute(
+                    builder: (_) => const GameStagesPage(
+                      gameCode: 'speed_race',
+                      gameTitle: 'مسابقه سرعت',
+                    ),
+                  ),
+                );
+              },
+              child: const Text('آزمایش بازی'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('آزمایش بازی'));
+    await tester.pumpAndSettle();
+    expect(find.text('مسیر آغازین رایگان'), findsOneWidget);
+    expect(find.text('رایگان • حالت مهمان'), findsOneWidget);
+    expect(find.text('Majid Naraghizadeh'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pumpAndSettle();
+    expect(openedStage, 1);
+  });
+
+  testWidgets('Game creator credit renders as a reusable branded footer', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: GameBrandFooter()),
+    ));
+    expect(find.text('Majid Naraghizadeh'), findsOneWidget);
   });
 
   testWidgets('Entertainment hub keeps Hafez as the only fortune feature', (WidgetTester tester) async {
