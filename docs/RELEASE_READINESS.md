@@ -8,12 +8,16 @@ release has been deployed.
 
 ## Verified CI baseline
 
-- QA workflow run 51555927717 passed on commit
-  `4644a053235000712acb5945ad5ec7e8bc94543b`.
-- Backend security contracts and PostgreSQL integration checks passed.
-- Flutter analysis and the Flutter test suite passed.
-- The admin center has a tested four-tab shell. The next UI regression test
-  covers its recoverable state when the API endpoint is not configured.
+- QA workflow run 51556397520 passed on commit
+  `5c74753caa7b1f205e7d1144d8cdc7a3a5ed562c`.
+- Flutter analysis passed and all 40 Flutter tests passed, including the
+  admin center's four-area loading shell and recoverable API-configuration
+  error/retry state.
+- Backend PHP validation, security regression contracts, and PostgreSQL
+  integration checks passed, including wallet, chat, group, marketplace,
+  report/block, and moderation coverage.
+- This verifies code and automated test behavior only; it does not verify a
+  production deployment, live payment, realtime transport, or device release.
 
 ## Seven product areas: current implementation boundaries
 
@@ -25,7 +29,7 @@ release has been deployed.
 | Discovery and content | Daily five-question challenge and locally stored score/streak | Server-backed leaderboard, cross-device progress and moderation workflow |
 | Advertising and marketplace | Account-scoped local drafts, HTTPS image validation, backend review/order safeguards | Complete publish-to-review-to-activation HTTP E2E and real payment confirmation |
 | Gold and wallet | Plan display, wallet APIs and ledger integration tests | Payment gateway, signed callbacks, reconciliation and refund handling |
-| Admin, support and security | Admin role checks, report rate limits, one-time moderation decisions, audit records | Broader admin UI/API E2E, permissions matrix and operational support workflow |
+| Admin, support and security | Admin role checks, report rate limits, one-time moderation decisions, audit records, tested admin loading and recoverable API error states | Broader admin UI/API E2E, permissions matrix and operational support workflow |
 
 ## Production gates that remain closed
 
@@ -46,12 +50,13 @@ release has been deployed.
 
 ## Safe next sequence
 
-1. Keep checkout disabled until gateway and reconciliation tests exist.
-2. Add HTTP end-to-end coverage for marketplace publication and admin actions.
-3. Complete profile/privacy and account lifecycle widget/API tests.
-4. Design and test a server-backed discovery score/leaderboard contract.
-5. Select and validate a realtime messaging transport before replacing polling.
-6. Configure production infrastructure and the HTTPS API endpoint.
+1. Add HTTP end-to-end coverage for marketplace publication and admin actions.
+2. Complete profile/privacy and account lifecycle widget/API tests.
+3. Design and test a server-backed discovery score/leaderboard contract.
+4. Select and validate a realtime messaging transport before replacing polling.
+5. Configure production infrastructure and the HTTPS API endpoint.
+6. Keep checkout disabled until gateway, signed-callback and reconciliation
+   tests exist.
 7. Run the release APK workflow, install on a physical Android device, and
    complete acceptance checks before calling the app release-ready.
 
