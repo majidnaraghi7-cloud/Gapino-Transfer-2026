@@ -28,6 +28,41 @@ void main() {
     });
   });
 
+  group('game reward claim validation', () {
+    const validId = '550e8400-e29b-41d4-a716-446655440000';
+
+    test('accepts supported games with a canonical UUID', () {
+      expect(isValidGameRewardClaim(
+        game: 'speed_race', resultId: validId, completed: true, score: 420,
+      ), isTrue);
+      expect(isValidGameRewardClaim(
+        game: 'mystery_case', resultId: validId, completed: true, score: 80,
+      ), isTrue);
+    });
+
+    test('rejects malformed UUIDs, unsupported games and invalid scores', () {
+      expect(isValidGameRewardClaim(
+        game: 'speed_race', resultId: 'not-a-uuid-000000000000000000000000',
+        completed: true, score: 1,
+      ), isFalse);
+      expect(isValidGameRewardClaim(
+        game: 'unknown', resultId: validId, completed: true, score: 1,
+      ), isFalse);
+      expect(isValidGameRewardClaim(
+        game: 'speed_race', resultId: validId, completed: true, score: -1,
+      ), isFalse);
+      expect(isValidGameRewardClaim(
+        game: 'speed_race', resultId: validId, completed: true, score: 100001,
+      ), isFalse);
+    });
+
+    test('rejects an incomplete Mystery Case result', () {
+      expect(isValidGameRewardClaim(
+        game: 'mystery_case', resultId: validId, completed: false, score: 20,
+      ), isFalse);
+    });
+  });
+
   group('offline outbox entry validation', () {
     const validEntry = <String, dynamic>{
       'owner_user_id': 'account-a',
