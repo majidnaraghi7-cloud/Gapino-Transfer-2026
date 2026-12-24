@@ -662,6 +662,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
               const Text('روند امتیاز مسابقات اخیر', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
               _recentPerformanceChart(),
+              const SizedBox(height: 10),
+              const Text('روند امتیاز اخیر به تفکیک خودرو', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 5),
+              _recentCarPerformanceChart(),
               const SizedBox(height: 8),
               const Text('جدول رکوردهای برتر', style: TextStyle(color: Color(0xFFFF79B8), fontWeight: FontWeight.bold)),
               const SizedBox(height: 5),
@@ -830,6 +834,75 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         }),
       ),
     );
+  }
+
+  Widget _recentCarPerformanceChart() {
+    final rows = <Widget>[];
+    for (var carIndex = 0; carIndex < _cars.length; carIndex++) {
+      final recent = _raceHistory.where((entry) {
+        final parts = entry.split('|');
+        return parts.length >= 7 && int.tryParse(parts[6]) == carIndex;
+      }).take(4).toList().reversed.toList();
+      if (recent.isEmpty) {
+        rows.add(Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(children: [
+            Expanded(child: Text(_cars[carIndex], style: const TextStyle(color: Colors.white70, fontSize: 10))),
+            const Text('هنوز مسابقه‌ای ثبت نشده', style: TextStyle(color: Colors.white38, fontSize: 9)),
+          ]),
+        ));
+        continue;
+      }
+      final scores = recent.map((entry) {
+        final parts = entry.split('|');
+        return int.tryParse(parts[2]) ?? 0;
+      }).toList();
+      final maxScore = max(1, scores.reduce(max));
+      rows.add(Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_cars[carIndex], style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 66,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List.generate(scores.length, (index) {
+                final score = scores[index];
+                final parts = recent[index].split('|');
+                final stage = parts.length >= 2 ? parts[1] : '?';
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text('$score', style: const TextStyle(color: Colors.white60, fontSize: 8)),
+                        const SizedBox(height: 2),
+                        Container(
+                          height: 8.0 + (score / maxScore) * 34.0,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0xFFFFC857), Color(0xFFB52D78)],
+                            ),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text('م$stage', style: const TextStyle(color: Colors.white38, fontSize: 8)),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ]),
+      ));
+    }
+    return Column(children: rows);
   }
 
   Widget _localLeaderboard() {
