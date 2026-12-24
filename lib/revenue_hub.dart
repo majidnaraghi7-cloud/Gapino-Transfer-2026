@@ -646,19 +646,32 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   });
   Future<void> setStatus(String kind,String id,String status) async {
     if (busy) return;
-    if (kind == 'ads' && status == 'paid') {
-      message('تأیید پرداخت فقط از طریق callback امضاشده درگاه مجاز است.');
+    final ownerId = api.currentUser?['id']?.toString();
+    if (!api.isLoggedIn || ownerId == null || ownerId.isEmpty) {
+      message('برای انجام عملیات مدیریتی، ورود معتبر لازم است.');
       return;
+    }
+    if (!const {'ads','services'}.contains(kind) ||
+        id.trim().isEmpty ||
+        !const {'active','rejected','paused'}.contains(status)) {
+      message('نوع یا شناسه عملیات مدیریتی معتبر نیست.');
+      return;
+    }
+    if (kind == 'ads' && status == 'active') {
+      message('انتشار آگهی فقط پس از تأیید پرداخت در سمت سرور امکان‌پذیر است.');
     }
     setState(() => busy = true);
     try {
       await api.adminSetRevenueStatus(kind, id, status);
-      if (mounted) setState(() {
+      if (!mounted || ownerId != api.currentUser?['id']?.toString()) return;
+      setState(() {
         reload();
         _adminRevenueFuture = api.adminRevenue();
       });
     } catch (error) {
-      message(error.toString().replaceFirst('Exception: ', ''));
+      if (mounted && ownerId == api.currentUser?['id']?.toString()) {
+        message(error.toString().replaceFirst('Exception: ', ''));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
