@@ -120,4 +120,28 @@ void main() {
       throwsA(isA<StateError>()),
     );
   });
+  test('offline room messages retain enqueue order in the outbox', () async {
+    SharedPreferences.setMockInitialValues({
+      'gapino_token': 'account-a-token',
+      'gapino_user': '{"id":"account-a","display_name":"Account A"}',
+    });
+    await api.restore();
+
+    await api.sendRoomMessage('room-7', 'First message');
+    await api.sendRoomMessage('room-7', 'Second message');
+    await api.sendRoomMessage('room-7', 'Third message');
+
+    final prefs = await SharedPreferences.getInstance();
+    final queue = jsonDecode(prefs.getString('gapino_outbox')!) as List;
+
+    expect(
+      queue.map((item) => item['body']).toList(),
+      ['First message', 'Second message', 'Third message'],
+    );
+    expect(
+      queue.map((item) => item['client_message_id']).toSet(),
+      hasLength(3),
+    );
+  });
+
 }
