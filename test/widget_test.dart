@@ -74,8 +74,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
 
-    await tester.dragFrom(const Offset(429, 420), const Offset(-260, 0));
-    await tester.pump(const Duration(milliseconds: 450));
+    // Complete the RTL edge swipe so the drawer reaches its final open position.
+    await tester.dragFrom(const Offset(429, 420), const Offset(-420, 0));
+    await tester.pump(const Duration(milliseconds: 650));
     expect(find.text('دسترسی سریع'), findsOneWidget);
     expect(find.text('حساب من'), findsWidgets);
 
