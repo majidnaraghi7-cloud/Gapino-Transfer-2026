@@ -44,6 +44,7 @@ class ApiService {
   static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: '');
   String? _token;
   int _sessionVersion = 0;
+  Future<void> _sessionStorageQueue = Future<void>.value();
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
   bool _outboxSyncFailed = false;
@@ -167,23 +168,45 @@ class ApiService {
 
   Future<void> verifyOtp(String phone, String code) async {
     final result = await _request('POST', '/v1/auth/verify-otp', data: {'phone': phone, 'code': code});
-    ++_sessionVersion;
-    _token = result['token']?.toString();
-    currentUser = Map<String, dynamic>.from(result['user'] as Map);
-    final prefs = await SharedPreferences.getInstance();
-    try {
-      final tokenSaved = await prefs.setString('gapino_token', _token!);
-      final userSaved = await prefs.setString('gapino_user', jsonEncode(currentUser));
-      if (!tokenSaved || !userSaved) {
-        throw StateError('ذخیره امن نشست کاربری روی دستگاه انجام نشد.');
-      }
-    } catch (_) {
-      _token = null;
-      currentUser = null;
-      await prefs.remove('gapino_token');
-      await prefs.remove('gapino_user');
-      rethrow;
+    final sessionVersion = ++_sessionVersion;
+    final token = result['token']?.toString();
+    final user = Map<String, dynamic>.from(result['user'] as Map);
+    if (token == null || token.isEmpty) {
+      throw StateError('توکن نشست از سرور دریافت نشد.');
     }
+    _token = token;
+    currentUser = user;
+
+    // Serialize login persistence with logout cleanup. A delayed login write
+    // must never recreate credentials after a newer logout has completed.
+    final saveSession = _sessionStorageQueue.catchError((_) {}).then((_) async {
+      if (_sessionVersion != sessionVersion || _token != token ||
+          currentUser?['id']?.toString() != user['id']?.toString()) return;
+      final prefs = await SharedPreferences.getInstance();
+      if (_sessionVersion != sessionVersion || _token != token ||
+          currentUser?['id']?.toString() != user['id']?.toString()) return;
+      try {
+        final tokenSaved = await prefs.setString('gapino_token', token);
+        if (_sessionVersion != sessionVersion || _token != token) return;
+        final userSaved = await prefs.setString('gapino_user', jsonEncode(user));
+        if (_sessionVersion != sessionVersion || _token != token) return;
+        if (!tokenSaved || !userSaved) {
+          throw StateError('ذخیره امن نشست کاربری روی دستگاه انجام نشد.');
+        }
+      } catch (_) {
+        // Never clear a newer login while handling an older persistence error.
+        if (_sessionVersion == sessionVersion && _token == token) {
+          _token = null;
+          currentUser = null;
+          await prefs.remove('gapino_token');
+          await prefs.remove('gapino_user');
+        }
+        rethrow;
+      }
+    });
+    _sessionStorageQueue = saveSession;
+    await saveSession;
+    if (_sessionVersion != sessionVersion || _token != token) return;
     await flushOutbox();
   }
 
@@ -192,12 +215,16 @@ class ApiService {
     ++_sessionVersion;
     _token = null;
     currentUser = null;
-    final prefs = await SharedPreferences.getInstance();
-    final tokenRemoved = await prefs.remove('gapino_token');
-    final userRemoved = await prefs.remove('gapino_user');
-    if (!tokenRemoved || !userRemoved) {
-      throw StateError('پاک‌سازی کامل نشست ذخیره‌شده انجام نشد؛ برنامه را دوباره بازبینی کنید.');
-    }
+    final clearSession = _sessionStorageQueue.catchError((_) {}).then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      final tokenRemoved = await prefs.remove('gapino_token');
+      final userRemoved = await prefs.remove('gapino_user');
+      if (!tokenRemoved || !userRemoved) {
+        throw StateError('پاک‌سازی کامل نشست ذخیره‌شده انجام نشد؛ برنامه را دوباره بازبینی کنید.');
+      }
+    });
+    _sessionStorageQueue = clearSession;
+    await clearSession;
   }
 
   Future<List<Map<String, dynamic>>> rooms() async {
