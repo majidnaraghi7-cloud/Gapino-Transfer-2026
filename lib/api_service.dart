@@ -327,8 +327,14 @@ class ApiService {
     }
   }
   Future<void> _saveMessages(String kind, String id, String ownerId, List<Map<String, dynamic>> items) async {
+    // A response for a signed-out or replaced account must not write into the
+    // active messaging cache. The owner-scoped key is an additional boundary,
+    // not a substitute for checking the live session.
+    if (ownerId.isEmpty || currentUser?['id']?.toString() != ownerId || !isLoggedIn) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cacheKey(kind, id, ownerId), jsonEncode(items));
+    if (currentUser?['id']?.toString() != ownerId || !isLoggedIn) return;
+    final saved = await prefs.setString(_cacheKey(kind, id, ownerId), jsonEncode(items));
+    if (!saved) throw StateError('ذخیره پیام‌های دریافت‌شده در حافظه محلی انجام نشد.');
   }
 
   Future<List<Map<String, dynamic>>> _withPending(
