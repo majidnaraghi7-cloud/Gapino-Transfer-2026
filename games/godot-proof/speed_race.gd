@@ -70,6 +70,20 @@ func _build_world() -> void:
 	var line_material := _material(Color(0.86, 0.82, 0.7), 0.25, 0.35)
 	var gold_material := _material(Color(0.9, 0.62, 0.22), 0.78, 0.28)
 	var side_material := _material(Color(0.12, 0.15, 0.21), 0.45, 0.5)
+	var tower_material := _material(Color(0.045, 0.065, 0.105), 0.38, 0.42)
+	var window_material := _material(Color(0.95, 0.58, 0.22), 0.25, 0.3)
+	window_material.emission_enabled = true
+	window_material.emission = Color(0.9, 0.36, 0.08)
+	window_material.emission_energy_multiplier = 0.65
+	# Low-cost city silhouette: repeated modular towers, not expensive imported meshes.
+	for z in range(-38, 10, 8):
+		for side in [-1.0, 1.0]:
+			var height := rng.randf_range(3.2, 7.0)
+			var width := rng.randf_range(1.7, 2.8)
+			var x := side * rng.randf_range(7.0, 9.0)
+			_box(self, "CityTower", Vector3(x, height * 0.5 - 0.1, float(z)), Vector3(width, height, 3.2), tower_material)
+			for floor_index in range(1, 4):
+				_box(self, "TowerWindowBand", Vector3(x, float(floor_index) * height * 0.23, float(z) + 1.62), Vector3(width * 0.68, 0.055, 0.035), window_material)
 	_box(self, "Road", Vector3(0, -0.16, -13), Vector3(8.2, 0.3, 42), road_material)
 	_box(self, "LeftShoulder", Vector3(-4.25, -0.05, -13), Vector3(0.25, 0.45, 42), gold_material)
 	_box(self, "RightShoulder", Vector3(4.25, -0.05, -13), Vector3(0.25, 0.45, 42), gold_material)
@@ -135,7 +149,19 @@ func _build_hud() -> void:
 	title.text = "GAPINO  •  SPEED RACE"
 	title.add_theme_color_override("font_color", Color(1.0, 0.79, 0.43))
 	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.8))
+	title.add_theme_constant_override("shadow_offset_x", 2)
+	title.add_theme_constant_override("shadow_offset_y", 2)
 	stack.add_child(title)
+	var creator := Label.new()
+	creator.text = "Majid Naraghizadeh"
+	creator.add_theme_font_size_override("font_size", 12)
+	creator.add_theme_color_override("font_color", Color(0.88, 0.72, 0.46))
+	creator.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	creator.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	creator.position = Vector2(-250, 16)
+	creator.size = Vector2(230, 24)
+	layer.add_child(creator)
 	hud_score = Label.new()
 	hud_score.text = "امتیاز: ۰"
 	stack.add_child(hud_score)

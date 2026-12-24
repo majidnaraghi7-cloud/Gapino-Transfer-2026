@@ -77,6 +77,18 @@ func _build_room() -> void:
 	_add_box("Window", Vector3(0,1.9,-4.87), Vector3(1.8,1.35,0.06), Color(0.08,0.17,0.25), 0.5)
 	_add_box("Door", Vector3(-3.65,1.1,1.7), Vector3(0.12,2.2,1.3), Color(0.19,0.11,0.08))
 	_add_box("Rug", Vector3(0.3,0.015,-1.1), Vector3(3.2,0.025,2.0), Color(0.22,0.12,0.13))
+	# Architectural trim, wall panels and a compact evidence shelf add depth
+	# while keeping the scene procedural and inexpensive on mobile GPUs.
+	_add_box("BackWallGoldTrim", Vector3(0,0.18,-4.86), Vector3(7.65,0.055,0.045), Color(0.62,0.43,0.19), 0.72)
+	_add_box("LeftWallTrim", Vector3(-3.86,0.18,-1), Vector3(0.045,0.055,7.65), Color(0.62,0.43,0.19), 0.72)
+	_add_box("RightWallTrim", Vector3(3.86,0.18,-1), Vector3(0.045,0.055,7.65), Color(0.62,0.43,0.19), 0.72)
+	_add_box("EvidenceShelf", Vector3(3.38,1.22,-4.55), Vector3(0.62,0.08,0.42), Color(0.22,0.14,0.09), 0.18)
+	_add_box("ShelfSupport", Vector3(3.38,0.88,-4.55), Vector3(0.08,0.62,0.08), Color(0.12,0.09,0.07), 0.25)
+	_add_box("WallFrameOuter", Vector3(-3.05,1.92,-4.84), Vector3(0.82,0.92,0.08), Color(0.58,0.4,0.18), 0.78)
+	_add_box("WallFrameInner", Vector3(-3.05,1.92,-4.78), Vector3(0.68,0.78,0.035), Color(0.045,0.075,0.11), 0.22)
+	for tile_index in range(1, 8):
+		var tile_x := -3.5 + float(tile_index) * 1.0
+		_add_box("FloorInlay", Vector3(tile_x,0.006,0.0), Vector3(0.012,0.008,7.4), Color(0.28,0.23,0.17), 0.35)
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(0,2.65,-2.5)
 	lamp.light_color = Color(1.0,0.72,0.48)
@@ -135,8 +147,19 @@ func _build_hud() -> void:
 	heading.position = Vector2(20,12)
 	heading.add_theme_font_size_override("font_size",24)
 	heading.add_theme_color_override("font_color",Color(0.94,0.78,0.48))
+	heading.add_theme_color_override("font_shadow_color",Color(0.0,0.0,0.0,0.85))
+	heading.add_theme_constant_override("shadow_offset_x",2)
+	heading.add_theme_constant_override("shadow_offset_y",2)
 	heading.size = Vector2(650,34)
 	hud.add_child(heading)
+	var creator := Label.new()
+	creator.text = "Majid Naraghizadeh"
+	creator.position = Vector2(650,10)
+	creator.size = Vector2(235,24)
+	creator.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	creator.add_theme_font_size_override("font_size",12)
+	creator.add_theme_color_override("font_color",Color(0.88,0.72,0.46))
+	hud.add_child(creator)
 	count_label = Label.new()
 	count_label.position = Vector2(20,43)
 	count_label.add_theme_font_size_override("font_size",16)
