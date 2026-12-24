@@ -165,7 +165,7 @@ func _build_hud() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(top)
 	var heading := Label.new()
-	heading.text = "پرونده مرموز  /  اتاق شماره ۱۳"
+	heading.text = "پرونده مرموز  /  اتاق شماره ۱۳  •  مرحله %d" % stage_number
 	heading.position = Vector2(20,12)
 	heading.add_theme_font_size_override("font_size",24)
 	heading.add_theme_color_override("font_color",Color(0.94,0.78,0.48))
