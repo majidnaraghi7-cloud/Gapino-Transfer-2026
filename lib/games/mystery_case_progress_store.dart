@@ -35,6 +35,7 @@ class MysteryCaseProgressStore {
     required MysteryCaseEngine engine,
     required bool solved,
     required MysteryOutcome? outcome,
+    bool rewardGranted = false,
   }) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_storageKey, jsonEncode({
@@ -42,6 +43,7 @@ class MysteryCaseProgressStore {
       'engine': engine.toMap(),
       'solved': solved,
       'outcome': outcome?.name,
+      'rewardGranted': rewardGranted,
     }));
   }
 
