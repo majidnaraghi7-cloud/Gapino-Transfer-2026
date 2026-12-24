@@ -8,7 +8,20 @@ use Firebase\JWT\Key;
 $base = dirname(__DIR__);
 if (file_exists($base.'/.env')) Dotenv::createImmutable($base)->safeLoad();
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: '.($_ENV['CORS_ORIGIN'] ?? '*'));
+$requestOrigin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+$allowedOrigins = array_values(array_filter(array_map(
+    'trim',
+    explode(',', (string)($_ENV['CORS_ORIGIN'] ?? ''))
+)));
+$isLocal = (($_ENV['APP_ENV'] ?? 'production') === 'local');
+// Native clients do not need CORS. In production, browser access is granted
+// only to exact origins configured by the operator; never fall back to '*'.
+if ($isLocal && $allowedOrigins === []) {
+    header('Access-Control-Allow-Origin: *');
+} elseif ($requestOrigin !== '' && in_array($requestOrigin, $allowedOrigins, true)) {
+    header('Access-Control-Allow-Origin: ' . $requestOrigin);
+    header('Vary: Origin');
+}
 header('Access-Control-Allow-Headers: Authorization, Content-Type');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
