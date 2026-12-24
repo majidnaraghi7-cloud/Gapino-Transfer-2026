@@ -86,9 +86,10 @@ class GodotGameBridge {
         const Duration(minutes: 45),
         onTimeout: () => throw TimeoutException('زمان اجرای بازی پایان یافت.'),
       );
-      if (result.launchId != launchId ||
-          result.gameCode != gameCode ||
-          result.stage != stage) {
+      if (result.status != 'exited' &&
+          (result.launchId != launchId ||
+              result.gameCode != gameCode ||
+              result.stage != stage)) {
         throw StateError('پاسخ بازی با نشست فعال مطابقت ندارد.');
       }
       if (result.status == 'completed') {
