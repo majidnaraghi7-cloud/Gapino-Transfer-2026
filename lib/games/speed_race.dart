@@ -23,6 +23,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   int _missionProgress = 0, _missionReward = 0;
   int _missionChain = 0;
   int _raceWins = 0;
+  List<String> _raceHistory = <String>[];
   Set<String> _unlockedAchievements = <String>{};
   bool _missionClaimed = false;
   bool _running = false, _finished = false, _nitroActive = false;
@@ -73,6 +74,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (!mounted) return;
     setState(() {
       _raceWins = prefs.getInt('speed_race_wins_v1') ?? 0;
+      _raceHistory = prefs.getStringList('speed_race_history_v1') ?? <String>[];
       _unlockedAchievements = (prefs.getStringList('speed_race_achievements_v1') ?? <String>[]).toSet();
     });
   }
@@ -84,11 +86,17 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     if (wins >= 1) unlocked.add('first_win');
     if (wins >= 5) unlocked.add('five_wins');
     if (_missionChain >= 5) unlocked.add('mission_chain');
+    final won = _score > _rivalScore;
+    final history = List<String>.from(_raceHistory);
+    history.insert(0, '${DateTime.now().toIso8601String()}|${widget.stage}|$_score|$_rivalScore|${won ? 1 : 0}|$_weather');
+    if (history.length > 20) history.removeRange(20, history.length);
     await prefs.setInt('speed_race_wins_v1', wins);
     await prefs.setStringList('speed_race_achievements_v1', unlocked.toList());
+    await prefs.setStringList('speed_race_history_v1', history);
     if (!mounted) return;
     setState(() {
       _raceWins = wins;
+      _raceHistory = history;
       _unlockedAchievements = unlocked;
     });
   }
@@ -357,6 +365,26 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('آمار راننده', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold)),
+              const SizedBox(height: 5),
+              Text('مسابقات ثبت‌شده: ${_raceHistory.length}  •  پیروزی‌ها: $_raceWins', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text('بهترین امتیاز: ${_bestRaceScore()}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(height: 8),
+              const Text('تاریخچه اخیر', style: TextStyle(fontWeight: FontWeight.bold)),
+              if (_raceHistory.isEmpty) const Text('هنوز مسابقه‌ای ثبت نشده است.', style: TextStyle(color: Colors.white54, fontSize: 11)),
+              ..._raceHistory.take(3).map((entry) {
+                final parts = entry.split('|');
+                if (parts.length < 6) return const SizedBox.shrink();
+                return Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text('مرحله ${parts[1]} • ${parts[2]} - ${parts[3]} • ${parts[4] == '1' ? 'برد' : 'عدم پیروزی'} • ${parts[5]}', style: const TextStyle(color: Colors.white70, fontSize: 11)));
+              }),
+            ]),
+          ),
+        ),
+        Card(
+          color: const Color(0xFF211522),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('دستاوردهای دائمی', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
               Text('تعداد پیروزی‌ها: $_raceWins', style: const TextStyle(color: Colors.white70, fontSize: 12)),
@@ -454,6 +482,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         ],
       ])),
     );
+  }
+
+  int _bestRaceScore() {
+    var best = 0;
+    for (final entry in _raceHistory) {
+      final parts = entry.split('|');
+      if (parts.length >= 3) best = max(best, int.tryParse(parts[2]) ?? 0);
+    }
+    return best;
   }
 
   Widget _achievementRow(String id, String title) => Padding(
