@@ -121,12 +121,19 @@ void main() {
 
   testWidgets('Advertising drafts reload into the newly active account', (WidgetTester tester) async {
     await ApiService.instance.logout();
-    SharedPreferences.setMockInitialValues({
-      'gapino_ad_drafts_account-a': '[{"title":"Draft A","description":"Private A"}]',
-      'gapino_ad_drafts_account-b': '[{"title":"Draft B","description":"Private B"}]',
-    });
+    // Seed the mock store through its public API after logout. This avoids
+    // relying on singleton cache state left by earlier widget tests.
+    SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('gapino_ad_drafts_account-a'), isNotNull);
+    await prefs.setString(
+      'gapino_ad_drafts_account-a',
+      '[{"title":"Draft A","description":"Private A"}]',
+    );
+    await prefs.setString(
+      'gapino_ad_drafts_account-b',
+      '[{"title":"Draft B","description":"Private B"}]',
+    );
+    expect(prefs.getString('gapino_ad_drafts_account-a'), contains('Draft A'));
     ApiService.instance.currentUser = {'id': 'account-a'};
     await tester.pumpWidget(const MaterialApp(
       home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
