@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - work/gapino-godot-android-spike
+      - work/gapino-godot-games-2026-12-25
     paths:
       - 'games/godot-proof/**'
       - '.github/workflows/godot-android-proof.yml'
