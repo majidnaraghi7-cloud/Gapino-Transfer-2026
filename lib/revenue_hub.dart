@@ -483,7 +483,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       card(Icons.storefront,'بازار خدمات','معرفی مشاغل و خدمات؛ انتشار پس از بررسی مدیر',submitService),
       _localDraftsSection(),
       adsSection(),
-      section('خدمات منتشرشده',services,'title'),
+      section('خدمات منتشرشده',services,'title',() => setState(() => services = api.services())),
       if(admin)adminPanel(),
       if(busy)const LinearProgressIndicator(),
       const Text('پرداخت واقعی هنوز فعال نیست. تا اتصال درگاه معتبر، مبلغی دریافت نمی‌شود و آگهی‌ها منتشر نخواهند شد.',style:TextStyle(color:Colors.orangeAccent,fontSize:12)),
@@ -545,7 +545,43 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       ]),
     ]))),
   ]))));
-  Widget section(String title,Future<List<Map<String,dynamic>>> f,String field)=>FutureBuilder<List<Map<String,dynamic>>>(future:f,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:TextStyle(color:gold,fontWeight:FontWeight.bold)),if(s.hasError)Text(s.error.toString()),if(s.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),if(s.hasData&&s.data!.isEmpty)const Text('موردی برای نمایش نیست.'),...?s.data?.map((v)=>ListTile(title:Text(v[field].toString()),subtitle:Text((v['status']??v['category']??'').toString())))]))));
+  Widget section(
+    String title,
+    Future<List<Map<String,dynamic>>> f,
+    String field,
+    VoidCallback onRetry,
+  ) => FutureBuilder<List<Map<String,dynamic>>>(
+    future: f,
+    builder: (c, s) => Card(
+      color: panel,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+            if (s.hasError) ...[
+              Text(s.error.toString(), style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: const Text('بارگذاری دوباره خدمات'),
+                ),
+              ),
+            ],
+            if (s.connectionState == ConnectionState.waiting) const LinearProgressIndicator(),
+            if (s.hasData && s.data!.isEmpty) const Text('موردی برای نمایش نیست.'),
+            ...?s.data?.map((v) => ListTile(
+              title: Text(v[field].toString()),
+              subtitle: Text((v['status'] ?? v['category'] ?? '').toString()),
+            )),
+          ],
+        ),
+      ),
+    ),
+  );
   Widget adminPanel()=>FutureBuilder<Map<String,dynamic>>(future:api.adminRevenue(),builder:(c,s){
     if(s.hasError)return Card(color:panel,child:ListTile(title:const Text('پنل مدیریت'),subtitle:Text(s.error.toString())));
     if(!s.hasData)return Card(color:panel,child:const LinearProgressIndicator());
