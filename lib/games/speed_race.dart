@@ -931,23 +931,49 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           ? _allTimeCarScoreTotals[index] / _allTimeCarRaceCounts[index]
           : 0;
 
-  Widget _carComparisonCard(int index) {
+  List<int> _rankedCarIndices() {
+    final indices = List<int>.generate(_cars.length, (index) => index);
+    indices.sort((a, b) {
+      final aRaces = _allTimeCarRaceCounts[a];
+      final bRaces = _allTimeCarRaceCounts[b];
+      if (aRaces == 0 && bRaces > 0) return 1;
+      if (bRaces == 0 && aRaces > 0) return -1;
+      final averageOrder = _averageScoreForCar(b).compareTo(_averageScoreForCar(a));
+      if (averageOrder != 0) return averageOrder;
+      final winOrder = _winsForCar(b).compareTo(_winsForCar(a));
+      if (winOrder != 0) return winOrder;
+      final bestOrder = _bestScoreForCar(b).compareTo(_bestScoreForCar(a));
+      if (bestOrder != 0) return bestOrder;
+      return a.compareTo(b);
+    });
+    return indices;
+  }
+
+  Widget _carComparisonCard(int index, int rank) {
     final races = _allTimeCarRaceCounts[index];
     final average = _averageScoreForCar(index);
+    final isLeader = rank == 1 && races > 0;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF241B25),
+        color: isLeader ? const Color(0xFF382A20) : const Color(0xFF241B25),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: const Color(0xFFFF79B8).withValues(alpha: .24)),
+        border: Border.all(
+          color: isLeader
+              ? const Color(0xFFFFC857).withValues(alpha: .75)
+              : const Color(0xFFFF79B8).withValues(alpha: .24),
+        ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(_cars[index], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11))),
-          Text(races == 0 ? 'بدون مسابقه ثبت‌شده' : '${average.toStringAsFixed(1)} میانگین امتیاز', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 10)),
+          if (isLeader) const Icon(Icons.emoji_events, color: Color(0xFFFFC857), size: 17),
+          if (isLeader) const SizedBox(width: 5),
+          Expanded(child: Text(_cars[index], style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11))),
+          Text(races == 0 ? 'بدون رتبه' : 'رتبه $rank', style: TextStyle(color: isLeader ? const Color(0xFFFFC857) : Colors.white54, fontWeight: FontWeight.bold, fontSize: 10)),
         ]),
         const SizedBox(height: 6),
         Row(children: [
+          Expanded(child: Text('میانگین: ${races == 0 ? '—' : average.toStringAsFixed(1)}', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 10))),
           Expanded(child: Text('مسابقه: $races', style: const TextStyle(color: Colors.white60, fontSize: 10))),
           Expanded(child: Text('برد: ${_winsForCar(index)}', style: const TextStyle(color: Colors.white60, fontSize: 10))),
           Expanded(child: Text('بهترین: ${_bestScoreForCar(index)}', textAlign: TextAlign.end, style: const TextStyle(color: Colors.white60, fontSize: 10))),
@@ -956,7 +982,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     );
   }
 
-  String _formatRecordDate(String value) {
+    String _formatRecordDate(String value) {
     final date = DateTime.tryParse(value);
     if (date == null) return 'تاریخ ثبت موجود نیست';
     final local = date.toLocal();
@@ -1004,9 +1030,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
             ]),
             const Text('مقایسه عملکرد خودروها', style: TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold, fontSize: 12)),
             const SizedBox(height: 6),
-            ...List.generate(_cars.length, (index) => Padding(
+            ..._rankedCarIndices().asMap().entries.map((entry) => Padding(
               padding: const EdgeInsets.only(bottom: 7),
-              child: _carComparisonCard(index),
+              child: _carComparisonCard(entry.value, entry.key + 1),
             )),
             const SizedBox(height: 8),
             ...List.generate(_cars.length, (index) => Padding(
