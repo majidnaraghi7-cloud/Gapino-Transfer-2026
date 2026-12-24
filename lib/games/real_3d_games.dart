@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Material;
 import 'package:flutter_scene/scene.dart';
@@ -149,15 +150,31 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
     unawaited(_restoreRaceSettings());
   }
 
+  String get _raceBestScoreKey {
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    final scope = ownerId == null || ownerId.isEmpty
+        ? 'guest'
+        : base64Url.encode(utf8.encode(ownerId)).replaceAll('=', '');
+    return 'gapino.speed_race.best.$scope.stage_${widget.stage}';
+  }
+
   Future<void> _restoreRaceSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final quality = await _loadRenderQuality();
+      final scopedKey = _raceBestScoreKey;
+      var best = prefs.getInt(scopedKey);
+      // Older unscoped records are imported only into the guest profile.
+      // They are never exposed to authenticated accounts.
+      if (best == null && scopedKey.contains('.guest.')) {
+        best = prefs.getInt('gapino.speed_race.best.stage_${widget.stage}') ?? 0;
+        if (best > 0) await prefs.setInt(scopedKey, best);
+      }
       if (!mounted) return;
       setState(() {
         _renderQuality = quality;
         _activeRenderTier = quality == 3 ? 1 : quality;
-        _bestScore = prefs.getInt('gapino.speed_race.best.stage_${widget.stage}') ?? 0;
+        _bestScore = best ?? 0;
       });
     } catch (_) {
       // The game remains playable with its balanced in-memory defaults.
@@ -198,7 +215,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
   Future<void> _saveRaceBestScore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final key = 'gapino.speed_race.best.stage_${widget.stage}';
+      final key = _raceBestScoreKey;
       final previous = prefs.getInt(key) ?? 0;
       final next = math.max(previous, _score).toInt();
       await prefs.setInt(key, next);
