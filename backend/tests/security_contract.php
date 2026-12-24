@@ -84,8 +84,6 @@ $checks = [
         strpos($api, 'SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE') !== false
         && strpos($api, 'if($membership[\'role\']===\'owner\')') !== false
         && strpos($api, "\$pdo->commit(); out(['left'=>true]);") !== false,
-];
-
     'advertisement image URLs require HTTPS and reject credentials and oversized values' =>
         strpos(file_get_contents($root . '/public/revenue.php'), "strtolower((string)($imageParts['scheme']??''))!=='https'") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), 'isset($imageParts[\'user\'])') !== false
