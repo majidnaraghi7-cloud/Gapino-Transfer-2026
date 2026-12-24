@@ -18,6 +18,9 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   static const _panel = Color(0xFF24171D);
   List<Map<String, dynamic>> _drafts = [];
   bool _loading = true;
+  bool _accountReloadScheduled = false;
+  late String _activeDraftsKey;
+
   String get _draftsKey {
     final userId = ApiService.instance.currentUser?['id']?.toString();
     return userId == null || userId.isEmpty
@@ -28,28 +31,58 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   @override
   void initState() {
     super.initState();
-    _loadDrafts();
+    _activeDraftsKey = _draftsKey;
+    _loadDrafts(_activeDraftsKey);
   }
 
-  Future<void> _loadDrafts() async {
+  Future<void> _loadDrafts(String key) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_draftsKey);
+    final raw = prefs.getString(key);
+    var loaded = <Map<String, dynamic>>[];
     if (raw != null) {
       try {
-        _drafts = (jsonDecode(raw) as List)
+        loaded = (jsonDecode(raw) as List)
             .map((e) => Map<String, dynamic>.from(e as Map)).toList();
       } catch (_) {
-        _drafts = [];
+        loaded = [];
       }
     }
-    if (mounted) setState(() => _loading = false);
+    // A slow read for a previous account must never replace the active account's
+    // draft list after an account switch.
+    if (!mounted || key != _activeDraftsKey || key != _draftsKey) return;
+    setState(() {
+      _drafts = loaded;
+      _loading = false;
+    });
+  }
+
+  void _scheduleAccountReloadIfNeeded() {
+    if (_draftsKey == _activeDraftsKey || _accountReloadScheduled) return;
+    _accountReloadScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _accountReloadScheduled = false;
+      if (!mounted) return;
+      final nextKey = _draftsKey;
+      if (nextKey == _activeDraftsKey) return;
+      setState(() {
+        _activeDraftsKey = nextKey;
+        _drafts = [];
+        _loading = true;
+      });
+      _loadDrafts(nextKey);
+    });
   }
 
   Future<void> _saveDraft(Map<String, dynamic> draft) async {
+    // Never carry drafts loaded for one account into another account's bucket.
+    final ownerKey = _activeDraftsKey;
+    if (ownerKey != _draftsKey) return;
     final prefs = await SharedPreferences.getInstance();
-    _drafts.insert(0, draft);
-    await prefs.setString(_draftsKey, jsonEncode(_drafts));
-    if (mounted) setState(() {});
+    if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return;
+    final nextDrafts = [draft, ..._drafts];
+    await prefs.setString(ownerKey, jsonEncode(nextDrafts));
+    if (!mounted || ownerKey != _activeDraftsKey || ownerKey != _draftsKey) return;
+    setState(() => _drafts = nextDrafts);
   }
 
   Future<void> _newAd() async {
@@ -123,7 +156,9 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
+  Widget build(BuildContext context) {
+    _scheduleAccountReloadIfNeeded();
+    return Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
       backgroundColor: const Color(0xFF100D16),
@@ -184,7 +219,8 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
         ),
       ),
     ),
-  );
+    );
+  }
 
   Widget _durationCard(int hours, String title, String subtitle) => Container(
     margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
