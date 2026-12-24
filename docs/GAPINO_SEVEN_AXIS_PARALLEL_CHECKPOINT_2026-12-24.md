@@ -97,3 +97,5 @@ Additional source changes recorded after the earlier checkpoint:
 - These source changes await the single integrated CI run agreed for the end of this batch. They are not yet verified by Flutter Analyze/Test or by a real-device run.
 
 - Final challenge review also clamps restored scores to the valid 0–100 range and computes the prior streak day by calendar date rather than subtracting a fixed 24-hour duration (avoiding daylight-saving boundary errors). Small pure-function regression tests cover account namespaces and month boundaries.
+
+- Mystery Case now waits for its account-scoped checkpoint to load before enabling gameplay, preventing early player input from being overwritten by a late restore. Save operations recover their serialized queue after a failed write and show a local warning instead of leaving an unhandled asynchronous error.

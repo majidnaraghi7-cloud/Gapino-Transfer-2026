@@ -200,6 +200,8 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
   bool _solved=false;
+  bool _progressLoading = true;
+  bool _progressSaveFailed = false;
   MysteryCaseEngine _engine = const MysteryCaseEngine();
   MysteryOutcome? _outcome;
   double _yaw=.65,_elevation=5.5,_radius=9.5,_scaleStartRadius=9.5;
@@ -233,43 +235,70 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   }
 
   Future<void> _restoreProgress() async {
-    final saved = await _progressStore.load();
-    if (!mounted || saved == null || saved['version'] != 1) return;
-    final rawEngine = saved['engine'];
-    if (rawEngine is! Map<String, dynamic>) return;
-    final restored = MysteryCaseEngine.fromMap(rawEngine);
-    final rawOutcome = saved['outcome'];
-    MysteryOutcome? restoredOutcome;
-    for (final value in MysteryOutcome.values) {
-      if (value.name == rawOutcome) {
-        restoredOutcome = value;
-        break;
+    try {
+      final saved = await _progressStore.load();
+      if (!mounted) return;
+      if (saved != null && saved['version'] == 1) {
+        final rawEngine = saved['engine'];
+        if (rawEngine is Map<String, dynamic>) {
+          final restored = MysteryCaseEngine.fromMap(rawEngine);
+          final rawOutcome = saved['outcome'];
+          MysteryOutcome? restoredOutcome;
+          for (final value in MysteryOutcome.values) {
+            if (value.name == rawOutcome) {
+              restoredOutcome = value;
+              break;
+            }
+          }
+          setState(() {
+            _engine = restored;
+            _found = _clueIds.asMap().entries.fold<int>(
+              0,
+              (mask, entry) => restored.collectedEvidence.contains(entry.value)
+                  ? mask | (1 << entry.key)
+                  : mask,
+            );
+            _solved = saved['solved'] == true &&
+                restored.evaluate(difficulty: widget.stage) != MysteryOutcome.incomplete;
+            _outcome = _solved
+                ? restoredOutcome ?? restored.evaluate(difficulty: widget.stage)
+                : null;
+          });
+        }
       }
+    } catch (_) {
+      if (mounted) setState(() => _progressSaveFailed = true);
+    } finally {
+      if (mounted) setState(() => _progressLoading = false);
     }
-    setState(() {
-      _engine = restored;
-      _found = _clueIds.asMap().entries.fold<int>(
-        0,
-        (mask, entry) => restored.collectedEvidence.contains(entry.value)
-            ? mask | (1 << entry.key)
-            : mask,
+  }
+
+  Future<void> _persistProgress(
+    MysteryCaseEngine engine,
+    bool solved,
+    MysteryOutcome? outcome,
+  ) async {
+    try {
+      await _progressStore.save(
+        engine: engine,
+        solved: solved,
+        outcome: outcome,
       );
-      _solved = saved['solved'] == true &&
-          restored.evaluate(difficulty: widget.stage) != MysteryOutcome.incomplete;
-      _outcome = _solved ? restoredOutcome ?? restored.evaluate(difficulty: widget.stage) : null;
-    });
+      if (mounted && _progressSaveFailed) {
+        setState(() => _progressSaveFailed = false);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _progressSaveFailed = true);
+    }
   }
 
   void _saveProgress() {
     final engine = _engine;
     final solved = _solved;
     final outcome = _outcome;
-    _saveQueue = _saveQueue.then((_) => _progressStore.save(
-      engine: engine,
-      solved: solved,
-      outcome: outcome,
-    ));
-    unawaited(_saveQueue);
+    _saveQueue = _saveQueue
+        .catchError((_) {})
+        .then((_) => _persistProgress(engine, solved, outcome));
   }
 
   void _updateEngine(MysteryCaseEngine next) {
@@ -316,7 +345,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
         ),
       ],
     ),
-    body:SafeArea(child:Column(children:[
+    body:_progressLoading
+        ? const Center(child:CircularProgressIndicator(color:_gold))
+        : SafeArea(child:Column(children:[
       const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_gold,fontWeight:FontWeight.w900))),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(24),
@@ -346,6 +377,15 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                     : 'اتهام با شواهد پرونده سازگار نیست.')
             : 'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.',
           textAlign:TextAlign.center,style:const TextStyle(color:_gold,fontWeight:FontWeight.w700)),
+        if(_progressSaveFailed)
+          const Padding(
+            padding:EdgeInsets.only(bottom:8),
+            child:Text(
+              'ذخیره پیشرفت با مشکل روبه‌رو شد؛ پس از بررسی اتصال ذخیره‌سازی دوباره تلاش کن.',
+              textAlign:TextAlign.center,
+              style:TextStyle(color:Colors.orangeAccent,fontSize:12),
+            ),
+          ),
         const SizedBox(height:8),
         Wrap(spacing:7,runSpacing:7,children:List.generate(_clues.length,(i){
           final found=(_found&(1<<i))!=0;
