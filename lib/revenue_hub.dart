@@ -493,6 +493,31 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
   Widget card(IconData icon,String title,String sub,VoidCallback tap)=>Card(color:panel,child:ListTile(leading:Icon(icon,color:gold),title:Text(title),subtitle:Text(sub),trailing:const Icon(Icons.add),onTap:busy?null:tap));
   Widget adsSection()=>FutureBuilder<List<Map<String,dynamic>>>(future:ads,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Text('آگهی‌های فعال',style:TextStyle(color:gold,fontWeight:FontWeight.bold)),
+    if (s.hasData) Builder(builder: (context) {
+      final allAds = s.data!;
+      final activeCount = allAds.where((ad) => ad['status']?.toString() == 'active').length;
+      final pendingCount = allAds.where((ad) => ad['status']?.toString() == 'pending').length;
+      return Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 4),
+        child: Wrap(spacing: 8, runSpacing: 6, children: [
+          Chip(
+            avatar: const Icon(Icons.campaign_outlined, size: 16),
+            label: Text('کل موارد: ${allAds.length}'),
+            visualDensity: VisualDensity.compact,
+          ),
+          Chip(
+            avatar: const Icon(Icons.check_circle_outline, size: 16),
+            label: Text('فعال: $activeCount'),
+            visualDensity: VisualDensity.compact,
+          ),
+          Chip(
+            avatar: const Icon(Icons.hourglass_empty_rounded, size: 16),
+            label: Text('در انتظار: $pendingCount'),
+            visualDensity: VisualDensity.compact,
+          ),
+        ]),
+      );
+    }),
     if(s.hasError)Text(s.error.toString()),
     if(s.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),
     if(s.hasData&&s.data!.isEmpty)const Text('آگهی فعالی برای نمایش وجود ندارد.'),
