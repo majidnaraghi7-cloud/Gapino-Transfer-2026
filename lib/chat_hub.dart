@@ -489,9 +489,9 @@ class _ChatHubPageState extends State<ChatHubPage> {
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFF5A3B20).withValues(alpha: 0.35),
+              color: const Color(0xFF5A3B20).withOpacity(0.35),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _chatGold.withValues(alpha: 0.45)),
+              border: Border.all(color: _chatGold.withOpacity(0.45)),
             ),
             child: const Row(
               children: [
