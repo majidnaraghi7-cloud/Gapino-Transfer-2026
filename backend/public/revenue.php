@@ -7,10 +7,17 @@ if ($method === 'POST' && $path === '/v1/game-rewards') {
   $game=trim((string)($b['game']??''));
   $resultId=trim((string)($b['result_id']??''));
   $idempotencyKey=trim((string)($_SERVER['HTTP_IDEMPOTENCY_KEY']??''));
+  $score=$b['score']??null;
+  $completed=$b['completed']??null;
   if (!in_array($game,['speed_race','mystery_case'],true)
       || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i',$resultId)
       || !hash_equals($resultId,$idempotencyKey)) {
     out(['error'=>'شناسه بازی یا کلید تکرارپذیری معتبر نیست'],422);
+  }
+  // Reject incomplete or out-of-contract claims before any future verifier
+  // or wallet code can observe them. Client values still never authorize credit.
+  if ($completed !== true || !is_int($score) || $score < 0 || $score > 100000) {
+    out(['error'=>'نتیجه بازی کامل یا امتیاز معتبر نیست'],422);
   }
   out(['error'=>'ثبت پاداش تا زمان تأیید نتیجه بازی در سمت سرور غیرفعال است'],501);
 }
