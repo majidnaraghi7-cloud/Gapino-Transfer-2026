@@ -123,6 +123,19 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('Admin center exposes a recoverable API error state', (WidgetTester tester) async {
+    await ApiService.instance.logout();
+    await tester.pumpWidget(const MaterialApp(home: AdminCenterPage()));
+    await tester.pumpAndSettle();
+
+    // Flutter tests do not inject a production API endpoint. The admin screen
+    // must explain the configuration gap and provide a retry action.
+    expect(find.text('نشانی سرور هنوز تنظیم نشده است.'), findsOneWidget);
+    expect(find.text('تلاش دوباره'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Gold hub keeps wallet and subscription under one destination', (WidgetTester tester) async {
     // ApiService is a process-wide singleton; reset its in-memory auth state as
     // well as mocked preferences so this test is independent of prior tests.
