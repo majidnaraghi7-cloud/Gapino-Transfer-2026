@@ -116,15 +116,15 @@ try {
     // Exercise the standalone admin user-status route's SQL guard and audit transaction.
     $pdo->exec('SAVEPOINT admin_user_status');
     $setBlocked = $pdo->prepare('UPDATE users SET is_blocked=:blocked,updated_at=NOW() WHERE id=:id AND is_admin=FALSE RETURNING id,is_blocked');
-    $setBlocked->execute(['blocked' => true, 'id' => $target]);
+    $setBlocked->execute(['blocked' => 'true', 'id' => $target]);
     check($setBlocked->fetch() !== false, 'admin user-status operation can block an ordinary account');
-    $setBlocked->execute(['blocked' => true, 'id' => $admin]);
+    $setBlocked->execute(['blocked' => 'true', 'id' => $admin]);
     check($setBlocked->fetch() === false, 'admin user-status operation cannot block another admin account');
 
     // A failed audit write must roll back the account status mutation.
     $auditRollback = false;
     try {
-        $setBlocked->execute(['blocked' => false, 'id' => $target]);
+        $setBlocked->execute(['blocked' => 'false', 'id' => $target]);
         $pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,'user_unblocked',:target,'{}'::jsonb)")
             ->execute(['admin' => '00000000-0000-0000-0000-000000000001', 'target' => $target]);
     } catch (PDOException $e) {
