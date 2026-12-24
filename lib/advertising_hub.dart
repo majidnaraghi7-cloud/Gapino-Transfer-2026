@@ -18,6 +18,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   static const _panel = Color(0xFF24171D);
   List<Map<String, dynamic>> _drafts = [];
   bool _loading = true;
+  bool _draftStorageIssue = false;
   bool _accountReloadScheduled = false;
   late String _activeDraftsKey;
 
@@ -36,24 +37,34 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
   }
 
   Future<void> _loadDrafts(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(key);
-    var loaded = <Map<String, dynamic>>[];
-    if (raw != null) {
-      try {
-        loaded = (jsonDecode(raw) as List)
-            .map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      } catch (_) {
-        loaded = [];
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(key);
+      var loaded = <Map<String, dynamic>>[];
+      var storageIssue = false;
+      if (raw != null) {
+        try {
+          loaded = (jsonDecode(raw) as List)
+              .map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        } catch (_) {
+          // Preserve the damaged value for recovery rather than silently
+          // replacing it with an empty list on the next save.
+          storageIssue = true;
+        }
       }
+      if (!mounted || key != _activeDraftsKey || key != _draftsKey) return;
+      setState(() {
+        _drafts = loaded;
+        _draftStorageIssue = storageIssue;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || key != _activeDraftsKey || key != _draftsKey) return;
+      setState(() {
+        _draftStorageIssue = true;
+        _loading = false;
+      });
     }
-    // A slow read for a previous account must never replace the active account's
-    // draft list after an account switch.
-    if (!mounted || key != _activeDraftsKey || key != _draftsKey) return;
-    setState(() {
-      _drafts = loaded;
-      _loading = false;
-    });
   }
 
   void _scheduleAccountReloadIfNeeded() {
@@ -67,6 +78,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
       setState(() {
         _activeDraftsKey = nextKey;
         _drafts = [];
+        _draftStorageIssue = false;
         _loading = true;
       });
       _loadDrafts(nextKey);
@@ -223,6 +235,14 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
             ]),
             const SizedBox(height: 10),
             if (_loading) const Center(child: CircularProgressIndicator())
+            else if (_draftStorageIssue) Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: Colors.orange.withValues(alpha: .08), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.orangeAccent.withValues(alpha: .3))),
+              child: Row(children: [
+                const Expanded(child: Text('ذخیره‌سازی پیش‌نویس‌ها خوانده نشد یا داده‌ای آسیب‌دیده است؛ اطلاعات قبلی حذف نشده‌اند.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12, height: 1.6))),
+                IconButton(onPressed: () { setState(() { _loading = true; _draftStorageIssue = false; }); _loadDrafts(_activeDraftsKey); }, icon: const Icon(Icons.refresh_rounded, color: Colors.orangeAccent), tooltip: 'تلاش دوباره'),
+              ]),
+            )
             else if (_drafts.isEmpty) Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white10)), child: const Center(child: Text('هنوز پیش‌نویسی ثبت نشده است.', style: TextStyle(color: Colors.white60))))
             else ..._drafts.map((ad) => Container(
               margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14),
