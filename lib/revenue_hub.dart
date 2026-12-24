@@ -440,12 +440,14 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
 
       setState(() => busy = true);
       try {
+        final requestKey = 'service-form:$ownerId:${DateTime.now().microsecondsSinceEpoch}';
         final result = await api.submitService(
           title: titleValue,
           category: categoryValue,
           description: descriptionValue,
           contact: contactValue,
           priceLabel: priceValue,
+          idempotencyKey: requestKey,
         );
         if (!mounted || !api.isLoggedIn ||
             ownerId != api.currentUser?['id']?.toString()) {
