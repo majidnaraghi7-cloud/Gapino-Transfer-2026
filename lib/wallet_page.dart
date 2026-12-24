@@ -103,6 +103,13 @@ class _WalletPageState extends State<WalletPage> {
   Future<void> _retryTransactions() async {
     if (_loadingTransactions || !mounted) return;
     final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
+      setState(() {
+        _transactions = [];
+        _transactionsError = 'برای مشاهده تراکنش‌ها ابتدا وارد حساب کاربری شوید.';
+      });
+      return;
+    }
     setState(() => _loadingTransactions = true);
     try {
       final transactions = await ApiService.instance.walletTransactions();
