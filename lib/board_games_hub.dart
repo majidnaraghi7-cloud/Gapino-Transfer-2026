@@ -251,8 +251,8 @@ class _GameCardState extends State<_GameCard> {
     final size = context.size;
     if (size == null || size.width <= 0 || size.height <= 0) return;
     setState(() {
-      _tiltY = ((details.localPosition.dx / size.width) - .5).clamp(-.5, .5) * .045;
-      _tiltX = -((details.localPosition.dy / size.height) - .5).clamp(-.5, .5) * .045;
+      _tiltY = (((details.localPosition.dx / size.width) - .5).clamp(-.5, .5) * .045).toDouble();
+      _tiltX = (-((details.localPosition.dy / size.height) - .5).clamp(-.5, .5) * .045).toDouble();
     });
   }
 
