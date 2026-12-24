@@ -2,12 +2,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
-const _ink = Color(0xFF100D16);
-const _surface2 = Color(0xFF24171D);
-const _gold = Color(0xFFFFD27A);
-const _violet = Color(0xFFE0444F);
-const _cyan = Color(0xFFF0D7A0);
-const _muted = Color(0xFFB9ADB1);
+const _ink = Color(0xFF08090B);
+const _surface2 = Color(0xFF171719);
+const _gold = Color(0xFFFFD43B);
+const _violet = Color(0xFF9B3047);
+const _cyan = Color(0xFFE9C66A);
+const _muted = Color(0xFFB7B1B5);
 
 class GapinoDashboard extends StatelessWidget {
   const GapinoDashboard({
@@ -125,7 +125,7 @@ class _Atmosphere extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        colors: [_ink, Color(0xFF24171D), Color(0xFF100D16)],
+        colors: [_ink, Color(0xFF171719), Color(0xFF0D0E11)],
       ),
     ),
     child: Stack(children: [
@@ -204,7 +204,7 @@ class _CinematicHero extends StatelessWidget {
       borderRadius: BorderRadius.circular(30),
       gradient: const LinearGradient(
         begin: Alignment.topRight, end: Alignment.bottomLeft,
-        colors: [Color(0xFF54232F), Color(0xFF281923), Color(0xFF111018)],
+        colors: [Color(0xFF47202B), Color(0xFF21171C), Color(0xFF0B0C0F)],
       ),
       border: Border.all(color: Colors.white.withValues(alpha: .13)),
       boxShadow: [BoxShadow(color: _violet.withValues(alpha: .17), blurRadius: 34, offset: const Offset(0, 15))],
@@ -312,7 +312,7 @@ class _WorldCard extends StatelessWidget {
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(23),
-            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [accent.withValues(alpha: .25), const Color(0xFF24171D), const Color(0xFF100D16)]),
+            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [accent.withValues(alpha: .22), const Color(0xFF171719), const Color(0xFF090A0C)]),
             border: Border.all(color: accent.withValues(alpha: .28)),
             boxShadow: [BoxShadow(color: accent.withValues(alpha: .07), blurRadius: 20, offset: const Offset(0, 8))],
           ),
