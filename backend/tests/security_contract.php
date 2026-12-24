@@ -103,6 +103,11 @@ $checks = [
     'advertisement activation requires pending review and a paid order' =>
         strpos(file_get_contents($root . '/public/revenue.php'), "a.status='pending_review'") !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), "o.status='paid'") !== false,
+    'admin revenue settings are saved atomically with rollback on failure' =>
+        strpos($admin, "if ($method==='POST' && $path==='/v1/admin/revenue/prices')") !== false
+        && strpos($admin, '$pdo->beginTransaction();') !== false
+        && strpos($admin, '$pdo->commit();') !== false
+        && strpos($admin, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
     'profile server validation enforces lengths and secure avatar URLs' =>
         strpos($api, 'mb_strlen($displayName)>80') !== false
         && strpos($api, 'mb_strlen($bio)>300') !== false
