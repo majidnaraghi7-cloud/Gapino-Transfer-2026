@@ -34,6 +34,9 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   String _weeklyPeriodKey = '';
   List<String> _raceHistory = <String>[];
   List<String> _seasonHistory = <String>[];
+  int _allTimeBestScore = 0;
+  List<int> _allTimeCarBestScores = List<int>.filled(3, 0);
+  List<int> _allTimeCarWins = List<int>.filled(3, 0);
   Set<String> _unlockedAchievements = <String>{};
   bool _missionClaimed = false;
   bool _running = false, _finished = false, _nitroActive = false;
@@ -177,6 +180,21 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       final savedCar = prefs.getInt('speed_race_car_index_v1') ?? 0;
       _carIndex = savedCar >= 0 && savedCar < _cars.length && _driverLevel >= _carUnlockLevels[savedCar] ? savedCar : 0;
       _raceHistory = prefs.getStringList('speed_race_history_v1') ?? <String>[];
+      _allTimeBestScore = prefs.getInt('speed_race_all_time_best_v1') ?? 0;
+      _allTimeCarBestScores = List<int>.generate(3, (index) => prefs.getInt('speed_race_all_time_car_best_$index') ?? 0);
+      _allTimeCarWins = List<int>.generate(3, (index) => prefs.getInt('speed_race_all_time_car_wins_$index') ?? 0);
+      // One-time-friendly migration: preserve any stronger values visible in the existing local history.
+      for (final entry in _raceHistory) {
+        final parts = entry.split('|');
+        if (parts.length >= 7) {
+          final score = int.tryParse(parts[2]) ?? 0;
+          final car = int.tryParse(parts[6]) ?? -1;
+          _allTimeBestScore = max(_allTimeBestScore, score);
+          if (car >= 0 && car < _allTimeCarBestScores.length) {
+            _allTimeCarBestScores[car] = max(_allTimeCarBestScores[car], score);
+          }
+        }
+      }
       _unlockedAchievements = (prefs.getStringList('speed_race_achievements_v1') ?? <String>[]).toSet();
     });
   }
@@ -217,6 +235,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     }
     if (_weeklyRewardClaimed) unlocked.add('weekly_champion');
     final won = _score > _rivalScore;
+    final carIndex = _carIndex.clamp(0, _cars.length - 1);
+    _allTimeBestScore = max(_allTimeBestScore, _score);
+    _allTimeCarBestScores[carIndex] = max(_allTimeCarBestScores[carIndex], _score);
+    if (won) _allTimeCarWins[carIndex]++;
     final history = List<String>.from(_raceHistory);
     history.insert(0, '${DateTime.now().toIso8601String()}|${widget.stage}|$_score|$_rivalScore|${won ? 1 : 0}|$_weather|$_carIndex');
     if (history.length > 20) history.removeRange(20, history.length);
@@ -238,6 +260,11 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     await prefs.setInt('speed_race_car_index_v1', _carIndex);
     await prefs.setStringList('speed_race_achievements_v1', unlocked.toList());
     await prefs.setStringList('speed_race_history_v1', history);
+    await prefs.setInt('speed_race_all_time_best_v1', _allTimeBestScore);
+    for (var index = 0; index < _cars.length; index++) {
+      await prefs.setInt('speed_race_all_time_car_best_$index', _allTimeCarBestScores[index]);
+      await prefs.setInt('speed_race_all_time_car_wins_$index', _allTimeCarWins[index]);
+    }
     if (!mounted) return;
     setState(() {
       _raceWins = wins;
@@ -849,36 +876,15 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     return best;
   }
 
-  int _bestScoreForCar(int carIndex) {
-    var best = 0;
-    for (final entry in _raceHistory) {
-      final parts = entry.split('|');
-      if (parts.length >= 7 && int.tryParse(parts[6]) == carIndex) {
-        best = max(best, int.tryParse(parts[2]) ?? 0);
-      }
-    }
-    return best;
-  }
+  int _bestScoreForCar(int carIndex) =>
+      carIndex >= 0 && carIndex < _allTimeCarBestScores.length ? _allTimeCarBestScores[carIndex] : 0;
 
-  int _winsForCar(int carIndex) {
-    var wins = 0;
-    for (final entry in _raceHistory) {
-      final parts = entry.split('|');
-      if (parts.length >= 7 && int.tryParse(parts[6]) == carIndex && parts[4] == '1') wins++;
-    }
-    return wins;
-  }
+  int _winsForCar(int carIndex) =>
+      carIndex >= 0 && carIndex < _allTimeCarWins.length ? _allTimeCarWins[carIndex] : 0;
 
-  int _bestHistoricalScore() {
-    var best = 0;
-    for (final entry in _raceHistory) {
-      final parts = entry.split('|');
-      if (parts.length >= 3) best = max(best, int.tryParse(parts[2]) ?? 0);
-    }
-    return best;
-  }
+  int _bestHistoricalScore() => _allTimeBestScore;
 
-  void _showHallOfFame() {
+    void _showHallOfFame() {
     final awards = <(String, String, String, IconData)>[
       ('first_win', 'اولین پیروزی', 'ثبت نخستین برد در مسابقه', Icons.flag),
       ('five_wins', 'پنج پیروزی', 'رسیدن به پنج برد ثبت‌شده', Icons.emoji_events),
