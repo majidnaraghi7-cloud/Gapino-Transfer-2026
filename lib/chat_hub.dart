@@ -1551,11 +1551,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                         maxLines: 4,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _send(),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'پیامت را بنویس...',
+                          counterText: _message.text.isEmpty ? '' : '${_message.text.length} نویسه',
                           filled: true,
                           fillColor: _chatSurface,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(22)), borderSide: BorderSide.none),
+                          border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(22)), borderSide: BorderSide.none),
                         ),
                       ),
                     ),
