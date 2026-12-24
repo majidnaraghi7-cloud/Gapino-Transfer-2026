@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/gapino_visual_system.dart';
 
 const _ink = Color(0xFF100D16);
@@ -218,6 +219,7 @@ class _CinematicHero extends StatelessWidget {
         width: 170, height: 170,
         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _cyan.withValues(alpha: .20), width: 1)),
       )),
+      Positioned(right: -8, top: 88, child: SizedBox(width: 238, height: 142, child: SvgPicture.asset('assets/visuals/sports_car.svg', fit: BoxFit.contain))),
       Positioned(left: -34, bottom: -62, child: Icon(Icons.auto_awesome_rounded, size: 220, color: Colors.white.withValues(alpha: .045))),
       Positioned(right: 190, top: 52, child: Transform.rotate(
         angle: -.35,
