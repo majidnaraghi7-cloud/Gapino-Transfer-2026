@@ -238,12 +238,13 @@ try {
   $q->execute(['r'=>$groupId,'u'=>$targetId]); $pdo->commit(); out(['removed'=>true]);
  }
  if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/leave$#i',$path,$m)) {
-  $groupId=$m[1]; $q=db()->prepare('SELECT role FROM room_members WHERE room_id=:r AND user_id=:u');
+  $groupId=$m[1]; $pdo=db(); $pdo->beginTransaction();
+  $q=$pdo->prepare('SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE');
   $q->execute(['r'=>$groupId,'u'=>$u['id']]); $membership=$q->fetch();
-  if(!$membership) out(['error'=>'شما عضو این گروه نیستید'],404);
-  if($membership['role']==='owner') out(['error'=>'مالک گروه پیش از خروج باید مالکیت را به عضو دیگری منتقل کند'],409);
-  db()->prepare('DELETE FROM room_members WHERE room_id=:r AND user_id=:u')->execute(['r'=>$groupId,'u'=>$u['id']]);
-  out(['left'=>true]);
+  if(!$membership) { $pdo->rollBack(); out(['error'=>'شما عضو این گروه نیستید'],404); }
+  if($membership['role']==='owner') { $pdo->rollBack(); out(['error'=>'مالک گروه پیش از خروج باید مالکیت را به عضو دیگری منتقل کند'],409); }
+  $pdo->prepare('DELETE FROM room_members WHERE room_id=:r AND user_id=:u')->execute(['r'=>$groupId,'u'=>$u['id']]);
+  $pdo->commit(); out(['left'=>true]);
  }
  if($method==='POST' && preg_match('#^/v1/groups/([0-9a-f-]+)/transfer-owner$#i',$path,$m)) {
   $groupId=$m[1]; $targetId=trim((string)(body()['user_id']??''));
