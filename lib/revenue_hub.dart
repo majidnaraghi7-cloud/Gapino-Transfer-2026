@@ -247,6 +247,82 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     }
   }
 
+  Future<void> _deleteLocalAdDraft(Map<String, dynamic> draft) async {
+    final ownerId = api.currentUser?['id']?.toString();
+    if (!api.isLoggedIn || ownerId == null || ownerId.isEmpty) {
+      message('برای مدیریت پیش‌نویس‌ها، ورود به حساب لازم است.');
+      return;
+    }
+    final ownerKey = 'gapino_ad_drafts_$ownerId';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: panel,
+        title: const Text('حذف پیش‌نویس محلی'),
+        content: const Text('این پیش‌نویس از حافظه همین دستگاه حذف می‌شود.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    if (!api.isLoggedIn || ownerId != api.currentUser?['id']?.toString() ||
+        ownerKey != _localDraftsKey) {
+      message('حساب کاربری تغییر کرده است؛ حذف انجام نشد.');
+      return;
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || !api.isLoggedIn ||
+          ownerId != api.currentUser?['id']?.toString() ||
+          ownerKey != _localDraftsKey) {
+        return;
+      }
+      final raw = prefs.getString(ownerKey);
+      final latest = raw == null
+          ? <Map<String, dynamic>>[]
+          : (jsonDecode(raw) as List)
+              .map((item) => Map<String, dynamic>.from(item as Map))
+              .toList();
+      final createdAt = draft['created_at']?.toString();
+      final title = draft['title']?.toString();
+      final description = draft['description']?.toString();
+      final next = latest.where((item) {
+        if (createdAt != null && createdAt.isNotEmpty) {
+          return item['created_at']?.toString() != createdAt;
+        }
+        return item['title']?.toString() != title ||
+            item['description']?.toString() != description;
+      }).toList();
+      if (next.length == latest.length) {
+        message('این پیش‌نویس دیگر در فهرست محلی وجود ندارد.');
+        await _loadLocalAdDrafts();
+        return;
+      }
+      final persisted = await prefs.setString(ownerKey, jsonEncode(next));
+      if (!persisted || !mounted ||
+          ownerId != api.currentUser?['id']?.toString() ||
+          ownerKey != _localDraftsKey) {
+        message('حذف پیش‌نویس ذخیره نشد؛ دوباره تلاش کن.');
+        return;
+      }
+      setState(() => _localAdDrafts = next);
+      message('پیش‌نویس محلی حذف شد.');
+    } catch (error) {
+      if (mounted && ownerId == api.currentUser?['id']?.toString()) {
+        message('حذف پیش‌نویس انجام نشد: $error');
+      }
+    }
+  }
+
   Widget _localDraftsSection() {
     if (_loadingLocalDrafts) {
       return const Card(child: Padding(
@@ -266,10 +342,20 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
             contentPadding: EdgeInsets.zero,
             title: Text(draft['title']?.toString() ?? 'آگهی بدون عنوان'),
             subtitle: Text('${draft['duration_hours'] ?? '—'} ساعت • پیش‌نویس محلی'),
-            trailing: IconButton(
-              tooltip: 'ارسال به سرور',
-              onPressed: busy ? null : () => _submitLocalAdDraft(draft),
-              icon: const Icon(Icons.cloud_upload_outlined),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'ارسال به سرور',
+                  onPressed: busy ? null : () => _submitLocalAdDraft(draft),
+                  icon: const Icon(Icons.cloud_upload_outlined),
+                ),
+                IconButton(
+                  tooltip: 'حذف پیش‌نویس',
+                  onPressed: busy ? null : () => _deleteLocalAdDraft(draft),
+                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.white60),
+                ),
+              ],
             ),
           )),
         ]),
