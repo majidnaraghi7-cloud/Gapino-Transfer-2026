@@ -199,6 +199,21 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           _stat('رقیب رایانه‌ای', '$_rivalScore'),
           _stat('زمان', '$_seconds'),
         ]),
+        const SizedBox(height: 9),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('پیشرفت مسابقه', style: TextStyle(color: Colors.white70, fontSize: 12)),
+          Text('${((45 - _seconds) / 45 * 100).round()}٪', style: const TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 12)),
+        ]),
+        const SizedBox(height: 5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(
+            value: ((45 - _seconds) / 45).clamp(0.0, 1.0).toDouble(),
+            minHeight: 7,
+            backgroundColor: Colors.white12,
+            color: accent,
+          ),
+        ),
         const SizedBox(height: 12),
         Card(
           color: const Color(0xFF211522),
