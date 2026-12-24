@@ -84,7 +84,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
     final description = TextEditingController();
     final image = TextEditingController();
     int duration = 24;
-    final ok = await showModalBottomSheet<bool>(
+    final draft = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: _panel,
@@ -114,8 +114,15 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
               const SizedBox(height: 14),
               FilledButton.icon(
                 onPressed: () {
-                  if (title.text.trim().isEmpty || description.text.trim().isEmpty) return;
-                  Navigator.pop(sheetContext, true);
+                  final adTitle = title.text.trim();
+                  final adDescription = description.text.trim();
+                  if (adTitle.isEmpty || adDescription.isEmpty) return;
+                  Navigator.pop(sheetContext, {
+                    'title': adTitle,
+                    'description': adDescription,
+                    'image_url': image.text.trim(),
+                    'duration_hours': duration,
+                  });
                 },
                 icon: const Icon(Icons.save_outlined), label: const Text('ذخیره پیش‌نویس'),
               ),
@@ -124,29 +131,34 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
         ),
       ),
     );
-    if (ok == true) {
-      final imageUrl = image.text.trim();
-      final imageUri = imageUrl.isEmpty ? null : Uri.tryParse(imageUrl);
-      if (imageUrl.isNotEmpty &&
-          (imageUri == null || imageUri.scheme != 'https' ||
-           imageUri.host.isEmpty || imageUri.userInfo.isNotEmpty ||
-           imageUrl.length > 2048)) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('نشانی تصویر باید HTTPS معتبر باشد.')),
-          );
-        }
-        title.dispose(); description.dispose(); image.dispose();
-        return;
+    title.dispose();
+    description.dispose();
+    image.dispose();
+
+    if (draft == null) return;
+    final imageUrl = draft['image_url'] as String;
+    final imageUri = imageUrl.isEmpty ? null : Uri.tryParse(imageUrl);
+    if (imageUrl.isNotEmpty &&
+        (imageUri == null || imageUri.scheme != 'https' ||
+         imageUri.host.isEmpty || imageUri.userInfo.isNotEmpty ||
+         imageUrl.length > 2048)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('نشانی تصویر باید HTTPS معتبر باشد.')),
+        );
       }
-      await _saveDraft({
-        'title': title.text.trim(), 'description': description.text.trim(),
-        'image_url': imageUrl, 'duration_hours': duration,
-        'created_at': DateTime.now().toIso8601String(), 'status': 'draft',
-      }, storageKey: storageKey);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پیش‌نویس آگهی روی گوشی ذخیره شد.')));
+      return;
     }
-    title.dispose(); description.dispose(); image.dispose();
+    await _saveDraft({
+      ...draft,
+      'created_at': DateTime.now().toIso8601String(),
+      'status': 'draft',
+    }, storageKey: storageKey);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('پیش‌نویس آگهی روی گوشی ذخیره شد.')),
+      );
+    }
   }
 
   @override
