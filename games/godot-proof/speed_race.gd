@@ -13,6 +13,7 @@ var player: Node3D
 var player_hitbox: Area3D
 var hud_score: Label
 var hud_time: Label
+var hud_best: Label
 var hud_status: Label
 var left_button: Button
 var right_button: Button
@@ -36,6 +37,8 @@ var stage_number := 1
 var owner_id := "guest"
 var launch_id := ""
 var started_at_msec := 0
+var best_score := 0
+var best_score_file_path := ""
 
 func _ready() -> void:
 	launch_config = _read_launch_config()
@@ -43,6 +46,9 @@ func _ready() -> void:
 	owner_id = str(launch_config.get("ownerId", "guest"))
 	launch_id = str(launch_config.get("launchId", "editor-preview"))
 	started_at_msec = Time.get_ticks_msec()
+	var owner_scope := owner_id.sha256_text().substr(0, 16)
+	best_score_file_path = "user://speed_race_best_%s_stage_%d.save" % [owner_scope, stage_number]
+	_load_best_score()
 	rng.randomize()
 	_build_world()
 	_build_player()
@@ -203,6 +209,9 @@ func _build_hud() -> void:
 	hud_time = Label.new()
 	hud_time.text = "زمان: ۰"
 	stack.add_child(hud_time)
+	hud_best = Label.new()
+	hud_best.text = "رکورد: %d" % best_score
+	stack.add_child(hud_best)
 	hud_status = Label.new()
 	hud_status.text = "برای شروع مسابقه آماده‌ای؟"
 	hud_status.position = Vector2(16, 130)
@@ -372,6 +381,9 @@ func _finish_race(completed: bool) -> void:
 	start_button.text = "مسابقه دوباره"
 	if completed:
 		hud_status.text = "پایان مسابقه! امتیاز نهایی: %d" % score
+		if score > best_score:
+			best_score = score
+			_save_best_score()
 	else:
 		hud_status.text = "برخورد با مانع؛ امتیاز این دور: %d" % score
 	_send_game_result(score if completed else 0, "completed" if completed else "failed")
@@ -395,8 +407,24 @@ func _send_game_result(final_score: int, result_status: String) -> void:
 	}
 	bridge.submitGameResult(JSON.stringify(payload))
 
+func _load_best_score() -> void:
+	if not FileAccess.file_exists(best_score_file_path):
+		return
+	var raw := FileAccess.get_file_as_string(best_score_file_path)
+	best_score = maxi(0, int(raw))
+
+func _save_best_score() -> void:
+	var file := FileAccess.open(best_score_file_path, FileAccess.WRITE)
+	if file == null:
+		_report("SAVE-001", "best-score", "Could not persist the local best score.")
+		return
+	file.store_string(str(best_score))
+	file.close()
+
 func _update_hud() -> void:
 	if is_instance_valid(hud_score):
 		hud_score.text = "امتیاز: %d" % score
 	if is_instance_valid(hud_time):
 		hud_time.text = "زمان: %d ثانیه" % int(maxf(0.0, 60.0 - elapsed))
+	if is_instance_valid(hud_best):
+		hud_best.text = "رکورد: %d" % best_score
