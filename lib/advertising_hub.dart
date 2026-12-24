@@ -229,7 +229,16 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
               const SizedBox(height: 14),
               FilledButton.icon(
                 onPressed: () {
-                  if (title.text.trim().isEmpty || description.text.trim().isEmpty) return;
+                  if (title.text.trim().isEmpty ||
+                      description.text.trim().isEmpty ||
+                      image.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(sheetContext).showSnackBar(
+                      const SnackBar(
+                        content: Text('عنوان، توضیح و لینک تصویر HTTPS را تکمیل کنید.'),
+                      ),
+                    );
+                    return;
+                  }
                   Navigator.pop(sheetContext, true);
                 },
                 icon: const Icon(Icons.save_outlined), label: const Text('ذخیره پیش‌نویس'),
