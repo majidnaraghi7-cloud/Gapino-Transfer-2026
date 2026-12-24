@@ -27,16 +27,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Free unused runner disk space
-        uses: jlumbroso/free-disk-space@v1.3.1
-        with:
-          tool-cache: true
-          large-packages: true
-          docker-images: true
-          swap-storage: true
-          android: false
-          dotnet: false
-          haskell: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -114,11 +104,14 @@ jobs:
         if: failure()
         run: |
           echo "=== Gradle and Kotlin diagnostics ==="
-          find android -type f \( -name '*.log' -o -name '*.txt' \) -print
-          find android -type f \( -name '*.log' -o -name '*.txt' \) -exec tail -n 120 {} \; || true
-          if [ -f android/gradlew ]; then
-            cd android
-            ./gradlew :app:tasks --stacktrace --no-daemon || true
+          if [ -d android ]; then
+            find android -type f \( -name '*.log' -o -name '*.txt' \) -print
+            find android -type f \( -name '*.log' -o -name '*.txt' \) -exec tail -n 120 {} \; || true
+            if [ -f android/gradlew ]; then
+              (cd android && ./gradlew :app:tasks --stacktrace --no-daemon) || true
+            fi
+          else
+            echo "Android project was not generated; inspect the earlier setup step."
           fi
           echo "=== Flutter doctor ==="
           flutter doctor -v || true
