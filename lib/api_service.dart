@@ -268,10 +268,15 @@ class ApiService {
 
   String _cacheKey(String kind, String id, String ownerId) =>
       'gapino_cache_${ownerId}_${kind}_$id';
-  Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
-    final ownerId = currentUser?['id']?.toString();
-    if (ownerId == null || ownerId.isEmpty) return [];
+  Future<List<Map<String, dynamic>>> _cachedMessages(
+    String kind,
+    String id, {
+    required String ownerId,
+  }) async {
+    if (ownerId.isEmpty || currentUser?['id']?.toString() != ownerId) return [];
     final prefs = await SharedPreferences.getInstance();
+    // Account identity may change while preferences are being opened.
+    if (currentUser?['id']?.toString() != ownerId) return [];
     final raw = prefs.getString(_cacheKey(kind, id, ownerId));
     if (raw == null) return [];
     try {
@@ -290,19 +295,26 @@ class ApiService {
     await prefs.setString(_cacheKey(kind, id, ownerId), jsonEncode(items));
   }
 
-  Future<List<Map<String, dynamic>>> _withPending(String kind, String id, List<Map<String, dynamic>> serverItems) async {
+  Future<List<Map<String, dynamic>>> _withPending(
+    String kind,
+    String id,
+    List<Map<String, dynamic>> serverItems, {
+    required String ownerId,
+  }) async {
+    if (currentUser?['id']?.toString() != ownerId) return [];
     final prefs = await SharedPreferences.getInstance();
+    // Never combine one account's cached server messages with another
+    // account's pending outbox after an account switch during this await.
+    if (currentUser?['id']?.toString() != ownerId) return [];
     final queue = _readQueue(prefs);
-    final ownerId = currentUser?['id']?.toString();
     final pending = queue.where((m) =>
-      ownerId != null &&
       m['owner_user_id']?.toString() == ownerId &&
       m['kind'] == kind &&
       m['destination_id'].toString() == id
     ).map((m) => <String, dynamic>{
       'id': m['client_message_id'], 'client_message_id': m['client_message_id'],
       'body': m['body'], 'created_at': m['created_at'], 'status': 'pending',
-      'sender_id': currentUser?['id'],
+      'sender_id': ownerId,
     }).toList();
     final merged = <String, Map<String, dynamic>>{};
     for (final m in [...serverItems, ...pending]) {
@@ -328,9 +340,12 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> messages(String roomId) async {
-    final cached = await _cachedMessages('room', roomId);
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty) return [];
+    final cached = await _cachedMessages('room', roomId, ownerId: ownerId);
+    if (currentUser?['id']?.toString() != ownerId) return [];
     unawaited(_refreshRemoteMessages('room', roomId));
-    return _withPending('room', roomId, cached);
+    return _withPending('room', roomId, cached, ownerId: ownerId);
   }
 
   Future<void> sendRoomMessage(String roomId, String text, {String? replyTo}) async {
@@ -369,9 +384,21 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> conversationMessages(String conversationId) async {
-    final cached = await _cachedMessages('conversation', conversationId);
+    final ownerId = currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty) return [];
+    final cached = await _cachedMessages(
+      'conversation',
+      conversationId,
+      ownerId: ownerId,
+    );
+    if (currentUser?['id']?.toString() != ownerId) return [];
     unawaited(_refreshRemoteMessages('conversation', conversationId));
-    return _withPending('conversation', conversationId, cached);
+    return _withPending(
+      'conversation',
+      conversationId,
+      cached,
+      ownerId: ownerId,
+    );
   }
 
   Future<void> sendPrivateMessage(String conversationId, String text, {String? replyTo}) async {
