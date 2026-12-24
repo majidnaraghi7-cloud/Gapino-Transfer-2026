@@ -12,6 +12,7 @@ import 'admin_center.dart';
 import 'gold_hub.dart';
 import 'api_service.dart';
 import 'wallet_state.dart';
+import 'theme/gapino_visual_system.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -143,15 +144,27 @@ class _GapinoPageTransitionsBuilder extends PageTransitionsBuilder {
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
-    return FadeTransition(
-      opacity: curved,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(.035, .018),
-          end: Offset.zero,
-        ).animate(curved),
-        child: child,
-      ),
+    return AnimatedBuilder(
+      animation: curved,
+      child: child,
+      builder: (context, child) {
+        final t = curved.value;
+        final matrix = Matrix4.identity()
+          ..setEntry(3, 2, .0016)
+          ..rotateY((1 - t) * -.13)
+          ..translate(0.0, (1 - t) * 22.0);
+        return Opacity(
+          opacity: t,
+          child: Transform(
+            alignment: Alignment.center,
+            transform: matrix,
+            child: Transform.scale(
+              scale: .965 + (.035 * t),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -169,11 +182,80 @@ class GameScore {
   static int total = 0;
   static int best = 0;
   static int played = 0;
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+  static String? _ownerId;
+  static String _storageKey = 'gapino_game_score_guest';
+  static bool _initialized = false;
+  static int _generation = 0;
+  static Future<void> _saveQueue = Future<void>.value();
+  static final List<int> _pendingScores = <int>[];
 
-  static void add(int points) {
+  static String _keyFor(String? ownerId) {
+    if (ownerId == null || ownerId.isEmpty) return 'gapino_game_score_guest';
+    final scope = base64Url.encode(utf8.encode(ownerId)).replaceAll('=', '');
+    return 'gapino_game_score_$scope';
+  }
+
+  static Future<void> initialize(String? ownerId) async {
+    final key = _keyFor(ownerId);
+    if (_initialized && _ownerId == ownerId && _storageKey == key) return;
+    final generation = ++_generation;
+    if (_ownerId != ownerId) _pendingScores.clear();
+    _initialized = false;
+    _ownerId = ownerId;
+    _storageKey = key;
+    total = 0;
+    best = 0;
+    played = 0;
+    revision.value++;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final loadedTotal = prefs.getInt('${key}_total') ?? 0;
+      final loadedBest = prefs.getInt('${key}_best') ?? 0;
+      final loadedPlayed = prefs.getInt('${key}_played') ?? 0;
+      if (generation != _generation) return;
+      total = loadedTotal < 0 ? 0 : loadedTotal;
+      best = loadedBest < 0 ? 0 : loadedBest;
+      played = loadedPlayed < 0 ? 0 : loadedPlayed;
+      _initialized = true;
+      revision.value++;
+      if (_pendingScores.isNotEmpty) {
+        final pending = List<int>.from(_pendingScores);
+        _pendingScores.clear();
+        for (final points in pending) {
+          _apply(points);
+        }
+      }
+    } catch (_) {
+      if (generation == _generation) _initialized = true;
+    }
+  }
+
+  static void _apply(int points) {
     total += points;
     played++;
     if (points > best) best = points;
+    revision.value++;
+    final key = _storageKey;
+    final savedTotal = total;
+    final savedBest = best;
+    final savedPlayed = played;
+    _saveQueue = _saveQueue.then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('${key}_total', savedTotal);
+      await prefs.setInt('${key}_best', savedBest);
+      await prefs.setInt('${key}_played', savedPlayed);
+    }).catchError((_) {
+      // Keep the in-memory score available; a later completed game retries persistence.
+    });
+  }
+
+  static void add(int points) {
+    if (!_initialized) {
+      _pendingScores.add(points);
+      return;
+    }
+    _apply(points);
     // Game score is not currency. Coins are awarded only by the server wallet.
   }
 }
@@ -193,7 +275,18 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     WalletState.balance.addListener(_coinsChanged);
-    WalletState.refresh();
+    _initializeSessionState();
+  }
+
+  Future<void> _initializeSessionState() async {
+    final api = ApiService.instance;
+    await api.restore();
+    final user = api.currentUser;
+    final ownerId = api.isLoggedIn && user != null
+        ? user['id']?.toString()
+        : null;
+    await GameScore.initialize(ownerId);
+    await WalletState.refresh();
   }
 
   void _coinsChanged() {
@@ -221,16 +314,46 @@ class _HomePageState extends State<HomePage> {
       child: Scaffold(
         body: SafeArea(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            switchInCurve: Curves.easeOutCubic,
+            duration: const Duration(milliseconds: 760),
+            switchInCurve: Curves.easeOutQuart,
             switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(begin: const Offset(.025, 0), end: Offset.zero).animate(animation),
-                child: child,
-              ),
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.center,
+              children: [
+                ...previousChildren,
+                if (currentChild != null) currentChild,
+              ],
             ),
+            transitionBuilder: (child, animation) {
+              final curved = CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutQuart,
+                reverseCurve: Curves.easeInCubic,
+              );
+              return AnimatedBuilder(
+                animation: curved,
+                child: child,
+                builder: (context, child) {
+                  final t = curved.value;
+                  final matrix = Matrix4.identity()
+                    ..setEntry(3, 2, .0018)
+                    ..rotateY((1 - t) * -.19)
+                    ..rotateX((1 - t) * .035)
+                    ..translate(0.0, (1 - t) * 30.0);
+                  return Opacity(
+                    opacity: t,
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: matrix,
+                      child: Transform.scale(
+                        scale: .94 + (.06 * t),
+                        child: child,
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
             child: KeyedSubtree(
               key: ValueKey<int>(tab),
               child: tab == 0
@@ -406,15 +529,21 @@ class Dashboard extends StatelessWidget {
         const Text('بازی کن، یاد بگیر، رشد کن',
           style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
         const SizedBox(height: 15),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-          _stat('امتیاز کل', GameScore.total, Icons.stars),
-          _stat('بهترین رکورد', GameScore.best, Icons.emoji_events),
-          _stat('بازی‌ها', GameScore.played, Icons.gamepad),
-          ValueListenableBuilder<int>(
-            valueListenable: WalletState.balance,
-            builder: (_, value, __) => _stat('سکه', value, Icons.monetization_on),
+        ValueListenableBuilder<int>(
+          valueListenable: GameScore.revision,
+          builder: (_, __, ___) => Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _stat('امتیاز کل', GameScore.total, Icons.stars),
+              _stat('بهترین رکورد', GameScore.best, Icons.emoji_events),
+              _stat('بازی‌ها', GameScore.played, Icons.gamepad),
+              ValueListenableBuilder<int>(
+                valueListenable: WalletState.balance,
+                builder: (_, value, __) => _stat('سکه', value, Icons.monetization_on),
+              ),
+            ],
           ),
-        ]),
+        ),
       ])),
       const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
       PremiumCard(child: Row(children: [
@@ -896,13 +1025,13 @@ class _KnowledgePageState extends State<KnowledgePage> {
       selected = choice;
       if (choice == questions[index].answer) {
         scoreOne += 10;
-        GameScore.add(10);
       }
     });
   }
 
   void next() {
     if (index + 1 >= questions.length) {
+      GameScore.add(scoreOne);
       setState(() { finished = true; });
       return;
     }
@@ -915,7 +1044,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
   @override
   Widget build(BuildContext context) {
     if (!started) {
-      return ListView(children: [
+      return GapinoAtmosphere(palette: GapinoPalette.knowledge, child: ListView(children: [
         const PageTitle('دانستنی‌ها', 'موضوع را انتخاب کن و دانش خودت را به چالش بکش'),
         PremiumCard(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -948,7 +1077,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
         PremiumCard(child: Text(
           'موضوعات قابل انتخاب: ادبیات، جغرافیا، آشپزی، تاریخ، ورزش، علوم، فناوری، روان‌شناسی، موسیقی و موضوعات عمومی و تخصصی دیگر.',
           style: const TextStyle(height: 1.8))),
-      ]);
+      ]));
     }
 
     if (finished) {
@@ -956,7 +1085,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
       return GamePage(
         title: 'پایان مسابقه',
         description: winner,
-        child: Column(children: [
+        child: GapinoAtmosphere(palette: GapinoPalette.knowledge, child: Column(children: [
           PremiumCard(child: Column(children: [
             Text('امتیاز شما: $scoreOne'),
             const SizedBox(height: 8),
@@ -967,7 +1096,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
           }), child: const Text('بازگشت به انتخاب موضوع')),
           OutlinedButton(onPressed: startMatch,
             child: const Text('مسابقه دوباره')),
-        ]),
+        ])),
       );
     }
 
@@ -975,7 +1104,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
     return GamePage(
       title: 'مسابقه دانستنی‌ها',
       description: 'پرسش ${index + 1} از ${questions.length} | امتیاز: $scoreOne',
-      child: Column(children: [
+      child: GapinoAtmosphere(palette: GapinoPalette.knowledge, child: Column(children: [
         PremiumCard(child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -1002,7 +1131,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
         if (selected != null)
           FilledButton(onPressed: next,
             child: Text(index + 1 == questions.length ? 'مشاهده نتیجه' : 'پرسش بعدی')),
-      ]),
+      ])),
     );
   }
 }
@@ -1274,6 +1403,7 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
 
   Future<void> _logout() async {
     await ApiService.instance.logout();
+    await GameScore.initialize(null);
     await WalletState.refresh();
     if (!mounted) return;
     setState(() => _account = _loadAccount());
@@ -1283,8 +1413,14 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const ChatHubPage()),
-    ).then((_) {
-      WalletState.refresh();
+    ).then((_) async {
+      final api = ApiService.instance;
+      final user = api.currentUser;
+      final ownerId = api.isLoggedIn && user != null
+          ? user['id']?.toString()
+          : null;
+      await GameScore.initialize(ownerId);
+      await WalletState.refresh();
       if (mounted) setState(() => _account = _loadAccount());
     });
   }
@@ -1572,14 +1708,17 @@ class ProfilePage extends StatelessWidget {
         _profileItem(Icons.lightbulb_outline, 'مبتکر و صاحب اندیشه'),
       ],
     )),
-    PremiumCard(child: Column(children: [
-      const Text('دستاوردهای گپینو',
-        style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12),
-      _row('امتیاز کل', GameScore.total.toString()),
-      _row('بهترین رکورد', GameScore.best.toString()),
-      _row('تعداد بازی‌ها', GameScore.played.toString()),
-    ])),
+    ValueListenableBuilder<int>(
+      valueListenable: GameScore.revision,
+      builder: (_, __, ___) => PremiumCard(child: Column(children: [
+        const Text('دستاوردهای گپینو',
+          style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        _row('امتیاز کل', GameScore.total.toString()),
+        _row('بهترین رکورد', GameScore.best.toString()),
+        _row('تعداد بازی‌ها', GameScore.played.toString()),
+      ])),
+    ),
     PremiumCard(child: Column(children: [
       const Text('درباره گپینو',
         style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),

@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import '../theme/gapino_visual_system.dart';
 
 const _ink = Color(0xFF100D16);
 const _surface2 = Color(0xFF24171D);
@@ -23,7 +24,8 @@ class GapinoDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Atmosphere(
+    return GapinoAtmosphere(
+      palette: GapinoPalette.home,
       child: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -168,13 +170,9 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
     Container(
-      width: 48, height: 48,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(colors: [_gold, Color(0xFFC68B42)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        boxShadow: [BoxShadow(color: _gold.withValues(alpha: .22), blurRadius: 22, offset: const Offset(0, 7))],
-      ),
-      child: Image.asset('assets/gapino_launcher.png', fit: BoxFit.contain),
+      width: 66, height: 58,
+      alignment: Alignment.center,
+      child: const GapinoBrandMark(size: 42, showCreator: false),
     ),
     const SizedBox(width: 12),
     const Expanded(child: Column(
@@ -182,7 +180,9 @@ class _TopBar extends StatelessWidget {
       children: [
         Text('GAPINO', style: TextStyle(fontSize: 22, letterSpacing: 2.8, fontWeight: FontWeight.w900, color: Colors.white, height: 1.1)),
         SizedBox(height: 4),
-        Text('PLAY  •  DISCOVER  •  CONNECT', style: TextStyle(fontSize: 8, letterSpacing: 1.15, color: _muted, fontWeight: FontWeight.w600)),
+        Text('فراتر از یک اپلیکیشن', style: TextStyle(fontSize: 10, letterSpacing: .2, color: _gold, fontWeight: FontWeight.w800)),
+        SizedBox(height: 2),
+        Text('BEYOND AN APP', style: TextStyle(fontSize: 8, letterSpacing: 1.5, color: _muted, fontWeight: FontWeight.w700)),
       ],
     )),
   ]);
@@ -204,10 +204,10 @@ class _CinematicHero extends StatelessWidget {
       borderRadius: BorderRadius.circular(30),
       gradient: const LinearGradient(
         begin: Alignment.topRight, end: Alignment.bottomLeft,
-        colors: [Color(0xFF54232F), Color(0xFF281923), Color(0xFF111018)],
+        colors: [Color(0xFF55400D), Color(0xFF211B10), Color(0xFF09090D)],
       ),
-      border: Border.all(color: Colors.white.withValues(alpha: .13)),
-      boxShadow: [BoxShadow(color: _violet.withValues(alpha: .17), blurRadius: 34, offset: const Offset(0, 15))],
+      border: Border.all(color: _gold.withValues(alpha: .28)),
+      boxShadow: [BoxShadow(color: _gold.withValues(alpha: .13), blurRadius: 34, offset: const Offset(0, 15))],
     ),
     child: Stack(children: [
       Positioned(right: 105, top: -70, child: Container(
@@ -294,7 +294,7 @@ class _WorldCard extends StatelessWidget {
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(23),
-            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [accent.withValues(alpha: .25), const Color(0xFF24171D), const Color(0xFF100D16)]),
+            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [accent.withValues(alpha: .22), const Color(0xFF19180F), const Color(0xFF09090D)]),
             border: Border.all(color: accent.withValues(alpha: .28)),
             boxShadow: [BoxShadow(color: accent.withValues(alpha: .07), blurRadius: 20, offset: const Offset(0, 8))],
           ),
@@ -399,7 +399,7 @@ class GapinoGamesHub extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(25),
-              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF343064), Color(0xFF171B36)]),
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A390F), Color(0xFF17150F)]),
               border: Border.all(color: _violet.withValues(alpha: .32)),
             ),
             child: Stack(children: [

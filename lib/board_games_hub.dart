@@ -3,10 +3,10 @@ import 'games/real_3d_games.dart';
 import 'game_stages_page.dart';
 import 'gold_hub.dart';
 import 'game_branding.dart';
+import 'theme/gapino_visual_system.dart';
 
 const _ink = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
-const _cyan = Color(0xFF62D8E8);
 const _violet = Color(0xFF8C6BFF);
 
 /// The active Gapino game catalogue intentionally contains only the two
@@ -18,7 +18,9 @@ class BoardGamesHubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _ink,
-    body: SafeArea(
+    body: GapinoAtmosphere(
+      palette: GapinoPalette.home,
+      child: SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
         children: [
@@ -40,7 +42,7 @@ class BoardGamesHubPage extends StatelessWidget {
           const Text(
             'GAPINO • GAME STUDIO',
             style: TextStyle(
-              color: _cyan,
+              color: const Color(0xFFFFD66B),
               letterSpacing: 2.2,
               fontSize: 10,
               fontWeight: FontWeight.w900,
@@ -68,7 +70,7 @@ class BoardGamesHubPage extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF49356F), Color(0xFF171B31), Color(0xFF101522)],
+                colors: [Color(0xFF5B430B), Color(0xFF211B10), Color(0xFF09090D)],
               ),
               border: Border.all(color: _gold.withValues(alpha: .42)),
               boxShadow: [
@@ -110,7 +112,7 @@ class BoardGamesHubPage extends StatelessWidget {
             english: 'SPEED RACE',
             description: 'پشت فرمان بنشین، از موانع عبور کن و رکوردت را ارتقا بده.',
             icon: Icons.speed_rounded,
-            accent: const Color(0xFFFFA64D),
+            accent: const Color(0xFFFF3FA4),
             tag: 'هیجان و واکنش سریع',
             onTap: () => _openStageFlow(
               context,
@@ -152,7 +154,7 @@ class BoardGamesHubPage extends StatelessWidget {
             english: 'MYSTERY CASE',
             description: 'صحنه را بررسی کن، شواهد را پیدا کن و راز پرونده را کشف کن.',
             icon: Icons.manage_search_rounded,
-            accent: const Color(0xFFB18CFF),
+            accent: const Color(0xFFB94762),
             tag: 'تحقیق و استدلال',
             onTap: () => _openStageFlow(
               context,
@@ -192,6 +194,7 @@ class BoardGamesHubPage extends StatelessWidget {
           const GameBrandFooter(),
         ],
       ),
+    ),
     ),
   );
 }
@@ -249,9 +252,9 @@ class _GameCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              accent.withValues(alpha: .30),
-              const Color(0xFF24243A),
-              const Color(0xFF0D101D),
+              accent.withValues(alpha: .27),
+              const Color(0xFF1C111D),
+              const Color(0xFF09070D),
             ],
           ),
           border: Border.all(color: accent.withValues(alpha: .55), width: 1.15),
