@@ -148,7 +148,7 @@ class _WalletPageState extends State<WalletPage> {
                   const Icon(Icons.info_outline_rounded, color: Colors.orangeAccent, size: 20),
                   const SizedBox(width: 8),
                   Expanded(child: Text(
-                    'تاریخچه موقتاً در دسترس نیست؛ موجودی کیف پول جداگانه دریافت شده است. \${_transactionsError}',
+                    'تاریخچه موقتاً در دسترس نیست؛ موجودی کیف پول جداگانه دریافت شده است. ${_transactionsError}',
                     style: const TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.6),
                   )),
                   IconButton(
