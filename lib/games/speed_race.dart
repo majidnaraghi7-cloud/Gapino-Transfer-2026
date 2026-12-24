@@ -34,6 +34,7 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   bool _weeklyRewardClaimed = false;
   String _weeklyPeriodKey = '';
   int _weeklySkillSpeed = 0, _weeklySkillDrift = 0, _weeklySkillControl = 0;
+  int _weeklySkillStage = 1, _weeklySkillStreak = 0;
   bool _weeklySkillRewardClaimed = false;
   List<String> _weeklySkillHistory = <String>[];
   List<String> _raceHistory = <String>[];
@@ -130,15 +131,26 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     final seasonHistory = prefs.getStringList('speed_race_season_history_v1') ?? <String>[];
     final weeklySkillHistory = prefs.getStringList('speed_race_weekly_skill_history_v1') ?? <String>[];
     final previousWeeklySkillPeriod = prefs.getString('speed_race_weekly_skill_period_v1') ?? '';
+    var savedSkillStage = (prefs.getInt('speed_race_weekly_skill_stage_v1') ?? 1).clamp(1, 4);
+    var savedSkillStreak = max(0, prefs.getInt('speed_race_weekly_skill_streak_v1') ?? 0);
     if (previousWeeklySkillPeriod.isNotEmpty && previousWeeklySkillPeriod != _weeklyKey) {
       final oldSpeed = prefs.getInt('speed_race_weekly_skill_speed_v1') ?? 0;
       final oldDrift = prefs.getInt('speed_race_weekly_skill_drift_v1') ?? 0;
       final oldControl = prefs.getInt('speed_race_weekly_skill_control_v1') ?? 0;
+      final oldStage = savedSkillStage;
+      final oldComplete = oldSpeed >= 1500 * oldStage && oldDrift >= 8 * oldStage && oldControl >= 6 * oldStage;
+      final previousMonday = DateTime.tryParse(previousWeeklySkillPeriod);
+      final currentMonday = DateTime.tryParse(_weeklyKey);
+      final consecutiveWeek = previousMonday != null && currentMonday != null && currentMonday.difference(previousMonday).inDays == 7;
+      savedSkillStreak = consecutiveWeek && oldComplete ? savedSkillStreak + 1 : 0;
+      savedSkillStage = min(4, savedSkillStreak + 1);
       if (oldSpeed > 0 || oldDrift > 0 || oldControl > 0) {
-        weeklySkillHistory.insert(0, '$previousWeeklySkillPeriod|$oldSpeed|$oldDrift|$oldControl');
+        weeklySkillHistory.insert(0, '$previousWeeklySkillPeriod|$oldSpeed|$oldDrift|$oldControl|$oldStage|${oldComplete ? 1 : 0}');
         if (weeklySkillHistory.length > 8) weeklySkillHistory.removeRange(8, weeklySkillHistory.length);
         await prefs.setStringList('speed_race_weekly_skill_history_v1', weeklySkillHistory);
       }
+      await prefs.setInt('speed_race_weekly_skill_stage_v1', savedSkillStage);
+      await prefs.setInt('speed_race_weekly_skill_streak_v1', savedSkillStreak);
     }
     if (previousPeriod.isNotEmpty && previousPeriod != _seasonKey && previousRaces > 0) {
       final previousRank = previousPoints >= 12000 ? 'قهرمان' : previousPoints >= 8000 ? 'الماسی' : previousPoints >= 4000 ? 'طلایی' : previousPoints >= 1500 ? 'نقره‌ای' : 'برنزی';
@@ -173,6 +185,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
       _dailyDateKey = prefs.getString('speed_race_daily_date_v1') ?? '';
       _weeklyPeriodKey = prefs.getString('speed_race_weekly_period_v1') ?? '';
       _weeklySkillHistory = weeklySkillHistory;
+      _weeklySkillStage = savedSkillStage;
+      _weeklySkillStreak = savedSkillStreak;
       final weeklySkillPeriod = prefs.getString('speed_race_weekly_skill_period_v1') ?? '';
       if (weeklySkillPeriod != _weeklyKey) {
         _weeklySkillSpeed = 0;
@@ -290,11 +304,14 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     _weeklySkillSpeed += max(0, _score);
     _weeklySkillDrift += _raceDriftCount;
     _weeklySkillControl += _raceControlCount;
-    if (!_weeklySkillRewardClaimed && _weeklySkillSpeed >= 1500 && _weeklySkillDrift >= 8 && _weeklySkillControl >= 6) {
+    final skillStageTarget = _weeklySkillStage;
+    if (!_weeklySkillRewardClaimed && _weeklySkillSpeed >= 1500 * skillStageTarget && _weeklySkillDrift >= 8 * skillStageTarget && _weeklySkillControl >= 6 * skillStageTarget) {
       _weeklySkillRewardClaimed = true;
-      _garageCredits += 60;
-      _driverXp += 50;
-      _message = 'چالش‌های مهارتی هفتگی کامل شد؛ ۶۰ اعتبار و ۵۰ XP دریافت کردی!';
+      final skillCredits = 60 * skillStageTarget;
+      final skillXp = 50 * skillStageTarget;
+      _garageCredits += skillCredits;
+      _driverXp += skillXp;
+      _message = 'مرحله $skillStageTarget چالش‌های مهارتی کامل شد؛ $skillCredits اعتبار و $skillXp XP دریافت کردی!';
     }
     _seasonRaces++;
     _seasonPoints += max(0, _score);
@@ -360,6 +377,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
     await prefs.setInt('speed_race_weekly_skill_drift_v1', _weeklySkillDrift);
     await prefs.setInt('speed_race_weekly_skill_control_v1', _weeklySkillControl);
     await prefs.setBool('speed_race_weekly_skill_reward_claimed_v1', _weeklySkillRewardClaimed);
+    await prefs.setInt('speed_race_weekly_skill_stage_v1', _weeklySkillStage);
+    await prefs.setInt('speed_race_weekly_skill_streak_v1', _weeklySkillStreak);
     await prefs.setString('speed_race_weekly_skill_period_v1', _weeklyKey);
     await prefs.setStringList('speed_race_weekly_skill_history_v1', _weeklySkillHistory);
     await prefs.setInt('speed_race_car_index_v1', _carIndex);
@@ -1064,10 +1083,11 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
   }
 
   Widget _weeklySkillChallengeCard() {
+    final stage = _weeklySkillStage.clamp(1, 4);
     final goals = <Map<String, Object>>[
-      {'name': 'سرعت', 'value': _weeklySkillSpeed, 'target': 1500, 'icon': Icons.speed},
-      {'name': 'دریفت', 'value': _weeklySkillDrift, 'target': 8, 'icon': Icons.rotate_right},
-      {'name': 'کنترل مسیر', 'value': _weeklySkillControl, 'target': 6, 'icon': Icons.alt_route},
+      {'name': 'سرعت', 'value': _weeklySkillSpeed, 'target': 1500 * stage, 'icon': Icons.speed},
+      {'name': 'دریفت', 'value': _weeklySkillDrift, 'target': 8 * stage, 'icon': Icons.rotate_right},
+      {'name': 'کنترل مسیر', 'value': _weeklySkillControl, 'target': 6 * stage, 'icon': Icons.alt_route},
     ];
     final complete = goals.every((goal) => (goal['value'] as int) >= (goal['target'] as int));
     Widget goalRow(Map<String, Object> goal) {
@@ -1104,13 +1124,14 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           Text('چالش‌های مهارتی هفتگی', style: TextStyle(color: Color(0xFFFFC857), fontSize: 11, fontWeight: FontWeight.bold)),
         ]),
         const SizedBox(height: 4),
-        Text('هفته منتهی به $_weeklyKey', style: const TextStyle(color: Colors.white38, fontSize: 8)),
+        Text('مسیر چهارمرحله‌ای • مرحله $stage از ۴ • هفته منتهی به $_weeklyKey', style: const TextStyle(color: Colors.white38, fontSize: 8)),
+        Text('تکمیل‌های هفتگی متوالی: $_weeklySkillStreak', style: const TextStyle(color: Color(0xFFFF79B8), fontSize: 8)),
         const SizedBox(height: 5),
         ...goals.map(goalRow),
         const SizedBox(height: 5),
         Text(
           _weeklySkillRewardClaimed
-              ? 'هر سه چالش تکمیل شد • جایزه ۶۰ اعتبار و ۵۰ XP دریافت شده است.'
+              ? 'مرحله $stage تکمیل شد • جایزه ${60 * stage} اعتبار و ${50 * stage} XP دریافت شده است.'
               : complete
                   ? 'هر سه هدف تکمیل شده‌اند؛ جایزه پس از ثبت مسابقه ذخیره می‌شود.'
                   : 'با جمع‌کردن امتیاز مسابقه، دریفت‌های موفق و پیشرفت مأموریت، هر سه هدف را کامل کن.',
@@ -1124,10 +1145,12 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
           ..._weeklySkillHistory.take(4).map((entry) {
             final parts = entry.split('|');
             if (parts.length < 4) return const SizedBox.shrink();
+            final archivedStage = parts.length > 4 ? parts[4] : '۱';
+            final archivedComplete = parts.length > 5 && parts[5] == '1';
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Text(
-                '${parts[0]} • سرعت ${parts[1]} • دریفت ${parts[2]} • کنترل ${parts[3]}',
+                '${parts[0]} • مرحله $archivedStage • سرعت ${parts[1]} • دریفت ${parts[2]} • کنترل ${parts[3]} • ${archivedComplete ? 'تکمیل' : 'ناتمام'}',
                 style: const TextStyle(color: Colors.white54, fontSize: 8),
               ),
             );
