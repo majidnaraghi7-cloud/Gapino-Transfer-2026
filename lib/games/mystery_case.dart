@@ -60,24 +60,37 @@ class _MysteryCasePageState extends State<MysteryCasePage> {
   Widget build(BuildContext context) {
     final item = _round[_index];
     return Scaffold(
-      backgroundColor: const Color(0xFF100D1B),
-      appBar: AppBar(title: const Text('پرونده مرموز'), backgroundColor: const Color(0xFF211A32)),
+      backgroundColor: const Color(0xFF10090D),
+      appBar: AppBar(
+        elevation: 0,
+        title: const Text('پرونده مرموز', style: TextStyle(fontWeight: FontWeight.w900)),
+        backgroundColor: const Color(0xFF1B0D13),
+        flexibleSpace: const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF451522), Color(0xFF1B0D13)],
+            ),
+          ),
+        ),
+      ),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('پرونده ${_index + 1} از ${_round.length}', style: const TextStyle(color: Color(0xFFFFC857))),
-          Text('امتیاز: $_score', style: const TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold)),
+          Text('پرونده ${_index + 1} از ${_round.length}', style: const TextStyle(color: Color(0xFFE65B70))),
+          Text('امتیاز: $_score', style: const TextStyle(color: Color(0xFFE65B70), fontWeight: FontWeight.bold)),
         ]),
         const SizedBox(height: 14),
         Container(padding: const EdgeInsets.all(19), decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,colors:[Color(0xFF352747),Color(0xFF211A32),Color(0xFF171323)]),
+          gradient: const LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,colors:[Color(0xFF4A1D2B),Color(0xFF28131B),Color(0xFF171015)]),
           borderRadius: BorderRadius.circular(23),
-          border: Border.all(color: const Color(0xFFFFC857).withValues(alpha:.34)),
+          border: Border.all(color: const Color(0xFFE65B70).withValues(alpha:.34)),
           boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.26),blurRadius:22,offset:const Offset(0,9))],
         ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.folder_special, color: Color(0xFFFFC857), size: 42),
+            const Icon(Icons.folder_special, color: Color(0xFFE65B70), size: 42),
             const SizedBox(height: 10),
-            Text(item.title, style: const TextStyle(color: Color(0xFFFFC857), fontSize: 21, fontWeight: FontWeight.bold)),
+            Text(item.title, style: const TextStyle(color: Color(0xFFE65B70), fontSize: 21, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             Text(item.story, style: const TextStyle(height: 1.8, fontSize: 16)),
           ]),
@@ -86,9 +99,9 @@ class _MysteryCasePageState extends State<MysteryCasePage> {
         if (!_showClue && _choice == null)
           OutlinedButton.icon(onPressed: _revealClue, icon: const Icon(Icons.search), label: const Text('نمایش سرنخ')),
         if (_showClue) Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(
-            gradient: const LinearGradient(colors:[Color(0xFF46315F),Color(0xFF2B203D)]),
+            gradient: const LinearGradient(colors:[Color(0xFF54202F),Color(0xFF2D141D)]),
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color:const Color(0xFFB58BFF).withValues(alpha:.3)),
+            border: Border.all(color:const Color(0xFFE65B70).withValues(alpha:.3)),
           ), child: Text(item.clue, style: const TextStyle(height: 1.85))),
         const SizedBox(height: 18),
         const Text('به نظر تو مظنون اصلی کیست؟', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -96,11 +109,11 @@ class _MysteryCasePageState extends State<MysteryCasePage> {
         ...item.suspects.asMap().entries.map((entry) {
           final correct = entry.key == item.answer;
           final selected = _choice == entry.key;
-          final color = _choice == null ? const Color(0xFF302344) : correct ? Colors.green.shade800 : selected ? Colors.red.shade800 : const Color(0xFF211A32);
+          final color = _choice == null ? const Color(0xFF351923) : correct ? Colors.green.shade800 : selected ? Colors.red.shade800 : const Color(0xFF24131A);
           return Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Material(color: color, borderRadius: BorderRadius.circular(13), child: InkWell(
             borderRadius: BorderRadius.circular(13), onTap: _choice == null ? () => _answer(entry.key) : null,
             child: Padding(padding: const EdgeInsets.all(15), child: Row(children: [
-              const Icon(Icons.person_search, color: Color(0xFFFFC857)),
+              const Icon(Icons.person_search, color: Color(0xFFE65B70)),
               const SizedBox(width: 12), Expanded(child: Text(entry.value)),
               if (_choice != null && correct) const Icon(Icons.check_circle, color: Colors.white),
             ]),
