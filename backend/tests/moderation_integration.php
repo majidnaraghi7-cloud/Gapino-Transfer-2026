@@ -138,7 +138,7 @@ try {
     $pdo->exec('RELEASE SAVEPOINT admin_user_status');
 
     $pdo->exec('SAVEPOINT admin_user_unblock');
-    $setBlocked->execute(['blocked' => false, 'id' => $target]);
+    $setBlocked->execute(['blocked' => 'false', 'id' => $target]);
     check($setBlocked->fetch() !== false, 'admin user-status operation can reactivate an ordinary account');
     $pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,'user_unblocked',:target,'{}'::jsonb)")
         ->execute(['admin' => $admin, 'target' => $target]);
