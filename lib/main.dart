@@ -1452,6 +1452,8 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
   }
 
   Future<void> _editProfile(Map<String, dynamic> user) async {
+    final ownerId = ApiService.instance.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) return;
     final nameController = TextEditingController(text: user['display_name']?.toString() ?? '');
     final bioController = TextEditingController(text: user['bio']?.toString() ?? '');
     final avatarController = TextEditingController(text: user['avatar_url']?.toString() ?? '');
@@ -1496,6 +1498,12 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
         ),
       );
       if (saved != true || !mounted) return;
+      if (ownerId != ApiService.instance.currentUser?['id']?.toString()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('حساب کاربری تغییر کرده است؛ ویرایش پروفایل لغو شد.')),
+        );
+        return;
+      }
       final displayName = nameController.text.trim();
       final bio = bioController.text.trim();
       final avatarUrl = avatarController.text.trim();
@@ -1511,11 +1519,11 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
         return;
       }
       final updated = await ApiService.instance.updateMyProfile(
-        displayName: nameController.text.trim(),
-        bio: bioController.text.trim(),
-        avatarUrl: avatarController.text.trim(),
+        displayName: displayName,
+        bio: bio,
+        avatarUrl: avatarUrl,
       );
-      if (!mounted) return;
+      if (!mounted || ownerId != ApiService.instance.currentUser?['id']?.toString()) return;
       setState(() => _account = Future.value(updated));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('پروفایل با موفقیت به‌روزرسانی شد.')),
