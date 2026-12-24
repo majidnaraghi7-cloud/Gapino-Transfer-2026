@@ -7,8 +7,9 @@ import 'mystery_case_engine.dart';
 /// Device-local checkpoint for Mystery Case. It contains gameplay progress,
 /// never account credentials or private profile information.
 class MysteryCaseProgressStore {
-  MysteryCaseProgressStore({String? ownerId})
-      : _storageKey = 'gapino.mystery_case.chapter_01.v1.${_scope(ownerId)}';
+  MysteryCaseProgressStore({String? ownerId, int stage = 1})
+      : _storageKey =
+            'gapino.mystery_case.chapter_01.v1.${_scope(ownerId)}${stage <= 1 ? '' : '.stage_$stage'}';
 
   final String _storageKey;
 
@@ -34,6 +35,7 @@ class MysteryCaseProgressStore {
     required MysteryCaseEngine engine,
     required bool solved,
     required MysteryOutcome? outcome,
+    bool rewardGranted = false,
   }) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_storageKey, jsonEncode({
@@ -41,6 +43,7 @@ class MysteryCaseProgressStore {
       'engine': engine.toMap(),
       'solved': solved,
       'outcome': outcome?.name,
+      'rewardGranted': rewardGranted,
     }));
   }
 

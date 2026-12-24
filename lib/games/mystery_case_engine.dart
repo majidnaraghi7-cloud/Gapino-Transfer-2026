@@ -81,14 +81,22 @@ class MysteryCaseEngine {
     );
   }
 
-  MysteryOutcome evaluate({int difficulty = 1}) {
+  static String culpritForStage(int stage) {
+    switch (stage % 4) {
+      case 2: return 'analyst';
+      case 3: return 'guard';
+      default: return 'archivist';
+    }
+  }
+
+  MysteryOutcome evaluate({int difficulty = 1, int stage = 1}) {
     final requiredLinks = difficulty >= 4 ? 3 : difficulty >= 3 ? 2 : 1;
     if (!allEvidenceCollected || suspectId == null ||
         !interviewedSuspects.contains(suspectId) ||
         connectedLinks.length < requiredLinks) {
       return MysteryOutcome.incomplete;
     }
-    if (suspectId != 'archivist') return MysteryOutcome.incorrect;
+    if (suspectId != culpritForStage(stage)) return MysteryOutcome.incorrect;
     return connectedLinks.length == linkRequirements.length
         ? MysteryOutcome.correct : MysteryOutcome.partial;
   }

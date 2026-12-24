@@ -145,4 +145,32 @@ The daily challenge currently uses the existing local question bank and SharedPr
 
 Books, film recommendations and the Hafez/fortune area are removed from launch navigation and dashboard shortcuts for focus. Their source files are deliberately retained for dependency safety and possible rollback; they are not promoted as active launch features. The previous five-section Discover test has been replaced with coverage for the focused three-section structure and daily challenge entry.
 
-This is a product-scope and local interaction implementation, not a claim of production-ready social competition. Automated checks and Android device validation remain required.
+## Non-negotiable 3D game acceptance gate — 2026-12-24
+
+This rule is mandatory for both approved games, **Speed Race** and **Mystery Case**. Neither game may be marked complete, accepted, or release-ready merely because an APK builds, a page looks three-dimensional, or a scene can be opened.
+
+### Real 3D requirement
+
+Each game must use a genuine 3D runtime scene with a perspective camera and actual 3D geometry, depth, materials, lighting and spatial interaction. A 2D screen, layered sprites, perspective tricks, animated cards, or a visually 3D-looking interface does not satisfy this requirement.
+
+### Gameplay and correctness requirement
+
+Each game must have a complete, repeatable gameplay loop. Its controls, camera behavior, collision/selection, object interaction, stage progression, scoring, state persistence, pause/resume, failure/success conditions and end-of-stage behavior must be implemented and tested. The tests must reflect the actual game design; do not report an unimplemented feature as passed.
+
+### Device and adaptive performance requirement
+
+Both games must be verified on the standard **HONOR Magic5 (not the Pro model)**. They must also provide adaptive Low, Balanced and High graphics profiles for supported mid-range and lower-capability Android devices. Lower profiles may reduce resolution, effects, shadows, object detail or draw distance, but **must retain genuine 3D geometry, perspective camera and interactive spatial gameplay**. A low profile must never silently replace the game with a 2D version.
+
+### Required evidence before acceptance
+
+- Reproducible Android build and successful installation/launch.
+- Runtime evidence that the actual 3D scene renders and remains interactive.
+- Automated tests for gameplay rules and state transitions.
+- Device test records for frame pacing/FPS, memory use, thermal behavior, controls, pause/resume and extended play on the Magic5.
+- Compatibility checks for the adaptive profiles on representative lower-tier hardware or a documented device test matrix.
+
+CI build success alone is not proof of game correctness, visual quality, or device performance. A real-device test cannot be claimed unless it was actually performed and recorded.
+
+### Release decision
+
+Any missing requirement above is a release blocker for the affected game. Keep the game explicitly labelled as an internal prototype until all required evidence is available. Do not merge or publish a release candidate with either game failing this gate.
