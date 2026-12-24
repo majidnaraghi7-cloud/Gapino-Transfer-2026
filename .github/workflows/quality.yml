@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - work/gapino-ci-test-fixes-2026-12-24
     paths:
       - 'backend/**'
       - 'lib/**'
