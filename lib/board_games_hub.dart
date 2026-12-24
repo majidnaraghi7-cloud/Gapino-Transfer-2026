@@ -3,8 +3,8 @@ import 'games/real_3d_games.dart';
 
 const _ink = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
-const _cyan = Color(0xFF62D8E8);
-const _violet = Color(0xFF8C6BFF);
+const _cyan = Color(0xFFF0ECF8);
+const _violet = Color(0xFFE0444F);
 
 /// The active Gapino game catalogue intentionally contains only the two
 /// product-approved experiences: Speed Race and Mystery Case.
@@ -50,7 +50,7 @@ class BoardGamesHubPage extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF49356F), Color(0xFF171B31), Color(0xFF101522)],
+                colors: [Color(0xFF54232F), Color(0xFF281923), Color(0xFF101018)],
               ),
               border: Border.all(color: _gold.withValues(alpha: .42)),
               boxShadow: [
@@ -92,7 +92,7 @@ class BoardGamesHubPage extends StatelessWidget {
             english: 'SPEED RACE',
             description: 'پشت فرمان بنشین، از موانع عبور کن و رکوردت را ارتقا بده.',
             icon: Icons.speed_rounded,
-            accent: const Color(0xFFFFA64D),
+            accent: const Color(0xFFE0444F),
             tag: 'هیجان و واکنش سریع',
             onTap: () => Navigator.push(
               context,
@@ -107,7 +107,7 @@ class BoardGamesHubPage extends StatelessWidget {
             english: 'MYSTERY CASE',
             description: 'صحنه را بررسی کن، شواهد را پیدا کن و راز پرونده را کشف کن.',
             icon: Icons.manage_search_rounded,
-            accent: const Color(0xFFB18CFF),
+            accent: const Color(0xFFFFD27A),
             tag: 'تحقیق و استدلال',
             onTap: () => Navigator.push(
               context,
