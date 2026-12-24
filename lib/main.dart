@@ -1139,9 +1139,14 @@ class _AdCenterPageState extends State<AdCenterPage> {
   }
 
   Future<void> _deleteLocalAd(int index) async {
+    if (index < 0 || index >= localAds.length) return;
+    final target = localAds[index];
     final operation = _localAdsWriteQueue.catchError((_) {}).then((_) async {
-      if (index < 0 || index >= localAds.length) return;
-      final nextAds = List<Map<String, dynamic>>.from(localAds)..removeAt(index);
+      // Locate the original row again after queued inserts/deletes have run.
+      final currentIndex = localAds.indexWhere((ad) => identical(ad, target));
+      if (currentIndex < 0) return;
+      final nextAds = List<Map<String, dynamic>>.from(localAds)
+        ..removeAt(currentIndex);
       final prefs = await SharedPreferences.getInstance();
       final saved = await prefs.setString('gapino_local_ads', jsonEncode(nextAds));
       if (!saved) throw StateError('ذخیره حذف آگهی انجام نشد.');
