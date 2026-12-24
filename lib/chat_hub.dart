@@ -701,7 +701,31 @@ class _ChatHubPageState extends State<ChatHubPage> {
               style:const TextStyle(color:Colors.orangeAccent,fontSize:11)),
           ]),
         )),
-        if(_conversations.isEmpty && requests.isEmpty) const Padding(padding:EdgeInsets.symmetric(vertical:28),child:Center(child:Text('هنوز گفتگوی خصوصی یا درخواست دریافتی نداری.',style:TextStyle(color:Colors.white54)))),
+        if (_conversations.isEmpty && requests.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 30, 18, 22),
+            child: Column(
+              children: [
+                const Icon(Icons.forum_outlined, size: 38, color: _chatGold),
+                const SizedBox(height: 10),
+                const Text(
+                  'هنوز گفتگوی خصوصی یا درخواست دریافتی نداری.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, height: 1.6),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _startPrivateChat,
+                  icon: const Icon(Icons.add_comment_outlined, size: 18),
+                  label: const Text('شروع گفتگوی جدید'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _chatGold,
+                    foregroundColor: Colors.black,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ...pendingReceived.map(_requestCard),
         if(otherRequests.isNotEmpty) Padding(padding:const EdgeInsets.fromLTRB(12,12,12,4),child:Text('سوابق درخواست‌ها',style:TextStyle(color:_chatGold,fontWeight:FontWeight.bold))),
         ...otherRequests.map(_requestCard),
