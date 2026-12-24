@@ -162,28 +162,51 @@ if (str_starts_with($path,'/v1/admin/revenue')) {
     if($m[1]==='ads' && $status==='paid') {
       out(['error'=>'تأیید پرداخت فقط از طریق callback امضاشده درگاه مجاز است.'],403);
     }
-    $allowed=$m[1]==='ads'?['active','rejected','paused']:['active','rejected','paused'];
-    if(!in_array($status,$allowed,true)) out(['error'=>'وضعیت نامعتبر است'],422);
+    if(!in_array($status,['active','rejected','paused'],true)) out(['error'=>'وضعیت نامعتبر است'],422);
 
-    // Keep every status transition and its audit record in one transaction.
-    // A failed audit insert must never leave an untraceable moderation change.
+    // Lock the listing and validate its current state before allowing a transition.
+    // This prevents stale admin screens from reviving rejected listings or
+    // overwriting a newer moderation decision.
+    $table=$m[1]==='ads'?'advertisements':'service_listings';
     $pdo=db(); $pdo->beginTransaction();
     try {
+      $currentQuery=$pdo->prepare("SELECT id,owner_id,status FROM {$table} WHERE id=:id FOR UPDATE");
+      $currentQuery->execute(['id'=>$m[2]]);
+      $current=$currentQuery->fetch();
+      if(!$current) { $pdo->rollBack(); out(['error'=>'مورد موردنظر پیدا نشد'],404); }
+      $currentStatus=(string)$current['status'];
+      $transitions=$m[1]==='ads'
+        ? ['pending_review'=>['active','rejected'],'active'=>['paused','rejected'],'paused'=>['active','rejected']]
+        : ['pending_review'=>['active','rejected'],'active'=>['paused','rejected'],'paused'=>['active','rejected']];
+      if(!in_array($status,$transitions[$currentStatus]??[],true)) {
+        $pdo->rollBack();
+        out(['error'=>'این تغییر وضعیت با وضعیت فعلی مورد سازگار نیست؛ فهرست را تازه‌سازی کنید.'],409);
+      }
+
       if($m[1]==='ads' && $status==='active') {
-        $q=$pdo->prepare("UPDATE advertisements a SET status='active',starts_at=NOW(),expires_at=NOW()+(a.duration_hours || ' hours')::interval,updated_at=NOW() WHERE a.id=:id AND a.status='pending_review' AND EXISTS (SELECT 1 FROM revenue_orders o WHERE o.item_type='advertisement' AND o.item_id=a.id AND o.status='paid')");
-        $q->execute(['id'=>$m[2]]);
-        if($q->rowCount()===0) { $pdo->rollBack(); out(['error'=>'برای انتشار، پرداخت باید قبلاً تأیید شده باشد'],409); }
+        $paidQuery=$pdo->prepare("SELECT 1 FROM revenue_orders WHERE item_type='advertisement' AND item_id=:id AND status='paid' LIMIT 1");
+        $paidQuery->execute(['id'=>$m[2]]);
+        if(!$paidQuery->fetchColumn()) {
+          $pdo->rollBack();
+          out(['error'=>'برای انتشار، پرداخت باید قبلاً تأیید شده باشد'],409);
+        }
+        $update=$pdo->prepare("UPDATE advertisements SET status='active',starts_at=NOW(),expires_at=NOW()+(duration_hours || ' hours')::interval,updated_at=NOW() WHERE id=:id");
+        $update->execute(['id'=>$m[2]]);
       } else {
-        $table=$m[1]==='ads'?'advertisements':'service_listings';
-        $q=$pdo->prepare("UPDATE {$table} SET status=:s,updated_at=NOW() WHERE id=:id");
-        $q->execute(['s'=>$status,'id'=>$m[2]]);
-        if($q->rowCount()===0) { $pdo->rollBack(); out(['error'=>'مورد پیدا نشد یا تغییر نکرد'],404); }
+        $update=$pdo->prepare("UPDATE {$table} SET status=:s,updated_at=NOW() WHERE id=:id");
+        $update->execute(['s'=>$status,'id'=>$m[2]]);
+      }
+      if($update->rowCount()===0) {
+        $pdo->rollBack();
+        out(['error'=>'وضعیت مورد تغییر نکرد؛ دوباره تازه‌سازی کنید'],409);
       }
 
       $audit=$pdo->prepare("INSERT INTO admin_audit_logs(admin_id,action,target_user_id,details) VALUES(:admin,:action,:target,CAST(:details AS jsonb))");
       $audit->execute([
         'admin'=>$u['id'],'action'=>$m[1]==='ads'?'advertisement_status_changed':'service_status_changed',
-        'target'=>null,'details'=>json_encode(['item_id'=>$m[2],'kind'=>$m[1],'new_status'=>$status],JSON_UNESCAPED_UNICODE)
+        'target'=>$current['owner_id'],'details'=>json_encode([
+          'item_id'=>$m[2],'kind'=>$m[1],'previous_status'=>$currentStatus,'new_status'=>$status
+        ],JSON_UNESCAPED_UNICODE)
       ]);
       $pdo->commit();
     } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
