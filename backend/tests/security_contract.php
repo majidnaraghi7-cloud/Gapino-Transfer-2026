@@ -80,6 +80,10 @@ $checks = [
     'group invitations can only be sent by current owners or admins' =>
         strpos($api, 'if(!$actor || !in_array($actor[\'role\'],[\'owner\',\'admin\'],true))') !== false
         && strpos($api, "INSERT INTO group_invitations(room_id,inviter_id,invitee_id)") !== false,
+    'leaving a group locks membership and commits the removal transaction' =>
+        strpos($api, 'SELECT role FROM room_members WHERE room_id=:r AND user_id=:u FOR UPDATE') !== false
+        && strpos($api, "if($membership['role']==='owner')") !== false
+        && strpos($api, "\$pdo->commit(); out(['left'=>true]);") !== false,
 ];
 
 $failed = [];
