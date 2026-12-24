@@ -627,25 +627,34 @@ class _ChatHubPageState extends State<ChatHubPage> {
 
   Future<void> _respondToChatRequest(Map<String,dynamic> request, String decision) async {
     if (_busy) return;
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !_api.isLoggedIn) return;
     setState(()=>_busy=true);
     try {
       final result=await _api.respondChatRequest(request['id'].toString(),decision);
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       await _load();
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       final conversationId=result['conversation_id']?.toString();
-      if(decision=='accepted' && conversationId!=null && mounted) {
+      if(decision=='accepted' && conversationId!=null) {
         final title=(request['peer_name']??'گفتگوی خصوصی').toString();
         await Navigator.push(context,MaterialPageRoute(builder:(_)=>ChatThreadPage(
           destinationId:conversationId,title:title,isRoom:false,
         )));
+        if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
         await _load();
       }
     } catch(e) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      if(mounted && ownerId == _api.currentUser?['id']?.toString()) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      }
     } finally { if(mounted) setState(()=>_busy=false); }
   }
 
   Future<void> _cancelChatRequest(Map<String,dynamic> request) async {
     if (_busy) return;
+    final ownerId = _api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !_api.isLoggedIn) return;
     final charged=int.tryParse(request['coins_charged']?.toString()??'0')??0;
     final confirmed=await showDialog<bool>(
       context:context,
@@ -660,18 +669,24 @@ class _ChatHubPageState extends State<ChatHubPage> {
         ],
       ),
     );
-    if(confirmed!=true || !mounted) return;
+    if(confirmed!=true || !mounted ||
+        ownerId != _api.currentUser?['id']?.toString() || !_api.isLoggedIn) return;
     setState(()=>_busy=true);
     try {
       await _api.cancelChatRequest(request['id'].toString());
+      if (!mounted || ownerId != _api.currentUser?['id']?.toString()) return;
       await _load();
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('درخواست گفتگو لغو شد.')),
-      );
+      if(mounted && ownerId == _api.currentUser?['id']?.toString()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content:Text('درخواست گفتگو لغو شد.')),
+        );
+      }
     } catch(e) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))),
-      );
+      if(mounted && ownerId == _api.currentUser?['id']?.toString()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))),
+        );
+      }
     } finally { if(mounted) setState(()=>_busy=false); }
   }
 
