@@ -1621,14 +1621,28 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: PremiumCard(
           child: Row(children: [
-            CircleAvatar(
-              radius: 25,
-              backgroundColor: const Color(0xFF4A252D),
-              backgroundImage: hasSecureAvatar ? NetworkImage(avatarUrl) : null,
-              onBackgroundImageError: hasSecureAvatar ? (_, __) {} : null,
-              child: hasSecureAvatar
-                  ? null
-                  : const Icon(Icons.person_rounded, color: gold, size: 27),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [gold, gold.withValues(alpha: .22), const Color(0xFFE0444F)],
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                ),
+                boxShadow: [
+                  BoxShadow(color: gold.withValues(alpha: .13), blurRadius: 16, spreadRadius: 1),
+                ],
+              ),
+              child: CircleAvatar(
+                radius: 27,
+                backgroundColor: const Color(0xFF21171B),
+                backgroundImage: hasSecureAvatar ? NetworkImage(avatarUrl) : null,
+                onBackgroundImageError: hasSecureAvatar ? (_, __) {} : null,
+                child: hasSecureAvatar
+                    ? null
+                    : const Icon(Icons.person_rounded, color: gold, size: 29),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(
@@ -1647,20 +1661,27 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
                       borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: profileCompletion,
-                        minHeight: 5,
+                        minHeight: 6,
                         backgroundColor: Colors.white12,
                         valueColor: const AlwaysStoppedAnimation<Color>(gold),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 9),
                   Text(
-                    'تکمیل پروفایل ${(profileCompletion * 100).round()}٪',
-                    style: const TextStyle(color: Colors.white60, fontSize: 10),
+                    '${(profileCompletion * 100).round()}٪ تکمیل',
+                    style: TextStyle(color: gold.withValues(alpha: .9), fontSize: 10, fontWeight: FontWeight.w800),
                   ),
                 ]),
-                const SizedBox(height: 4),
-                const Text('حساب متصل', style: TextStyle(color: Colors.greenAccent, fontSize: 11)),
+                const SizedBox(height: 7),
+                Row(children: [
+                  Container(
+                    width: 7, height: 7,
+                    decoration: const BoxDecoration(color: Colors.greenAccent, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text('حساب متصل و همگام‌سازی‌شده', style: TextStyle(color: Colors.greenAccent, fontSize: 10, fontWeight: FontWeight.w700)),
+                ]),
               ],
             )),
             IconButton(
