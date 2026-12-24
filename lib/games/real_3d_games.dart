@@ -920,7 +920,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
           ]),
           const SizedBox(height:6),
           FilledButton.icon(
-            onPressed:_casePaused || _engine.evaluate(difficulty: widget.stage, stage: widget.stage)==MysteryOutcome.incomplete ? null : () async {
+            onPressed:_casePaused || _solved || _engine.evaluate(difficulty: widget.stage, stage: widget.stage)==MysteryOutcome.incomplete ? null : () async {
               final result = _engine.evaluate(difficulty: widget.stage, stage: widget.stage);
               final outcomeScore = result == MysteryOutcome.correct
                   ? 100 * widget.stage
