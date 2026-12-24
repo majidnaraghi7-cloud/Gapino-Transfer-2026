@@ -47,6 +47,7 @@ class ApiService {
   Future<void> _sessionStorageQueue = Future<void>.value();
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
+  Future<void>? _outboxFlushFuture;
   bool _outboxSyncFailed = false;
   bool _outboxStorageCorrupt = false;
   bool get hasPendingOutboxSyncIssue => _outboxSyncFailed || _outboxStorageCorrupt;
@@ -534,7 +535,17 @@ class ApiService {
     });
   }
 
-  Future<void> flushOutbox() async {
+  Future<void> flushOutbox() {
+    final active = _outboxFlushFuture;
+    if (active != null) return active;
+    final future = _flushOutbox();
+    _outboxFlushFuture = future;
+    return future.whenComplete(() {
+      if (identical(_outboxFlushFuture, future)) _outboxFlushFuture = null;
+    });
+  }
+
+  Future<void> _flushOutbox() async {
     final ownerId = currentUser?['id']?.toString();
     if (_flushingOutbox || !isLoggedIn || ownerId == null ||
         ownerId.isEmpty || !configured) return;
