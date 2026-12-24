@@ -414,7 +414,14 @@ class ApiService {
           final id = item['client_message_id']?.toString();
           return id == null || !deliveredIds.contains(id);
         }).toList();
-        await prefs.setString('gapino_outbox', jsonEncode(remaining));
+        final queueSaved =
+            await prefs.setString('gapino_outbox', jsonEncode(remaining));
+        if (!queueSaved) {
+          // The server already acknowledged these IDs. If local cleanup fails,
+          // leave the previous durable queue intact; the backend's idempotency
+          // contract makes a later retry safe instead of risking message loss.
+          return;
+        }
       });
     } finally {
       _flushingOutbox = false;
