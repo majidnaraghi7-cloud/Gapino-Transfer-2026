@@ -187,7 +187,7 @@ func _change_lane(direction: int) -> void:
 	var tween := create_tween()
 	tween.tween_property(player, "position:x", LANES[player_lane], 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			touch_start = event.position
@@ -195,7 +195,7 @@ func _input(event: InputEvent) -> void:
 		elif touch_active:
 			var dx := event.position.x - touch_start.x
 			if absf(dx) > 36.0:
-				_change_lane(1 if dx < 0.0 else -1)
+				_change_lane(-1 if dx < 0.0 else 1)
 			touch_active = false
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_LEFT or event.keycode == KEY_A:
