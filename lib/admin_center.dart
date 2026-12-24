@@ -217,9 +217,12 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
       );
       return Future<void>.value();
     }
-    final currentStatus = user['status']?.toString().toLowerCase();
+    // The admin-users API exposes is_blocked (not a status field).
+    // Read the actual server field so duplicate taps do not send stale toggles.
+    final currentBlocked = user['is_blocked'] == true ||
+        user['is_blocked']?.toString().toLowerCase() == 'true';
     final requestedStatus = blocked ? 'active' : 'blocked';
-    if (currentStatus == requestedStatus) return Future<void>.value();
+    if (currentBlocked != blocked) return Future<void>.value();
     return _runAdminAction(
       'user:$id',
       () => ApiService.instance.adminSetUserStatus(id, requestedStatus),
@@ -311,7 +314,7 @@ class _AdminCenterPageState extends State<AdminCenterPage> with SingleTickerProv
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 4),
             child: Tooltip(
-              message: 'بخشی از داده‌های مدیریتی دریافت نشد؛ داده‌های قبلی حفظ شده‌اند.',
+              message: 'بخشی از داده‌های مدیریتی دریافت نشد؛ آن بخش خالی شده تا اطلاعات قدیمی نمایش داده نشود.',
               child: Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent),
             ),
           ),
