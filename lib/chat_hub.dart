@@ -835,8 +835,17 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   Future<void> _refresh({bool silent = false}) async {
     if (_refreshing) return;
-    _refreshing = true;
     final ownerId = _api.currentUser?['id']?.toString();
+    if (ownerId == null || ownerId.isEmpty || !_api.isLoggedIn) {
+      if (!mounted) return;
+      setState(() {
+        _items = [];
+        _loading = false;
+        _error = 'برای مشاهده گفتگوها ابتدا وارد حساب کاربری شوید.';
+      });
+      return;
+    }
+    _refreshing = true;
     try {
       final items = widget.isRoom
           ? await _api.messages(widget.destinationId)
