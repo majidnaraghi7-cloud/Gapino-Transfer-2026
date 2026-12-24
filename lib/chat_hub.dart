@@ -1300,7 +1300,30 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : _error != null
-                        ? Center(child: Text(_error!, textAlign: TextAlign.center))
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(28),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.cloud_off_rounded, color: _chatGold, size: 34),
+                                  const SizedBox(height: 12),
+                                  Text(_error!, textAlign: TextAlign.center,
+                                      style: const TextStyle(color: Colors.white70, height: 1.6)),
+                                  const SizedBox(height: 14),
+                                  FilledButton.icon(
+                                    onPressed: _refreshing ? null : _refresh,
+                                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                                    label: const Text('تلاش دوباره'),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _chatGold,
+                                      foregroundColor: Colors.black,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
                         : _items.isEmpty
                             ? const Center(child: Text('اولین پیام این گفتگو را بفرست.', style: TextStyle(color: Colors.white54)))
                             : ListView.builder(
