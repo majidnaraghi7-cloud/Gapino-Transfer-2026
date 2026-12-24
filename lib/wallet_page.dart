@@ -43,14 +43,7 @@ class _WalletPageState extends State<WalletPage> {
       _error = null;
     });
     if (ownerId == null || ownerId.isEmpty || !ApiService.instance.isLoggedIn) {
-      setState(() {
-        _wallet = {};
-        _packages = [];
-        _transactions = [];
-        _transactionsError = null;
-        _loading = false;
-        _error = 'برای مشاهده کیف پول و تراکنش‌ها ابتدا وارد حساب کاربری شوید.';
-      });
+      _showWalletUnavailable('برای مشاهده کیف پول و تراکنش‌ها ابتدا وارد حساب کاربری شوید.');
       return;
     }
     try {
