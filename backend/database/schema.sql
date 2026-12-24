@@ -116,12 +116,15 @@ CREATE TABLE IF NOT EXISTS service_listings (
  description VARCHAR(1600) NOT NULL,
  contact TEXT NOT NULL,
  price_label VARCHAR(80),
+ idempotency_key VARCHAR(120),
  status VARCHAR(24) NOT NULL DEFAULT 'pending_review'
    CHECK(status IN ('pending_review','active','rejected','paused')),
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS service_listings_public_idx ON service_listings(status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS service_listings_owner_idempotency_idx
+ ON service_listings(owner_id,idempotency_key) WHERE idempotency_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS revenue_orders (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
