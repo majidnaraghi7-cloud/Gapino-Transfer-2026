@@ -198,6 +198,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   late final MysteryCaseProgressStore _progressStore =
       MysteryCaseProgressStore(
     ownerId: ApiService.instance.currentUser?['id']?.toString(),
+    stage: widget.stage,
   );
   Future<void> _saveQueue = Future<void>.value();
   int _selected=-1,_found=0;
