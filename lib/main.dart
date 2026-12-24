@@ -1260,6 +1260,7 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
 
   Future<void> _logout() async {
     await ApiService.instance.logout();
+    await WalletState.refresh();
     if (!mounted) return;
     setState(() => _account = _loadAccount());
   }
@@ -1269,6 +1270,7 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
       context,
       MaterialPageRoute(builder: (_) => const ChatHubPage()),
     ).then((_) {
+      WalletState.refresh();
       if (mounted) setState(() => _account = _loadAccount());
     });
   }
