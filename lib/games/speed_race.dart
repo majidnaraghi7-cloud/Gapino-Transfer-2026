@@ -28,6 +28,13 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
 
   int get _carSpeedBonus => _carIndex == 2 ? 2 : 0;
   int get _carDriftBonus => _carIndex == 1 ? 2 : 0;
+  int get _weatherSpeedPenalty => _weather == 'بارانی' ? 1 : _weather == 'مه‌آلود' ? 2 : 0;
+
+  String get _weatherEffect => switch (_weather) {
+    'بارانی' => 'باران: کاهش ۱ امتیاز سرعت در هر ثانیه؛ نیترو این اثر را خنثی می‌کند.',
+    'مه‌آلود' => 'مه: کاهش ۲ امتیاز سرعت در هر ثانیه؛ نیترو این اثر را خنثی می‌کند.',
+    _ => 'هوای آفتابی: بدون جریمه سرعت.',
+  };
 
   String get _carProfile => switch (_carIndex) {
     1 => 'فرمان‌پذیری بهتر • امتیاز دریفت بیشتر',
@@ -67,7 +74,8 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
         _seconds--;
         _trafficLane = _random.nextInt(3);
         _advanceRival();
-        _score += (_nitroActive ? 5 : 2) + _engineLevel + _carSpeedBonus;
+        final weatherPenalty = usingNitro ? 0 : _weatherSpeedPenalty;
+        _score += max(1, (_nitroActive ? 5 : 2) + _engineLevel + _carSpeedBonus - weatherPenalty);
         if (_driftTicks > 0) {
           _score += 4 + _handlingLevel + _carDriftBonus;
           _driftTicks--;
@@ -264,6 +272,10 @@ class _HighwayRacingPageState extends State<HighwayRacingPage> {
             Flexible(child: Text('آب‌وهوا: $_weather', textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: accent))),
           ]),
         )),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          child: Text(_weatherEffect, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        ),
         const SizedBox(height: 8),
         Container(
           height: 300,
