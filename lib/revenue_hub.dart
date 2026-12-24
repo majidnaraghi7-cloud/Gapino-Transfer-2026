@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
 import 'advertising_hub.dart';
+import 'theme/gapino_visual_system.dart';
 
 class RevenueHubPage extends StatefulWidget {
   const RevenueHubPage({super.key});
@@ -275,7 +276,7 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
     if(!_ready) return const Center(child:CircularProgressIndicator());
     if(!api.configured) return const AdvertisingOfflineHub(reason:'اتصال سرور هنوز برقرار نیست. می‌توانی آگهی را به‌صورت پیش‌نویس ذخیره کنی؛ برای انتشار عمومی و مدیریت تعرفه‌ها، اتصال سرور لازم است.');
     if(!api.isLoggedIn) return const AdvertisingOfflineHub(reason:'برای ثبت و انتشار عمومی آگهی، ابتدا وارد حساب کاربری شو. پیش‌نویس‌ها تا آن زمان روی همین گوشی نگهداری می‌شوند.');
-    return Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:()async{setState(reload);},child:ListView(padding:const EdgeInsets.all(14),children:[
+    return GapinoAtmosphere(palette: GapinoPalette.home, child: Directionality(textDirection:TextDirection.rtl,child:RefreshIndicator(onRefresh:()async{setState(reload);},child:ListView(padding:const EdgeInsets.all(14),children:[
       Container(
         padding: const EdgeInsets.all(19),
         decoration: BoxDecoration(
@@ -304,10 +305,10 @@ class _RevenueHubPageState extends State<RevenueHubPage> {
       if(admin)adminPanel(),
       if(busy)const LinearProgressIndicator(),
       const Text('پرداخت واقعی هنوز فعال نیست. تا اتصال درگاه معتبر، مبلغی دریافت نمی‌شود و آگهی‌ها منتشر نخواهند شد.',style:TextStyle(color:Colors.orangeAccent,fontSize:12)),
-    ])));
+    ]))));
   }
   Future<void> checkout(String plan)async{try{await api.revenueCheckout('gold',planCode:plan);}catch(e){message(e.toString());}}
-  Widget card(IconData icon,String title,String sub,VoidCallback tap)=>Card(color:panel,child:ListTile(leading:Icon(icon,color:gold),title:Text(title),subtitle:Text(sub),trailing:const Icon(Icons.add),onTap:busy?null:tap));
+  Widget card(IconData icon,String title,String sub,VoidCallback tap)=>GapinoGlassPanel(palette:GapinoPalette.home,padding:EdgeInsets.zero,child:ListTile(leading:Icon(icon,color:gold),title:Text(title),subtitle:Text(sub),trailing:const Icon(Icons.add),onTap:busy?null:tap));
   Widget adsSection()=>FutureBuilder<List<Map<String,dynamic>>>(future:ads,builder:(c,s)=>Card(color:panel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Text('آگهی‌های فعال',style:TextStyle(color:gold,fontWeight:FontWeight.bold)),
     if(s.hasError)Text(s.error.toString()),
