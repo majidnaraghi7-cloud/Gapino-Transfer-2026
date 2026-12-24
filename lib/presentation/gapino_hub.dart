@@ -180,7 +180,7 @@ class _TopBar extends StatelessWidget {
       children: [
         Text('GAPINO', style: TextStyle(fontSize: 22, letterSpacing: 2.8, fontWeight: FontWeight.w900, color: Colors.white, height: 1.1)),
         SizedBox(height: 4),
-        Text('فراتر از یک اپلیکیشن', style: TextStyle(fontSize: 10, letterSpacing: .2, color: _gold, fontWeight: FontWeight.w800)),
+        Text('PLAY • LEARN • GROW', style: TextStyle(fontSize: 9, letterSpacing: 1.0, color: _gold, fontWeight: FontWeight.w800)),
         SizedBox(height: 2),
         Text('BEYOND AN APP', style: TextStyle(fontSize: 8, letterSpacing: 1.5, color: _muted, fontWeight: FontWeight.w700)),
       ],
