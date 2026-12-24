@@ -239,7 +239,10 @@ class _CinematicHero extends StatelessWidget {
           const SizedBox(height: 8),
           const Text('بازی، سرگرمی و کشف دنیایی تازه؛ همه در گپینو.', style: TextStyle(fontSize: 12, color: Color(0xFFD0D4E7), height: 1.7)),
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.start,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               SizedBox(
                 height: 40,
