@@ -61,6 +61,10 @@ $checks = [
         && strpos($api, "'duplicate'=>true,'coins_charged'=>0") !== false,
     'wallet debit failure rolls back the full chat request transaction' =>
         strpos($api, 'if($pdo->inTransaction()) $pdo->rollBack(); throw $e;') !== false,
+    'reciprocal chat acceptance serializes the pair and reuses an existing conversation' =>
+        strpos($api, "pg_advisory_xact_lock(hashtext(LEAST(:a,:b)||':'||GREATEST(:a2,:b2)))") !== false
+        && strpos($api, 'SELECT c.id FROM conversations c JOIN conversation_members a') !== false
+        && strpos($api, "status='accepted',conversation_id=:c") !== false,
     'inviter role is revalidated under row lock before acceptance' =>
         strpos($api, 'FOR UPDATE') !== false
         && strpos($api, 'in_array($role,[\'owner\',\'admin\'],true)') !== false,
