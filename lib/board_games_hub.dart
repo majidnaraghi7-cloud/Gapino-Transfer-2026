@@ -7,7 +7,6 @@ import 'theme/gapino_visual_system.dart';
 
 const _ink = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
-const _cyan = Color(0xFF62D8E8);
 const _violet = Color(0xFF8C6BFF);
 
 /// The active Gapino game catalogue intentionally contains only the two
