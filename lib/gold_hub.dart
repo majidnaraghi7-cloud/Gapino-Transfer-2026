@@ -143,8 +143,6 @@ class _GoldPlansTabState extends State<_GoldPlansTab> {
   }
 }
 
-}
-
 class _GoldMessage extends StatelessWidget {
   final IconData icon;
   final String title;
