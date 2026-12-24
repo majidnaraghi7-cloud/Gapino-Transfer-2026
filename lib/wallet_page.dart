@@ -216,6 +216,42 @@ class _WalletPageState extends State<WalletPage> {
         _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('تاریخچه تراکنش‌ها',style:TextStyle(color:_walletGold,fontWeight:FontWeight.bold,fontSize:18)),
           const SizedBox(height:8),
+          if (_transactionsError == null && _transactions.isNotEmpty)
+            Builder(builder: (context) {
+              final netChange = _transactions.fold<int>(0, (total, transaction) {
+                final purchased = int.tryParse(transaction['purchased_delta']?.toString() ?? '0') ?? 0;
+                final bonus = int.tryParse(transaction['bonus_delta']?.toString() ?? '0') ?? 0;
+                return total + purchased + bonus;
+              });
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _walletBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _walletGold.withValues(alpha: .18)),
+                ),
+                child: Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('تراکنش‌های بارگذاری‌شده', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                    const SizedBox(height: 4),
+                    Text(_number(_transactions.length), style: const TextStyle(color: _walletGold, fontWeight: FontWeight.bold, fontSize: 18)),
+                  ])),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    const Text('خالص تغییر این فهرست', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${netChange > 0 ? '+' : ''}${_number(netChange)} سکه',
+                      style: TextStyle(
+                        color: netChange >= 0 ? Colors.lightGreenAccent : Colors.orangeAccent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ])),
+                ]),
+              );
+            }),
           if (_transactionsError != null)
             Container(
               width: double.infinity,
