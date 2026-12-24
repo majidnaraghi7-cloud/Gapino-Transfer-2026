@@ -87,6 +87,15 @@ void main() {
     });
   });
 
+  group('mysteryCaseRewardAfterSave', () {
+    test('releases points only after a successful checkpoint save', () {
+      expect(mysteryCaseRewardAfterSave(persisted: true, score: 120), 120);
+      expect(mysteryCaseRewardAfterSave(persisted: false, score: 120), 0);
+      expect(mysteryCaseRewardAfterSave(persisted: true, score: 0), 0);
+      expect(mysteryCaseRewardAfterSave(persisted: true, score: -5), 0);
+    });
+  });
+
   group('raceScoreReward', () {
     test('does not award points when the player crashes', () {
       expect(raceScoreReward(completed: false, score: 240), 0);
