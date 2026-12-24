@@ -53,6 +53,14 @@ $checks = [
     'coin purchase checkout remains disabled until gateway integration' =>
         strpos(file_get_contents($root . '/public/revenue.php'), 'Deliberately disabled until a real gateway, signed callbacks and reconciliation are configured.') !== false
         && strpos(file_get_contents($root . '/public/revenue.php'), "out(['error'=>'درگاه پرداخت واقعی هنوز پیکربندی نشده است؛ هیچ مبلغی دریافت نشده.'],501)") !== false,
+    'chat request creation serializes per sender before quota and debit' =>
+        strpos($api, "pg_advisory_xact_lock(hashtext(:u))") !== false
+        && strpos($api, "SELECT COUNT(*) FROM chat_requests WHERE sender_id=:u") !== false,
+    'duplicate chat requests are detected before wallet charging' =>
+        strpos($api, "SELECT id,status,conversation_id FROM chat_requests WHERE sender_id=:s AND recipient_id=:r") !== false
+        && strpos($api, "'duplicate'=>true,'coins_charged'=>0") !== false,
+    'wallet debit failure rolls back the full chat request transaction' =>
+        strpos($api, "if($pdo->inTransaction()) $pdo->rollBack(); throw $e;") !== false,
     'inviter role is revalidated under row lock before acceptance' =>
         strpos($api, 'FOR UPDATE') !== false
         && strpos($api, 'in_array($role,[\'owner\',\'admin\'],true)') !== false,
