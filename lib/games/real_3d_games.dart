@@ -37,6 +37,22 @@ String _faDigits(int value) => value.toString()
 int raceScoreReward({required bool completed, required int score}) =>
     completed ? score : 0;
 
+/// Converts a horizontal swipe into a bounded lane change.
+/// Short, fast flicks are accepted as well as longer deliberate swipes.
+int raceLaneAfterSwipe({
+  required int lane,
+  required double distance,
+  required double velocity,
+}) {
+  final direction = distance.abs() > 28
+      ? distance
+      : velocity.abs() > 250
+          ? velocity
+          : 0.0;
+  if (direction == 0) return lane.clamp(0, 2).toInt();
+  return (lane + (direction < 0 ? 1 : -1)).clamp(0, 2).toInt();
+}
+
 Material _mat(Color c, {double metal = .3, double rough = .4}) =>
   PhysicallyBasedMaterial()
     ..baseColorFactor = vm.Vector4(c.r, c.g, c.b, 1)
@@ -394,9 +410,14 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> with WidgetsB
             _swipeDistance += d.delta.dx;
             _yaw = (_yaw + d.delta.dx * .003).clamp(-.25, .25);
           }),
-          onPanEnd: (_) {
-            if (_swipeDistance.abs() > 28 && _running) {
-              setState(() => _lane = (_lane + (_swipeDistance < 0 ? 1 : -1)).clamp(0, 2).toInt());
+          onPanEnd: (details) {
+            if (_running) {
+              final nextLane = raceLaneAfterSwipe(
+                lane: _lane,
+                distance: _swipeDistance,
+                velocity: details.velocity.pixelsPerSecond.dx,
+              );
+              if (nextLane != _lane) setState(() => _lane = nextLane);
             }
             _swipeDistance = 0;
           },
@@ -840,11 +861,14 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> with Widg
         child:GestureDetector(
           onTapUp: (details) => _pickClue(details.localPosition),
           onScaleStart: (_) => _scaleStartRadius = _radius,
-          onScaleUpdate: (d) => setState(() {
-            _yaw += d.focalPointDelta.dx * .008;
-            _elevation = (_elevation - d.focalPointDelta.dy * .012).clamp(3.8, 8.0).toDouble();
-            _radius = (_scaleStartRadius / d.scale).clamp(6.5, 13.0).toDouble();
-          }),
+          onScaleUpdate: (d) {
+            if (_solved || _casePaused) return;
+            setState(() {
+              _yaw += d.focalPointDelta.dx * .008;
+              _elevation = (_elevation - d.focalPointDelta.dy * .012).clamp(3.8, 8.0).toDouble();
+              _radius = (_scaleStartRadius / d.scale).clamp(6.5, 13.0).toDouble();
+            });
+          },
           child:SceneView.declarative(
           key:_mysterySceneKey,
           exposure:1.2,renderMode:SceneRenderMode.continuous,pixelRatio:_renderPixelRatio,
