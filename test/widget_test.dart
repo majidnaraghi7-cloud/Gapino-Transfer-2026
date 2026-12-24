@@ -87,7 +87,7 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pump();
-    expect(find.text('دنیای بازی‌های گپینو'), findsOneWidget);
+    expect(find.text('ورود به دنیای بازی'), findsOneWidget);
     expect(find.text('مسابقه سرعت'), findsOneWidget);
     expect(find.text('پرونده مرموز'), findsOneWidget);
 
@@ -148,7 +148,8 @@ void main() {
 
   testWidgets('Profile exposes a clear sign-in entry when no account is connected', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
 
     expect(find.text('حساب کاربری گپینو'), findsOneWidget);
     expect(find.text('ورود'), findsOneWidget);
