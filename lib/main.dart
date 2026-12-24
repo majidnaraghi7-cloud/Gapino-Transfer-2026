@@ -1592,6 +1592,14 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
       final avatarUrl = (user['avatar_url'] ?? '').toString().trim();
       final hasSecureAvatar = Uri.tryParse(avatarUrl)?.scheme == 'https' &&
           Uri.tryParse(avatarUrl)?.hasAuthority == true;
+      final profileFields = [
+        name.trim().isNotEmpty && name != 'کاربر گپینو',
+        phone.trim().isNotEmpty,
+        bio.isNotEmpty,
+        hasSecureAvatar,
+      ];
+      final profileCompletion = profileFields.where((complete) => complete).length /
+          profileFields.length;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: PremiumCard(
@@ -1615,6 +1623,26 @@ class _AccountIdentityCardState extends State<_AccountIdentityCard> {
                     style: const TextStyle(color: Colors.white60, fontSize: 12)),
                 if (bio.isNotEmpty) Text(bio, maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.4)),
+                const SizedBox(height: 7),
+                Row(children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: profileCompletion,
+                        minHeight: 5,
+                        backgroundColor: Colors.white12,
+                        valueColor: const AlwaysStoppedAnimation<Color>(gold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'تکمیل پروفایل ${(profileCompletion * 100).round()}٪',
+                    style: const TextStyle(color: Colors.white60, fontSize: 10),
+                  ),
+                ]),
+                const SizedBox(height: 4),
                 const Text('حساب متصل', style: TextStyle(color: Colors.greenAccent, fontSize: 11)),
               ],
             )),
