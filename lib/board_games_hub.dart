@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'games/real_3d_games.dart';
+import 'godot_game_bridge.dart';
+import 'api_service.dart';
 import 'game_stages_page.dart';
 import 'gold_hub.dart';
 import 'game_branding.dart';
@@ -119,32 +120,19 @@ class BoardGamesHubPage extends StatelessWidget {
               context,
               gameCode: 'speed_race',
               gameTitle: 'مسابقه سرعت',
-              gameBuilder: (stage) => Real3DSpeedRacePage(
-                onScore: onScore ?? (_) {},
-                stage: stage,
-              ),
+              onScore: onScore,
             ),
           ),
           const SizedBox(height: 5),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () async {
-                final stage = await Navigator.push<int>(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GameStagesPage(
-                    gameCode: 'speed_race',
-                    gameTitle: 'مسابقه سرعت',
-                  )),
-                );
-                if (stage == null || !context.mounted) return;
-                Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => Real3DSpeedRacePage(
-                    onScore: onScore ?? (_) {},
-                    stage: stage,
-                  ),
-                ));
-              },
+              onPressed: () => _openStageFlow(
+                context,
+                gameCode: 'speed_race',
+                gameTitle: 'مسابقه سرعت',
+                onScore: onScore,
+              ),
               icon: const Icon(Icons.lock_open_rounded, color: _gold),
               label: const Text('مراحل و بازکردن مسیرها'),
             ),
@@ -161,32 +149,19 @@ class BoardGamesHubPage extends StatelessWidget {
               context,
               gameCode: 'mystery_case',
               gameTitle: 'پرونده مرموز',
-              gameBuilder: (stage) => Real3DMysteryCasePage(
-                onScore: onScore ?? (_) {},
-                stage: stage,
-              ),
+              onScore: onScore,
             ),
           ),
           const SizedBox(height: 5),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () async {
-                final stage = await Navigator.push<int>(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GameStagesPage(
-                    gameCode: 'mystery_case',
-                    gameTitle: 'پرونده مرموز',
-                  )),
-                );
-                if (stage == null || !context.mounted) return;
-                Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => Real3DMysteryCasePage(
-                    onScore: onScore ?? (_) {},
-                    stage: stage,
-                  ),
-                ));
-              },
+              onPressed: () => _openStageFlow(
+                context,
+                gameCode: 'mystery_case',
+                gameTitle: 'پرونده مرموز',
+                onScore: onScore,
+              ),
               icon: const Icon(Icons.lock_open_rounded, color: _gold),
               label: const Text('مراحل و بازکردن پرونده‌ها'),
             ),
@@ -204,7 +179,7 @@ Future<void> _openStageFlow(
   BuildContext context, {
   required String gameCode,
   required String gameTitle,
-  required Widget Function(int stage) gameBuilder,
+  ValueChanged<int>? onScore,
 }) async {
   final stage = await Navigator.push<int>(
     context,
@@ -213,10 +188,21 @@ Future<void> _openStageFlow(
     ),
   );
   if (stage == null || !context.mounted) return;
-  await Navigator.push<void>(
-    context,
-    MaterialPageRoute(builder: (_) => gameBuilder(stage)),
-  );
+  final ownerId = ApiService.instance.currentUser?['id']?.toString() ?? 'guest';
+  try {
+    await GodotGameBridge.launchGame(
+      gameCode: gameCode,
+      stage: stage,
+      ownerId: ownerId,
+      onScore: onScore,
+    );
+  } catch (error) {
+    if (!context.mounted) return;
+    final message = error.toString().replaceFirst('Exception: ', '');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('اجرای بازی سه‌بعدی ناموفق بود: ' + message)),
+    );
+  }
 }
 
 class _GameCard extends StatefulWidget {
