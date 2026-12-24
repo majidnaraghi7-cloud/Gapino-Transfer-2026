@@ -12,6 +12,12 @@ import '../api_service.dart';
 const _bg = Color(0xFF080A13);
 const _gold = Color(0xFFFFD27A);
 
+String _faDigits(int value) => value.toString()
+    .replaceAll('0', '۰').replaceAll('1', '۱').replaceAll('2', '۲')
+    .replaceAll('3', '۳').replaceAll('4', '۴').replaceAll('5', '۵')
+    .replaceAll('6', '۶').replaceAll('7', '۷').replaceAll('8', '۸')
+    .replaceAll('9', '۹');
+
 /// Competitive race rewards are granted only for a completed run.
 int raceScoreReward({required bool completed, required int score}) =>
     completed ? score : 0;
@@ -324,6 +330,9 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     SceneMesh(geometry:_box,material:_selected==3?_red:_wood,position:vm.Vector3(1.1,.98,-.65)),
     SceneMesh(geometry:_orb,material:_brass,position:vm.Vector3(-.1,1.08,.45)),
   ];
+  int get _evidenceCount =>
+      [0, 1, 2, 3].where((i) => (_found & (1 << i)) != 0).length;
+
   void _inspect(int i) {
     if (_solved || (_found & (1<<i))!=0) return;
     setState(() {
@@ -336,7 +345,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_bg,
     appBar:AppBar(
-      title:Text('پرونده مرموز • سه‌بعدی | مرحله ${widget.stage}'),
+      title:Text('پرونده مرموز • سه‌بعدی | مرحله ${_faDigits(widget.stage)}'),
       backgroundColor:const Color(0xFF171525),
       actions:[
         TextButton.icon(
@@ -351,7 +360,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
     body:_progressLoading
         ? const Center(child:CircularProgressIndicator(color:_gold))
         : SafeArea(child:Column(children:[
-      const Padding(padding:EdgeInsets.all(12),child:Text('پرونده ۰۱ • اتاق بایگانی',style:TextStyle(color:_gold,fontWeight:FontWeight.w900))),
+      Padding(padding:const EdgeInsets.all(12),child:Text('پرونده ${_faDigits(widget.stage)} • اتاق بایگانی',style:const TextStyle(color:_gold,fontWeight:FontWeight.w900))),
       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:ClipRRect(
         borderRadius:BorderRadius.circular(24),
         child:GestureDetector(
@@ -378,7 +387,7 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
                 : _outcome==MysteryOutcome.partial
                     ? 'نتیجه درست است، اما بخشی از ارتباط شواهد جا مانده.'
                     : 'اتهام با شواهد پرونده سازگار نیست.')
-            : 'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.',
+            : 'میز را بچرخان و برای ثبت هر مدرک، گزینه آن را انتخاب کن.  (${_evidenceCount}/۴)',
           textAlign:TextAlign.center,style:const TextStyle(color:_gold,fontWeight:FontWeight.w700)),
         if(_progressSaveFailed)
           const Padding(
