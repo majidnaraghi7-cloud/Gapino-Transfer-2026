@@ -169,6 +169,8 @@ if (str_starts_with($path, '/v1/admin/moderation') || str_starts_with($path, '/v
       $q=$pdo->prepare("SELECT id,target_user_id,status FROM reports WHERE id=:id FOR UPDATE");
       $q->execute(['id'=>$m[1]]); $report=$q->fetch();
       if(!$report) { $pdo->rollBack(); out(['error'=>'گزارش پیدا نشد'],404); }
+      // A report may be decided only once; the row lock serializes concurrent decisions.
+      if($report['status']!=='open') { $pdo->rollBack(); out(['error'=>'این گزارش قبلاً تعیین تکلیف شده است'],409); }
       $target=$report['target_user_id'];
       if($blockTarget) {
         if(!$target || $target===$u['id']) { $pdo->rollBack(); out(['error'=>'کاربر هدف برای مسدودسازی معتبر نیست'],422); }

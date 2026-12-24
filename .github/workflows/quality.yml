@@ -72,6 +72,8 @@ jobs:
         run: php backend/tests/marketplace_integration.php
       - name: Run PostgreSQL report and block integration checks
         run: php backend/tests/report_block_integration.php
+      - name: Run PostgreSQL moderation decision integration checks
+        run: php backend/tests/moderation_integration.php
 
   flutter:
     runs-on: ${{ fromJSON(vars.GAPINO_RUNNER_JSON || '["ubuntu-latest"]') }}

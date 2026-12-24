@@ -40,6 +40,7 @@ $checks = [
         && strpos($admin, 'if (empty($u[\'is_admin\'])) out') !== false,
     'moderation decision locks report and records audit entry' =>
         strpos($admin, 'SELECT id,target_user_id,status FROM reports WHERE id=:id FOR UPDATE') !== false
+        && strpos($admin, "if(\$report['status']!=='open')") !== false
         && strpos($admin, 'INSERT INTO admin_audit_logs(admin_id,action,target_user_id,report_id,details)') !== false,
     'moderation audit table has required admin and report references' =>
         strpos($auditMigration, 'admin_id UUID NOT NULL REFERENCES users(id)') !== false
