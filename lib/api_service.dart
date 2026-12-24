@@ -90,7 +90,7 @@ class ApiService {
     if (isLoggedIn && currentUser != null) unawaited(flushOutbox());
   }
 
-  Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false}) async {
+  Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false, Map<String, String>? extraHeaders}) async {
     if (!canIssueAuthenticatedRequest(requiresAuth: auth, isLoggedIn: isLoggedIn)) {
       throw StateError('برای این عملیات ابتدا وارد حساب کاربری شوید.');
     }
@@ -98,6 +98,7 @@ class ApiService {
     final uri = Uri.parse('$baseUrl$path');
     final headers = <String, String>{'Content-Type': 'application/json', 'Accept': 'application/json'};
     if (auth && isLoggedIn) headers['Authorization'] = 'Bearer $_token';
+    if (extraHeaders != null) headers.addAll(extraHeaders);
     late http.Response response;
     if (method == 'GET') {
       response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 8));
@@ -601,6 +602,104 @@ class ApiService {
         'item_type': itemType, if (itemId != null) 'item_id': itemId,
         if (planCode != null) 'plan_code': planCode,
       });
+
+  /// Submits a stable game-result claim. The backend currently rejects
+  /// claims until it can verify gameplay evidence independently.
+  Future<Map<String, dynamic>> submitGameReward({
+    required String game,
+    required String resultId,
+    required bool completed,
+    required int score,
+  }) {
+    if (!const ['speed_race', 'mystery_case'].contains(game) ||
+        !RegExp(r'^[0-9a-fA-F-]{36}
+
+  Future<List<Map<String, dynamic>>> walletTransactions() async {
+    final result = await _request('GET', '/v1/wallet/transactions', auth: true);
+    return (result['transactions'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> adminModeration() =>
+      _request('GET', '/v1/admin/moderation', auth: true);
+
+  Future<Map<String, dynamic>> adminUsers() =>
+      _request('GET', '/v1/admin/users', auth: true);
+
+  Future<Map<String, dynamic>> adminAudit() =>
+      _request('GET', '/v1/admin/moderation/audit', auth: true);
+
+  Future<Map<String, dynamic>> adminDecideReport(
+    String reportId, String status, {bool blockTarget = false}
+  ) => _request('POST', '/v1/admin/moderation/reports/$reportId/decision',
+      auth: true, data: {'status': status, 'block_target': blockTarget});
+
+  Future<Map<String, dynamic>> adminSetUserStatus(String userId, String status) =>
+      _request('POST', '/v1/admin/users/$userId/status',
+          auth: true, data: {'status': status});
+
+  Future<Map<String, dynamic>> adminRevenue() =>
+      _request('GET', '/v1/admin/revenue', auth: true);
+
+  Future<Map<String, dynamic>> adminSetRevenueStatus(
+    String kind, String id, String status,
+  ) => _request('POST', '/v1/admin/revenue/$kind/$id/status',
+      auth: true, data: {'status': status});
+
+  Future<Map<String, dynamic>> adminSaveRevenuePrices({
+    required Map<String, int> adPrices,
+    required List<Map<String, dynamic>> goldPlans,
+    List<Map<String, dynamic>>? coinPackages,
+    int? chatRequestCoinCost,
+  }) => _request('POST', '/v1/admin/revenue/prices', auth: true, data: {
+    'ad_prices': adPrices, 'gold_plans': goldPlans,
+    if (coinPackages != null) 'coin_packages': coinPackages,
+    if (chatRequestCoinCost != null) 'chat_request_coin_cost': chatRequestCoinCost,
+  });
+
+  Future<Map<String, dynamic>> updateMyProfile({
+    required String displayName,
+    required String bio,
+    required String avatarUrl,
+  }) async {
+    final result = await _request('POST', '/v1/me/profile', auth: true, data: {
+      'display_name': displayName,
+      'bio': bio,
+      'avatar_url': avatarUrl,
+    });
+    currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setString('gapino_user', jsonEncode(currentUser));
+    if (!saved) {
+      throw StateError('پروفایل در سرور به‌روزرسانی شد، اما ذخیره نسخه محلی آن انجام نشد.');
+    }
+    return currentUser!;
+  }
+
+  Future<Map<String, dynamic>> me() async {
+    final result = await _request('GET', '/v1/me', auth: true);
+    currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setString('gapino_user', jsonEncode(currentUser));
+    if (!saved) {
+      throw StateError('دریافت پروفایل موفق بود، اما ذخیره نسخه محلی آن انجام نشد.');
+    }
+    return currentUser!;
+  }
+}
+).hasMatch(resultId) ||
+        score < 0 || score > 100000) {
+      throw ArgumentError('Invalid game reward claim.');
+    }
+    return _request('POST', '/v1/game-rewards', auth: true,
+        extraHeaders: {'Idempotency-Key': resultId},
+        data: {
+          'game': game,
+          'result_id': resultId,
+          'completed': completed,
+          'score': score,
+        });
+  }
 
   Future<Map<String, dynamic>> wallet() =>
       _request('GET', '/v1/wallet', auth: true);
