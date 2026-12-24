@@ -15,6 +15,14 @@ const _gold = Color(0xFFFFD27A);
 int raceScoreReward({required bool completed, required int score}) =>
     completed ? score : 0;
 
+/// A solved or still-restoring case cannot submit another local reward.
+bool canSubmitMysteryResult({
+  required bool solved,
+  required bool progressLoading,
+  required MysteryOutcome outcome,
+}) =>
+    !solved && !progressLoading && outcome != MysteryOutcome.incomplete;
+
 /// Keeps the strongest completed local race result as the player's personal best.
 int raceBestScore({required int current, required int previous}) =>
     current > previous ? current : previous;
@@ -160,6 +168,7 @@ class _Real3DSpeedRacePageState extends State<Real3DSpeedRacePage> {
     });
   }
   void _finish(String why, {bool completed = false}) {
+    if (_done) return;
     _timer?.cancel();
     _running = false;
     _done = true;
@@ -501,7 +510,16 @@ class _Real3DMysteryCasePageState extends State<Real3DMysteryCasePage> {
           ]),
           const SizedBox(height:6),
           FilledButton.icon(
-            onPressed:_engine.evaluate()==MysteryOutcome.incomplete ? null : (){
+            onPressed:canSubmitMysteryResult(
+              solved: _solved,
+              progressLoading: _progressLoading,
+              outcome: _engine.evaluate(),
+            ) ? (){
+              if (!canSubmitMysteryResult(
+                solved: _solved,
+                progressLoading: _progressLoading,
+                outcome: _engine.evaluate(),
+              )) return;
               setState(() {
                 _outcome=_engine.evaluate();
                 _solved=true;
