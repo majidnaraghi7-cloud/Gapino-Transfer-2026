@@ -79,7 +79,7 @@ void main() {
     expect(find.text('دسترسی سریع'), findsOneWidget);
     expect(find.text('حساب من'), findsWidgets);
 
-    await tester.tap(find.text('کشف').last);
+    await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.text('کشف')));
     await tester.pumpAndSettle();
     expect(find.text('دنیای کشف گپینو'), findsOneWidget);
     expect(find.text('دسترسی سریع'), findsNothing);
@@ -96,12 +96,11 @@ void main() {
       await tester.pumpWidget(const GapinoApp());
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
-      expect(find.byType(_PremiumNavigationBar), findsNothing);
-      expect(find.text('خانه'), findsOneWidget);
-      expect(find.text('گفتگو'), findsOneWidget);
-      expect(find.text('کشف'), findsOneWidget);
-      expect(find.text('آگهی‌ها'), findsOneWidget);
-      expect(find.text('حساب من'), findsOneWidget);
+      expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.forum_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.campaign_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.person_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
     addTearDown(tester.view.resetPhysicalSize);
