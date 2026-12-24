@@ -362,7 +362,12 @@ class _HomePageState extends State<HomePage> {
                       onOpenGames: () => setState(() { tab = 2; discoverIndex = 1; }),
                       onOpenChallenge: () => setState(() { tab = 2; discoverIndex = 0; }),
                     )
-                  : tab == 2 ? DiscoverHubPage(initialIndex: discoverIndex) : pages[tab],
+                  : GapinoAtmosphere(
+                      palette: GapinoPalette.home,
+                      child: tab == 2
+                          ? DiscoverHubPage(initialIndex: discoverIndex)
+                          : pages[tab],
+                    ),
             ),
           ),
         ),
@@ -1622,6 +1627,8 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
+    const SizedBox(height: 16),
+    const Center(child: GapinoBrandMark(size: 104, showCreator: true)),
     const _AccountIdentityCard(),
     if (ApiService.instance.currentUser?['is_admin'] == true ||
         ApiService.instance.currentUser?['is_admin'] == 1 ||
