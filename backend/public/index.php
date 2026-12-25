@@ -72,9 +72,18 @@ try {
  }
  if($method==='POST' && $path==='/v1/auth/verify-otp') {
   $b=body(); $phone=trim((string)($b['phone']??'')); $code=(string)($b['code']??'');
-  if(!preg_match('/^[0-9]{6}$/',$code)) out(['error'=>'Invalid or expired verification code'],422);
+  if(!preg_match('/^\\+?[0-9]{10,15}$/',$phone) || !preg_match('/^[0-9]{6}$/',$code)) out(['error'=>'Invalid or expired verification code'],422);
   $pdo=db();
   $pdo->beginTransaction();
+  $failedByPhone=$pdo->prepare("SELECT COALESCE(SUM(attempts),0) FROM otp_codes WHERE phone=:p AND created_at>NOW()-INTERVAL '15 minutes'");
+  $failedByPhone->execute(['p'=>$phone]);
+  if((int)$failedByPhone->fetchColumn()>=10) { $pdo->commit(); out(['error'=>'Too many failed verification attempts. Try again later.'],429); }
+  $requestIp=$_SERVER['REMOTE_ADDR']??'';
+  if($requestIp!=='') {
+   $failedByIp=$pdo->prepare("SELECT COALESCE(SUM(attempts),0) FROM otp_codes WHERE request_ip=CAST(:ip AS inet) AND created_at>NOW()-INTERVAL '15 minutes'");
+   $failedByIp->execute(['ip'=>$requestIp]);
+   if((int)$failedByIp->fetchColumn()>=30) { $pdo->commit(); out(['error'=>'Too many failed verification attempts from this network. Try again later.'],429); }
+  }
   $q=$pdo->prepare('SELECT * FROM otp_codes WHERE phone=:p AND consumed_at IS NULL AND expires_at>NOW() ORDER BY id DESC LIMIT 1 FOR UPDATE');
   $q->execute(['p'=>$phone]); $otp=$q->fetch();
   if(!$otp || (int)$otp['attempts']>=5 || !password_verify($code,$otp['code_hash'])) {
