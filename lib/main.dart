@@ -216,7 +216,21 @@ class GameScore {
     played = prefs.getInt('gapino_games_played') ?? 0;
     coinsLoaded = true;
     coinBalance.value = coins;
-    goldHistory.value = List<String>.from(prefs.getStringList('gapino_gold_history') ?? const <String>[]);
+    final storedGoldHistory = prefs.getStringList('gapino_gold_history') ?? const <String>[];
+    final validGoldHistory = storedGoldHistory.where((entry) {
+      final parts = entry.split('|');
+      if (parts.length < 3) return false;
+      final timestamp = int.tryParse(parts[0]);
+      final amount = int.tryParse(parts[1]);
+      final description = parts.sublist(2).join('|').trim();
+      return timestamp != null && timestamp > 0 &&
+          amount != null && description.isNotEmpty;
+    }).take(100).toList();
+    goldHistory.value = validGoldHistory;
+    if (validGoldHistory.length != storedGoldHistory.length) {
+      final cleaned = await prefs.setStringList('gapino_gold_history', validGoldHistory);
+      goldHistoryWarning.value = !cleaned;
+    }
     unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
     ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
     unlockedAchievementBadges.value = (prefs.getStringList('gapino_achievement_badges') ?? const []).toSet();
