@@ -47,6 +47,16 @@ class GodotGameBridge {
   static const MethodChannel _channel = MethodChannel('gapino/godot');
   static Completer<GodotGameResult>? _activeResult;
   static String? _activeLaunchId;
+  static Future<void> Function(String action)? _uiActionHandler;
+
+  /// Installs the allowlisted app-shell callback without changing game-result
+  /// validation. The same channel handler remains active during game sessions.
+  static void configureUiActions(
+    Future<void> Function(String action) handler,
+  ) {
+    _uiActionHandler = handler;
+    _channel.setMethodCallHandler(_handleNativeCall);
+  }
 
   static Future<GodotGameResult> launchGame({
     required String gameCode,
@@ -120,6 +130,29 @@ class GodotGameBridge {
   }
 
   static Future<dynamic> _handleNativeCall(MethodCall call) async {
+    if (call.method == 'uiAction') {
+      final action = call.arguments?.toString() ?? '';
+      const allowed = {
+        'messages',
+        'games',
+        'gold',
+        'profile',
+        'revenue',
+        'dashboard',
+        'daily_challenge',
+        'knowledge',
+        'about',
+      };
+      if (!allowed.contains(action)) {
+        throw PlatformException(
+          code: 'UI_ACTION_REJECTED',
+          message: 'فرمان رابط کاربری مجاز نیست.',
+        );
+      }
+      await _uiActionHandler?.call(action);
+      return null;
+    }
+
     final completer = _activeResult;
     if (completer == null || completer.isCompleted) return null;
 
