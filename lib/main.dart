@@ -436,17 +436,22 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
         bottomNavigationBar: NavigationBar(
-          backgroundColor: panel.withValues(alpha: 0.90),
-          indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
+          height: 76,
+          elevation: 18,
+          backgroundColor: const Color(0xF2121012),
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.20),
+          indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           selectedIndex: tab,
           onDestinationSelected: (v) => setState(() => tab = v),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home), label: 'خانه'),
-            NavigationDestination(icon: Icon(Icons.sports_esports), label: 'بازی‌ها'),
-            NavigationDestination(icon: Icon(Icons.workspace_premium), label: 'گلد و جوایز'),
-            NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
-            NavigationDestination(icon: Icon(Icons.settings), label: 'تنظیمات'),
-            NavigationDestination(icon: Icon(Icons.palette), label: 'تم‌ها'),
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'خانه'),
+            NavigationDestination(icon: Icon(Icons.sports_esports_outlined), selectedIcon: Icon(Icons.sports_esports_rounded), label: 'بازی‌ها'),
+            NavigationDestination(icon: Icon(Icons.workspace_premium_outlined), selectedIcon: Icon(Icons.workspace_premium), label: 'گلد و جوایز'),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'پروفایل'),
+            NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'تنظیمات'),
+            NavigationDestination(icon: Icon(Icons.palette_outlined), selectedIcon: Icon(Icons.palette), label: 'تم‌ها'),
           ],
         ),
       ),
@@ -470,16 +475,27 @@ class PageTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+    padding: const EdgeInsets.fromLTRB(18, 20, 18, 13),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.diamond_outlined, size: 13, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 6),
+          Text('GAPINO  •  PREMIUM EXPERIENCE', style: TextStyle(
+            fontSize: 9, letterSpacing: 1.15, fontWeight: FontWeight.w800,
+            color: Colors.white.withValues(alpha: 0.55),
+          )),
+        ]),
+        const SizedBox(height: 7),
         Text(title, style: TextStyle(
-          fontSize: 26, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.primary,
+          fontSize: 25, height: 1.2, fontWeight: FontWeight.w900,
+          color: Theme.of(context).colorScheme.primary,
+          shadows: [Shadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.18), blurRadius: 14)],
         )),
-        const SizedBox(height: 5),
+        const SizedBox(height: 6),
         Text(subtitle, style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.6),
+          color: Colors.white.withValues(alpha: 0.68), height: 1.55, fontSize: 12,
         )),
       ],
     ),
@@ -497,14 +513,15 @@ class PremiumCard extends StatelessWidget {
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xCC321019), Color(0xCC171214)],
+        colors: [Color(0xE62B1119), Color(0xE8171418), Color(0xE60D0E12)],
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
       ),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.42)),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.34), width: 1),
       boxShadow: [
-        BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.16), blurRadius: 18, spreadRadius: 1),
+        BoxShadow(color: const Color(0xAA000000), blurRadius: 20, offset: const Offset(0, 8)),
+        BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09), blurRadius: 16, spreadRadius: 0),
       ],
     ),
     child: Material(
@@ -518,6 +535,72 @@ class PremiumCard extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+class GapinoBrandMark extends StatelessWidget {
+  const GapinoBrandMark({super.key, this.size = 154, this.showWordmark = true});
+  final double size;
+  final bool showWordmark;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF3B101B), Color(0xFF100D12), Color(0xFF211018)],
+          ),
+          border: Border.all(color: gold.withValues(alpha: 0.82), width: 2),
+          boxShadow: const [
+            BoxShadow(color: Color(0x553D0715), blurRadius: 24, spreadRadius: 3),
+            BoxShadow(color: Color(0x33D6AD55), blurRadius: 12),
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: size * 0.78,
+              height: size * 0.78,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: gold.withValues(alpha: 0.20), width: 1),
+              ),
+            ),
+            Text('G', style: TextStyle(
+              fontSize: size * 0.67,
+              height: 1,
+              fontWeight: FontWeight.w900,
+              color: const Color(0xFFE11B3D),
+              shadows: const [Shadow(color: Color(0x99D6AD55), blurRadius: 15)],
+            )),
+            Positioned(
+              top: size * 0.025,
+              child: Icon(Icons.workspace_premium, size: size * 0.27, color: gold),
+            ),
+            Positioned(
+              bottom: size * 0.12,
+              right: size * 0.15,
+              child: Icon(Icons.diamond, size: size * 0.19, color: const Color(0xFFE11B3D)),
+            ),
+          ],
+        ),
+      ),
+      if (showWordmark) ...[
+        const SizedBox(height: 9),
+        const Text('GAPINO', style: TextStyle(
+          color: gold, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 4,
+          shadows: [Shadow(color: Color(0x88D6AD55), blurRadius: 10)],
+        )),
+      ],
+    ],
   );
 }
 
@@ -552,36 +635,7 @@ class Dashboard extends StatelessWidget {
         children: [
           const SizedBox(height: 22),
           Center(child: Column(children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
-              decoration: BoxDecoration(
-                color: const Color(0xCC160B0F),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: gold.withValues(alpha: 0.65), width: 1.4),
-                boxShadow: [BoxShadow(color: purple.withValues(alpha: 0.22), blurRadius: 24)],
-              ),
-              child: Image.asset(
-                'gapino_logo_official.jpg',
-                width: 154,
-                height: 154,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('♛  G  ♛', style: TextStyle(
-                      fontSize: 43, height: 1.0, fontWeight: FontWeight.w900,
-                      color: Color(0xFFC8102E),
-                      shadows: [Shadow(color: Color(0xFFD6AD55), blurRadius: 12)],
-                    )),
-                    SizedBox(height: 5),
-                    Text('GAPINO', style: TextStyle(
-                      fontSize: 30, fontWeight: FontWeight.w900,
-                      letterSpacing: 4, color: gold,
-                    )),
-                  ],
-                ),
-              ),
-            ),
+            const GapinoBrandMark(size: 154),
             const SizedBox(height: 9),
             const Text('Majid Naraghizadeh', style: TextStyle(
               color: gold, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600,

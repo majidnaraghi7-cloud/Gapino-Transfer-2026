@@ -37,7 +37,7 @@ class GapinoVisualBackground extends StatelessWidget {
         ),
         Positioned.fill(
           child: Opacity(
-            opacity: imageOpacity.clamp(0.0, 1.0),
+            opacity: imageOpacity.clamp(0.0, 1.0).toDouble(),
             child: Image.asset(
               assetPath,
               fit: BoxFit.cover,

@@ -24,11 +24,10 @@ flutter:
   assets:
     - assets/founder_avatar.jpg
     - assets/gapino_founder_full.jpg
-    - gapino_logo_official.jpg
     - assets/gapino_home_background.webp
 
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: gapino_logo_official.jpg
+  image_path: assets/gapino_launcher.png
   min_sdk_android: 21
