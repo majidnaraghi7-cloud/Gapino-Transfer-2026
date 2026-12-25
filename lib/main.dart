@@ -3,8 +3,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'games/action_games.dart';
-import 'games/speed_race.dart';
+import 'games/mind_arena.dart';
 import 'widgets/gapino_visual_background.dart';
 
 void main() => runApp(const GapinoApp());
@@ -329,7 +328,7 @@ class Dashboard extends StatelessWidget {
           PremiumCard(child: Row(children: [
             const Icon(Icons.sports_esports, color: gold, size: 30),
             const SizedBox(width: 12),
-            const Expanded(child: Text('برای ورود به شش بازی اکشن و بازکردن مراحل پنجم به بعد با سکه، از زبانه «بازی‌ها» استفاده کن.')),
+            const Expanded(child: Text('برای ورود به اتاق ذهن و نبرد نخبگان، زبانه «بازی‌ها» را انتخاب کن.')),
           ])),
           const SizedBox(height: 20),
         ],
@@ -449,93 +448,39 @@ class DiscoveryPage extends StatelessWidget {
 
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
-
+  void _open(BuildContext context, Widget page, String title) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+      appBar: AppBar(title: Text(title), backgroundColor: panel),
+      body: SafeArea(child: page),
+    )));
+  }
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('شش بازی اکشن', 'چهار مرحله اول هر بازی رایگان است؛ مراحل بعدی را با سکه باز کن و با حریف رایانه‌ای رقابت کن.'),
-    PremiumCard(child: ValueListenableBuilder<int>(
-      valueListenable: GameScore.coinBalance,
-      builder: (_, coins, __) => Row(children: [
-        const Icon(Icons.monetization_on, color: gold, size: 28),
-        const SizedBox(width: 10),
-        Expanded(child: Text('موجودی سکه: $coins', style: const TextStyle(fontWeight: FontWeight.bold))),
-        const Text('۴ مرحله رایگان', style: TextStyle(color: Colors.white60, fontSize: 12)),
-      ]),
-    )),
-    _item(context, 'تعقیب بی‌پایان', 'فرار از تعقیب‌کننده هوشمند و عبور از موانع',
-      (stage) => EndlessChasePage(onScore: GameScore.add, stage: stage), Icons.directions_run),
-    _item(context, 'سقوط آزاد', 'عبور از موانع و ثبت رکورد در رقابت با سیستم',
-      (stage) => FreeFallActionPage(onScore: GameScore.add, stage: stage), Icons.paragliding),
-    _item(context, 'پنالتی و ضربه آزاد', 'شوت در برابر دروازه‌بان هوشمند رایانه',
-      (stage) => PenaltyFreeKickPage(onScore: GameScore.add, stage: stage), Icons.sports_soccer),
-    _item(context, 'نبرد پهپادی', 'نبرد هوایی با پهپاد هدایت‌شده توسط رایانه',
-      (stage) => DroneArenaPage(onScore: GameScore.add, stage: stage), Icons.air),
-    _item(context, 'موتورسوار تعقیبی', 'مسابقه سرعت و سبقت از رقیب رایانه‌ای',
-      (stage) => MotorRacingPage(onScore: GameScore.add, stage: stage), Icons.motorcycle),
-    _item(context, 'مسابقه بزرگراه', 'سبقت از ترافیک، نیترو، دریفت و فرار از پلیس در رقابت با راننده رایانه‌ای',
-      (stage) => HighwayRacingPage(onScore: GameScore.add, stage: stage), Icons.directions_car),
-  ]);
-
-  void _chooseStage(BuildContext context, String title, Widget Function(int stage) buildPage) {
-    const costs = [0, 0, 0, 0, 100, 150, 220, 300];
-    showDialog<void>(context: context, builder: (dialogContext) =>
-      AlertDialog(
-        backgroundColor: panel,
-        title: Text(title, style: const TextStyle(color: gold)),
-        content: ValueListenableBuilder<int>(
-          valueListenable: GameScore.coinBalance,
-          builder: (_, coins, __) => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: List.generate(costs.length, (i) {
-              final stage = i + 1;
-              final cost = costs[i];
-              final canAfford = coins >= cost;
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(cost == 0 ? Icons.lock_open : Icons.stars,
-                  color: cost == 0 ? Colors.greenAccent : gold),
-                title: Text('مرحله $stage'),
-                subtitle: Text(cost == 0 ? 'رایگان' : GameScore.unlockedStages.contains('$title|$stage') ? 'باز شده' : '$cost سکه برای بازکردن'),
-                trailing: const Icon(Icons.chevron_left),
-                enabled: canAfford || GameScore.unlockedStages.contains('$title|$stage'),
-                onTap: () async {
-                  Navigator.pop(dialogContext);
-                  if (cost > 0) {
-                    final paid = await GameScore.unlockStage(title, stage, cost);
-                    if (!paid) {
-                      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('سکه کافی نداری؛ ابتدا با بازی‌کردن سکه جمع کن.')));
-                      return;
-                    }
-                  }
-                  if (!context.mounted) return;
-                  Navigator.push(context, MaterialPageRoute(builder: (_) =>
-                    Scaffold(
-                      appBar: AppBar(title: Text('$title - مرحله $stage'), backgroundColor: panel),
-                      body: buildPage(stage),
-                    )));
-                },
-              );
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _item(BuildContext context, String title, String sub, Widget Function(int stage) buildPage, IconData icon) =>
-    PremiumCard(
-      onTap: () => _chooseStage(context, title, buildPage),
-      child: Row(children: [
-        Icon(icon, color: gold, size: 32),
-        const SizedBox(width: 14),
+    const PageTitle('استودیو بازی گپینو', 'دو تجربهٔ تازه برای تقویت ذهن و رقابت مهارتی'),
+    PremiumCard(child: Row(children: [
+      const Icon(Icons.psychology_alt, color: gold, size: 30),
+      const SizedBox(width: 12),
+      const Expanded(child: Text('هر دو بازی برای تمرین رایگان‌اند. امتیازها فقط برای ثبت پیشرفت هستند و خرید سکه یا پرداخت ورودی برای رقابت لازم نیست.', style: TextStyle(height: 1.6))),
+    ])),
+    PremiumCard(onTap: () => _open(context, MindRoomPage(onScore: GameScore.add), 'اتاق ذهن'),
+      child: const Row(children: [
+        Icon(Icons.lightbulb_outline, color: gold, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(sub, style: const TextStyle(color: Colors.white60)),
-        ])),
-        const Icon(Icons.arrow_forward_ios, color: gold, size: 16),
-      ]),
-    );
+          Text('اتاق ذهن | Mind Room', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
+          SizedBox(height: 5), Text('معماهای منطق، الگو، استدلال و توجه؛ با توضیح پاسخ‌ها.', style: TextStyle(color: Colors.white70, height: 1.5)),
+          SizedBox(height: 5), Text('تک‌نفره • ۸ پرسش', style: TextStyle(color: Colors.white54, fontSize: 12)),
+        ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
+      ])),
+    PremiumCard(onTap: () => _open(context, BrainArenaPage(onScore: GameScore.add), 'نبرد نخبگان'),
+      child: const Row(children: [
+        Icon(Icons.emoji_events_outlined, color: gold, size: 36), SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('نبرد نخبگان | Brain Arena', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
+          SizedBox(height: 5), Text('چالش امتیازی با حریف تمرینی رایانه‌ای؛ دقت مهم‌تر از سرعت است.', style: TextStyle(color: Colors.white70, height: 1.5)),
+          SizedBox(height: 5), Text('تمرین رقابتی محلی • ۸ دور', style: TextStyle(color: Colors.white54, fontSize: 12)),
+        ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
+      ])),
+  ]);
 }
 
 class GamePage extends StatelessWidget {
