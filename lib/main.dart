@@ -717,22 +717,22 @@ class GamesPage extends StatelessWidget {
         ]);
       },
     )),
-    PremiumCard(onTap: () => _open(context, MindRoomPage(onScore: (score) => GameScore.recordGame('mind_room', score)), 'اتاق ذهن'),
+    PremiumCard(onTap: () => _open(context, MindRoomPage(stage: _gameStage(GameScore.gameProgress.value['mind_room']?.played ?? 0) + 1, onScore: (score) => GameScore.recordGame('mind_room', score)), 'اتاق ذهن'),
       child: const Row(children: [
         Icon(Icons.lightbulb_outline, color: gold, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('اتاق ذهن | Mind Room', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('معماهای منطق، الگو، استدلال و توجه؛ با توضیح پاسخ‌ها.', style: TextStyle(color: Colors.white70, height: 1.5)),
-          SizedBox(height: 5), Text('تک‌نفره • ۲۰ پرسش', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          SizedBox(height: 5), Text('تک‌نفره • ۴ چالش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
-    PremiumCard(onTap: () => _open(context, BrainArenaPage(onScore: (score) => GameScore.recordGame('brain_arena', score)), 'نبرد نخبگان'),
+    PremiumCard(onTap: () => _open(context, BrainArenaPage(stage: _gameStage(GameScore.gameProgress.value['brain_arena']?.played ?? 0) + 1, onScore: (score) => GameScore.recordGame('brain_arena', score)), 'نبرد نخبگان'),
       child: const Row(children: [
         Icon(Icons.emoji_events_outlined, color: gold, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('نبرد نخبگان | Brain Arena', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('چالش امتیازی با حریف تمرینی رایانه‌ای؛ دقت مهم‌تر از سرعت است.', style: TextStyle(color: Colors.white70, height: 1.5)),
-          SizedBox(height: 5), Text('تمرین رقابتی محلی • ۲۰ دور', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          SizedBox(height: 5), Text('تمرین رقابتی محلی • ۴ چالش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
   ]);

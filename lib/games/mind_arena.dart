@@ -2,42 +2,42 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 const _mindPanel = Color(0xCC1A1416);
 class _MindQuestion {
-  const _MindQuestion(this.prompt, this.options, this.answer, this.explanation);
-  final String prompt; final List<String> options; final int answer; final String explanation;
+  const _MindQuestion(this.prompt, this.options, this.answer, this.explanation, {this.stage = 1});
+  final String prompt; final List<String> options; final int answer; final String explanation; final int stage;
 }
 const _mindQuestions = <_MindQuestion>[
-  _MindQuestion('دنباله را کامل کن: ۲، ۶، ۱۲، ۲۰، ۳۰، ؟', ['۳۶','۴۰','۴۲','۴۸'], 2, 'اختلاف‌ها ۴، ۶، ۸ و ۱۰ هستند؛ اختلاف بعدی ۱۲ است، پس پاسخ ۴۲ می‌شود.'),
-  _MindQuestion('کدام عدد با بقیه متفاوت است؟', ['۱۱','۱۳','۱۵','۱۷'], 2, '۱۱، ۱۳ و ۱۷ عدد اول‌اند؛ ۱۵ بر ۳ و ۵ بخش‌پذیر است.'),
-  _MindQuestion('اگر همهٔ لاله‌ها گل باشند و هیچ گلی فلز نباشد، کدام نتیجه قطعی است؟', ['همهٔ لاله‌ها فلزند','هیچ لاله‌ای فلز نیست','بعضی فلزها لاله‌اند','نمی‌توان نتیجه گرفت'], 1, 'لاله‌ها زیرمجموعهٔ گل‌ها هستند و گل‌ها فلز نیستند؛ پس لاله‌ها نیز فلز نیستند.'),
-  _MindQuestion('کدام مورد با سه مورد دیگر هم‌گروه نیست؟', ['مربع','مثلث','دایره','مکعب'], 3, 'مکعب یک جسم سه‌بعدی است؛ سه گزینهٔ دیگر شکل دوبعدی‌اند.'),
-  _MindQuestion('اگر امروز دوشنبه باشد، ۱۷ روز دیگر چه روزی است؟', ['سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'], 2, '۱۷ روز برابر با دو هفته و سه روز است؛ دوشنبه به‌علاوهٔ سه روز می‌شود پنجشنبه.'),
-  _MindQuestion('در جعبه ۴ توپ قرمز و ۴ توپ آبی است. حداقل چند توپ برداری تا حتماً دو توپ هم‌رنگ داشته باشی؟', ['۲','۳','۴','۵'], 1, 'با دو توپ ممکن است یکی از هر رنگ باشد؛ توپ سوم حتماً با یکی از آن دو هم‌رنگ است.'),
-  _MindQuestion('کتاب به خواندن، همان‌طور که چنگال به ...', ['نوشتن','خوردن','نقاشی','اندازه‌گیری'], 1, 'کاربرد معمول کتاب خواندن و کاربرد معمول چنگال خوردن است.'),
-  _MindQuestion('یک ساعت ۱۵ دقیقه جلوتر از ساعت ۱۰:۰۰ است. زمان واقعی چیست؟', ['۹:۳۰','۹:۴۵','۱۰:۱۵','۱۰:۳۰'], 1, 'اگر ساعت ۱۵ دقیقه جلو باشد، از زمان نمایش‌داده‌شده ۱۵ دقیقه کم می‌کنیم: ۹:۴۵.'),
-  _MindQuestion('اگر ۴ کارگر با سرعت یکسان کاری را در ۶ ساعت انجام دهند، ۸ کارگر همان کار را در چند ساعت انجام می‌دهند؟', ['۲ ساعت','۳ ساعت','۴ ساعت','۱۲ ساعت'], 1, 'با دو برابر شدن تعداد کارگران، زمان لازم نصف می‌شود؛ ۶ تقسیم بر ۲ برابر با ۳ ساعت است.'),
-  _MindQuestion('دنبالهٔ ۱، ۸، ۲۷، ۶۴، ۱۲۵، ؟ را کامل کن.', ['۱۸۰','۱۹۶','۲۱۶','۲۲۵'], 2, 'این اعداد مکعب اعداد طبیعی ۱ تا ۵ هستند؛ عدد بعدی ۶ به توان ۳، یعنی ۲۱۶ است.'),
-  _MindQuestion('در یک مسابقه، سارا جلوتر از مینا و مینا جلوتر از ندا قرار دارد. چه کسی نفر اول است؟', ['سارا','مینا','ندا','اطلاعات کافی نیست'], 0, 'ترتیب داده‌شده سارا، سپس مینا و بعد نداست؛ بنابراین سارا جلوتر از هر دو است.'),
-  _MindQuestion('مستطیلی با طول ۹ و عرض ۶ واحد، چه محیطی دارد؟', ['۱۵','۳۰','۴۸','۵۴'], 1, 'محیط مستطیل دو برابر مجموع طول و عرض است: ۲ × (۹ + ۶) = ۳۰ واحد.'),
-  _MindQuestion('در کیسه‌ای ۳ مهرهٔ قرمز و ۲ مهرهٔ آبی وجود دارد. احتمال انتخاب مهرهٔ آبی در یک برداشت تصادفی چقدر است؟', ['۱/۵','۲/۵','۳/۵','۲/۳'], 1, 'دو مهره از مجموع پنج مهره آبی‌اند؛ احتمال برابر با ۲/۵ است.'),
-  _MindQuestion('همهٔ پرندگان بال دارند و پنگوئن یک پرنده است. کدام نتیجه از این دو گزاره به‌طور منطقی به دست می‌آید؟', ['پنگوئن بال دارد','پنگوئن پرواز می‌کند','همهٔ پرندگان پرواز می‌کنند','پنگوئن پستاندار است'], 0, 'چون پنگوئن در گروه پرندگان قرار دارد و همهٔ پرندگانِ گزاره بال دارند، پنگوئن نیز بال دارد؛ پرواز کردن نتیجه نمی‌شود.'),
-  _MindQuestion('چهار نفر هر کدام فقط یک‌بار با هر یک از سه نفر دیگر دست می‌دهند. در مجموع چند دست‌دادن رخ می‌دهد؟', ['۴','۵','۶','۸'], 2, 'هر دست‌دادن یک جفت متفاوت می‌سازد؛ تعداد جفت‌های چهار نفر برابر ۴×۳÷۲، یعنی ۶ است.'),
-  _MindQuestion('کدام عدد با سه عدد دیگر هم‌الگو نیست؟', ['۸','۲۷','۶۴','۱۰۰'], 3, '۸، ۲۷ و ۶۴ به‌ترتیب مکعب ۲، ۳ و ۴ هستند؛ ۱۰۰ مکعب یک عدد صحیح نیست.'),
-  _MindQuestion('در یک رمزگذاری، هر حرف انگلیسی با حرف بعدی الفبا جایگزین می‌شود؛ اگر CAT به DBU تبدیل شود، DOG به چه تبدیل می‌شود؟', ['EPH','EOG','DPH','FQI'], 0, 'هر حرف یک جایگاه جلو می‌رود: D به E، O به P و G به H؛ پس حاصل EPH است.'),
-  _MindQuestion('در ساعت دقیقاً ۳:۰۰، زاویهٔ کوچک‌تر میان عقربهٔ ساعت‌شمار و دقیقه‌شمار چند درجه است؟', ['۴۵','۶۰','۹۰','۱۸۰'], 2, 'دقیقه‌شمار روی ۱۲ و ساعت‌شمار روی ۳ است؛ فاصلهٔ آن‌ها یک‌چهارم دایره، یعنی ۹۰ درجه است.'),
-  _MindQuestion('اگر قیمت ۵ دفتر برابر ۲۰۰ هزار تومان باشد و قیمت هر دفتر یکسان باشد، قیمت ۳ دفتر چقدر است؟', ['۸۰ هزار','۱۰۰ هزار','۱۲۰ هزار','۱۵۰ هزار'], 2, 'قیمت هر دفتر ۴۰ هزار تومان است؛ سه دفتر ۱۲۰ هزار تومان می‌شود.'),
-  _MindQuestion('در یک تاس استاندارد، مجموع شماره‌های دو وجه روبه‌رو ۷ است. وجه روبه‌روی عدد ۲ کدام است؟', ['۳','۴','۵','۶'], 2, 'در تاس استاندارد، دو وجه مقابل مکمل ۷ هستند؛ ۷ منهای ۲ برابر ۵ است.'),
+  _MindQuestion('دنباله را کامل کن: ۲، ۶، ۱۲، ۲۰، ۳۰، ؟', ['۳۶','۴۰','۴۲','۴۸'], 2, 'اختلاف‌ها ۴، ۶، ۸ و ۱۰ هستند؛ اختلاف بعدی ۱۲ است، پس پاسخ ۴۲ می‌شود.', stage: 1),
+  _MindQuestion('کدام عدد با بقیه متفاوت است؟', ['۱۱','۱۳','۱۵','۱۷'], 2, '۱۱، ۱۳ و ۱۷ عدد اول‌اند؛ ۱۵ بر ۳ و ۵ بخش‌پذیر است.', stage: 1),
+  _MindQuestion('اگر همهٔ لاله‌ها گل باشند و هیچ گلی فلز نباشد، کدام نتیجه قطعی است؟', ['همهٔ لاله‌ها فلزند','هیچ لاله‌ای فلز نیست','بعضی فلزها لاله‌اند','نمی‌توان نتیجه گرفت'], 1, 'لاله‌ها زیرمجموعهٔ گل‌ها هستند و گل‌ها فلز نیستند؛ پس لاله‌ها نیز فلز نیستند.', stage: 1),
+  _MindQuestion('کدام مورد با سه مورد دیگر هم‌گروه نیست؟', ['مربع','مثلث','دایره','مکعب'], 3, 'مکعب یک جسم سه‌بعدی است؛ سه گزینهٔ دیگر شکل دوبعدی‌اند.', stage: 1),
+  _MindQuestion('اگر امروز دوشنبه باشد، ۱۷ روز دیگر چه روزی است؟', ['سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'], 2, '۱۷ روز برابر با دو هفته و سه روز است؛ دوشنبه به‌علاوهٔ سه روز می‌شود پنجشنبه.', stage: 2),
+  _MindQuestion('در جعبه ۴ توپ قرمز و ۴ توپ آبی است. حداقل چند توپ برداری تا حتماً دو توپ هم‌رنگ داشته باشی؟', ['۲','۳','۴','۵'], 1, 'با دو توپ ممکن است یکی از هر رنگ باشد؛ توپ سوم حتماً با یکی از آن دو هم‌رنگ است.', stage: 2),
+  _MindQuestion('کتاب به خواندن، همان‌طور که چنگال به ...', ['نوشتن','خوردن','نقاشی','اندازه‌گیری'], 1, 'کاربرد معمول کتاب خواندن و کاربرد معمول چنگال خوردن است.', stage: 2),
+  _MindQuestion('یک ساعت ۱۵ دقیقه جلوتر از ساعت ۱۰:۰۰ است. زمان واقعی چیست؟', ['۹:۳۰','۹:۴۵','۱۰:۱۵','۱۰:۳۰'], 1, 'اگر ساعت ۱۵ دقیقه جلو باشد، از زمان نمایش‌داده‌شده ۱۵ دقیقه کم می‌کنیم: ۹:۴۵.', stage: 2),
+  _MindQuestion('اگر ۴ کارگر با سرعت یکسان کاری را در ۶ ساعت انجام دهند، ۸ کارگر همان کار را در چند ساعت انجام می‌دهند؟', ['۲ ساعت','۳ ساعت','۴ ساعت','۱۲ ساعت'], 1, 'با دو برابر شدن تعداد کارگران، زمان لازم نصف می‌شود؛ ۶ تقسیم بر ۲ برابر با ۳ ساعت است.', stage: 3),
+  _MindQuestion('دنبالهٔ ۱، ۸، ۲۷، ۶۴، ۱۲۵، ؟ را کامل کن.', ['۱۸۰','۱۹۶','۲۱۶','۲۲۵'], 2, 'این اعداد مکعب اعداد طبیعی ۱ تا ۵ هستند؛ عدد بعدی ۶ به توان ۳، یعنی ۲۱۶ است.', stage: 3),
+  _MindQuestion('در یک مسابقه، سارا جلوتر از مینا و مینا جلوتر از ندا قرار دارد. چه کسی نفر اول است؟', ['سارا','مینا','ندا','اطلاعات کافی نیست'], 0, 'ترتیب داده‌شده سارا، سپس مینا و بعد نداست؛ بنابراین سارا جلوتر از هر دو است.', stage: 3),
+  _MindQuestion('مستطیلی با طول ۹ و عرض ۶ واحد، چه محیطی دارد؟', ['۱۵','۳۰','۴۸','۵۴'], 1, 'محیط مستطیل دو برابر مجموع طول و عرض است: ۲ × (۹ + ۶) = ۳۰ واحد.', stage: 3),
+  _MindQuestion('در کیسه‌ای ۳ مهرهٔ قرمز و ۲ مهرهٔ آبی وجود دارد. احتمال انتخاب مهرهٔ آبی در یک برداشت تصادفی چقدر است؟', ['۱/۵','۲/۵','۳/۵','۲/۳'], 1, 'دو مهره از مجموع پنج مهره آبی‌اند؛ احتمال برابر با ۲/۵ است.', stage: 4),
+  _MindQuestion('همهٔ پرندگان بال دارند و پنگوئن یک پرنده است. کدام نتیجه از این دو گزاره به‌طور منطقی به دست می‌آید؟', ['پنگوئن بال دارد','پنگوئن پرواز می‌کند','همهٔ پرندگان پرواز می‌کنند','پنگوئن پستاندار است'], 0, 'چون پنگوئن در گروه پرندگان قرار دارد و همهٔ پرندگانِ گزاره بال دارند، پنگوئن نیز بال دارد؛ پرواز کردن نتیجه نمی‌شود.', stage: 4),
+  _MindQuestion('چهار نفر هر کدام فقط یک‌بار با هر یک از سه نفر دیگر دست می‌دهند. در مجموع چند دست‌دادن رخ می‌دهد؟', ['۴','۵','۶','۸'], 2, 'هر دست‌دادن یک جفت متفاوت می‌سازد؛ تعداد جفت‌های چهار نفر برابر ۴×۳÷۲، یعنی ۶ است.', stage: 4),
+  _MindQuestion('کدام عدد با سه عدد دیگر هم‌الگو نیست؟', ['۸','۲۷','۶۴','۱۰۰'], 3, '۸، ۲۷ و ۶۴ به‌ترتیب مکعب ۲، ۳ و ۴ هستند؛ ۱۰۰ مکعب یک عدد صحیح نیست.', stage: 4),
+  _MindQuestion('در یک رمزگذاری، هر حرف انگلیسی با حرف بعدی الفبا جایگزین می‌شود؛ اگر CAT به DBU تبدیل شود، DOG به چه تبدیل می‌شود؟', ['EPH','EOG','DPH','FQI'], 0, 'هر حرف یک جایگاه جلو می‌رود: D به E، O به P و G به H؛ پس حاصل EPH است.', stage: 5),
+  _MindQuestion('در ساعت دقیقاً ۳:۰۰، زاویهٔ کوچک‌تر میان عقربهٔ ساعت‌شمار و دقیقه‌شمار چند درجه است؟', ['۴۵','۶۰','۹۰','۱۸۰'], 2, 'دقیقه‌شمار روی ۱۲ و ساعت‌شمار روی ۳ است؛ فاصلهٔ آن‌ها یک‌چهارم دایره، یعنی ۹۰ درجه است.', stage: 5),
+  _MindQuestion('اگر قیمت ۵ دفتر برابر ۲۰۰ هزار تومان باشد و قیمت هر دفتر یکسان باشد، قیمت ۳ دفتر چقدر است؟', ['۸۰ هزار','۱۰۰ هزار','۱۲۰ هزار','۱۵۰ هزار'], 2, 'قیمت هر دفتر ۴۰ هزار تومان است؛ سه دفتر ۱۲۰ هزار تومان می‌شود.', stage: 5),
+  _MindQuestion('در یک تاس استاندارد، مجموع شماره‌های دو وجه روبه‌رو ۷ است. وجه روبه‌روی عدد ۲ کدام است؟', ['۳','۴','۵','۶'], 2, 'در تاس استاندارد، دو وجه مقابل مکمل ۷ هستند؛ ۷ منهای ۲ برابر ۵ است.', stage: 5),
 ];
 class MindRoomPage extends StatelessWidget {
-  const MindRoomPage({super.key, required this.onScore}); final void Function(int) onScore;
-  @override Widget build(BuildContext context) => _QuizExperience(title:'اتاق ذهن', subtitle:'با آرامش فکر کن؛ پس از هر پاسخ، دلیل جواب را ببین.', opponentMode:false, onScore:onScore);
+  const MindRoomPage({super.key, required this.onScore, required this.stage}); final void Function(int) onScore; final int stage;
+  @override Widget build(BuildContext context) => _QuizExperience(title:'اتاق ذهن', subtitle:'چالش‌های مرحله‌ای منطق و استدلال؛ پس از هر پاسخ، دلیل جواب را ببین.', opponentMode:false, onScore:onScore, stage:stage);
 }
 class BrainArenaPage extends StatelessWidget {
-  const BrainArenaPage({super.key, required this.onScore}); final void Function(int) onScore;
-  @override Widget build(BuildContext context) => _QuizExperience(title:'نبرد نخبگان', subtitle:'رقابت تمرینی محلی و شبیه‌سازی‌شده؛ امتیاز خودت را با حریف رایانه‌ای مقایسه کن.', opponentMode:true, onScore:onScore);
+  const BrainArenaPage({super.key, required this.onScore, required this.stage}); final void Function(int) onScore; final int stage;
+  @override Widget build(BuildContext context) => _QuizExperience(title:'نبرد نخبگان', subtitle:'رقابت تمرینی مرحله‌ای و محلی؛ امتیاز خودت را با حریف رایانه‌ای مقایسه کن.', opponentMode:true, onScore:onScore, stage:stage);
 }
 class _QuizExperience extends StatefulWidget {
-  const _QuizExperience({required this.title, required this.subtitle, required this.opponentMode, required this.onScore});
-  final String title, subtitle; final bool opponentMode; final void Function(int) onScore;
+  const _QuizExperience({required this.title, required this.subtitle, required this.opponentMode, required this.onScore, required this.stage});
+  final String title, subtitle; final bool opponentMode; final void Function(int) onScore; final int stage;
   @override State<_QuizExperience> createState()=>_QuizExperienceState();
 }
 class _QuizExperienceState extends State<_QuizExperience> {
@@ -49,9 +49,18 @@ class _QuizExperienceState extends State<_QuizExperience> {
   @override
   void initState() {
     super.initState();
-    _roundQuestions = List<_MindQuestion>.of(_mindQuestions)..shuffle(Random());
+    _roundQuestions = _questionsForStage(widget.stage)..shuffle(Random());
   }
 
+  static const _stageNames = ['تازه‌وارد', 'آغازگر', 'پیگیر', 'ماهر', 'استاد'];
+  static const _stageDescriptions = [
+    'گرم‌کردن ذهن: تشخیص الگوها و دسته‌بندی ساده.',
+    'گام دوم: دنباله‌ها، زمان و توجه به جزئیات.',
+    'گام سوم: محاسبه و استدلال چندمرحله‌ای.',
+    'گام چهارم: احتمال، منطق و رابطه‌های دقیق.',
+    'مرحلهٔ استاد: رمزگذاری و استنتاج پیشرفته‌تر.',
+  ];
+  List<_MindQuestion> _questionsForStage(int value) => _mindQuestions.where((q) => q.stage == value).toList();
   _MindQuestion get _question => _roundQuestions[_index];
   void _answer(int choice) {
     if (_selected!=null || _finished) return;
@@ -59,12 +68,12 @@ class _QuizExperienceState extends State<_QuizExperience> {
   }
   void _next() {
     if(_selected==null) return;
-    if(_index==_mindQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score);} }
+    if(_index==_roundQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score);} }
     else { setState((){_index++;_selected=null;}); }
   }
   void _restart() {
     final previousOpening = _roundQuestions.first;
-    final nextRound = List<_MindQuestion>.of(_mindQuestions)..shuffle(Random());
+    final nextRound = _questionsForStage(widget.stage)..shuffle(Random());
     if (nextRound.length > 1 && identical(nextRound.first, previousOpening)) {
       nextRound[0] = nextRound[1];
       nextRound[1] = previousOpening;
@@ -81,10 +90,13 @@ class _QuizExperienceState extends State<_QuizExperience> {
   }
   @override Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    final total=_mindQuestions.length*10;
+    final total=_roundQuestions.length*10;
     return Container(color:Colors.transparent,child:ListView(padding:const EdgeInsets.all(16),children:[
       Text(widget.title,style:TextStyle(color:accent,fontSize:24,fontWeight:FontWeight.w900)),
-      const SizedBox(height:6),Text(widget.subtitle,style:const TextStyle(color:Colors.white70,height:1.6)),
+      const SizedBox(height:5),
+      Text('مرحله ${widget.stage}: ${_stageNames[widget.stage-1]}',style:TextStyle(color:accent,fontWeight:FontWeight.bold)),
+      const SizedBox(height:5),Text(_stageDescriptions[widget.stage-1],style:const TextStyle(color:Colors.white70,height:1.6)),
+      const SizedBox(height:4),Text(widget.subtitle,style:const TextStyle(color:Colors.white54,height:1.5,fontSize:12)),
       const SizedBox(height:18),
       if(!_finished)...[
         LinearProgressIndicator(value:(_index+1)/_mindQuestions.length,color:accent,backgroundColor:Colors.white12),
