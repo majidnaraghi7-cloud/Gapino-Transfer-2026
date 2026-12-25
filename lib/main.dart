@@ -17,7 +17,7 @@ const charcoal = Color(0xFF111214);
 
 Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
   tint: const Color(0xFF8B001B),
-  imageOpacity: 0.34,
+  imageOpacity: 0.40,
   child: child,
 );
 
@@ -43,6 +43,27 @@ class GapinoApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
         useMaterial3: true,
+        primaryColor: accent,
+        appBarTheme: AppBarTheme(
+          backgroundColor: panel.withValues(alpha: 0.88),
+          foregroundColor: Colors.white,
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: accent,
+            foregroundColor: charcoal,
+          ),
+        ),
+        switchTheme: SwitchThemeData(
+          thumbColor: MaterialStateProperty.resolveWith((states) =>
+            states.contains(MaterialState.selected) ? accent : Colors.white54),
+          trackColor: MaterialStateProperty.resolveWith((states) =>
+            states.contains(MaterialState.selected) ? accent.withValues(alpha: 0.38) : Colors.white12),
+        ),
+        progressIndicatorTheme: ProgressIndicatorThemeData(
+          color: accent,
+          linearTrackColor: Colors.white12,
+        ),
       ),
       home: const HomePage(),
       ),
@@ -140,12 +161,12 @@ class _HomePageState extends State<HomePage> {
                         : tab == 5
                             ? Theme.of(context).colorScheme.primary
                             : const Color(0xFF8B001B),
-            imageOpacity: tab == 4 ? 0.20 : 0.34,
+            imageOpacity: tab == 4 ? 0.27 : 0.40,
             child: pages[tab],
           ),
         ),
         bottomNavigationBar: NavigationBar(
-          backgroundColor: panel,
+          backgroundColor: panel.withValues(alpha: 0.90),
           indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
           selectedIndex: tab,
           onDestinationSelected: (v) => setState(() => tab = v),
@@ -183,7 +204,7 @@ class PageTitle extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(
+        Text(title, style: TextStyle(
           fontSize: 26, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.primary,
         )),
         const SizedBox(height: 5),
@@ -206,14 +227,14 @@ class PremiumCard extends StatelessWidget {
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xFF321019), Color(0xFF171214)],
+        colors: [Color(0xCC321019), Color(0xCC171214)],
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
       ),
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: gold.withValues(alpha: 0.35)),
+      border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.42)),
       boxShadow: [
-        BoxShadow(color: purple.withValues(alpha: 0.18), blurRadius: 18, spreadRadius: 1),
+        BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.16), blurRadius: 18, spreadRadius: 1),
       ],
     ),
     child: Material(
@@ -379,7 +400,7 @@ class DiscoveryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GapinoVisualBackground(
     tint: const Color(0xFF8B001B),
-    imageOpacity: 0.34,
+    imageOpacity: 0.40,
     child: ListView(
       children: [
         const SizedBox(height: 14),
@@ -466,7 +487,7 @@ class GamesPage extends StatelessWidget {
   void _open(BuildContext context, Widget page, String title) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(title), backgroundColor: panel),
+      appBar: AppBar(title: Text(title), backgroundColor: panel.withValues(alpha: 0.88)),
       body: SafeArea(child: _gapinoBackdrop(page)),
     )));
   }
@@ -1415,7 +1436,7 @@ class _ThemesPageState extends State<ThemesPage> {
       )).toList()),
       const SizedBox(height: 10),
       Text('انتخاب فعلی: $selected', style: const TextStyle(color: gold)),
-      const Text('هماهنگ‌سازی کامل رنگ همه صفحات با تم انتخابی در مرحله بعدی اتصال سراسری تم انجام می‌شود.',
+      const Text('رنگ انتخابی در دکمه‌ها، نشانگرهای پیشرفت، کنترل‌ها و قاب‌های اصلی اعمال می‌شود؛ زمینه تیره و هویت قرمز و طلایی گپینو حفظ می‌شود.',
         style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 12)),
     ])),
   ]);
