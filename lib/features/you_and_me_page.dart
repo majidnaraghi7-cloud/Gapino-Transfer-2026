@@ -207,6 +207,17 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           child: const Text('این صفحه در حال حاضر پیش‌نمایش رابط کاربری است. دنبال‌کردن‌ها فقط در همین نشست نمایش داده می‌شوند؛ استوری، کانال و پیج هنوز به سرویس آنلاین متصل نیستند. انتشار عکس و فیلم در پیج‌ها نیز طبق تصمیم شما غیرفعال است.',
             style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.7)),
         ),
+        const SizedBox(height: 12),
+        const Center(child: Column(children: [
+          Text('Majid Naraghizadeh  •  Founder & Creator',
+            textDirection: TextDirection.ltr,
+            style: TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: .2)),
+          SizedBox(height: 4),
+          Text('گپینو؛ جایی برای گفتگو، یادگیری و رشد',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white54, fontSize: 10)),
+        ])),
+        const SizedBox(height: 18),
       ]),
     ),
   );
