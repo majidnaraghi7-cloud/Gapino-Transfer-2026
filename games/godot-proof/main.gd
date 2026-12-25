@@ -6,6 +6,7 @@ extends Node3D
 var camera: Camera3D
 var hud: CanvasLayer
 var top_bar: ColorRect
+var bottom_bar: ColorRect
 var heading_label: Label
 var creator_label: Label
 var case_board_button: Button
@@ -203,13 +204,13 @@ func _build_hud() -> void:
 	reticle.add_theme_color_override("font_color",Color(1,0.86,0.58,0.9))
 	reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud.add_child(reticle)
-	var bottom := ColorRect.new()
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.position = Vector2(0,-112)
-	bottom.size = Vector2(900,112)
-	bottom.color = Color(0.025,0.035,0.055,0.9)
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(bottom)
+	bottom_bar = ColorRect.new()
+	bottom_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_bar.position = Vector2(0,-112)
+	bottom_bar.size = Vector2(900,112)
+	bottom_bar.color = Color(0.025,0.035,0.055,0.9)
+	bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(bottom_bar)
 	detail_label = Label.new()
 	detail_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	detail_label.position = Vector2(22,-100)
@@ -237,25 +238,31 @@ func _layout_responsive_hud() -> void:
 		return
 	if is_instance_valid(top_bar):
 		top_bar.size = Vector2(viewport_size.x, 76.0)
+	if is_instance_valid(bottom_bar):
+		bottom_bar.size = Vector2(viewport_size.x, 112.0)
 	if is_instance_valid(heading_label):
-		heading_label.size = Vector2(maxf(180.0, viewport_size.x - 290.0), 34.0)
+		heading_label.size = Vector2(maxf(170.0, viewport_size.x - 300.0), 34.0)
 	if is_instance_valid(creator_label):
-		creator_label.position = Vector2(viewport_size.x - 255.0, 10.0)
+		creator_label.position = Vector2(viewport_size.x - 250.0, 8.0)
+		creator_label.size = Vector2(230.0, 22.0)
+	if is_instance_valid(status_label):
+		status_label.position = Vector2(-250.0, 38.0)
+		status_label.size = Vector2(230.0, 28.0)
 	if is_instance_valid(count_label):
-		count_label.size = Vector2(maxf(180.0, viewport_size.x - 40.0), 26.0)
+		count_label.size = Vector2(maxf(160.0, viewport_size.x - 290.0), 26.0)
 	if is_instance_valid(detail_label):
 		detail_label.size = Vector2(-44.0, 82.0)
 	if is_instance_valid(case_board_button):
 		case_board_button.position = Vector2(-236.0, 58.0)
-	var interview_size := Vector2(minf(660.0, viewport_size.x - 32.0), minf(350.0, viewport_size.y - 180.0))
+	var interview_size := Vector2(maxf(1.0, minf(660.0, viewport_size.x - 32.0)), maxf(1.0, minf(350.0, viewport_size.y - 180.0)))
 	if is_instance_valid(interview_panel):
 		interview_panel.size = interview_size
 		interview_panel.position = -interview_size * 0.5
-	var board_size := Vector2(minf(680.0, viewport_size.x - 32.0), minf(440.0, viewport_size.y - 150.0))
+	var board_size := Vector2(maxf(1.0, minf(680.0, viewport_size.x - 32.0)), maxf(1.0, minf(440.0, viewport_size.y - 150.0)))
 	if is_instance_valid(case_board_panel):
 		case_board_panel.size = board_size
 		case_board_panel.position = -board_size * 0.5
-	var verdict_size := Vector2(minf(620.0, viewport_size.x - 32.0), minf(380.0, viewport_size.y - 150.0))
+	var verdict_size := Vector2(maxf(1.0, minf(620.0, viewport_size.x - 32.0)), maxf(1.0, minf(380.0, viewport_size.y - 150.0)))
 	if is_instance_valid(verdict_panel):
 		verdict_panel.size = verdict_size
 		verdict_panel.position = -verdict_size * 0.5
