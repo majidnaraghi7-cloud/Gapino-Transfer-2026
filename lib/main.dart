@@ -39,6 +39,36 @@ class GapinoTheme {
   static final ValueNotifier<Color> accent = ValueNotifier<Color>(gold);
 }
 
+class GapinoPageTransitionsBuilder extends PageTransitionsBuilder {
+  const GapinoPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (!GapinoMotion.enabled.value) return child;
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.025),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
+}
+
 class GapinoApp extends StatelessWidget {
   const GapinoApp({super.key});
 
@@ -57,6 +87,15 @@ class GapinoApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
         useMaterial3: true,
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: {
+            TargetPlatform.android: GapinoPageTransitionsBuilder(),
+            TargetPlatform.iOS: GapinoPageTransitionsBuilder(),
+            TargetPlatform.linux: GapinoPageTransitionsBuilder(),
+            TargetPlatform.macOS: GapinoPageTransitionsBuilder(),
+            TargetPlatform.windows: GapinoPageTransitionsBuilder(),
+          },
+        ),
         primaryColor: accent,
         appBarTheme: AppBarTheme(
           backgroundColor: panel.withValues(alpha: 0.88),
@@ -2417,6 +2456,32 @@ class GoldRewardsPage extends StatelessWidget {
         },
       )),
     ])),
+    PremiumCard(child: ValueListenableBuilder<Set<String>>(
+      valueListenable: GameScore.ownedCosmetics,
+      builder: (context, owned, _) {
+        final allItems = [..._gapinoCosmetics, ..._gapinoProfileStyles];
+        final ownedItems = allItems.where((item) => owned.contains(item.id)).toList();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(child: Text('مجموعهٔ آیتم‌های من',
+              style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold))),
+            Text('${ownedItems.length} آیتم', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+          ]),
+          const SizedBox(height: 8),
+          if (ownedItems.isEmpty)
+            const Text('هنوز آیتمی باز نکرده‌ای؛ می‌توانی از فروشگاه آیتم‌های دلخواهت را انتخاب کنی.',
+              style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.5))
+          else
+            Wrap(spacing: 7, runSpacing: 7, children: ownedItems.map((item) => Chip(
+              avatar: Icon(item.icon, size: 17, color: gold),
+              label: Text(item.title, style: const TextStyle(fontSize: 11)),
+              visualDensity: VisualDensity.compact,
+              side: BorderSide(color: gold.withValues(alpha: .28)),
+              backgroundColor: const Color(0xFF211B20),
+            )).toList()),
+        ]);
+      },
+    )),
     PremiumCard(child: ValueListenableBuilder<List<String>>(
       valueListenable: GameScore.goldHistory,
       builder: (context, history, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
