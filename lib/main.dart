@@ -2,6 +2,8 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/mind_arena.dart';
 import 'features/you_and_me_page.dart';
@@ -803,7 +805,7 @@ class FeaturesRulesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('امکانات و قواعد', 'راهنمای استفادهٔ مسئولانه از گپینو'),
-    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('امکانات اصلی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
       ListTile(leading: Icon(Icons.chat, color: gold), title: Text('پیام‌رسانی و گروه‌ها'), subtitle: Text('گفت‌وگوهای خصوصی و گروهی')),
       ListTile(leading: Icon(Icons.favorite, color: gold), title: Text('YOU & ME'), subtitle: Text('استوری، کانال‌ها و پیج‌های کاربران')),
@@ -892,35 +894,45 @@ class PremiumCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: GapinoMotion.enabled,
-    builder: (context, motionEnabled, _) {
-      final card = Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xE62B1119), Color(0xE8171418), Color(0xE60D0E12)],
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-          ),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.34), width: 1),
-          boxShadow: [
-            BoxShadow(color: const Color(0xAA000000), blurRadius: 20, offset: const Offset(0, 8)),
-            BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09), blurRadius: 16, spreadRadius: 0),
-          ],
+    builder: (context, motionEnabled, _) => Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xE62B1119), Color(0xE8171418), Color(0xE60D0E12)],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
         ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            splashColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.16),
-            highlightColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07),
-            enableFeedback: true,
-            onTap: onTap,
-            child: Padding(padding: const EdgeInsets.all(16), child: child),
-          ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.34),
+          width: 1,
         ),
-  class GapinoBrandMark extends StatelessWidget {
+        boxShadow: [
+          const BoxShadow(color: Color(0xAA000000), blurRadius: 20, offset: Offset(0, 8)),
+          BoxShadow(
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09),
+            blurRadius: 16,
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          splashColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.16),
+          highlightColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07),
+          enableFeedback: true,
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.all(16), child: child),
+        ),
+      ),
+    ),
+  );
+}
+
+class GapinoBrandMark extends StatelessWidget {
   const GapinoBrandMark({super.key, this.size = 154, this.showWordmark = true});
+
   final double size;
   final bool showWordmark;
 
@@ -951,40 +963,32 @@ class PremiumCard extends StatelessWidget {
           height: size * 0.88,
           fit: BoxFit.contain,
           filterQuality: FilterQuality.high,
-          semanticLabel: 'لوگوی رسمی گپینو؛ حرف G قرمز با تاج طلایی و الماس قرمز',
+          semanticLabel: 'لوگوی رسمی گپینو',
           errorBuilder: (_, __, ___) => Center(
-            child: Text('G', style: TextStyle(
-              fontSize: size * 0.67,
-              height: 1,
-              fontWeight: FontWeight.w900,
-              color: const Color(0xFFE11B3D),
-            )),
+            child: Text(
+              'G',
+              style: TextStyle(
+                fontSize: size * 0.67,
+                height: 1,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFFE11B3D),
+              ),
+            ),
           ),
         ),
       ),
       if (showWordmark) ...[
         const SizedBox(height: 9),
-        const Text('GAPINO', style: TextStyle(
-          color: gold, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 4,
-          shadows: [Shadow(color: Color(0x88D6AD55), blurRadius: 10)],
-        )),
-      ],
-    ],
-  );
-}
-
-ht: size * 0.15,
-              child: Icon(Icons.diamond, size: size * 0.19, color: const Color(0xFFE11B3D)),
-            ),
-          ],
+        const Text(
+          'GAPINO',
+          style: TextStyle(
+            color: gold,
+            fontSize: 25,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 4,
+            shadows: [Shadow(color: Color(0x88D6AD55), blurRadius: 10)],
+          ),
         ),
-      ),
-      if (showWordmark) ...[
-        const SizedBox(height: 9),
-        const Text('GAPINO', style: TextStyle(
-          color: gold, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 4,
-          shadows: [Shadow(color: Color(0x88D6AD55), blurRadius: 10)],
-        )),
       ],
     ],
   );
