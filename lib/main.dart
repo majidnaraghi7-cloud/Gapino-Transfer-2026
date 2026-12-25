@@ -175,6 +175,7 @@ class GameScore {
   static bool coinsLoaded = false;
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final ValueNotifier<List<String>> goldHistory = ValueNotifier<List<String>>(<String>[]);
+  static final ValueNotifier<bool> goldHistoryWarning = ValueNotifier<bool>(false);
   static final ValueNotifier<Set<String>> ownedCosmetics = ValueNotifier<Set<String>>({});
   static final ValueNotifier<String?> equippedCosmetic = ValueNotifier<String?>(null);
   static final ValueNotifier<String?> equippedFrame = ValueNotifier<String?>(null);
@@ -280,10 +281,15 @@ class GameScore {
         final next = <String>[entry, ...goldHistory.value].take(100).toList();
         final prefs = await SharedPreferences.getInstance();
         final saved = await prefs.setStringList('gapino_gold_history', next);
-        if (!saved) return false;
+        if (!saved) {
+          goldHistoryWarning.value = true;
+          return false;
+        }
         goldHistory.value = next;
+        goldHistoryWarning.value = false;
         return true;
       } catch (_) {
+        goldHistoryWarning.value = true;
         return false;
       }
     });
@@ -2490,6 +2496,18 @@ class GoldRewardsPage extends StatelessWidget {
       builder: (context, history, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('تاریخچهٔ گلد', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
+        ValueListenableBuilder<bool>(
+          valueListenable: GameScore.goldHistoryWarning,
+          builder: (context, hasWarning, _) => hasWarning
+              ? const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'هشدار: ذخیرهٔ یکی از سوابق گلد انجام نشد؛ موجودی و سابقهٔ محلی را دوباره بررسی کن.',
+                    style: TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.5),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
         if (history.isEmpty)
           const Text('هنوز تراکنش محلی ثبت نشده است.', style: TextStyle(color: Colors.white60, fontSize: 12))
         else
