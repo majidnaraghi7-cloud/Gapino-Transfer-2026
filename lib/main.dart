@@ -3177,7 +3177,7 @@ class _SettingsPageState extends State<SettingsPage> {
             )
           : const Icon(Icons.blur_on_rounded, color: gold),
       title: const Text('پس‌زمینهٔ پویا و ذرات متحرک'),
-      subtitle: const Text('حرکت نورها و ذرات در صفحات؛ قابل خاموش‌کردن برای کاهش حرکت'),
+      subtitle: const Text('رقص نور شش‌رنگ و ذرات متحرک در همهٔ صفحات؛ قابل خاموش‌کردن برای کاهش حرکت'),
       onChanged: !_settingsLoaded || _savingSettings.contains('gapino_motion_effects')
           ? null
           : (value) => _saveSetting(
