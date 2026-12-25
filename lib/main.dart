@@ -2595,6 +2595,27 @@ const _gapinoProfileStyles = <_GapinoCosmetic>[
   _GapinoCosmetic('badge_star', 'نشان ستاره', 'نشان افتخار پروفایل', 120, Icons.military_tech),
 ];
 
+class _GoldBenefitChip extends StatelessWidget {
+  const _GoldBenefitChip({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+    decoration: BoxDecoration(
+      color: gold.withValues(alpha: .10),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: gold.withValues(alpha: .24)),
+    ),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, color: gold, size: 14),
+      const SizedBox(width: 5),
+      Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+    ]),
+  );
+}
+
 class GoldRewardsPage extends StatelessWidget {
   const GoldRewardsPage({super.key});
 
@@ -2629,6 +2650,60 @@ class GoldRewardsPage extends StatelessWidget {
       const SizedBox(width: 10),
       const Expanded(child: Text('موجودی گلد و خریدهای این نسخه روی همین دستگاه ذخیره می‌شوند؛ همگام‌سازی حساب و کیف پول سروری هنوز فعال نیست.', style: TextStyle(color: Colors.white70, height: 1.5, fontSize: 12))),
     ])),
+    PremiumCard(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            colors: [
+              gold.withValues(alpha: .20),
+              const Color(0xFF7B4E18).withValues(alpha: .10),
+              const Color(0xFF211B20),
+            ],
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+          ),
+          border: Border.all(color: gold.withValues(alpha: .42)),
+        ),
+        padding: const EdgeInsets.all(15),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.workspace_premium, color: gold, size: 27),
+            const SizedBox(width: 9),
+            const Expanded(child: Text('اشتراک گلد گپینو',
+              style: TextStyle(color: gold, fontSize: 17, fontWeight: FontWeight.w900))),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: gold.withValues(alpha: .16),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text('پیش‌نمایش', style: TextStyle(color: gold, fontSize: 10)),
+            ),
+          ]),
+          const SizedBox(height: 9),
+          const Text('جایگاهی برای مزایای ویژهٔ اعضای گلد؛ فعال‌سازی اشتراک پس از آماده‌شدن سرویس حساب و پرداخت انجام می‌شود.',
+            style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
+          const SizedBox(height: 10),
+          const Wrap(spacing: 8, runSpacing: 8, children: [
+            _GoldBenefitChip(icon: Icons.palette_outlined, label: 'تم‌ها و جلوه‌های ویژه'),
+            _GoldBenefitChip(icon: Icons.auto_awesome, label: 'آیتم‌های اختصاصی'),
+            _GoldBenefitChip(icon: Icons.card_giftcard, label: 'پاداش‌های ویژه'),
+          ]),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: null,
+              icon: const Icon(Icons.lock_outline, size: 17),
+              label: const Text('فعال‌سازی پس از اتصال سرویس'),
+            ),
+          ),
+          const Text('در این نسخه هیچ پرداخت یا تمدید خودکاری انجام نمی‌شود.',
+            style: TextStyle(color: Colors.white38, fontSize: 10)),
+        ]),
+      ),
+    ),
     ValueListenableBuilder<bool>(
       valueListenable: GameScore.coinsLoadFailed,
       builder: (context, failed, _) => failed
