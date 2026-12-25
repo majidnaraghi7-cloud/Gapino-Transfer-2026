@@ -135,6 +135,7 @@ class GameScore {
   static int coins = 120;
   static bool coinsLoaded = false;
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
+  static final ValueNotifier<List<String>> goldHistory = ValueNotifier<List<String>>(<String>[]);
   static final ValueNotifier<Set<String>> ownedCosmetics = ValueNotifier<Set<String>>({});
   static final ValueNotifier<String?> equippedCosmetic = ValueNotifier<String?>(null);
   static final ValueNotifier<String?> equippedFrame = ValueNotifier<String?>(null);
@@ -156,6 +157,7 @@ class GameScore {
     played = prefs.getInt('gapino_games_played') ?? 0;
     coinsLoaded = true;
     coinBalance.value = coins;
+    goldHistory.value = List<String>.from(prefs.getStringList('gapino_gold_history') ?? const <String>[]);
     unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
     ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
     unlockedAchievementBadges.value = (prefs.getStringList('gapino_achievement_badges') ?? const []).toSet();
@@ -230,6 +232,15 @@ class GameScore {
     return true;
   }
 
+  static Future<void> _recordGoldTransaction(String description, int amount) async {
+    final entry = '${DateTime.now().millisecondsSinceEpoch}|$amount|$description';
+    final next = <String>[entry, ...goldHistory.value].take(100).toList();
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setStringList('gapino_gold_history', next);
+    if (!saved) throw Exception('gold history was not saved');
+    goldHistory.value = next;
+  }
+
   static Future<String> purchaseCosmetic(String id, int price) async {
     if (!coinsLoaded) return 'loading';
     if (ownedCosmetics.value.contains(id)) return 'owned';
@@ -250,6 +261,7 @@ class GameScore {
       coins = nextCoins;
       coinBalance.value = coins;
       ownedCosmetics.value = nextOwned;
+      await _recordGoldTransaction('خرید آیتم: $id', -price);
       return 'success';
     } catch (_) {
       return 'error';
@@ -374,8 +386,10 @@ class GameScore {
     total += points;
     played++;
     if (total > best) best = total;
-    coins += max(1, points ~/ 10);
+    final earnedCoins = max(1, points ~/ 10);
+    coins += earnedCoins;
     coinBalance.value = coins;
+    _recordGoldTransaction('پاداش فعالیت و بازی', earnedCoins);
     _refreshAchievementBadges();
     _saveProgress();
   }
@@ -2360,6 +2374,32 @@ class GoldRewardsPage extends StatelessWidget {
         },
       )),
     ])),
+    PremiumCard(child: ValueListenableBuilder<List<String>>(
+      valueListenable: GameScore.goldHistory,
+      builder: (context, history, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('تاریخچهٔ گلد', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        if (history.isEmpty)
+          const Text('هنوز تراکنش محلی ثبت نشده است.', style: TextStyle(color: Colors.white60, fontSize: 12))
+        else
+          ...history.take(8).map((entry) {
+            final parts = entry.split('|');
+            final timestamp = int.tryParse(parts.isNotEmpty ? parts[0] : '') ?? 0;
+            final amount = int.tryParse(parts.length > 1 ? parts[1] : '') ?? 0;
+            final description = parts.length > 2 ? parts.sublist(2).join('|') : 'فعالیت گلد';
+            final date = timestamp > 0 ? DateTime.fromMillisecondsSinceEpoch(timestamp).toLocal() : null;
+            final dateLabel = date == null ? '' : '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
+            return ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(amount < 0 ? Icons.shopping_bag_outlined : Icons.add_circle_outline, color: amount < 0 ? Colors.orangeAccent : gold),
+              title: Text(description, style: const TextStyle(fontSize: 12)),
+              subtitle: Text(dateLabel, style: const TextStyle(color: Colors.white38, fontSize: 10)),
+              trailing: Text('${amount > 0 ? '+' : ''}$amount', style: TextStyle(color: amount < 0 ? Colors.orangeAccent : gold, fontWeight: FontWeight.bold)),
+            );
+          }),
+      ]),
+    )),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('کسب امتیاز و جایزه', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
