@@ -18,10 +18,27 @@ class ApiService {
 
   Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString('gapino_token');
+    final token = prefs.getString('gapino_token')?.trim();
     final raw = prefs.getString('gapino_user');
-    if (raw != null) currentUser = Map<String, dynamic>.from(jsonDecode(raw));
-    if (isLoggedIn) unawaited(flushOutbox());
+    Map<String, dynamic>? user;
+    try {
+      if (raw != null) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) user = Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {
+      user = null;
+    }
+    if (token == null || token.isEmpty || user == null || user['id'] == null) {
+      await prefs.remove('gapino_token');
+      await prefs.remove('gapino_user');
+      _token = null;
+      currentUser = null;
+      return;
+    }
+    _token = token;
+    currentUser = user;
+    unawaited(flushOutbox());
   }
 
   Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false}) async {
@@ -33,7 +50,10 @@ class ApiService {
       throw Exception('ارتباط ناامن با سرور مجاز نیست.');
     }
     final headers = <String, String>{'Content-Type': 'application/json', 'Accept': 'application/json'};
-    if (auth && isLoggedIn) headers['Authorization'] = 'Bearer $_token';
+    if (auth) {
+      if (!isLoggedIn) throw Exception('برای این درخواست ابتدا وارد حساب شوید.');
+      headers['Authorization'] = 'Bearer $_token';
+    }
     late http.Response response;
     if (method == 'GET') {
       response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 8));
@@ -43,6 +63,10 @@ class ApiService {
     Map<String, dynamic> body;
     try { body = Map<String, dynamic>.from(jsonDecode(response.body)); }
     catch (_) { throw Exception('پاسخ سرور قابل خواندن نیست (${response.statusCode}).'); }
+    if (response.statusCode == 401 && auth) {
+      await logout();
+      throw Exception('نشست شما منقضی شده است؛ دوباره وارد شوید.');
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(body['error']?.toString() ?? 'خطای سرور (${response.statusCode})');
     }
@@ -172,8 +196,13 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     final queue = _readQueue(prefs);
     final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
+    final ownerId = currentUser?['id']?.toString();
+    if (!isLoggedIn || ownerId == null || ownerId.isEmpty) {
+      throw Exception('برای ذخیرهٔ پیام در صف ارسال، ابتدا وارد حساب شوید.');
+    }
     queue.add({'kind': kind, 'destination_id': destinationId, 'body': text,
-      'client_message_id': id, 'created_at': DateTime.now().toUtc().toIso8601String()});
+      'client_message_id': id, 'owner_id': ownerId,
+      'created_at': DateTime.now().toUtc().toIso8601String()});
     await prefs.setString('gapino_outbox', jsonEncode(queue));
   }
 
@@ -184,12 +213,29 @@ class ApiService {
       final prefs = await SharedPreferences.getInstance();
       final queue = _readQueue(prefs);
       final remaining = <Map<String, dynamic>>[];
+      final activeOwner = currentUser?['id']?.toString();
       for (var i = 0; i < queue.length; i++) {
         final item = queue[i];
+        // Never send another account's queued messages after an account switch.
+        // Legacy entries without owner_id are retained locally and are not auto-sent.
+        if (activeOwner == null || item['owner_id']?.toString() != activeOwner) {
+          remaining.add(item);
+          continue;
+        }
         try {
           final kind = item['kind'];
-          final destination = item['destination_id'].toString();
-          final payload = <String, dynamic>{'body': item['body'], 'client_message_id': item['client_message_id']};
+          if (kind != 'room' && kind != 'conversation') {
+            remaining.add(item);
+            continue;
+          }
+          final destination = item['destination_id']?.toString() ?? '';
+          final messageBody = item['body']?.toString() ?? '';
+          final clientId = item['client_message_id']?.toString() ?? '';
+          if (destination.isEmpty || messageBody.isEmpty || clientId.isEmpty) {
+            remaining.add(item);
+            continue;
+          }
+          final payload = <String, dynamic>{'body': messageBody, 'client_message_id': clientId};
           payload[kind == 'room' ? 'room_id' : 'conversation_id'] = destination;
           await _request('POST', '/v1/messages', auth: true, data: payload);
         } catch (_) {
