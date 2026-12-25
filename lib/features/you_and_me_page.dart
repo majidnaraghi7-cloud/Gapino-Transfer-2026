@@ -652,8 +652,14 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         Row(children: [
           const Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
           const SizedBox(width: 7),
-          Text('${_localStories.length}/۳۰ محلی',
-            style: const TextStyle(color: Colors.white38, fontSize: 10)),
+          Text(
+            _localStories.length >= 30 ? 'ظرفیت تکمیل • ۳۰/۳۰' : '${_localStories.length}/۳۰ محلی',
+            style: TextStyle(
+              color: _localStories.length >= 30 ? Colors.orangeAccent : Colors.white38,
+              fontSize: 10,
+              fontWeight: _localStories.length >= 30 ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
           const Spacer(),
           if (_localStories.isNotEmpty)
             TextButton(
