@@ -760,7 +760,7 @@ class BrainArenaPage extends StatelessWidget {
           subtitle: 'قواعد رقابت، شیوهٔ محاسبهٔ امتیاز و محدودیت‌های حالت تمرینی.',
           sections: const [
             _GuideSection(Icons.sports_esports, 'دوئل مرحله‌ای', 'در هر دور ۸ پرسش از مرحلهٔ فعلی پاسخ می‌دهی. هر پاسخ درست ۱۰ امتیاز دارد. پس از هر پاسخ، انتخاب و نتیجهٔ حریف تمرینی نیز نمایش داده می‌شود.'),
-            _GuideSection(Icons.timer, 'دوئل سرعت', 'برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز پایه به‌علاوهٔ حداکثر ۵ امتیاز سرعت دارد؛ هرچه زودتر پاسخ بدهی، پاداش بیشتری می‌گیری. پاسخ نادرست یا پایان زمان امتیاز آن پرسش را صفر می‌کند.'),
+            _GuideSection(Icons.timer, 'دوئل سرعت', 'برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز پایه دارد؛ پاداش سرعت در مراحل ۱ تا ۶ حداکثر ۵ و از مرحلهٔ ۷ به بعد حداکثر ۲ امتیاز است تا دقت اهمیت بیشتری داشته باشد. پاسخ نادرست یا پایان زمان امتیاز آن پرسش را صفر می‌کند.'),
             _GuideSection(Icons.smart_toy_outlined, 'حریف تمرینی', 'حریف در حال حاضر شبیه‌سازی محلی است و آنلاین یا هوش مصنوعی مستقل نیست. شانس پاسخ صحیح حریف با مرحله افزایش می‌یابد: ۳۵، ۴۵، ۵۵، ۶۵، ۷۵، ۷۸، ۸۰، ۸۲، ۸۴ و ۸۶ درصد؛ در مسیر بی‌پایان تا سقف ۹۲ درصد.'),
             _GuideSection(Icons.emoji_events_outlined, 'برد، مساوی و رکورد', 'در پایان هر دور، امتیاز تو با امتیاز حریف مقایسه می‌شود. امتیاز برابر مساوی است. بهترین زنجیرهٔ پاسخ صحیح و دورهای بی‌نقص نیز در پیشرفت بازی ثبت می‌شوند.'),
             _GuideSection(Icons.trending_up, 'مراحل و هزینه', 'مسیر پیشرفت نبرد نخبگان مستقل از اتاق ذهن است. ورود و پاسخ‌گویی رایگان است و هیچ گلدی برای شروع دور کسر نمی‌شود. نتیجه پس از رسیدن به صفحهٔ پایان دور ذخیره می‌شود.'),
@@ -780,6 +780,7 @@ class _TimedBrainDuel extends StatefulWidget {
 
 class _TimedBrainDuelState extends State<_TimedBrainDuel> {
   static const _secondsPerQuestion = 12;
+  int get _maxSpeedBonus => widget.stage >= 7 ? 2 : 5;
   Timer? _timer;
   late List<_MindQuestion> _questions;
   int _index = 0, _remaining = _secondsPerQuestion;
@@ -841,7 +842,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
       _selected = choice;
       _resolveOpponent();
       if (choice == _question.answer) {
-        final speedBonus = min(_remaining, 5);
+        final speedBonus = min(_remaining, _maxSpeedBonus);
         _score += 10 + speedBonus;
         _speedBonusTotal += speedBonus;
         _correctCount++;
@@ -916,7 +917,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text('دوئل سرعت', style: TextStyle(color: accent, fontSize: 23, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
-      const Text('برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز دارد و پاسخ سریع تا ۵ امتیاز اضافه می‌گیرد.',
+      const Text('برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز دارد؛ پاداش سرعت در مراحل ابتدایی حداکثر ۵ و از مرحلهٔ ۷ به بعد حداکثر ۲ امتیاز است.',
         style: TextStyle(color: Colors.white70, height: 1.6)),
       const SizedBox(height: 8),
       Container(
@@ -967,7 +968,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
         }),
         if (resolved) ...[
           Text(_timedOut ? 'زمان تمام شد؛ این پرسش بدون امتیاز ثبت شد.' :
-            (_selected == _question.answer ? 'پاسخ درست؛ ${10 + min(_remaining, 5)} امتیاز گرفتی (شامل پاداش سرعت).' : 'پاسخ درست: ${_question.options[_question.answer]}'),
+            (_selected == _question.answer ? 'پاسخ درست؛ ${10 + min(_remaining, _maxSpeedBonus)} امتیاز گرفتی (شامل پاداش سرعت).' : 'پاسخ درست: ${_question.options[_question.answer]}'),
             style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 5),
           Text('حریف تمرینی: ${_question.options[_opponentChoice!]} • ${_opponentCorrect! ? 'درست' : 'نادرست'}',
