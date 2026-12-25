@@ -224,10 +224,10 @@ class GameScore {
           final storedTotal = prefs.getInt('gapino_total_score') ?? 0;
           final storedBest = prefs.getInt('gapino_best_score') ?? 0;
           final storedPlayed = prefs.getInt('gapino_games_played') ?? 0;
-          coins = storedCoins.clamp(0, 1000000000);
-          total = storedTotal.clamp(0, 1000000000);
-          best = storedBest.clamp(0, 1000000000);
-          played = storedPlayed.clamp(0, 1000000000);
+          coins = storedCoins.clamp(0, 1000000000).toInt();
+          total = storedTotal.clamp(0, 1000000000).toInt();
+          best = storedBest.clamp(0, 1000000000).toInt();
+          played = storedPlayed.clamp(0, 1000000000).toInt();
           coinBalance.value = coins;
           if (coins != storedCoins || total != storedTotal ||
               best != storedBest || played != storedPlayed) {
