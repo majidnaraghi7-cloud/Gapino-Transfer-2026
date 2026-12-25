@@ -363,6 +363,10 @@ func _unhandled_input(event: InputEvent) -> void:
  if collider is Area3D:
   _activate(str(collider.get_meta("action", "")))
 
+func _show_notice(heading: String, message: String) -> void:
+ _text(Vector3(0, -2.0, 0.8), heading, 0.18, GOLD)
+ _text(Vector3(0, -2.35, 0.8), message, 0.11, WHITE)
+
 func _activate(action: String) -> void:
  if action.begins_with("page:"):
   _show_page(action.trim_prefix("page:"))
@@ -376,8 +380,14 @@ func _activate(action: String) -> void:
   _text(Vector3(0, -2.0, 0.8), "اجرای بازی از پل میزبان اندروید انجام می‌شود.", 0.13, GOLD)
  elif action == "wallet" or action == "plans":
   _text(Vector3(0, -2.0, 0.8), "عملیات کیف پول و خرید نیازمند تأیید میزبان و سرور است.", 0.12, GOLD)
+ elif action == "market":
+  _show_notice("بازارچه", "اتصال به ثبت و مدیریت آگهی‌ها هنوز تکمیل نشده است.")
+ elif action == "language":
+  _show_notice("زبان برنامه", "بستهٔ ترجمهٔ کامل و انتخاب زبان هنوز پیاده‌سازی نشده است.")
+ elif action == "privacy":
+  _show_notice("حریم خصوصی", "صفحهٔ سیاست حریم خصوصی و کنترل‌های حساب هنوز به سرویس اصلی متصل نشده‌اند.")
  elif action == "about":
-  _text(Vector3(0, -2.0, 0.8), "Majid Naraghizadeh  •  Founder & Creator", 0.14, GOLD)
+  _show_notice("دربارهٔ گپینو", "Majid Naraghizadeh  •  Founder & Creator")
  elif action == "settings":
   _show_page("settings")
  elif action == "notifications":
