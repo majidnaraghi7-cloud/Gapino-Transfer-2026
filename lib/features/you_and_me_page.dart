@@ -18,6 +18,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   final List<String> _localStories = [];
   bool _savingFollowChanges = false;
   bool _savingStoryChanges = false;
+  bool _savingProfileChanges = false;
   String _myDisplayName = 'عضو گپینو';
   String _myBio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
   bool _profileDetailsLoaded = false;
@@ -76,7 +77,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _editLocalProfile() async {
-    if (!_profileDetailsLoaded) return;
+    if (!_profileDetailsLoaded || _savingProfileChanges) return;
     final nameController = TextEditingController(text: _myDisplayName == 'عضو گپینو' ? '' : _myDisplayName);
     final bioController = TextEditingController(text: _myBio == 'هنوز توضیحی برای پروفایل ثبت نشده است.' ? '' : _myBio);
     final result = await showDialog<List<String>>(
@@ -102,6 +103,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     final nextBio = result[1].isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : result[1];
     final previousName = _myDisplayName;
     final previousBio = _myBio;
+    setState(() => _savingProfileChanges = true);
     try {
       final prefs = await SharedPreferences.getInstance();
       final oldName = prefs.getString('gapino_profile_display_name');
@@ -110,11 +112,10 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       if (!nameSaved) throw Exception('profile name was not saved');
       final bioSaved = await prefs.setString('gapino_profile_bio', nextBio);
       if (!bioSaved) {
-        if (oldName == null) {
-          await prefs.remove('gapino_profile_display_name');
-        } else {
-          await prefs.setString('gapino_profile_display_name', oldName);
-        }
+        final nameRestored = oldName == null
+            ? await prefs.remove('gapino_profile_display_name')
+            : await prefs.setString('gapino_profile_display_name', oldName);
+        if (!nameRestored) throw Exception('profile name rollback failed');
         throw Exception('profile bio was not saved');
       }
       if (mounted) setState(() {
@@ -125,13 +126,30 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         content: Text('پروفایل روی همین دستگاه ذخیره شد؛ هنوز با حساب آنلاین همگام نیست.'),
       ));
     } catch (_) {
+      var rollbackSucceeded = false;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final nameRestored = previousName == 'عضو گپینو'
+            ? await prefs.remove('gapino_profile_display_name')
+            : await prefs.setString('gapino_profile_display_name', previousName);
+        final bioRestored = previousBio == 'هنوز توضیحی برای پروفایل ثبت نشده است.'
+            ? await prefs.remove('gapino_profile_bio')
+            : await prefs.setString('gapino_profile_bio', previousBio);
+        rollbackSucceeded = nameRestored && bioRestored;
+      } catch (_) {
+        rollbackSucceeded = false;
+      }
       if (mounted) setState(() {
         _myDisplayName = previousName;
         _myBio = previousBio;
       });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('ذخیرهٔ پروفایل انجام نشد؛ اطلاعات قبلی حفظ شدند.'),
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(rollbackSucceeded
+            ? 'ذخیرهٔ پروفایل انجام نشد؛ اطلاعات قبلی حفظ شدند.'
+            : 'ذخیره و بازیابی کامل پروفایل تأیید نشد؛ اطلاعات محلی را بررسی کن.'),
       ));
+    } finally {
+      if (mounted) setState(() => _savingProfileChanges = false);
     }
   }
 
