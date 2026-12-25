@@ -2897,6 +2897,14 @@ class GoldRewardsPage extends StatelessWidget {
         if (history.isEmpty)
           const Text('هنوز تراکنش محلی ثبت نشده است.', style: TextStyle(color: Colors.white60, fontSize: 12))
         else
+          if (history.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 4, bottom: 2),
+              child: Text(
+                'نمایش ۸ تراکنش اخیر؛ حداکثر ۱۰۰ سابقهٔ محلی نگهداری می‌شود.',
+                style: TextStyle(color: Colors.white38, fontSize: 9),
+              ),
+            ),
           ...history.take(8).map((entry) {
             final parts = entry.split('|');
             final timestamp = int.tryParse(parts.isNotEmpty ? parts[0] : '') ?? 0;
@@ -3040,7 +3048,13 @@ class _SettingsPageState extends State<SettingsPage> {
       contentPadding: EdgeInsets.zero,
       value: motionEffects,
       activeColor: Theme.of(context).colorScheme.primary,
-      secondary: const Icon(Icons.blur_on_rounded, color: gold),
+      secondary: _savingSettings.contains('gapino_motion_effects')
+          ? const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2, color: gold),
+            )
+          : const Icon(Icons.blur_on_rounded, color: gold),
       title: const Text('پس‌زمینهٔ پویا و ذرات متحرک'),
       subtitle: const Text('حرکت نورها و ذرات در صفحات؛ قابل خاموش‌کردن برای کاهش حرکت'),
       onChanged: !_settingsLoaded || _savingSettings.contains('gapino_motion_effects')
