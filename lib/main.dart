@@ -12,6 +12,7 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final savedTheme = prefs.getString('gapino_theme') ?? 'طلایی';
   GapinoTheme.accent.value = GapinoTheme.choices[savedTheme] ?? gold;
+  GapinoMotion.enabled.value = prefs.getBool('gapino_motion_effects') ?? true;
   runApp(const GapinoApp());
 }
 
@@ -2384,6 +2385,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool notifications = true;
   bool sound = true;
+  bool motionEffects = true;
   bool _settingsLoaded = false;
   final Set<String> _savingSettings = {};
 
@@ -2397,6 +2399,8 @@ class _SettingsPageState extends State<SettingsPage> {
       setState(() {
         notifications = prefs.getBool('gapino_notifications') ?? true;
         sound = prefs.getBool('gapino_sound') ?? true;
+        motionEffects = prefs.getBool('gapino_motion_effects') ?? true;
+        GapinoMotion.enabled.value = motionEffects;
         _settingsLoaded = true;
       });
     } catch (_) {
@@ -2472,6 +2476,25 @@ class _SettingsPageState extends State<SettingsPage> {
           ? null
           : (v) => _saveSetting('gapino_sound', v, sound,
               (value) => sound = value),
+    )),
+    PremiumCard(child: SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      value: motionEffects,
+      activeColor: Theme.of(context).colorScheme.primary,
+      secondary: const Icon(Icons.blur_on_rounded, color: gold),
+      title: const Text('پس‌زمینهٔ پویا و ذرات متحرک'),
+      subtitle: const Text('حرکت نورها و ذرات در صفحات؛ قابل خاموش‌کردن برای کاهش حرکت'),
+      onChanged: !_settingsLoaded || _savingSettings.contains('gapino_motion_effects')
+          ? null
+          : (value) => _saveSetting(
+              'gapino_motion_effects',
+              value,
+              motionEffects,
+              (next) {
+                motionEffects = next;
+                GapinoMotion.enabled.value = next;
+              },
+            ),
     )),
     PremiumCard(child: Column(children: [
       ListTile(leading: const Icon(Icons.palette_outlined, color: gold), title: const Text('تم‌ها و رنگ‌بندی'),
