@@ -1682,8 +1682,16 @@ class ProfilePage extends StatelessWidget {
               'frame_aurora': const Color(0xFFC19BEA),
             };
             final frameColor = frameColors[frame] ?? Theme.of(context).colorScheme.primary;
-            final title = _gapinoCosmetics.where((item) => item.id == titleId).map((item) => item.title).firstOrNull;
-            final badgeItem = _gapinoProfileStyles.where((item) => item.id == badge).firstOrNull;
+            final titleMatches = _gapinoCosmetics.where((item) => item.id == titleId).toList();
+            final title = titleMatches.isEmpty ? null : titleMatches.first.title;
+            final badgeMatches = _gapinoProfileStyles.where((item) => item.id == badge).toList();
+            final badgeItem = badgeMatches.isEmpty ? null : badgeMatches.first;
+            final frameMatches = _gapinoProfileStyles.where((item) => item.id == frame).toList();
+            final frameTitle = frameMatches.isEmpty ? 'ویژه' : frameMatches.first.title;
+            final styleLabels = [
+              if (frame != null) 'قاب: $frameTitle',
+              if (badgeItem != null) 'نشان: ${badgeItem.title}',
+            ].join('  •  ');
             return Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
@@ -1719,9 +1727,7 @@ class ProfilePage extends StatelessWidget {
                 Text(title ?? 'عضو گپینو', style: TextStyle(color: frameColor, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 Text(
-                  [if (frame != null) 'قاب: ${_gapinoProfileStyles.where((item) => item.id == frame).map((item) => item.title).firstOrNull ?? 'ویژه'}', if (badgeItem != null) 'نشان: ${badgeItem.title}'].join('  •  ').isEmpty
-                    ? 'قاب و نشان دلخواهت را از فروشگاه انتخاب کن'
-                    : [if (frame != null) 'قاب: ${_gapinoProfileStyles.where((item) => item.id == frame).map((item) => item.title).firstOrNull ?? 'ویژه'}', if (badgeItem != null) 'نشان: ${badgeItem.title}'].join('  •  '),
+                  styleLabels.isEmpty ? 'قاب و نشان دلخواهت را از فروشگاه انتخاب کن' : styleLabels,
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white60, fontSize: 11),
                 ),
