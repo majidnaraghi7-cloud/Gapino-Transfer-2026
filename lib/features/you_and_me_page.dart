@@ -17,6 +17,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   final Set<String> _following = {};
   final List<String> _localStories = [];
   bool _savingFollowChanges = false;
+  bool _savingStoryChanges = false;
   String _myDisplayName = 'عضو گپینو';
   String _myBio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
   bool _profileDetailsLoaded = false;
@@ -194,7 +195,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       ));
       return;
     }
+    if (_savingStoryChanges) return;
     final next = <String>[normalizedStory, ..._localStories].take(30).toList();
+    setState(() => _savingStoryChanges = true);
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = await prefs.setStringList('gapino_local_stories', next);
@@ -207,6 +210,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('ذخیرهٔ استوری انجام نشد؛ دوباره تلاش کن.'),
       ));
+    } finally {
+      if (mounted) setState(() => _savingStoryChanges = false);
     }
   }
 
@@ -252,6 +257,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       }
       next[index] = edited;
     }
+    if (_savingStoryChanges) return;
+    setState(() => _savingStoryChanges = true);
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = await prefs.setStringList('gapino_local_stories', next);
@@ -264,6 +271,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('ذخیرهٔ تغییرات استوری انجام نشد؛ نسخهٔ قبلی حفظ شد.'),
       ));
+    } finally {
+      if (mounted) setState(() => _savingStoryChanges = false);
     }
   }
 
@@ -284,7 +293,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _savingStoryChanges) return;
+    setState(() => _savingStoryChanges = true);
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = await prefs.setStringList('gapino_local_stories', const []);
@@ -297,6 +307,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('حذف استوری‌ها ذخیره نشد؛ فهرست قبلی حفظ شد.')),
       );
+    } finally {
+      if (mounted) setState(() => _savingStoryChanges = false);
     }
   }
 
