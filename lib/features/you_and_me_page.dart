@@ -474,11 +474,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     ],
   );
 
-  Widget _story(String label, Color color, {bool add = false}) => SizedBox(
+  Widget _story(String label, Color color, {bool add = false, bool disabled = false}) => SizedBox(
     width: 72,
     child: InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: _savingStoryChanges ? null : () {
+      onTap: _savingStoryChanges || disabled ? null : () {
         if (add) {
           _createLocalStory();
           return;
@@ -732,7 +732,12 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         ]),
         const SizedBox(height: 10),
         SizedBox(height: 86, child: ListView(scrollDirection: Axis.horizontal, children: [
-          _story(_myDisplayName == 'عضو گپینو' ? 'استوری من' : _myDisplayName, _gold, add: true),
+          _story(
+            _localStories.length >= 30 ? 'ظرفیت تکمیل' : (_myDisplayName == 'عضو گپینو' ? 'استوری من' : _myDisplayName),
+            _gold,
+            add: true,
+            disabled: _localStories.length >= 30,
+          ),
           _story('آوای باران', const Color(0xFFE45C83)),
           _story('آرمان‌نگر', const Color(0xFF5BA9D1)),
           _story('ماه‌چهر', const Color(0xFFB28AE8)),
