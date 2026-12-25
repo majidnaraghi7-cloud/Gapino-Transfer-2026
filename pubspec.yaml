@@ -22,6 +22,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/gapino_launcher.png
     - assets/founder_avatar.jpg
     - assets/gapino_founder_full.jpg
     - assets/gapino_home_background.webp
