@@ -15,6 +15,12 @@ const panel = Color(0xFF1A1416);
 const royalRed = Color(0xFF8B001B);
 const charcoal = Color(0xFF111214);
 
+Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
+  tint: const Color(0xFF8B001B),
+  imageOpacity: 0.34,
+  child: child,
+);
+
 class GapinoTheme {
   static final ValueNotifier<Color> accent = ValueNotifier<Color>(gold);
 }
@@ -155,6 +161,14 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+}
+
+class _GapinoRouteBackground extends StatelessWidget {
+  final Widget child;
+  const _GapinoRouteBackground({required this.child});
+
+  @override
+  Widget build(BuildContext context) => _gapinoBackdrop(child);
 }
 
 class PageTitle extends StatelessWidget {
@@ -356,7 +370,8 @@ class DiscoveryPage extends StatelessWidget {
   void _open(BuildContext context, Widget page) {
     Navigator.push(context, MaterialPageRoute(
       builder: (_) => Scaffold(
-        body: SafeArea(child: page),
+        backgroundColor: Colors.transparent,
+        body: SafeArea(child: _gapinoBackdrop(page)),
       ),
     ));
   }
@@ -450,8 +465,9 @@ class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
   void _open(BuildContext context, Widget page, String title) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: Text(title), backgroundColor: panel),
-      body: SafeArea(child: page),
+      body: SafeArea(child: _gapinoBackdrop(page)),
     )));
   }
   @override
@@ -497,8 +513,9 @@ class GamePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.transparent,
     appBar: AppBar(title: Text(title), backgroundColor: panel),
-    body: SafeArea(child: ListView(
+    body: SafeArea(child: _gapinoBackdrop(ListView(
       padding: const EdgeInsets.all(12),
       children: [
         Text(description, textAlign: TextAlign.center,
@@ -506,7 +523,7 @@ class GamePage extends StatelessWidget {
         const SizedBox(height: 18),
         child,
       ],
-    )),
+    ))),
   );
 }
 
@@ -1263,7 +1280,8 @@ class GoldRewardsPage extends StatelessWidget {
       const SizedBox(height: 12),
       SizedBox(width: double.infinity, child: FilledButton.icon(
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
-          body: SafeArea(child: KnowledgePage()),
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: KnowledgePage())),
         ))),
         icon: const Icon(Icons.psychology),
         label: const Text('ورود به مسابقه‌های دانستنی'),
@@ -1329,14 +1347,14 @@ class _SettingsPageState extends State<SettingsPage> {
         leading: const Icon(Icons.campaign, color: gold),
         title: const Text('مرکز تبلیغات'),
         subtitle: const Text('مدیریت پیش‌نمایش و درخواست آگهی'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: AdCenterPage())))),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: AdCenterPage()))))),
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.forum, color: gold),
         title: const Text('پیام‌ها'),
         subtitle: const Text('گفت‌وگوی محلی این نسخه'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: MessagesPage())))),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: MessagesPage()))))),
       ),
     ])),
   ]);
@@ -1433,14 +1451,14 @@ class ProfilePage extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.campaign, color: gold),
         title: const Text('مرکز تبلیغات'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: AdCenterPage())))),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: AdCenterPage()))))),
       ),
       const Divider(color: Colors.white12),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.forum, color: gold),
         title: const Text('پیام‌ها'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: MessagesPage())))),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: MessagesPage()))))),
       ),
     ])),
     const SizedBox(height: 12),
