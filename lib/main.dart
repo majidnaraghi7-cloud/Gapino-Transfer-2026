@@ -730,11 +730,23 @@ class Dashboard extends StatelessWidget {
             ]),
           ),
           const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
-          PremiumCard(child: Row(children: [
-            const Icon(Icons.sports_esports, color: gold, size: 30),
-            const SizedBox(width: 12),
-            const Expanded(child: Text('برای ورود به اتاق ذهن و نبرد نخبگان، زبانه «بازی‌ها» را انتخاب کن.')),
-          ])),
+          PremiumCard(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+              backgroundColor: Colors.transparent,
+              appBar: AppBar(title: const Text('کشف گپینو'), backgroundColor: panel),
+              body: SafeArea(child: _gapinoBackdrop(const DiscoveryPage())),
+            ))),
+            child: Row(children: [
+              const Icon(Icons.sports_esports, color: gold, size: 30),
+              const SizedBox(width: 12),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('بازی‌های گپینو', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                Text('برای ورود به اتاق ذهن و نبرد نخبگان، از بخش کشف وارد مجموعه بازی‌ها شوید.',
+                  style: TextStyle(color: Colors.white70, height: 1.5)),
+              ])),
+              const Icon(Icons.chevron_left, color: gold),
+            ]),
+          ),
           const SizedBox(height: 20),
         ],
       ),
