@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 const _mindGold = Color(0xFFD6AD55);
 const _mindPanel = Color(0xFF1A1416);

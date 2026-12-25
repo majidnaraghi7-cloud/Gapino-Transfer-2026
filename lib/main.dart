@@ -184,7 +184,7 @@ class PageTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: const TextStyle(
-          fontSize: 26, fontWeight: FontWeight.w900, color: gold,
+          fontSize: 26, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.primary,
         )),
         const SizedBox(height: 5),
         Text(subtitle, style: TextStyle(
