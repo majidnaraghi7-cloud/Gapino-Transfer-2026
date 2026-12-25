@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feat/gapino-new-visual-system-2026-12-24
+      - work/gapino-godot-bridge-integration-2026-12-25
     paths:
       - 'lib/**'
       - 'test/**'
