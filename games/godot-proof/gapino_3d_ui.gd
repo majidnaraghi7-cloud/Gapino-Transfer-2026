@@ -197,11 +197,13 @@ func _settings_page() -> void:
   _button(Vector3(0, y, 0.4), Vector2(5.8, 0.52), str(rows[i][0]), action, PINK, 0.17)
 
 func _themes_page() -> void:
- var themes := [["طلایی", GOLD], ["صورتی", PINK], ["قرمز روشن", RED], ["نارنجی", ORANGE]]
+ var themes := [["طلایی", GOLD], ["صورتی", PINK], ["قرمز", RED], ["نارنجی", ORANGE]]
  for i in range(4):
   var x := -1.45 + float(i % 2) * 2.9
   var y := 1.65 - float(i / 2) * 1.55
   _button(Vector3(x, y, 0.45), Vector2(2.55, 1.15), str(themes[i][0]), "theme:" + str(i), themes[i][1], 0.2)
+  if i == selected_theme:
+   _text(Vector3(x, y - 0.34, 0.58), "✓ فعال", 0.15, GOLD, true)
  _text(Vector3(0, -0.45, 0.4), "تم فعال: " + str(["طلایی", "صورتی", "قرمز", "نارنجی"][selected_theme]), 0.14, GOLD)
 
 func _navigation() -> void:
@@ -217,14 +219,29 @@ func _brand_emblem(pos: Vector3, scale_value: float) -> void:
  _panel(pos + Vector3(0, -0.58 * scale_value, -0.05), Vector2(1.6 * scale_value, 0.055), GOLD, 0.04)
 
 func _card(pos: Vector3, size: Vector2, color: Color, edge: Color) -> void:
+ # Three physical layers create a raised, glass-and-metal card rather than a flat panel.
+ var shadow := MeshInstance3D.new()
+ var shadow_mesh := BoxMesh.new()
+ shadow_mesh.size = Vector3(size.x + 0.16, size.y + 0.16, 0.12)
+ shadow.mesh = shadow_mesh
+ shadow.position = pos + Vector3(0.035, -0.055, -0.22)
+ shadow.material_override = _material(Color("#050407"), 0.12, 0.72)
+ ui_root.add_child(shadow)
+ var rim := MeshInstance3D.new()
+ var rim_mesh := BoxMesh.new()
+ rim_mesh.size = Vector3(size.x + 0.075, size.y + 0.075, 0.13)
+ rim.mesh = rim_mesh
+ rim.position = pos + Vector3(0, 0, -0.105)
+ rim.material_override = _material(edge.darkened(0.22), 0.68, 0.28)
+ ui_root.add_child(rim)
  _panel(pos, size, color, 0.16)
- var outline := MeshInstance3D.new()
- var mesh := BoxMesh.new()
- mesh.size = Vector3(size.x + 0.035, size.y + 0.035, 0.10)
- outline.mesh = mesh
- outline.position = pos + Vector3(0, 0, -0.12)
- outline.material_override = _material(edge, 0.5, 0.45)
- ui_root.add_child(outline)
+ var highlight := MeshInstance3D.new()
+ var highlight_mesh := BoxMesh.new()
+ highlight_mesh.size = Vector3(maxf(0.08, size.x - 0.18), 0.018, 0.018)
+ highlight.mesh = highlight_mesh
+ highlight.position = pos + Vector3(0, size.y * 0.5 - 0.055, 0.095)
+ highlight.material_override = _material(edge.lightened(0.2), 0.78, 0.2)
+ ui_root.add_child(highlight)
 
 func _panel(pos: Vector3, size: Vector2, color: Color, depth: float) -> void:
  var node := MeshInstance3D.new()
