@@ -8,7 +8,11 @@ use Firebase\JWT\Key;
 $base = dirname(__DIR__);
 if (file_exists($base.'/.env')) Dotenv::createImmutable($base)->safeLoad();
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: '.($_ENV['CORS_ORIGIN'] ?? '*'));
+$corsOrigin = trim((string)($_ENV['CORS_ORIGIN'] ?? ''));
+if ($corsOrigin !== '') {
+    header('Access-Control-Allow-Origin: '.$corsOrigin);
+    header('Vary: Origin');
+}
 header('Access-Control-Allow-Headers: Authorization, Content-Type');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
@@ -37,8 +41,25 @@ try {
   db()->prepare('INSERT INTO otp_codes(phone,code_hash,expires_at) VALUES(:p,:h,NOW()+(:ttl || \' seconds\')::interval)')->execute(['p'=>$phone,'h'=>password_hash($code,PASSWORD_DEFAULT),'ttl'=>$ttl]);
   // SMS delivery must be connected to a real provider before production use.
   if(($_ENV['APP_ENV']??'production')==='local') out(['message'=>'Local development OTP created','debug_code'=>$code]);
-  if(empty($_ENV['SMS_PROVIDER_URL']) || empty($_ENV['SMS_PROVIDER_TOKEN'])) out(['error'=>'SMS provider is not configured'],503);
-  $ch=curl_init($_ENV['SMS_PROVIDER_URL']); curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$_ENV['SMS_PROVIDER_TOKEN'],'Content-Type: application/json'],CURLOPT_POSTFIELDS=>json_encode(['to'=>$phone,'code'=>$code,'sender'=>$_ENV['SMS_SENDER']??''])]); $res=curl_exec($ch); $status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE); curl_close($ch);
+  $smsUrl = trim((string)($_ENV['SMS_PROVIDER_URL'] ?? ''));
+  if($smsUrl === '' || empty($_ENV['SMS_PROVIDER_TOKEN'])) out(['error'=>'SMS provider is not configured'],503);
+  if(!filter_var($smsUrl, FILTER_VALIDATE_URL) || strtolower((string)parse_url($smsUrl, PHP_URL_SCHEME)) !== 'https') {
+   out(['error'=>'SMS provider must use HTTPS'],503);
+  }
+  $ch=curl_init($smsUrl);
+  curl_setopt_array($ch,[
+   CURLOPT_POST=>true,
+   CURLOPT_RETURNTRANSFER=>true,
+   CURLOPT_CONNECTTIMEOUT=>5,
+   CURLOPT_TIMEOUT=>12,
+   CURLOPT_FOLLOWLOCATION=>false,
+   CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,
+   CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$_ENV['SMS_PROVIDER_TOKEN'],'Content-Type: application/json'],
+   CURLOPT_POSTFIELDS=>json_encode(['to'=>$phone,'code'=>$code,'sender'=>$_ENV['SMS_SENDER']??''])
+  ]);
+  $res=curl_exec($ch);
+  $status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);
+  curl_close($ch);
   if($res===false || $status>=300) out(['error'=>'SMS delivery failed'],502); out(['message'=>'Verification code sent']);
  }
  if($method==='POST' && $path==='/v1/auth/verify-otp') {
