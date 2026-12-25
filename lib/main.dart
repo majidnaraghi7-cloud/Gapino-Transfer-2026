@@ -2809,8 +2809,49 @@ class GoldRewardsPage extends StatelessWidget {
     )),
     PremiumCard(child: ValueListenableBuilder<List<String>>(
       valueListenable: GameScore.goldHistory,
-      builder: (context, history, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      builder: (context, history, _) {
+        final earnedGold = history.fold<int>(0, (sum, entry) {
+          final parts = entry.split('|');
+          final amount = int.tryParse(parts.length > 1 ? parts[1] : '') ?? 0;
+          return sum + (amount > 0 ? amount : 0);
+        });
+        final spentGold = history.fold<int>(0, (sum, entry) {
+          final parts = entry.split('|');
+          final amount = int.tryParse(parts.length > 1 ? parts[1] : '') ?? 0;
+          return sum + (amount < 0 ? -amount : 0);
+        });
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('تاریخچهٔ گلد', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: gold.withValues(alpha: .09),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: gold.withValues(alpha: .22)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('مجموع دریافتی', style: TextStyle(color: Colors.white60, fontSize: 10)),
+              const SizedBox(height: 3),
+              Text('+$earnedGold', style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+            ]),
+          )),
+          const SizedBox(width: 9),
+          Expanded(child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.orange.withValues(alpha: .07),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.orangeAccent.withValues(alpha: .2)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('مجموع هزینه', style: TextStyle(color: Colors.white60, fontSize: 10)),
+              const SizedBox(height: 3),
+              Text('-$spentGold', style: const TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold, fontSize: 16)),
+            ]),
+          )),
+        ]),
         const SizedBox(height: 8),
         ValueListenableBuilder<bool>(
           valueListenable: GameScore.progressSaveWarning,
@@ -2869,7 +2910,8 @@ class GoldRewardsPage extends StatelessWidget {
               trailing: Text('${amount > 0 ? '+' : ''}$amount', style: TextStyle(color: amount < 0 ? Colors.orangeAccent : gold, fontWeight: FontWeight.bold)),
             );
           }),
-      ]),
+      ]);
+      },
     )),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('کسب امتیاز و جایزه', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
