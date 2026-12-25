@@ -9,7 +9,7 @@ Status: investigation only; no Android build or runtime test has been performed.
 - `tooling/prepare_godot_flutter_android.py` converts the activity to `FlutterFragmentActivity` and adds a `GodotFragment` when Flutter invokes `launchGame`.
 - The generated native `gapino/godot` channel currently handles only `launchGame` and `closeGame`.
 - `lib/godot_game_bridge.dart` validates game launch/result sessions. Its native-call handler handles game exit, bridge errors, and game results only.
-- `games/godot-proof/game_router.gd` starts the six-page Godot UI when no game launch configuration is present.
+- `games/godot-proof/game_router.gd` contains a fallback that starts the six-page Godot UI when no game launch configuration is present. However, the current Kotlin host only creates `GodotFragment` inside the validated `launchGame` branch, which always supplies a game code, so this fallback is not an implemented app-start path.
 - The Godot UI currently labels game launch, wallet/plans, marketplace, language, and privacy actions as pending host/service connections. This must remain explicit until connected.
 
 ## Required destination architecture
@@ -32,4 +32,8 @@ Status: investigation only; no Android build or runtime test has been performed.
 
 ## Current blocker
 
-The existing bridge is game-specific and the Flutter app still boots into `HomePage`. A generic route bridge cannot safely be added by editing only the GDScript or Dart side: the generated Kotlin host, Flutter routing, and Godot plugin lifecycle must agree. The next implementation step is to map the actual Flutter service pages and then implement the typed bridge end-to-end.
+The existing bridge is game-specific and the Flutter app still boots into `HomePage`. More importantly, the Godot home fallback is currently unreachable through the normal app startup: the native host only attaches `GodotFragment` after `launchGame`, and that path always supplies a game code. Therefore, changing `MaterialApp.home` or adding a generic GDScript callback alone would not make Godot the primary UI.
+
+The native `onBackPressed()` handler also treats every fragment tagged `gapino_godot` as a game session and reports `gameExited`. Reusing that fragment tag for a persistent home surface would incorrectly complete the game-exit flow. A correct integration must first separate app-shell lifecycle from game-session lifecycle, define how Flutter-owned service pages temporarily take focus, and preserve the Godot scene/theme state when returning. Do not paper over this with a broad channel or by routing the marketplace to an unrelated page.
+
+The next implementation step is a dedicated app-shell host state machine (distinct from the existing game launch/result state machine), followed by a typed, allowlisted UI-action bridge and a verified return path. The current repository inspection does not establish a safe implementation of that state machine yet; no bridge should be claimed until Kotlin, Dart, and GDScript agree and are validated together.
