@@ -192,6 +192,8 @@ class GameScore {
   static int played = 0;
   static int coins = 120;
   static bool coinsLoaded = false;
+  static bool coinsLoading = false;
+  static final ValueNotifier<bool> coinsLoadFailed = ValueNotifier<bool>(false);
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final ValueNotifier<List<String>> goldHistory = ValueNotifier<List<String>>(<String>[]);
   static final ValueNotifier<bool> goldHistoryWarning = ValueNotifier<bool>(false);
@@ -209,61 +211,72 @@ class GameScore {
   static final Set<String> unlockedStages = {'all|1'};
 
   static Future<void> loadCoins() async {
-    final prefs = await SharedPreferences.getInstance();
-    coins = prefs.getInt('gapino_coins') ?? 120;
-    total = prefs.getInt('gapino_total_score') ?? 0;
-    best = prefs.getInt('gapino_best_score') ?? 0;
-    played = prefs.getInt('gapino_games_played') ?? 0;
-    coinsLoaded = true;
-    coinBalance.value = coins;
-    final storedGoldHistory = prefs.getStringList('gapino_gold_history') ?? const <String>[];
-    final validGoldHistory = storedGoldHistory.where((entry) {
-      final parts = entry.split('|');
-      if (parts.length < 3) return false;
-      final timestamp = int.tryParse(parts[0]);
-      final amount = int.tryParse(parts[1]);
-      final description = parts.sublist(2).join('|').trim();
-      return timestamp != null && timestamp > 0 &&
-          amount != null && description.isNotEmpty;
-    }).take(100).toList();
-    goldHistory.value = validGoldHistory;
-    if (validGoldHistory.length != storedGoldHistory.length) {
-      final cleaned = await prefs.setStringList('gapino_gold_history', validGoldHistory);
-      goldHistoryWarning.value = !cleaned;
-    } else {
-      goldHistoryWarning.value = false;
+    if (coinsLoading) return;
+    coinsLoading = true;
+    coinsLoaded = false;
+    coinsLoadFailed.value = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+          coins = prefs.getInt('gapino_coins') ?? 120;
+          total = prefs.getInt('gapino_total_score') ?? 0;
+          best = prefs.getInt('gapino_best_score') ?? 0;
+          played = prefs.getInt('gapino_games_played') ?? 0;
+          coinBalance.value = coins;
+          final storedGoldHistory = prefs.getStringList('gapino_gold_history') ?? const <String>[];
+          final validGoldHistory = storedGoldHistory.where((entry) {
+            final parts = entry.split('|');
+            if (parts.length < 3) return false;
+            final timestamp = int.tryParse(parts[0]);
+            final amount = int.tryParse(parts[1]);
+            final description = parts.sublist(2).join('|').trim();
+            return timestamp != null && timestamp > 0 &&
+                amount != null && description.isNotEmpty;
+          }).take(100).toList();
+          goldHistory.value = validGoldHistory;
+          if (validGoldHistory.length != storedGoldHistory.length) {
+            final cleaned = await prefs.setStringList('gapino_gold_history', validGoldHistory);
+            goldHistoryWarning.value = !cleaned;
+          } else {
+            goldHistoryWarning.value = false;
+          }
+          unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
+          ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
+          unlockedAchievementBadges.value = (prefs.getStringList('gapino_achievement_badges') ?? const []).toSet();
+          gameProgress.value = {
+            'mind_room': GameProgress(
+              played: prefs.getInt('gapino_mind_room_played') ?? 0,
+              best: prefs.getInt('gapino_mind_room_best') ?? 0,
+              total: prefs.getInt('gapino_mind_room_total') ?? 0,
+              perfectRounds: prefs.getInt('gapino_mind_room_perfect') ?? 0,
+              bestStreak: prefs.getInt('gapino_mind_room_streak') ?? 0,
+              correctAnswers: prefs.getInt('gapino_mind_room_correct') ?? 0,
+              totalQuestions: prefs.getInt('gapino_mind_room_questions') ?? 0,
+              stageFiveCheckpoint: _readCheckpoint(prefs, 'mind_room', 5),
+              stageTenCheckpoint: _readCheckpoint(prefs, 'mind_room', 10),
+            ),
+            'brain_arena': GameProgress(
+              played: prefs.getInt('gapino_brain_arena_played') ?? 0,
+              best: prefs.getInt('gapino_brain_arena_best') ?? 0,
+              total: prefs.getInt('gapino_brain_arena_total') ?? 0,
+              perfectRounds: prefs.getInt('gapino_brain_arena_perfect') ?? 0,
+              bestStreak: prefs.getInt('gapino_brain_arena_streak') ?? 0,
+              correctAnswers: prefs.getInt('gapino_brain_arena_correct') ?? 0,
+              totalQuestions: prefs.getInt('gapino_brain_arena_questions') ?? 0,
+              stageFiveCheckpoint: _readCheckpoint(prefs, 'brain_arena', 5),
+              stageTenCheckpoint: _readCheckpoint(prefs, 'brain_arena', 10),
+            ),
+          };
+          equippedCosmetic.value = prefs.getString('gapino_equipped_cosmetic');
+          equippedFrame.value = prefs.getString('gapino_equipped_frame');
+          equippedBadge.value = prefs.getString('gapino_equipped_badge');
+          _refreshAchievementBadges();
+          coinsLoaded = true;
+          coinsLoadFailed.value = false;
+    } catch (_) {
+      coinsLoadFailed.value = true;
+    } finally {
+      coinsLoading = false;
     }
-    unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
-    ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
-    unlockedAchievementBadges.value = (prefs.getStringList('gapino_achievement_badges') ?? const []).toSet();
-    gameProgress.value = {
-      'mind_room': GameProgress(
-        played: prefs.getInt('gapino_mind_room_played') ?? 0,
-        best: prefs.getInt('gapino_mind_room_best') ?? 0,
-        total: prefs.getInt('gapino_mind_room_total') ?? 0,
-        perfectRounds: prefs.getInt('gapino_mind_room_perfect') ?? 0,
-        bestStreak: prefs.getInt('gapino_mind_room_streak') ?? 0,
-        correctAnswers: prefs.getInt('gapino_mind_room_correct') ?? 0,
-        totalQuestions: prefs.getInt('gapino_mind_room_questions') ?? 0,
-        stageFiveCheckpoint: _readCheckpoint(prefs, 'mind_room', 5),
-        stageTenCheckpoint: _readCheckpoint(prefs, 'mind_room', 10),
-      ),
-      'brain_arena': GameProgress(
-        played: prefs.getInt('gapino_brain_arena_played') ?? 0,
-        best: prefs.getInt('gapino_brain_arena_best') ?? 0,
-        total: prefs.getInt('gapino_brain_arena_total') ?? 0,
-        perfectRounds: prefs.getInt('gapino_brain_arena_perfect') ?? 0,
-        bestStreak: prefs.getInt('gapino_brain_arena_streak') ?? 0,
-        correctAnswers: prefs.getInt('gapino_brain_arena_correct') ?? 0,
-        totalQuestions: prefs.getInt('gapino_brain_arena_questions') ?? 0,
-        stageFiveCheckpoint: _readCheckpoint(prefs, 'brain_arena', 5),
-        stageTenCheckpoint: _readCheckpoint(prefs, 'brain_arena', 10),
-      ),
-    };
-    equippedCosmetic.value = prefs.getString('gapino_equipped_cosmetic');
-    equippedFrame.value = prefs.getString('gapino_equipped_frame');
-    equippedBadge.value = prefs.getString('gapino_equipped_badge');
-    _refreshAchievementBadges();
   }
 
   static GameCheckpoint? _readCheckpoint(SharedPreferences prefs, String gameId, int stage) {
@@ -2398,6 +2411,21 @@ class GoldRewardsPage extends StatelessWidget {
       const SizedBox(width: 10),
       const Expanded(child: Text('موجودی گلد و خریدهای این نسخه روی همین دستگاه ذخیره می‌شوند؛ همگام‌سازی حساب و کیف پول سروری هنوز فعال نیست.', style: TextStyle(color: Colors.white70, height: 1.5, fontSize: 12))),
     ])),
+    ValueListenableBuilder<bool>(
+      valueListenable: GameScore.coinsLoadFailed,
+      builder: (context, failed, _) => failed
+          ? PremiumCard(child: Row(children: [
+              const Expanded(child: Text(
+                'بارگذاری اطلاعات گلد انجام نشد؛ خرید تا بارگذاری موفق غیرفعال می‌ماند.',
+                style: TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.5),
+              )),
+              TextButton(
+                onPressed: GameScore.coinsLoading ? null : GameScore.loadCoins,
+                child: const Text('تلاش دوباره'),
+              ),
+            ]))
+          : const SizedBox.shrink(),
+    ),
     PremiumCard(child: ValueListenableBuilder<int>(
       valueListenable: GameScore.coinBalance,
       builder: (_, coins, __) => Row(children: [
