@@ -80,23 +80,83 @@ class MindRoomPage extends StatelessWidget {
   final int stage;
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
+    length: 3,
     child: Column(children: [
       Material(
         color: Colors.transparent,
         child: TabBar(
+          isScrollable: true,
           tabs: const [
             Tab(icon: Icon(Icons.psychology_alt), text: 'منطق و استدلال'),
             Tab(icon: Icon(Icons.memory), text: 'حافظهٔ توالی'),
+            Tab(icon: Icon(Icons.menu_book), text: 'امکانات و قواعد'),
           ],
         ),
       ),
       Expanded(child: TabBarView(children: [
         _QuizExperience(title:'اتاق ذهن', subtitle:'چالش‌های مرحله‌ای منطق و استدلال؛ پس از هر پاسخ، دلیل جواب را ببین.', opponentMode:false, onScore:onScore, stage:stage),
         _MemorySequenceChallenge(onScore:onScore, stage:stage),
+        _GameGuidePage(
+          title: 'راهنمای اتاق ذهن',
+          subtitle: 'پیش از شروع، شیوهٔ بازی، امتیازها و مسیر پیشرفت را مرور کن.',
+          sections: const [
+            _GuideSection(Icons.lightbulb_outline, 'منطق و استدلال', 'در هر دور ۶ پرسش متناسب با مرحله می‌بینی. گزینهٔ درست را انتخاب کن؛ پس از پاسخ، توضیح راه‌حل نمایش داده می‌شود. برای هر پاسخ درست ۱۰ امتیاز می‌گیری و پاسخ نادرست امتیاز مثبت ندارد.'),
+            _GuideSection(Icons.memory, 'حافظهٔ توالی', 'در هر بازی ۵ دور انجام می‌دهی. توالی نمادها ۳ ثانیه نمایش داده می‌شود؛ سپس باید توالی درست را از میان ۴ گزینه پیدا کنی. طول توالی با مرحلهٔ فعلی از ۳ تا ۷ نماد افزایش می‌یابد. هر پاسخ درست ۱۰ امتیاز دارد.'),
+            _GuideSection(Icons.emoji_events_outlined, 'رکورد و دستاورد', 'پاسخ‌های درست پیاپی، بهترین زنجیره را می‌سازند. دور بی‌نقص زمانی ثبت می‌شود که تمام پرسش‌های همان حالت را درست پاسخ بدهی. رکوردهای منطق و حافظه در مسیر پیشرفت بازی ثبت می‌شوند.'),
+            _GuideSection(Icons.trending_up, 'مراحل و پیشرفت', 'پیشرفت اتاق ذهن مستقل از نبرد نخبگان محاسبه می‌شود. با تکمیل دورها، مراحل بعدی و مجموعه پرسش‌های مربوط به آن‌ها به‌تدریج در دسترس قرار می‌گیرند.'),
+            _GuideSection(Icons.savings_outlined, 'هزینه و قوانین عمومی', 'ورود و پاسخ‌گویی رایگان است و شروع دور از موجودی گلد چیزی کم نمی‌کند. برای ثبت نتیجه، دور را تا صفحهٔ نتیجه ادامه بده.'),
+          ],
+        ),
       ])),
     ]),
   );
+}
+
+
+class _GuideSection {
+  const _GuideSection(this.icon, this.title, this.body);
+  final IconData icon;
+  final String title;
+  final String body;
+}
+
+class _GameGuidePage extends StatelessWidget {
+  const _GameGuidePage({required this.title, required this.subtitle, required this.sections});
+  final String title;
+  final String subtitle;
+  final List<_GuideSection> sections;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(title, style: TextStyle(color: accent, fontSize: 22, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        Text(subtitle, style: const TextStyle(color: Colors.white70, height: 1.6)),
+        const SizedBox(height: 14),
+        ...sections.map((section) => Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: _mindPanel,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: accent.withValues(alpha: .25)),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(section.icon, color: accent, size: 23),
+            const SizedBox(width: 11),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(section.title, style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 5),
+              Text(section.body, style: const TextStyle(color: Colors.white70, height: 1.65, fontSize: 13)),
+            ])),
+          ]),
+        )),
+      ],
+    );
+  }
 }
 
 class _MemorySequenceChallenge extends StatefulWidget {
@@ -309,18 +369,30 @@ class BrainArenaPage extends StatelessWidget {
   final int stage;
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
+    length: 3,
     child: Column(children: [
       Material(
         color: Colors.transparent,
-        child: TabBar(tabs: const [
+        child: TabBar(isScrollable: true, tabs: const [
           Tab(icon: Icon(Icons.sports_esports), text: 'دوئل مرحله‌ای'),
           Tab(icon: Icon(Icons.timer), text: 'دوئل سرعت'),
+          Tab(icon: Icon(Icons.menu_book), text: 'امکانات و قواعد'),
         ]),
       ),
       Expanded(child: TabBarView(children: [
         _QuizExperience(title:'نبرد نخبگان', subtitle:'رقابت تمرینی مرحله‌ای و محلی؛ امتیاز خودت را با حریف رایانه‌ای مقایسه کن.', opponentMode:true, onScore:onScore, stage:stage),
         _TimedBrainDuel(onScore:onScore, stage:stage),
+        _GameGuidePage(
+          title: 'راهنمای نبرد نخبگان',
+          subtitle: 'قواعد رقابت، شیوهٔ محاسبهٔ امتیاز و محدودیت‌های حالت تمرینی.',
+          sections: const [
+            _GuideSection(Icons.sports_esports, 'دوئل مرحله‌ای', 'در هر دور ۶ پرسش از مرحلهٔ فعلی پاسخ می‌دهی. هر پاسخ درست ۱۰ امتیاز دارد. پس از هر پاسخ، انتخاب و نتیجهٔ حریف تمرینی نیز نمایش داده می‌شود.'),
+            _GuideSection(Icons.timer, 'دوئل سرعت', 'برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز پایه به‌علاوهٔ حداکثر ۵ امتیاز سرعت دارد؛ هرچه زودتر پاسخ بدهی، پاداش بیشتری می‌گیری. پاسخ نادرست یا پایان زمان امتیاز آن پرسش را صفر می‌کند.'),
+            _GuideSection(Icons.smart_toy_outlined, 'حریف تمرینی', 'حریف در حال حاضر شبیه‌سازی محلی است و آنلاین یا هوش مصنوعی مستقل نیست. شانس پاسخ صحیح آن با مرحله افزایش می‌یابد: ۳۵، ۴۵، ۵۵، ۶۵ و ۷۵ درصد.'),
+            _GuideSection(Icons.emoji_events_outlined, 'برد، مساوی و رکورد', 'در پایان هر دور، امتیاز تو با امتیاز حریف مقایسه می‌شود. امتیاز برابر مساوی است. بهترین زنجیرهٔ پاسخ صحیح و دورهای بی‌نقص نیز در پیشرفت بازی ثبت می‌شوند.'),
+            _GuideSection(Icons.trending_up, 'مراحل و هزینه', 'مسیر پیشرفت نبرد نخبگان مستقل از اتاق ذهن است. ورود و پاسخ‌گویی رایگان است و هیچ گلدی برای شروع دور کسر نمی‌شود. نتیجه پس از رسیدن به صفحهٔ پایان دور ذخیره می‌شود.'),
+          ],
+        ),
       ])),
     ]),
   );
