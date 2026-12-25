@@ -50,8 +50,8 @@ class ApiService {
       throw Exception('ارتباط ناامن با سرور مجاز نیست.');
     }
     final headers = <String, String>{'Content-Type': 'application/json', 'Accept': 'application/json'};
+    final requestToken = auth ? (authToken ?? _token) : null;
     if (auth) {
-      final requestToken = authToken ?? _token;
       if (requestToken == null || requestToken.isEmpty) throw Exception('برای این درخواست ابتدا وارد حساب شوید.');
       headers['Authorization'] = 'Bearer $requestToken';
     }
@@ -65,8 +65,9 @@ class ApiService {
     try { body = Map<String, dynamic>.from(jsonDecode(response.body)); }
     catch (_) { throw Exception('پاسخ سرور قابل خواندن نیست (${response.statusCode}).'); }
     if (response.statusCode == 401 && auth) {
-      await logout();
-      throw Exception('نشست شما منقضی شده است؛ دوباره وارد شوید.');
+      // A stale request from a previous account must not clear a newer session.
+      if (requestToken != null && _token == requestToken) await logout();
+      throw Exception('نشست این درخواست معتبر نیست؛ در صورت نیاز دوباره وارد شوید.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(body['error']?.toString() ?? 'خطای سرور (${response.statusCode})');
@@ -270,7 +271,13 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> me() async {
-    final result = await _request('GET', '/v1/me', auth: true);
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    if (requestToken == null || requestOwner == null) throw Exception('برای دریافت اطلاعات حساب ابتدا وارد شوید.');
+    final result = await _request('GET', '/v1/me', auth: true, authToken: requestToken);
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام دریافت اطلاعات حساب تغییر کرده است.');
+    }
     currentUser = Map<String, dynamic>.from(result['user'] as Map);
     return currentUser!;
   }
