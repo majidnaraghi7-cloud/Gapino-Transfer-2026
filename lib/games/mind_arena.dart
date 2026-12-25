@@ -645,7 +645,16 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
         },
         activeColor: accent,
       ),
-      if (!_finished) ...[
+      if (!_started) ...[
+        const SizedBox(height: 10),
+        const Text('وقتی آماده‌ای، دکمهٔ شروع را بزن؛ زمان‌سنج از همان لحظه آغاز می‌شود.', style: TextStyle(color: Colors.white70)),
+        const SizedBox(height: 12),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: _beginDuel,
+          icon: const Icon(Icons.play_arrow),
+          label: const Text('شروع دوئل'),
+        )),
+      ] else if (!_finished) ...[
         LinearProgressIndicator(value: (_round + 1) / _roundCount, color: accent, backgroundColor: Colors.white12),
         const SizedBox(height: 10),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -788,7 +797,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
   int _streak = 0, _bestStreak = 0;
   int? _selected, _opponentChoice;
   bool? _opponentCorrect;
-  bool _timedOut = false, _finished = false, _saved = false;
+  bool _timedOut = false, _finished = false, _saved = false, _started = false;
 
   _MindQuestion get _question => _questions[_index];
 
@@ -796,12 +805,17 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
   void initState() {
     super.initState();
     _questions = _stageQuestions()..shuffle(Random());
-    _startClock();
   }
 
   List<_MindQuestion> _stageQuestions() {
     final available = _brainQuestions.where((question) => question.stage == widget.stage).toList();
     return available.isNotEmpty ? available : _generateEndlessQuestions(stage: widget.stage, opponentMode: true);
+  }
+
+  void _beginDuel() {
+    if (_started || _finished) return;
+    setState(() => _started = true);
+    _startClock();
   }
 
   void _startClock() {
@@ -836,7 +850,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
   }
 
   void _answer(int choice) {
-    if (_selected != null || _finished || _timedOut) return;
+    if (!_started || _selected != null || _finished || _timedOut) return;
     _timer?.cancel();
     setState(() {
       _selected = choice;
@@ -864,7 +878,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
   }
 
   void _next() {
-    if (_selected == null && !_timedOut) return;
+    if (!_started || (_selected == null && !_timedOut)) return;
     if (_index == _questions.length - 1) {
       setState(() => _finished = true);
       if (!_saved) {
@@ -899,6 +913,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
       _opponentCorrect = null;
       _timedOut = false;
       _finished = false;
+      _started = true;
       _saved = false;
       _startClock();
     });
