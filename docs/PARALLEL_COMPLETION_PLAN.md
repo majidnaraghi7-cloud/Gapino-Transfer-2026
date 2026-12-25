@@ -1,56 +1,59 @@
-# Gapino parallel completion plan
+# برنامهٔ تکمیل موازی گپینو
 
-## Working branch and release discipline
-- Active development branch: `design/no-ci-completion`.
-- Keep `main` unchanged until the user explicitly approves integration.
-- Do not run the app, tests, analyzers, builds, or APK generation during this design/completion phase. Final verification is intentionally deferred until all agreed design and game work is complete.
-- Review source and GitHub metadata only; never describe source inspection as a successful runtime test.
+## شاخه و انضباط انتشار
+- شاخهٔ کاری فعلی: `design/no-ci-completion`.
+- شاخهٔ `main` تا تأیید صریح کاربر تغییر نمی‌کند.
+- در دورهٔ طراحی و تکمیل، اپلیکیشن، آزمون‌ها، تحلیل‌گر، build و APK اجرا نمی‌شوند.
+- بررسی منبع و فرادادهٔ GitHub مجاز است؛ بررسی منبع نباید به‌عنوان آزمون اجرایی گزارش شود.
 
-## Six parallel workstreams
+## شش محور کاری
 
-### 1. Games and progression
-- Keep Mind Room and Brain Arena mechanically distinct.
-- Expand and quality-review each question bank; each currently has 40 questions arranged as five stages of eight.
-- Review explanations, ambiguity, duplicate prompts, timers, score persistence, stage unlocks, and achievements.
-- Keep opponent play explicitly labeled as local simulation until a real online service exists.
+### ۱. بازی‌ها و مسیر پیشرفت
+- فقط اتاق ذهن و نبرد نخبگان در محدوده‌اند.
+- هر دو بازی اکنون ۴۰ پرسش در پنج مرحلهٔ هشت‌پرسشی دارند.
+- نقشهٔ راه مراحل ۶ تا ۱۰، قهرمانی پیشرفته و مسیر بی‌پایان پس از مرحلهٔ ۱۰ در `docs/GAME_POST_STAGE_FIVE_ROADMAP.md` ثبت شده است.
+- محتوای جدید باید ۴۰ پرسش بازبینی‌شده برای هر بازی اضافه کند.
+- وضعیت پیشرفت باید رکوردهای قبلی را حفظ کند.
+- حریف بازی نبرد نخبگان تا اتصال سرویس واقعی، فقط شبیه‌سازی محلی است.
+- مسابقه سرعت و پرونده مرموز به محدودهٔ محصول بازنمی‌گردند.
 
-### 2. Visual identity and shared surfaces
-- Preserve the approved red gemstone G, gold crown, GAPINO wordmark, and maker credit.
-- Keep the launcher and in-app brand assets aligned.
-- Maintain the shared background behind all six primary destinations with page/theme-specific contrast overlays.
-- Complete final visual review across four themes and multiple screen sizes only during the deferred verification stage.
+### ۲. هویت بصری و سطوح مشترک
+- حفظ نشان G قرمز با تاج طلایی، نام GAPINO و اعتبار سازنده.
+- هماهنگی دارایی لوگوی درون‌برنامه و آیکون لانچر.
+- نمایش پس‌زمینهٔ مشترک در شش مقصد اصلی با کنتراست متناسب هر صفحه.
+- بازبینی نهایی چهار تم و اندازه‌های نمایشگر در مرحلهٔ راستی‌آزمایی مجازشده.
 
-### 3. Store, Gold, rewards, and profile
-- Continue expanding direct-purchase cosmetics without random boxes or pay-to-win benefits; the profile title collection now contains 20 options.
-- Keep profile title, frame, badge, and achievement unlocks independent.
-- Clearly disclose that current balance and ownership persistence are local, not server-authoritative.
-- Later connect account sync and a secure reward ledger before any commercial wallet claims.
+### ۳. فروشگاه، گلد، جوایز و پروفایل
+- گسترش آیتم‌های تزئینی با قیمت مستقیم، بدون جعبهٔ شانسی یا مزیت پرداختی.
+- جداسازی عنوان، قاب، نشان و دستاورد.
+- اعلام روشن اینکه موجودی و مالکیت فعلی محلی‌اند.
+- اتصال همگام‌سازی حساب و دفترکل امن پاداش پیش از ادعای کیف پول تجاری.
 
-### 4. Ads and sponsorship
-- Keep the Ad Center explicitly labeled as a local preview until backend submission exists.
-- Do not present illustrative multipliers as approved prices.
-- Select an eligible provider only after target audience, store policy, publisher account, consent, and privacy requirements are confirmed.
-- Require review, disclosure, frequency caps, and verified reward callbacks before live campaigns.
+### ۴. تبلیغات و حمایت مالی
+- مرکز تبلیغات تا زمان وجود ارسال سمت سرور، پیش‌نمایش محلی باقی می‌ماند.
+- ضرایب نمونه به‌عنوان قیمت تأییدشده معرفی نمی‌شوند.
+- ارائه‌دهنده فقط پس از بررسی مخاطب هدف، سیاست فروشگاه، حساب ناشر، رضایت و حریم خصوصی انتخاب می‌شود.
+- کمپین زنده نیازمند بررسی، افشای حامی، محدودیت نمایش و callback پاداش تأییدشده است.
 
-### 5. Main pages and settings
-- Review all six destinations: Home, Games, Gold & Rewards, Profile, Settings, and Themes.
-- Keep local-only features clearly identified.
-- Preserve accessible navigation, legible controls, theme consistency, and the shared background.
-- Check every route and empty/error state during final device verification.
+### ۵. صفحات اصلی و تنظیمات
+- بررسی شش مقصد خانه، بازی‌ها، گلد و جوایز، پروفایل، تنظیمات و تم‌ها.
+- قابلیت‌های محلی به‌وضوح محلی معرفی شوند.
+- ناوبری دسترس‌پذیر، کنترل‌های خوانا، هماهنگی تم و پس‌زمینهٔ مشترک حفظ شوند.
+- حالت‌های خالی و خطای هر مسیر در مرحلهٔ نهایی بررسی شوند.
 
-### 6. Release readiness and operations
-- Review backend readiness, secrets handling, OTP provider, file storage, push notifications, payment verification, abuse reporting, moderation, backups, and privacy disclosures.
-- Do not claim production readiness while these integrations remain absent.
-- At the end, perform one focused test/build/device-verification cycle and resolve all discovered issues before release.
+### ۶. آمادگی انتشار و عملیات
+- بررسی آمادگی backend، مدیریت اسرار، OTP، ذخیره‌سازی فایل، push، پرداخت، گزارش تخلف، مدیریت محتوا، پشتیبان‌گیری و حریم خصوصی.
+- تا زمانی که اتصال‌ها و بازبینی‌های لازم انجام نشده‌اند، محصول آمادهٔ انتشار تجاری معرفی نشود.
+- در پایان و فقط با اجازهٔ کاربر، یک چرخهٔ متمرکز آزمون، ساخت و بررسی دستگاه انجام شود.
 
-## Current source-inspection findings
-- Mind Room and Brain Arena each contain 40 stage-tagged questions (eight per stage).
-- Both game cards now state eight questions per stage.
-- The shared background asset is registered in `pubspec.yaml` and is rendered by the reusable background widget.
-- The launcher icon generator points to the approved root-level `gapino_logo_official.jpg`; final generated mipmap verification remains deferred.
-- Ad Center currently previews a request locally; it does not submit a live campaign.
-- Gold and cosmetic progress currently use local preferences; a server-authoritative wallet is not implemented.
-- Backend documentation still lists production requirements including SMS provider, file storage, push, payment verification, rate limiting, audit logs, abuse reporting, backups, HTTPS, and security/load review.
+## یافته‌های بررسی متنی منبع
+- اتاق ذهن و نبرد نخبگان هرکدام ۴۰ پرسش برچسب‌خورده با پنج مرحله دارند.
+- هر مرحله هشت پرسش دارد و کارت‌های بازی نیز همین تعداد را اعلام می‌کنند.
+- پس‌زمینهٔ مشترک در `pubspec.yaml` ثبت و از ویجت پس‌زمینهٔ قابل استفادهٔ مجدد نمایش داده می‌شود.
+- سازندهٔ آیکون لانچر به `gapino_logo_official.jpg` اشاره می‌کند؛ تأیید mipmap نهایی به مرحلهٔ راستی‌آزمایی موکول است.
+- مرکز تبلیغات فعلاً پیش‌نمایش محلی است و کمپین واقعی ارسال نمی‌کند.
+- گلد و مالکیت آیتم‌ها محلی‌اند و کیف پول مرجع سمت سرور وجود ندارد.
+- مستندات backend هنوز OTP، ذخیره‌سازی فایل، push، تأیید پرداخت، محدودیت نرخ، ثبت رویداد، گزارش تخلف، پشتیبان‌گیری، HTTPS و بازبینی امنیت/بار را پیش‌نیاز می‌دانند.
 
-## Acceptance rule
-A workstream is not marked complete merely because its UI exists. Source changes, external integrations, and device/runtime verification must be reported separately and truthfully.
+## معیار تکمیل
+وجود رابط کاربری به‌تنهایی تکمیل یک محور محسوب نمی‌شود. تغییر منبع، اتصال خارجی و راستی‌آزمایی اجرایی باید جداگانه و دقیق گزارش شوند.

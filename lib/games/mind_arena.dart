@@ -334,7 +334,7 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
             Text(_showingSequence ? _sequenceText(_sequence) : '؟   ؟   ؟',
               textAlign: TextAlign.center, style: TextStyle(color: accent, fontSize: 30, fontWeight: FontWeight.w900)),
             const SizedBox(height: 8),
-            Text(_showingSequence ? 'پس از ۳ ثانیه پنهان می‌شود' : 'توالی درست را انتخاب کن',
+            Text(_showingSequence ? 'پس از پایان زمان نمایش پنهان می‌شود' : 'توالی درست را انتخاب کن',
               style: const TextStyle(color: Colors.white54, fontSize: 12)),
           ]),
         ),
