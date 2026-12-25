@@ -1008,10 +1008,26 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white60, fontSize: 12),
                 ),
-                if (_showFollowingOnly)
-                  TextButton(
-                    onPressed: () => setState(() => _showFollowingOnly = false),
-                    child: const Text('نمایش همهٔ موارد'),
+                if (_showFollowingOnly || _searchQuery.isNotEmpty)
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (_showFollowingOnly)
+                        TextButton(
+                          onPressed: () => setState(() => _showFollowingOnly = false),
+                          child: const Text('نمایش همهٔ موارد'),
+                        ),
+                      if (_searchQuery.isNotEmpty)
+                        TextButton.icon(
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          icon: const Icon(Icons.backspace_outlined, size: 14),
+                          label: const Text('پاک‌کردن جست‌وجو'),
+                        ),
+                    ],
                   ),
               ]),
             );
