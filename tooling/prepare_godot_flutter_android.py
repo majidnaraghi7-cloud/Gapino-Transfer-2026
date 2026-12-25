@@ -180,7 +180,13 @@ if "gapino/godot" not in source:
 
     private fun ensureHomeSurface() {
         if (homeGodotFragment != null && homeGodotFragment?.isAdded == true) return
-        if (supportFragmentManager.findFragmentByTag("gapino_godot_home") != null) return
+        val restored = supportFragmentManager.findFragmentByTag("gapino_godot_home") as? GodotFragment
+        if (restored != null) {
+            homeGodotFragment = restored
+            if (godotFragment == null) godotFragment = restored
+            pendingLaunchConfig = "{}"
+            return
+        }
         pendingLaunchConfig = "{}"
         val fragment = GodotFragment()
         homeGodotFragment = fragment
