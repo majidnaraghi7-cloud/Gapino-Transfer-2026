@@ -197,6 +197,7 @@ class GameScore {
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final ValueNotifier<List<String>> goldHistory = ValueNotifier<List<String>>(<String>[]);
   static final ValueNotifier<bool> goldHistoryWarning = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> purchaseRecoveryWarning = ValueNotifier<bool>(false);
   static final ValueNotifier<bool> progressSaveWarning = ValueNotifier<bool>(false);
   static Future<void> _progressSaveQueue = Future<void>.value();
   static final ValueNotifier<Set<String>> ownedCosmetics = ValueNotifier<Set<String>>({});
@@ -219,11 +220,27 @@ class GameScore {
     coinsLoadFailed.value = false;
     try {
       final prefs = await SharedPreferences.getInstance();
-          coins = prefs.getInt('gapino_coins') ?? 120;
-          total = prefs.getInt('gapino_total_score') ?? 0;
-          best = prefs.getInt('gapino_best_score') ?? 0;
-          played = prefs.getInt('gapino_games_played') ?? 0;
+          final storedCoins = prefs.getInt('gapino_coins') ?? 120;
+          final storedTotal = prefs.getInt('gapino_total_score') ?? 0;
+          final storedBest = prefs.getInt('gapino_best_score') ?? 0;
+          final storedPlayed = prefs.getInt('gapino_games_played') ?? 0;
+          coins = storedCoins.clamp(0, 1000000000);
+          total = storedTotal.clamp(0, 1000000000);
+          best = storedBest.clamp(0, 1000000000);
+          played = storedPlayed.clamp(0, 1000000000);
           coinBalance.value = coins;
+          if (coins != storedCoins || total != storedTotal ||
+              best != storedBest || played != storedPlayed) {
+            final repaired = await Future.wait<bool>([
+              prefs.setInt('gapino_coins', coins),
+              prefs.setInt('gapino_total_score', total),
+              prefs.setInt('gapino_best_score', best),
+              prefs.setInt('gapino_games_played', played),
+            ]);
+            if (repaired.any((saved) => !saved)) {
+              progressSaveWarning.value = true;
+            }
+          }
           final storedGoldHistory = prefs.getStringList('gapino_gold_history') ?? const <String>[];
           final validGoldHistory = storedGoldHistory.where((entry) {
             final parts = entry.split('|');
@@ -246,8 +263,19 @@ class GameScore {
             goldHistoryWarning.value = false;
           }
           unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
-          ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
-          unlockedAchievementBadges.value = (prefs.getStringList('gapino_achievement_badges') ?? const []).toSet();
+          final catalogIds = {
+            ..._gapinoCosmetics.map((item) => item.id),
+            ..._gapinoProfileStyles.map((item) => item.id),
+          };
+          final storedOwned = (prefs.getStringList('gapino_owned_cosmetics') ?? const <String>[]).toSet();
+          final validOwned = storedOwned.intersection(catalogIds);
+          ownedCosmetics.value = validOwned;
+          if (validOwned.length != storedOwned.length) {
+            final repaired = await prefs.setStringList('gapino_owned_cosmetics', validOwned.toList());
+            if (!repaired) purchaseRecoveryWarning.value = true;
+          }
+          unlockedAchievementBadges.value =
+              (prefs.getStringList('gapino_achievement_badges') ?? const <String>[]).toSet();
           gameProgress.value = {
             'mind_room': GameProgress(
               played: prefs.getInt('gapino_mind_room_played') ?? 0,
@@ -387,25 +415,35 @@ class GameScore {
       if (!coinsSaved) return 'error';
       final ownedSaved = await prefs.setStringList('gapino_owned_cosmetics', nextOwned.toList());
       if (!ownedSaved) {
-        await prefs.setInt('gapino_coins', previousCoins);
+        final restored = await prefs.setInt('gapino_coins', previousCoins);
+        if (!restored) purchaseRecoveryWarning.value = true;
         return 'error';
       }
       final historySaved = await _recordGoldTransaction('خرید آیتم: $id', -price);
       if (!historySaved) {
-        await prefs.setInt('gapino_coins', previousCoins);
-        await prefs.setStringList('gapino_owned_cosmetics', previousOwned.toList());
+        final rollback = await Future.wait<bool>([
+          prefs.setInt('gapino_coins', previousCoins),
+          prefs.setStringList('gapino_owned_cosmetics', previousOwned.toList()),
+        ]);
+        if (rollback.any((saved) => !saved)) purchaseRecoveryWarning.value = true;
         return 'error';
       }
       coins = nextCoins;
       coinBalance.value = coins;
       ownedCosmetics.value = nextOwned;
+      purchaseRecoveryWarning.value = false;
       return 'success';
     } catch (_) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setInt('gapino_coins', previousCoins);
-        await prefs.setStringList('gapino_owned_cosmetics', previousOwned.toList());
-      } catch (_) {}
+        final rollback = await Future.wait<bool>([
+          prefs.setInt('gapino_coins', previousCoins),
+          prefs.setStringList('gapino_owned_cosmetics', previousOwned.toList()),
+        ]);
+        if (rollback.any((saved) => !saved)) purchaseRecoveryWarning.value = true;
+      } catch (_) {
+        purchaseRecoveryWarning.value = true;
+      }
       return 'error';
     } finally {
       _purchasingCosmetics.remove(id);
@@ -2659,6 +2697,18 @@ class GoldRewardsPage extends StatelessWidget {
                   padding: EdgeInsets.only(bottom: 8),
                   child: Text(
                     'هشدار: ذخیرهٔ پیشرفت یا امتیازها کامل نشد؛ اطلاعات محلی را دوباره بررسی کن.',
+                    style: TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.5),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: GameScore.purchaseRecoveryWarning,
+          builder: (context, hasWarning, _) => hasWarning
+              ? const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'هشدار مهم: بازیابی کامل اطلاعات یک خرید ناموفق نبود؛ موجودی و مجموعهٔ محلی را بررسی کن.',
                     style: TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.5),
                   ),
                 )
