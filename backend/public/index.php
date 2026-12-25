@@ -107,9 +107,9 @@ try {
   $pdo=db();
   $ip=$_SERVER['REMOTE_ADDR']??null;
   $pdo->beginTransaction();
-  $rate=$pdo->prepare('SELECT COUNT(*) FROM user_lookup_attempts WHERE requester_id=:u AND created_at>NOW()-INTERVAL '15 minutes'');
+  $rate=$pdo->prepare("SELECT COUNT(*) FROM user_lookup_attempts WHERE requester_id=:u AND created_at>NOW()-INTERVAL '15 minutes'");
   $rate->execute(['u'=>$u['id']]); $userCount=(int)$rate->fetchColumn();
-  $ipRate=$pdo->prepare('SELECT COUNT(*) FROM user_lookup_attempts WHERE request_ip=:ip AND created_at>NOW()-INTERVAL '15 minutes'');
+  $ipRate=$pdo->prepare("SELECT COUNT(*) FROM user_lookup_attempts WHERE request_ip=:ip AND created_at>NOW()-INTERVAL '15 minutes'");
   $ipRate->execute(['ip'=>$ip]); $ipCount=(int)$ipRate->fetchColumn();
   if($userCount>=20 || $ipCount>=60) { $pdo->rollBack(); out(['error'=>'تعداد جست‌وجو بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.'],429); }
   $record=$pdo->prepare('INSERT INTO user_lookup_attempts(requester_id,request_ip) VALUES(:u,:ip)');
