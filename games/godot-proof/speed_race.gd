@@ -224,12 +224,39 @@ func _build_hud() -> void:
 	accelerate_button = _make_button(layer, "گاز +", Vector2(270, 440), Vector2(112, 72), Callable())
 	brake_button = _make_button(layer, "ترمز", Vector2(394, 440), Vector2(112, 72), Callable())
 	pause_button = _make_button(layer, "توقف", Vector2(518, 440), Vector2(112, 72), _toggle_pause)
-	start_button = _make_button(layer, "شروع مسابقه", Vector2(690, 440), Vector2(240, 72), _start_race)
+	start_button = _make_button(layer, "شروع مسابقه", Vector2.ZERO, Vector2(240, 64), _start_race)
 	accelerate_button.button_down.connect(func(): accelerating = true)
 	accelerate_button.button_up.connect(func(): accelerating = false)
 	brake_button.button_down.connect(func(): braking = true)
 	brake_button.button_up.connect(func(): braking = false)
+	get_viewport().size_changed.connect(_layout_touch_controls)
+	_layout_touch_controls()
 	_update_hud()
+
+func _layout_touch_controls() -> void:
+	# Keep every touch control inside the actual portrait/landscape viewport.
+	# The old fixed 930px row was clipped by the project's 540px portrait width.
+	var viewport_size := get_viewport().get_visible_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	var bottom_y := maxf(16.0, viewport_size.y - 104.0)
+	var side_width := 76.0
+	var left_width := 84.0
+	var gap := 8.0
+	left_button.position = Vector2(16.0, bottom_y)
+	left_button.size = Vector2(left_width, 68.0)
+	right_button.position = Vector2(16.0 + left_width + gap, bottom_y)
+	right_button.size = Vector2(left_width, 68.0)
+	var right_group_width := side_width * 3.0 + gap * 2.0
+	var right_start := maxf(16.0 + left_width * 2.0 + gap * 3.0, viewport_size.x - right_group_width - 16.0)
+	accelerate_button.position = Vector2(right_start, bottom_y)
+	accelerate_button.size = Vector2(side_width, 68.0)
+	brake_button.position = Vector2(right_start + side_width + gap, bottom_y)
+	brake_button.size = Vector2(side_width, 68.0)
+	pause_button.position = Vector2(right_start + (side_width + gap) * 2.0, bottom_y)
+	pause_button.size = Vector2(side_width, 68.0)
+	start_button.position = Vector2(maxf(16.0, (viewport_size.x - 240.0) * 0.5), maxf(150.0, bottom_y - 82.0))
+	start_button.size = Vector2(minf(240.0, viewport_size.x - 32.0), 64.0)
 
 func _make_button(parent: Node, caption: String, position: Vector2, size: Vector2, action: Callable) -> Button:
 	var button := Button.new()
