@@ -88,3 +88,12 @@ The Kotlin and Dart allowlists agree on the cross-runtime destinations plus `abo
 - Reworked the bottom control row using a shared responsive scale. The left steering pair and right accelerate/brake/pause group are laid out as a single measured row; button dimensions and font sizes scale together, and the start button is centered using the current viewport width.
 - Source review of Mystery Case confirmed that interview prompts remain evidence-gated, repeated answers are disabled, the verdict remains blocked until all six clues and six interview prompts are recorded, and a submitted verdict cannot be submitted again. No change was required in that flow during this pass.
 - These are source-level corrections/reviews only. No Godot parser, runtime, emulator, Android device, APK build, or CI execution was performed. Actual safe-area fit, gesture feel, Persian rendering, and collision behavior still require device validation.
+
+## Session-result and save-integrity pass
+
+- Mystery Case now rejects persisted progress unless both the expected save schema version (3) and the active stage match. This prevents a stale or cross-stage save from silently restoring evidence/interview state into another stage.
+- An incorrect Mystery Case accusation now reports a `failed` result instead of `completed` with zero points. This keeps completion semantics distinct from a submitted-but-incorrect verdict.
+- Speed Race now starts its elapsed-time clock when the race actually begins, rather than when the scene first loads. Replaying a race therefore measures the active attempt instead of including time spent in the menu or prior attempt.
+- Speed Race has a per-attempt result-submission guard, reset on each new race, to prevent duplicate result callbacks for one attempt.
+- Best-score loading now validates the saved integer string before conversion and retains the safe default if the local file is malformed.
+- Source review only; persistence behavior, Godot API compatibility, and bridge delivery still require runtime/device verification. No build, CI, emulator, or APK was run.
