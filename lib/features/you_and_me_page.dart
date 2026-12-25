@@ -288,6 +288,66 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         ])),
         const SizedBox(height: 12),
         Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _surface.withValues(alpha: .94),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _gold.withValues(alpha: .28)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Row(children: [
+              Icon(Icons.wifi_tethering_rounded, color: _gold, size: 20),
+              SizedBox(width: 8),
+              Text('پخش زندهٔ تصویری', style: TextStyle(
+                color: _gold, fontWeight: FontWeight.bold, fontSize: 14,
+              )),
+            ]),
+            const SizedBox(height: 5),
+            const Text(
+              'ارسال فایل ویدئویی در گپینو غیرفعال است؛ پخش زندهٔ بدون ذخیرهٔ فایل، پس از راه‌اندازی سرویس امن و ابزارهای نظارت قابل فعال‌سازی خواهد بود.',
+              style: TextStyle(color: Colors.white60, fontSize: 10, height: 1.6),
+            ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              OutlinedButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('شروع پخش زنده'),
+                    content: const Text(
+                      'این قابلیت هنوز فعال نیست. پیش از راه‌اندازی، سرویس پخش، مجوز دوربین و میکروفون، تنظیم مخاطبان، گزارش تخلف و امکان توقف فوری پخش باید آماده شوند.',
+                    ),
+                    actions: [TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('متوجه شدم'),
+                    )],
+                  ),
+                ),
+                icon: const Icon(Icons.play_circle_outline, size: 17),
+                label: const Text('شروع پخش'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('تماشای پخش زنده'),
+                    content: const Text(
+                      'فهرست پخش‌های زنده پس از راه‌اندازی سرویس و ابزارهای گزارش و مدیریت محتوا نمایش داده می‌شود.',
+                    ),
+                    actions: [TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('بستن'),
+                    )],
+                  ),
+                ),
+                icon: const Icon(Icons.live_tv_outlined, size: 17),
+                label: const Text('تماشای زنده'),
+              ),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Container(
           decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(15),
             border: Border.all(color: _gold.withValues(alpha: .3))),
           child: TabBar(
