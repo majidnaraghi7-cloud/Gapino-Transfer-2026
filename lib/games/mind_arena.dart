@@ -419,15 +419,24 @@ Future<List<_MindQuestion>> _loadStageQuestions({
     var available = fixed
         .where((question) => !recentSet.contains(question.prompt))
         .toList();
+    var restartingCycle = available.length < 8;
 
-    // Once every fixed question has appeared, begin a fresh cycle.
-    if (available.length < 8) {
-      available = List<_MindQuestion>.from(fixed);
+    if (restartingCycle) {
+      // Keep any unseen questions, then fill the rest from the next cycle.
+      final unseen = List<_MindQuestion>.from(available);
+      final unseenPrompts = unseen.map((question) => question.prompt).toSet();
+      final refill = fixed
+          .where((question) => !unseenPrompts.contains(question.prompt))
+          .toList()
+        ..shuffle(Random());
+      available = [...unseen, ...refill.take(8 - unseen.length)];
+    } else {
+      available.shuffle(Random());
     }
-    available.shuffle(Random());
+
     final result = available.take(min(8, available.length)).toList();
     final updatedHistory = <String>[
-      ...(available.length == fixed.length ? <String>[] : recent),
+      ...(restartingCycle ? <String>[] : recent),
       ...result.map((question) => question.prompt),
     ];
     await prefs.setStringList(
