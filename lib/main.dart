@@ -371,6 +371,9 @@ class GameScore {
     if (!coinsLoaded) return 'loading';
     if (ownedCosmetics.value.contains(id)) return 'owned';
     if (_purchasingCosmetics.isNotEmpty) return 'pending';
+    final catalogItems = [..._gapinoCosmetics, ..._gapinoProfileStyles];
+    final catalogMatches = catalogItems.where((item) => item.id == id).toList();
+    if (catalogMatches.length != 1 || catalogMatches.single.price != price) return 'error';
     if (price <= 0) return 'error';
     if (coins < price) return 'insufficient';
     _purchasingCosmetics.add(id);
@@ -410,7 +413,9 @@ class GameScore {
   }
 
   static Future<void> equipCosmetic(String? id) async {
-    if (id != null && !ownedCosmetics.value.contains(id)) return;
+    if (id != null &&
+        (!ownedCosmetics.value.contains(id) ||
+         !_gapinoCosmetics.any((item) => item.id == id))) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = id == null
@@ -425,7 +430,12 @@ class GameScore {
 
   static Future<void> equipProfileStyle(String kind, String? id) async {
     if (kind != 'frame' && kind != 'badge') return;
-    if (id != null && !ownedCosmetics.value.contains(id)) return;
+    if (id != null) {
+      final expectedPrefix = kind == 'frame' ? 'frame_' : 'badge_';
+      if (!ownedCosmetics.value.contains(id) ||
+          !id.startsWith(expectedPrefix) ||
+          !_gapinoProfileStyles.any((item) => item.id == id)) return;
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       final key = kind == 'frame' ? 'gapino_equipped_frame' : 'gapino_equipped_badge';
