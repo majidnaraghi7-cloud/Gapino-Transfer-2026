@@ -266,6 +266,13 @@ class ApiService {
           break;
         }
       }
+      // Preserve messages enqueued while this flush was awaiting network responses.
+      final originalIds = queue.map((item) => item['client_message_id']?.toString()).whereType<String>().toSet();
+      final latestQueue = _readQueue(prefs);
+      remaining.addAll(latestQueue.where((item) {
+        final id = item['client_message_id']?.toString();
+        return id == null || !originalIds.contains(id);
+      }));
       await prefs.setString('gapino_outbox', jsonEncode(remaining));
     } finally { _flushingOutbox = false; }
   }
