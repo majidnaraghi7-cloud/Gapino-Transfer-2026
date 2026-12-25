@@ -2960,6 +2960,25 @@ class GoldRewardsPage extends StatelessWidget {
           )),
         ]),
         const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'خالص تغییرات: ${earnedGold - spentGold >= 0 ? '+' : ''}${earnedGold - spentGold} گلد',
+                style: TextStyle(
+                  color: earnedGold >= spentGold ? gold : Colors.orangeAccent,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Text(
+              '${history.length} تراکنش ثبت‌شده',
+              style: const TextStyle(color: Colors.white38, fontSize: 10),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
         ValueListenableBuilder<bool>(
           valueListenable: GameScore.progressSaveWarning,
           builder: (context, hasWarning, _) => hasWarning
