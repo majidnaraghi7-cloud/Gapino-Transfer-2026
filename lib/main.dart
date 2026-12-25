@@ -1036,7 +1036,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                 label: Text(item),
                 selected: category == item,
                 onSelected: (_) => setState(() => category = item),
-                selectedColor: purple,
+                selectedColor: Theme.of(context).colorScheme.primary,
               )).toList()),
           ],
         )),
@@ -1348,7 +1348,7 @@ class _SettingsPageState extends State<SettingsPage> {
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero,
       value: notifications,
-      activeColor: gold,
+      activeColor: Theme.of(context).colorScheme.primary,
       title: const Text('اعلان‌ها'),
       subtitle: const Text('تنظیم ترجیح دریافت اعلان‌ها'),
       onChanged: (v) { setState(() => notifications = v); _save('gapino_notifications', v); },
@@ -1356,7 +1356,7 @@ class _SettingsPageState extends State<SettingsPage> {
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero,
       value: sound,
-      activeColor: gold,
+      activeColor: Theme.of(context).colorScheme.primary,
       title: const Text('صداها'),
       subtitle: const Text('تنظیم ترجیح صداهای برنامه'),
       onChanged: (v) { setState(() => sound = v); _save('gapino_sound', v); },
