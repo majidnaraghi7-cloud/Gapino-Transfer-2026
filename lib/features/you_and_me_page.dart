@@ -19,6 +19,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   String _myDisplayName = 'عضو گپینو';
   String _myBio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
   bool _profileDetailsLoaded = false;
+  String _liveAudience = 'دنبال‌کنندگان';
+  bool _liveCommentsEnabled = false;
 
   @override
   void initState() {
@@ -40,10 +42,35 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             ? 'عضو گپینو' : savedName;
         _myBio = savedBio.trim().isEmpty || savedBio == 'هنوز توضیحی برای پروفایل ثبت نشده است.'
             ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : savedBio;
+        _liveAudience = prefs.getString('gapino_live_audience') ?? 'دنبال‌کنندگان';
+        if (!const ['همه', 'دنبال‌کنندگان', 'فقط من'].contains(_liveAudience)) {
+          _liveAudience = 'دنبال‌کنندگان';
+        }
+        _liveCommentsEnabled = prefs.getBool('gapino_live_comments') ?? false;
         _profileDetailsLoaded = true;
       });
     } catch (_) {
       if (mounted) setState(() => _profileDetailsLoaded = true);
+    }
+  }
+
+  Future<void> _saveLivePreference(String key, Object value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = value is bool
+          ? await prefs.setBool(key, value)
+          : await prefs.setString(key, value.toString());
+      if (!saved && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('تنظیم حریم خصوصی ذخیره نشد.'),
+        ));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('ذخیرهٔ تنظیم حریم خصوصی با خطا روبه‌رو شد.'),
+        ));
+      }
     }
   }
 
@@ -306,6 +333,47 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             const Text(
               'ارسال فایل ویدئویی در گپینو غیرفعال است؛ پخش زندهٔ بدون ذخیرهٔ فایل، پس از راه‌اندازی سرویس امن و ابزارهای نظارت قابل فعال‌سازی خواهد بود.',
               style: TextStyle(color: Colors.white60, fontSize: 10, height: 1.6),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              value: _liveAudience,
+              dropdownColor: const Color(0xFF21191E),
+              decoration: const InputDecoration(
+                labelText: 'مخاطبان پیش‌فرض پخش',
+                labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: Colors.white24),
+                ),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'همه', child: Text('همه')),
+                DropdownMenuItem(value: 'دنبال‌کنندگان', child: Text('دنبال‌کنندگان')),
+                DropdownMenuItem(value: 'فقط من', child: Text('فقط من')),
+              ],
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() => _liveAudience = value);
+                _saveLivePreference('gapino_live_audience', value);
+              },
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              activeColor: _gold,
+              value: _liveCommentsEnabled,
+              title: const Text('اجازهٔ دیدگاه هنگام پخش', style: TextStyle(
+                color: Colors.white70, fontSize: 11,
+              )),
+              subtitle: const Text('پیش‌فرض خاموش؛ تا راه‌اندازی ابزار نظارت فعال نمی‌شود.',
+                style: TextStyle(color: Colors.white38, fontSize: 9)),
+              onChanged: (value) {
+                setState(() => _liveCommentsEnabled = value);
+                _saveLivePreference('gapino_live_comments', value);
+              },
+            ),
+            const Text(
+              'این انتخاب‌ها فعلاً فقط روی دستگاه ذخیره می‌شوند و تا اتصال سرویس پخش، محدودیت واقعی دسترسی ایجاد نمی‌کنند.',
+              style: TextStyle(color: Colors.white38, fontSize: 9, height: 1.5),
             ),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
