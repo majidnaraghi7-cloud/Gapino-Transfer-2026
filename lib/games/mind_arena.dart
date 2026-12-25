@@ -52,20 +52,20 @@ const _brainQuestions = <_MindQuestion>[
 ];
 
 class MindRoomPage extends StatelessWidget {
-  const MindRoomPage({super.key, required this.onScore, required this.stage}); final void Function(int) onScore; final int stage;
+  const MindRoomPage({super.key, required this.onScore, required this.stage}); final void Function(int, int, int) onScore; final int stage;
   @override Widget build(BuildContext context) => _QuizExperience(title:'اتاق ذهن', subtitle:'چالش‌های مرحله‌ای منطق و استدلال؛ پس از هر پاسخ، دلیل جواب را ببین.', opponentMode:false, onScore:onScore, stage:stage);
 }
 class BrainArenaPage extends StatelessWidget {
-  const BrainArenaPage({super.key, required this.onScore, required this.stage}); final void Function(int) onScore; final int stage;
+  const BrainArenaPage({super.key, required this.onScore, required this.stage}); final void Function(int, int, int) onScore; final int stage;
   @override Widget build(BuildContext context) => _QuizExperience(title:'نبرد نخبگان', subtitle:'رقابت تمرینی مرحله‌ای و محلی؛ امتیاز خودت را با حریف رایانه‌ای مقایسه کن.', opponentMode:true, onScore:onScore, stage:stage);
 }
 class _QuizExperience extends StatefulWidget {
   const _QuizExperience({required this.title, required this.subtitle, required this.opponentMode, required this.onScore, required this.stage});
-  final String title, subtitle; final bool opponentMode; final void Function(int) onScore; final int stage;
+  final String title, subtitle; final bool opponentMode; final void Function(int, int, int) onScore; final int stage;
   @override State<_QuizExperience> createState()=>_QuizExperienceState();
 }
 class _QuizExperienceState extends State<_QuizExperience> {
-  int _index=0, _score=0, _opponentScore=0;
+  int _index=0, _score=0, _opponentScore=0, _currentStreak=0, _bestStreak=0;
   int? _selected;
   bool _finished=false, _saved=false;
   late List<_MindQuestion> _roundQuestions;
@@ -90,11 +90,16 @@ class _QuizExperienceState extends State<_QuizExperience> {
   void _answer(int choice) {
     if (_selected!=null || _finished) return;
     final opponentChance = _opponentAccuracyByStage[widget.stage - 1];
-    setState(() { _selected=choice; if(choice==_question.answer) _score+=10; if(widget.opponentMode && Random().nextInt(100)<opponentChance) _opponentScore+=10; });
+    setState(() {
+      _selected=choice;
+      if(choice==_question.answer) { _score+=10; _currentStreak++; if(_currentStreak>_bestStreak) _bestStreak=_currentStreak; }
+      else { _currentStreak=0; }
+      if(widget.opponentMode && Random().nextInt(100)<opponentChance) _opponentScore+=10;
+    });
   }
   void _next() {
     if(_selected==null) return;
-    if(_index==_roundQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score);} }
+    if(_index==_roundQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score, _score == _roundQuestions.length * 10 ? 1 : 0, _bestStreak);} }
     else { setState((){_index++;_selected=null;}); }
   }
   void _restart() {
@@ -109,6 +114,8 @@ class _QuizExperienceState extends State<_QuizExperience> {
       _index = 0;
       _score = 0;
       _opponentScore = 0;
+      _currentStreak = 0;
+      _bestStreak = 0;
       _selected = null;
       _finished = false;
       _saved = false;
@@ -153,6 +160,8 @@ class _QuizExperienceState extends State<_QuizExperience> {
           const SizedBox(height:12),Text('امتیاز تو: $_score از $total',style:const TextStyle(fontSize:17)),
           if(widget.opponentMode)Text('امتیاز حریف تمرینی سطح ${widget.stage}: $_opponentScore',style:const TextStyle(color:Colors.lightBlueAccent)),
           const SizedBox(height:8),Text('پاسخ درست: ${_score~/10} از ${_roundQuestions.length}',style:const TextStyle(color:Colors.white70)),
+          const SizedBox(height:5),Text('بهترین پاسخ پیاپی: $_bestStreak',style:const TextStyle(color:Colors.white60)),
+          if(_score == total) const Padding(padding:EdgeInsets.only(top:8),child:Text('⭐ دور بی‌نقص!',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold))),
         ])),
         const SizedBox(height:16),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_restart,icon:const Icon(Icons.refresh),label:const Text('شروع دوباره'))),
       ],
