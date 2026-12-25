@@ -10,7 +10,10 @@ class ApiService {
   String? _token;
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
-  bool get configured => baseUrl.startsWith('https://') || baseUrl.startsWith('http://');
+  bool get configured {
+    final uri = Uri.tryParse(baseUrl);
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+  }
   bool get isLoggedIn => _token != null && _token!.isNotEmpty;
 
   Future<void> restore() async {
@@ -22,8 +25,13 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false}) async {
-    if (!configured) throw Exception('نشانی سرور هنوز تنظیم نشده است.');
-    final uri = Uri.parse('$baseUrl$path');
+    if (!configured) {
+      throw Exception('نشانی امن سرور با HTTPS هنوز تنظیم نشده است.');
+    }
+    final uri = Uri.parse(baseUrl).resolve(path);
+    if (uri.scheme != 'https' || uri.host.isEmpty) {
+      throw Exception('ارتباط ناامن با سرور مجاز نیست.');
+    }
     final headers = <String, String>{'Content-Type': 'application/json', 'Accept': 'application/json'};
     if (auth && isLoggedIn) headers['Authorization'] = 'Bearer $_token';
     late http.Response response;
@@ -42,17 +50,30 @@ class ApiService {
   }
 
   Future<String?> requestOtp(String phone) async {
-    final result = await _request('POST', '/v1/auth/request-otp', data: {'phone': phone});
-    return result['debug_code']?.toString();
+    await _request('POST', '/v1/auth/request-otp', data: {'phone': phone});
+    // Verification codes must be delivered through the configured trusted channel,
+    // never returned to or displayed by the client application.
+    return null;
   }
 
   Future<void> verifyOtp(String phone, String code) async {
     final result = await _request('POST', '/v1/auth/verify-otp', data: {'phone': phone, 'code': code});
-    _token = result['token']?.toString();
-    currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    final token = result['token']?.toString().trim() ?? '';
+    final userData = result['user'];
+    if (token.isEmpty || userData is! Map) {
+      throw Exception('پاسخ احراز هویت کامل نیست؛ ورود انجام نشد.');
+    }
+    final user = Map<String, dynamic>.from(userData);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('gapino_token', _token!);
-    await prefs.setString('gapino_user', jsonEncode(currentUser));
+    final tokenSaved = await prefs.setString('gapino_token', token);
+    final userSaved = await prefs.setString('gapino_user', jsonEncode(user));
+    if (!tokenSaved || !userSaved) {
+      await prefs.remove('gapino_token');
+      await prefs.remove('gapino_user');
+      throw Exception('ذخیرهٔ امن نشست انجام نشد؛ دوباره تلاش کنید.');
+    }
+    _token = token;
+    currentUser = user;
     await flushOutbox();
   }
 
