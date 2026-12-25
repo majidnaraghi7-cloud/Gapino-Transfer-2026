@@ -2854,7 +2854,9 @@ class GoldRewardsPage extends StatelessWidget {
             final amount = int.tryParse(parts.length > 1 ? parts[1] : '') ?? 0;
             final description = parts.length > 2 ? parts.sublist(2).join('|') : 'فعالیت گلد';
             final date = timestamp > 0 ? DateTime.fromMillisecondsSinceEpoch(timestamp).toLocal() : null;
-            final dateLabel = date == null ? '' : '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
+            final dateLabel = date == null
+                ? 'زمان ثبت نامشخص'
+                : '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}  •  ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
             return ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
