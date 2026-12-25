@@ -13,6 +13,12 @@ CREATE TABLE IF NOT EXISTS otp_codes (
 ALTER TABLE otp_codes ADD COLUMN IF NOT EXISTS request_ip INET;
 CREATE INDEX IF NOT EXISTS otp_phone_created_idx ON otp_codes(phone, created_at DESC);
 CREATE INDEX IF NOT EXISTS otp_ip_created_idx ON otp_codes(request_ip, created_at DESC);
+CREATE TABLE IF NOT EXISTS user_lookup_attempts (
+ id BIGSERIAL PRIMARY KEY, requester_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ request_ip INET, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS user_lookup_requester_created_idx ON user_lookup_attempts(requester_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS user_lookup_ip_created_idx ON user_lookup_attempts(request_ip, created_at DESC);
 CREATE TABLE IF NOT EXISTS rooms (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), title VARCHAR(100) NOT NULL,
  description VARCHAR(500), created_by UUID REFERENCES users(id), is_public BOOLEAN NOT NULL DEFAULT TRUE,
