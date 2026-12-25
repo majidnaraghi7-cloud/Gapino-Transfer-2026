@@ -2650,15 +2650,28 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() => _profileSaving = true);
     try {
       final prefs = await SharedPreferences.getInstance();
+      final previousName = prefs.getString('gapino_profile_display_name');
+      final previousBio = prefs.getString('gapino_profile_bio');
       final nameSaved = await prefs.setString('gapino_profile_display_name', nextName);
-      final bioSaved = await prefs.setString('gapino_profile_bio', nextBio);
-      if (!mounted) return;
+      final bioSaved = nameSaved && await prefs.setString('gapino_profile_bio', nextBio);
       if (!nameSaved || !bioSaved) {
+        if (previousName == null) {
+          await prefs.remove('gapino_profile_display_name');
+        } else {
+          await prefs.setString('gapino_profile_display_name', previousName);
+        }
+        if (previousBio == null) {
+          await prefs.remove('gapino_profile_bio');
+        } else {
+          await prefs.setString('gapino_profile_bio', previousBio);
+        }
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('ذخیرهٔ اطلاعات پروفایل کامل نشد؛ دوباره تلاش کنید.'),
+          content: Text('ذخیرهٔ اطلاعات پروفایل کامل نشد؛ اطلاعات قبلی حفظ شد.'),
         ));
         return;
       }
+      if (!mounted) return;
       setState(() {
         _displayName = nextName;
         _bio = nextBio;
@@ -2917,7 +2930,7 @@ class _ProfilePageState extends State<ProfilePage> {
           style: TextStyle(color: gold, fontSize: 19, fontWeight: FontWeight.bold))),
         const SizedBox(height: 12),
         _profileItem(Icons.psychology, 'پژوهشگر روانشناسی بالینی'),
-        _profileItem(Icons.language, 'مدرس و دانشجوی زبان انگلیسی'),
+        _profileItem(Icons.language, 'مدرس زبان انگلیسی'),
         _profileItem(Icons.computer, 'علاقمند به حوزه فناوری و برنامه نویسی'),
         _profileItem(Icons.music_note, 'دارای چندین مدرک تخصصی در زمینه موسیقی'),
         _profileItem(Icons.brush, 'دارای چندین مدرک تخصصی در زمینه طراحی و خطاطی'),
