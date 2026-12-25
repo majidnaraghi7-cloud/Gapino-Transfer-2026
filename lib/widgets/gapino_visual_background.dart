@@ -161,14 +161,17 @@ class _GapinoLightShowOverlayState extends State<GapinoLightShowOverlay>
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: GapinoMotion.enabled,
-    builder: (context, enabled, _) => RepaintBoundary(
-      child: CustomPaint(
-        painter: _GapinoLightWashPainter(
-          progress: enabled && _motionAllowed ? _controller.value : 0.18,
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, _) => ValueListenableBuilder<bool>(
+      valueListenable: GapinoMotion.enabled,
+      builder: (context, enabled, _) => RepaintBoundary(
+        child: CustomPaint(
+          painter: _GapinoLightWashPainter(
+            progress: enabled && _motionAllowed ? _controller.value : 0.18,
+          ),
+          child: const SizedBox.expand(),
         ),
-        child: const SizedBox.expand(),
       ),
     ),
   );
