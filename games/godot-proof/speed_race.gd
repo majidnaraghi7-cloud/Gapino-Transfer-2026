@@ -37,6 +37,7 @@ var speed := 16.0
 var spawn_timer := 0.0
 var running := false
 var finished := false
+var result_sent := false
 var touch_start := Vector2.ZERO
 var touch_active := false
 var launch_config: Dictionary = {}
@@ -52,7 +53,6 @@ func _ready() -> void:
 	stage_number = clampi(int(launch_config.get("stage", 1)), 1, 4)
 	owner_id = str(launch_config.get("ownerId", "guest"))
 	launch_id = str(launch_config.get("launchId", "editor-preview"))
-	started_at_msec = Time.get_ticks_msec()
 	var owner_scope := owner_id.sha256_text().substr(0, 16)
 	best_score_file_path = "user://speed_race_best_%s_stage_%d.save" % [owner_scope, stage_number]
 	_load_best_score()
@@ -312,6 +312,8 @@ func _start_race() -> void:
 	player.position.x = LANES[player_lane]
 	running = true
 	finished = false
+	result_sent = false
+	started_at_msec = Time.get_ticks_msec()
 	pause_button.disabled = false
 	start_button.text = "در حال مسابقه"
 	start_button.disabled = true
@@ -450,6 +452,10 @@ func _finish_race(completed: bool) -> void:
 	_update_hud()
 
 func _send_game_result(final_score: int, result_status: String) -> void:
+	if result_sent:
+		_report("RESULT-DUPLICATE", "result", "A result was already submitted for this race session.")
+		return
+	result_sent = true
 	if not Engine.has_singleton("GapinoHostPlugin"):
 		_report("BRIDGE-001", "result", "GapinoHostPlugin singleton is unavailable; result was not delivered.", true)
 		return
@@ -470,7 +476,10 @@ func _send_game_result(final_score: int, result_status: String) -> void:
 func _load_best_score() -> void:
 	if not FileAccess.file_exists(best_score_file_path):
 		return
-	var raw := FileAccess.get_file_as_string(best_score_file_path)
+	var raw := FileAccess.get_file_as_string(best_score_file_path).strip_edges()
+	if not raw.is_valid_int():
+		_report("SAVE-002", "best-score", "Stored best score is invalid; default score was retained.")
+		return
 	best_score = maxi(0, int(raw))
 
 func _save_best_score() -> void:
