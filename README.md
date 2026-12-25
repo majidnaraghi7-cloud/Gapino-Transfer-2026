@@ -106,7 +106,7 @@ flutter pub get
 
 Analyze Project
 
-flutter analyze
+Do not run project analysis, tests, app execution, or Android builds until the project owner explicitly authorizes the final verification phase.
 
 Prepare Android Platform
 
@@ -116,7 +116,7 @@ flutter create --platforms=android --project-name gapino .
 
 Build Release APK
 
-flutter build apk --release
+This step is deferred. Do not execute it until the project owner explicitly lifts the current hold on builds.
 
 The generated APK is normally located at:
 
