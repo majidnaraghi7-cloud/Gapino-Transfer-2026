@@ -2517,11 +2517,31 @@ class _ThemesPageState extends State<ThemesPage> {
     });
   }
 
+  bool _savingTheme = false;
+
   Future<void> _selectTheme(String name) async {
-    setState(() => selected = name);
+    if (_savingTheme || !GapinoTheme.choices.containsKey(name)) return;
+    final previous = selected;
+    setState(() {
+      _savingTheme = true;
+      selected = name;
+    });
     GapinoTheme.accent.value = GapinoTheme.choices[name]!;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('gapino_theme', name);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setString('gapino_theme', name);
+      if (!saved) throw Exception('theme preference was not saved');
+    } catch (_) {
+      if (mounted) {
+        setState(() => selected = previous);
+        GapinoTheme.accent.value = GapinoTheme.choices[previous] ?? gold;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('ذخیرهٔ تم انجام نشد؛ تم قبلی حفظ شد.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _savingTheme = false);
+    }
   }
 
   @override
@@ -2536,7 +2556,7 @@ class _ThemesPageState extends State<ThemesPage> {
         selectedColor: entry.value.withValues(alpha: 0.35),
         side: BorderSide(color: entry.value),
         avatar: CircleAvatar(backgroundColor: entry.value, radius: 8),
-        onSelected: (_) => _selectTheme(entry.key),
+        onSelected: _savingTheme ? null : (_) => _selectTheme(entry.key),
       )).toList()),
       const SizedBox(height: 10),
       Text('انتخاب فعلی: $selected', style: const TextStyle(color: gold)),
