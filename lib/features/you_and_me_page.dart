@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _red = Color(0xFFC8102E);
 const _gold = Color(0xFFD6AD55);
@@ -14,6 +15,26 @@ class YouAndMePage extends StatefulWidget {
 class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final Set<String> _following = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFollowing();
+  }
+
+  Future<void> _loadFollowing() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _following.addAll(prefs.getStringList('gapino_you_me_following') ?? const []));
+  }
+
+  Future<void> _toggleFollow(String handle) async {
+    setState(() {
+      if (!_following.add(handle)) _following.remove(handle);
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('gapino_you_me_following', _following.toList()..sort());
+  }
   static const _people = [
     _SocialPerson('آوای باران', '@ava.rain', 'علاقه‌مند به کتاب، هنر و گفت‌وگوهای تازه', '۲٫۴ هزار', '۱۸۶', Icons.auto_awesome, Color(0xFFB76E79)),
     _SocialPerson('آرمان‌نگر', '@arman.view', 'ایده‌ها را به تجربه‌های تازه تبدیل می‌کنم.', '۱٫۸ هزار', '۲۴۱', Icons.visibility, Color(0xFF547C9A)),
@@ -126,9 +147,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 visualDensity: VisualDensity.compact,
               ),
-              onPressed: () => setState(() {
-                if (followed) { _following.remove(person.handle); } else { _following.add(person.handle); }
-              }),
+              onPressed: () => _toggleFollow(person.handle),
               child: Text(followed ? 'دنبال‌شده' : 'دنبال‌کردن'),
             ),
             const SizedBox(width: 8),
