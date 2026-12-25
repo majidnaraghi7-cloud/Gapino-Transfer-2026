@@ -1864,12 +1864,50 @@ class MessagesPage extends StatefulWidget {
 class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final controller = TextEditingController();
-  final messages = <String>['به گپینو خوش آمدید! این گفت‌وگو فعلاً محلی است.'];
-  void send() {
-    final value = controller.text.trim();
-    if (value.isEmpty) return;
-    setState(() { messages.add(value); controller.clear(); });
+  final messages = <String>[];
+  bool _messagesLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMessages();
   }
+
+  Future<void> _loadMessages() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final saved = prefs.getStringList('gapino_local_messages');
+    setState(() {
+      messages
+        ..clear()
+        ..addAll(saved == null || saved.isEmpty
+          ? ['به گپینو خوش آمدید! این گفت‌وگو فعلاً محلی است.']
+          : saved);
+      _messagesLoaded = true;
+    });
+  }
+
+  Future<void> send() async {
+    final value = controller.text.trim();
+    if (value.isEmpty || !_messagesLoaded) return;
+    final nextMessages = [...messages, value];
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setStringList('gapino_local_messages', nextMessages);
+    if (!mounted) return;
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('ذخیرهٔ محلی پیام انجام نشد؛ دوباره تلاش کنید.'),
+      ));
+      return;
+    }
+    setState(() {
+      messages
+        ..clear()
+        ..addAll(nextMessages);
+      controller.clear();
+    });
+  }
+
   @override
   void dispose() { _tabs.dispose(); controller.dispose(); super.dispose(); }
 
@@ -1903,7 +1941,11 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
           IconButton(onPressed: null, tooltip: 'ارسال تصویر پس از اتصال سرویس فعال می‌شود',
             icon: const Icon(Icons.image_outlined, color: Colors.white30)),
           Expanded(child: TextField(controller: controller, decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'))),
-          IconButton(onPressed: send, icon: const Icon(Icons.send, color: gold)),
+          IconButton(
+            onPressed: _messagesLoaded ? send : null,
+            tooltip: _messagesLoaded ? 'ارسال پیام محلی' : 'در حال بارگذاری پیام‌های ذخیره‌شده',
+            icon: const Icon(Icons.send, color: gold),
+          ),
         ])),
       ]);
     })),
