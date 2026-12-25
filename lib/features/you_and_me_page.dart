@@ -15,7 +15,9 @@ class YouAndMePage extends StatefulWidget {
 class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final Set<String> _following = {};
-  String _myDisplayName = 'استوری من';
+  String _myDisplayName = 'عضو گپینو';
+  String _myBio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
+  bool _profileDetailsLoaded = false;
 
   @override
   void initState() {
@@ -24,15 +26,24 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _loadFollowing() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _following.addAll(prefs.getStringList('gapino_you_me_following') ?? const []);
-      final savedName = prefs.getString('gapino_profile_display_name') ?? '';
-      if (savedName.trim().isNotEmpty && savedName != 'عضو گپینو') {
-        _myDisplayName = savedName;
-      }
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _following
+          ..clear()
+          ..addAll(prefs.getStringList('gapino_you_me_following') ?? const []);
+        final savedName = prefs.getString('gapino_profile_display_name') ?? '';
+        final savedBio = prefs.getString('gapino_profile_bio') ?? '';
+        _myDisplayName = savedName.trim().isEmpty || savedName == 'عضو گپینو'
+            ? 'عضو گپینو' : savedName;
+        _myBio = savedBio.trim().isEmpty || savedBio == 'هنوز توضیحی برای پروفایل ثبت نشده است.'
+            ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : savedBio;
+        _profileDetailsLoaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _profileDetailsLoaded = true);
+    }
   }
 
   Future<void> _toggleFollow(String handle) async {
@@ -212,6 +223,38 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           ])),
           const Icon(Icons.notifications_none_rounded, color: _gold, size: 25),
         ]),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: _surface.withValues(alpha: .92),
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: _gold.withValues(alpha: .32)),
+          ),
+          child: Row(children: [
+            CircleAvatar(
+              radius: 23,
+              backgroundColor: _gold.withValues(alpha: .16),
+              child: const Icon(Icons.person_outline, color: _gold, size: 25),
+            ),
+            const SizedBox(width: 11),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_profileDetailsLoaded ? _myDisplayName : 'در حال بارگذاری هویت…',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+              const SizedBox(height: 3),
+              Text(_myBio, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white60, fontSize: 10, height: 1.5)),
+              const SizedBox(height: 3),
+              const Text('اطلاعات محلی پروفایل • بدون همگام‌سازی آنلاین',
+                style: TextStyle(color: Colors.white38, fontSize: 9)),
+            ])),
+            IconButton(
+              tooltip: 'به‌روزرسانی اطلاعات پروفایل',
+              onPressed: _loadFollowing,
+              icon: const Icon(Icons.refresh_rounded, color: _gold, size: 20),
+            ),
+          ]),
+        ),
         const SizedBox(height: 18),
         Row(children: const [
           Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
@@ -220,7 +263,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         ]),
         const SizedBox(height: 10),
         SizedBox(height: 86, child: ListView(scrollDirection: Axis.horizontal, children: [
-          _story(_myDisplayName, _gold, add: true),
+          _story(_myDisplayName == 'عضو گپینو' ? 'استوری من' : _myDisplayName, _gold, add: true),
           _story('آوای باران', const Color(0xFFE45C83)),
           _story('آرمان‌نگر', const Color(0xFF5BA9D1)),
           _story('ماه‌چهر', const Color(0xFFB28AE8)),
