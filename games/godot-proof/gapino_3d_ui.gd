@@ -534,6 +534,18 @@ func _unhandled_input(event: InputEvent) -> void:
   _activate(str(collider.get_meta("action", "")))
 
 func _show_notice(heading: String, message: String) -> void:
+ # Place an invisible hit shield in front of the page controls so a pending
+ # destination behaves like a true modal and cannot trigger cards underneath.
+ var blocker := Area3D.new()
+ blocker.position = Vector3(0, 0, 0.96)
+ blocker.set_meta("action", "notice_block")
+ var blocker_shape := CollisionShape3D.new()
+ var blocker_box := BoxShape3D.new()
+ blocker_box.size = Vector3(7.25, 10.3, 0.28)
+ blocker_shape.shape = blocker_box
+ blocker.add_child(blocker_shape)
+ ui_root.add_child(blocker)
+ hit_targets.append(blocker)
  # Focus pending destinations in a 3D dialog instead of stacking loose text.
  _card(Vector3(0, -0.05, 1.15), Vector2(5.8, 1.85), Color("#211b20"), GOLD)
  _text(Vector3(0, 0.38, 1.52), heading, 0.22, GOLD, true)
