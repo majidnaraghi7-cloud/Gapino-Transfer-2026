@@ -257,7 +257,7 @@ class Dashboard extends StatelessWidget {
                 boxShadow: [BoxShadow(color: purple.withValues(alpha: 0.22), blurRadius: 24)],
               ),
               child: Image.asset(
-                'gapino_logo_full.png',
+                'gapino_logo_official.jpg',
                 width: 154,
                 height: 154,
                 fit: BoxFit.contain,
