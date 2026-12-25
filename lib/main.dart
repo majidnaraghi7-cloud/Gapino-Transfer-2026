@@ -92,6 +92,8 @@ class GameScore {
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final ValueNotifier<Set<String>> ownedCosmetics = ValueNotifier<Set<String>>({});
   static final ValueNotifier<String?> equippedCosmetic = ValueNotifier<String?>(null);
+  static final ValueNotifier<String?> equippedFrame = ValueNotifier<String?>(null);
+  static final ValueNotifier<String?> equippedBadge = ValueNotifier<String?>(null);
   static final Set<String> _purchasingCosmetics = {};
   static final Set<String> unlockedStages = {'all|1'};
 
@@ -103,6 +105,8 @@ class GameScore {
     unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
     ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
     equippedCosmetic.value = prefs.getString('gapino_equipped_cosmetic');
+    equippedFrame.value = prefs.getString('gapino_equipped_frame');
+    equippedBadge.value = prefs.getString('gapino_equipped_badge');
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
@@ -155,6 +159,23 @@ class GameScore {
       await prefs.setString('gapino_equipped_cosmetic', id);
     }
     equippedCosmetic.value = id;
+  }
+
+  static Future<void> equipProfileStyle(String kind, String? id) async {
+    if (kind != 'frame' && kind != 'badge') return;
+    if (id != null && !ownedCosmetics.value.contains(id)) return;
+    final prefs = await SharedPreferences.getInstance();
+    final key = kind == 'frame' ? 'gapino_equipped_frame' : 'gapino_equipped_badge';
+    if (id == null) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setString(key, id);
+    }
+    if (kind == 'frame') {
+      equippedFrame.value = id;
+    } else {
+      equippedBadge.value = id;
+    }
   }
 
   static void add(int points) {
@@ -1361,6 +1382,17 @@ const _gapinoCosmetics = <_GapinoCosmetic>[
   _GapinoCosmetic('title_innovator', 'نوآور', 'عنوان ویژهٔ پروفایل', 170, Icons.tips_and_updates),
 ];
 
+const _gapinoProfileStyles = <_GapinoCosmetic>[
+  _GapinoCosmetic('frame_ruby', 'قاب یاقوتی', 'قاب تزئینی پروفایل', 90, Icons.crop_square),
+  _GapinoCosmetic('frame_gold', 'قاب زرین', 'قاب تزئینی پروفایل', 110, Icons.stars),
+  _GapinoCosmetic('frame_royal', 'قاب سلطنتی', 'قاب تزئینی پروفایل', 140, Icons.shield),
+  _GapinoCosmetic('frame_aurora', 'قاب شفق', 'قاب تزئینی پروفایل', 150, Icons.auto_awesome),
+  _GapinoCosmetic('badge_focus', 'نشان تمرکز', 'نشان افتخار پروفایل', 70, Icons.center_focus_strong),
+  _GapinoCosmetic('badge_logic', 'نشان منطق', 'نشان افتخار پروفایل', 85, Icons.account_tree),
+  _GapinoCosmetic('badge_streak', 'نشان استمرار', 'نشان افتخار پروفایل', 100, Icons.local_fire_department),
+  _GapinoCosmetic('badge_star', 'نشان ستاره', 'نشان افتخار پروفایل', 120, Icons.military_tech),
+];
+
 class GoldRewardsPage extends StatelessWidget {
   const GoldRewardsPage({super.key});
 
@@ -1420,6 +1452,51 @@ class GoldRewardsPage extends StatelessWidget {
                   child: Text('${item.price} گلد'),
                 ),
             ]),
+          );
+        },
+      )),
+    ])),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('قاب‌ها و نشان‌های پروفایل', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 5),
+      const Text('قاب و نشان را جداگانه باز کن و هرکدام را مستقل روی پروفایل فعال کن.', style: TextStyle(color: Colors.white70)),
+      const SizedBox(height: 10),
+      ..._gapinoProfileStyles.map((item) => ValueListenableBuilder<Set<String>>(
+        valueListenable: GameScore.ownedCosmetics,
+        builder: (context, owned, _) {
+          final isFrame = item.id.startsWith('frame_');
+          final equipped = isFrame ? GameScore.equippedFrame : GameScore.equippedBadge;
+          return ValueListenableBuilder<String?>(
+            valueListenable: equipped,
+            builder: (context, selected, _) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                Icon(item.icon, color: Theme.of(context).colorScheme.primary, size: 24),
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(item.description, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                ])),
+                if (owned.contains(item.id))
+                  TextButton(
+                    onPressed: selected == item.id ? null : () => GameScore.equipProfileStyle(isFrame ? 'frame' : 'badge', item.id),
+                    child: Text(selected == item.id ? 'فعال' : 'استفاده'),
+                  )
+                else
+                  FilledButton.tonal(
+                    onPressed: () async {
+                      final result = await GameScore.purchaseCosmetic(item.id, item.price);
+                      if (!context.mounted) return;
+                      final msg = result == 'success' ? 'آیتم به مجموعه اضافه شد.' :
+                        result == 'insufficient' ? 'گلد کافی نیست.' :
+                        result == 'loading' ? 'موجودی در حال بارگذاری است.' :
+                        result == 'pending' ? 'خرید دیگری در حال ثبت است.' : 'خرید انجام نشد؛ دوباره تلاش کن.';
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+                    },
+                    child: Text('${item.price} گلد'),
+                  ),
+              ]),
+            ),
           );
         },
       )),
@@ -1591,6 +1668,36 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('ظاهر پروفایل', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      ValueListenableBuilder<String?>(
+        valueListenable: GameScore.equippedFrame,
+        builder: (context, frame, _) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.crop_square, color: Theme.of(context).colorScheme.primary),
+          title: const Text('قاب فعال'),
+          subtitle: Text(frame == null ? 'بدون قاب ویژه' : _gapinoProfileStyles.firstWhere((item) => item.id == frame).title),
+          trailing: frame == null ? null : TextButton(
+            onPressed: () => GameScore.equipProfileStyle('frame', null),
+            child: const Text('برداشتن'),
+          ),
+        ),
+      ),
+      ValueListenableBuilder<String?>(
+        valueListenable: GameScore.equippedBadge,
+        builder: (context, badge, _) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.military_tech, color: Theme.of(context).colorScheme.primary),
+          title: const Text('نشان فعال'),
+          subtitle: Text(badge == null ? 'بدون نشان ویژه' : _gapinoProfileStyles.firstWhere((item) => item.id == badge).title),
+          trailing: badge == null ? null : TextButton(
+            onPressed: () => GameScore.equipProfileStyle('badge', null),
+            child: const Text('برداشتن'),
+          ),
+        ),
+      ),
+    ])),
     PremiumCard(child: ValueListenableBuilder<String?>(
       valueListenable: GameScore.equippedCosmetic,
       builder: (context, equipped, _) {
