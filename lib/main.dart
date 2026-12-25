@@ -2459,6 +2459,29 @@ const _gapinoProfileStyles = <_GapinoCosmetic>[
 class GoldRewardsPage extends StatelessWidget {
   const GoldRewardsPage({super.key});
 
+  Future<bool> _confirmPurchase(BuildContext context, _GapinoCosmetic item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تأیید خرید آیتم'),
+        content: Text(
+          'آیا می‌خواهی «${item.title}» را با ${item.price} گلد از موجودی محلی خود باز کنی؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأیید خرید'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('گلد و جوایز', 'موجودی، امتیازها و فعالیت‌های تشویقی گپینو'),
@@ -2523,6 +2546,8 @@ class GoldRewardsPage extends StatelessWidget {
               else
                 FilledButton.tonal(
                   onPressed: () async {
+                    final confirmed = await _confirmPurchase(context, item);
+                    if (!confirmed || !context.mounted) return;
                     final result = await GameScore.purchaseCosmetic(item.id, item.price);
                     if (!context.mounted) return;
                     final message = result == 'success' ? 'آیتم به مجموعه‌ات اضافه شد.' :
@@ -2568,6 +2593,8 @@ class GoldRewardsPage extends StatelessWidget {
                 else
                   FilledButton.tonal(
                     onPressed: () async {
+                      final confirmed = await _confirmPurchase(context, item);
+                      if (!confirmed || !context.mounted) return;
                       final result = await GameScore.purchaseCosmetic(item.id, item.price);
                       if (!context.mounted) return;
                       final msg = result == 'success' ? 'آیتم به مجموعه اضافه شد.' :
