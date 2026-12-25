@@ -2384,19 +2384,55 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool notifications = true;
   bool sound = true;
+  bool _settingsLoaded = false;
+  final Set<String> _savingSettings = {};
+
   @override
   void initState() { super.initState(); _load(); }
+
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      notifications = prefs.getBool('gapino_notifications') ?? true;
-      sound = prefs.getBool('gapino_sound') ?? true;
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        notifications = prefs.getBool('gapino_notifications') ?? true;
+        sound = prefs.getBool('gapino_sound') ?? true;
+        _settingsLoaded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _settingsLoaded = true);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('بارگذاری تنظیمات انجام نشد؛ مقادیر پیش‌فرض نمایش داده می‌شوند.'),
+      ));
+    }
   }
-  Future<void> _save(String key, bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(key, value);
+
+  Future<void> _saveSetting(
+    String key,
+    bool value,
+    bool previous,
+    void Function(bool) update,
+  ) async {
+    if (_savingSettings.contains(key)) return;
+    setState(() {
+      _savingSettings.add(key);
+      update(value);
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setBool(key, value);
+      if (!saved) throw Exception('setting was not saved');
+    } catch (_) {
+      if (mounted) {
+        setState(() => update(previous));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('ذخیرهٔ تنظیم انجام نشد؛ مقدار قبلی بازگردانده شد.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _savingSettings.remove(key));
+    }
   }
   void _open(BuildContext context, Widget page, String title) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
@@ -2423,13 +2459,19 @@ class _SettingsPageState extends State<SettingsPage> {
       contentPadding: EdgeInsets.zero, value: notifications,
       activeColor: Theme.of(context).colorScheme.primary,
       title: const Text('اعلان‌ها'), subtitle: const Text('ترجیح محلی دریافت اعلان‌ها'),
-      onChanged: (v) { setState(() => notifications = v); _save('gapino_notifications', v); },
+      onChanged: !_settingsLoaded || _savingSettings.contains('gapino_notifications')
+          ? null
+          : (v) => _saveSetting('gapino_notifications', v, notifications,
+              (value) => notifications = value),
     )),
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero, value: sound,
       activeColor: Theme.of(context).colorScheme.primary,
       title: const Text('صداها'), subtitle: const Text('ترجیح محلی صداهای برنامه'),
-      onChanged: (v) { setState(() => sound = v); _save('gapino_sound', v); },
+      onChanged: !_settingsLoaded || _savingSettings.contains('gapino_sound')
+          ? null
+          : (v) => _saveSetting('gapino_sound', v, sound,
+              (value) => sound = value),
     )),
     PremiumCard(child: Column(children: [
       ListTile(leading: const Icon(Icons.palette_outlined, color: gold), title: const Text('تم‌ها و رنگ‌بندی'),
