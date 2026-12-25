@@ -231,8 +231,12 @@ class GameScore {
             final timestamp = int.tryParse(parts[0]);
             final amount = int.tryParse(parts[1]);
             final description = parts.sublist(2).join('|').trim();
-            return timestamp != null && timestamp > 0 &&
-                amount != null && description.isNotEmpty;
+            return timestamp != null &&
+                timestamp > 0 &&
+                timestamp <= 8640000000000000 &&
+                amount != null &&
+                description.isNotEmpty &&
+                description.length <= 240;
           }).take(100).toList();
           goldHistory.value = validGoldHistory;
           if (validGoldHistory.length != storedGoldHistory.length) {
@@ -268,9 +272,25 @@ class GameScore {
               stageTenCheckpoint: _readCheckpoint(prefs, 'brain_arena', 10),
             ),
           };
-          equippedCosmetic.value = prefs.getString('gapino_equipped_cosmetic');
-          equippedFrame.value = prefs.getString('gapino_equipped_frame');
-          equippedBadge.value = prefs.getString('gapino_equipped_badge');
+          final savedCosmetic = prefs.getString('gapino_equipped_cosmetic');
+          final savedFrame = prefs.getString('gapino_equipped_frame');
+          final savedBadge = prefs.getString('gapino_equipped_badge');
+          final ownedIds = ownedCosmetics.value;
+          equippedCosmetic.value = savedCosmetic != null &&
+                  ownedIds.contains(savedCosmetic) &&
+                  _gapinoCosmetics.any((item) => item.id == savedCosmetic)
+              ? savedCosmetic
+              : null;
+          equippedFrame.value = savedFrame != null &&
+                  ownedIds.contains(savedFrame) &&
+                  _gapinoProfileStyles.any((item) => item.id == savedFrame && item.id.startsWith('frame_'))
+              ? savedFrame
+              : null;
+          equippedBadge.value = savedBadge != null &&
+                  ownedIds.contains(savedBadge) &&
+                  _gapinoProfileStyles.any((item) => item.id == savedBadge && item.id.startsWith('badge_'))
+              ? savedBadge
+              : null;
           _refreshAchievementBadges();
           coinsLoaded = true;
           coinsLoadFailed.value = false;
