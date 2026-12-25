@@ -874,7 +874,6 @@ Widget _gameProgressRow(String title, GameProgress progress) {
     const SizedBox(height: 3),
     Text('دور بی‌نقص: ${progress.perfectRounds}  •  بهترین پاسخ پیاپی: ${progress.bestStreak}',
       style: const TextStyle(color: Colors.white54, fontSize: 11)),
-    ]),
   ]);
 }
 
@@ -930,7 +929,7 @@ class AchievementsPage extends StatelessWidget {
                 value: earned ? 1 : value, minHeight: 6, backgroundColor: Colors.white12,
                 color: earned ? gold : Theme.of(context).colorScheme.primary)),
               const SizedBox(height: 4),
-              Text(earned ? 'دریافت‌شده' : progressText, style: const TextStyle(color: Colors.white45, fontSize: 10)),
+              Text(earned ? 'دریافت‌شده' : progressText, style: const TextStyle(color: Colors.white54, fontSize: 10)),
             ]),
           );
         }),
@@ -958,7 +957,7 @@ class AchievementsPage extends StatelessWidget {
                 color: earned ? gold : Theme.of(context).colorScheme.primary)),
               const SizedBox(height: 4),
               Text(earned ? 'دریافت‌شده' : '$current از ${item.target}',
-                style: const TextStyle(color: Colors.white45, fontSize: 10)),
+                style: const TextStyle(color: Colors.white54, fontSize: 10)),
             ]),
           );
         }),
