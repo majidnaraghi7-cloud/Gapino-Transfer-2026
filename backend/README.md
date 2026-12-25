@@ -29,5 +29,5 @@ The Flutter client currently stores game progress, Gold balance, cosmetic owners
 A real SMS provider adapter, payment gateway callbacks/signature verification, file storage,
 message pagination, push notifications, rate limiting, audit logs, abuse reporting workflow,
 backup/restore, HTTPS, secrets management, security review and load testing remain required.
-The local OTP response exposes a debug code only when `APP_ENV=local`; never use local mode in production.
+OTP requests are limited to three per phone number and ten per source IP in a rolling 15-minute window. The request source IP is stored with the OTP record for this purpose. Review these thresholds and trusted-proxy configuration before deployment. The local OTP response exposes a debug code only when `APP_ENV=local`; never use local mode in production.
 The checkout endpoint deliberately returns HTTP 501 until a real gateway is configured.
