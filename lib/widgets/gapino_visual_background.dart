@@ -316,7 +316,6 @@ class _GapinoParticlePainter extends CustomPainter {
 
     final dot = Paint()..style = PaintingStyle.fill;
     final glow = Paint()..style = PaintingStyle.fill..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
-    final phase = progress * math.pi * 2;
     for (var i = 0; i < _seeds.length; i++) {
       final seed = _seeds[i];
       final drift = (progress * (0.025 + (i % 5) * 0.009)) % 1.0;
