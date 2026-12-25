@@ -232,15 +232,17 @@ class GameScore {
     return true;
   }
 
-  static Future<void> _recordGoldTransaction(String description, int amount) async {
+  static Future<bool> _recordGoldTransaction(String description, int amount) async {
     try {
       final entry = '${DateTime.now().millisecondsSinceEpoch}|$amount|$description';
       final next = <String>[entry, ...goldHistory.value].take(100).toList();
       final prefs = await SharedPreferences.getInstance();
       final saved = await prefs.setStringList('gapino_gold_history', next);
-      if (saved) goldHistory.value = next;
+      if (!saved) return false;
+      goldHistory.value = next;
+      return true;
     } catch (_) {
-      // A history write must never make a completed local reward or purchase look failed.
+      return false;
     }
   }
 
@@ -248,25 +250,38 @@ class GameScore {
     if (!coinsLoaded) return 'loading';
     if (ownedCosmetics.value.contains(id)) return 'owned';
     if (_purchasingCosmetics.isNotEmpty) return 'pending';
+    if (price <= 0) return 'error';
     if (coins < price) return 'insufficient';
     _purchasingCosmetics.add(id);
+    final previousCoins = coins;
+    final previousOwned = {...ownedCosmetics.value};
     try {
       final prefs = await SharedPreferences.getInstance();
-      final nextCoins = coins - price;
-      final nextOwned = {...ownedCosmetics.value, id};
+      final nextCoins = previousCoins - price;
+      final nextOwned = {...previousOwned, id};
       final coinsSaved = await prefs.setInt('gapino_coins', nextCoins);
       if (!coinsSaved) return 'error';
       final ownedSaved = await prefs.setStringList('gapino_owned_cosmetics', nextOwned.toList());
       if (!ownedSaved) {
-        await prefs.setInt('gapino_coins', coins);
+        await prefs.setInt('gapino_coins', previousCoins);
+        return 'error';
+      }
+      final historySaved = await _recordGoldTransaction('خرید آیتم: $id', -price);
+      if (!historySaved) {
+        await prefs.setInt('gapino_coins', previousCoins);
+        await prefs.setStringList('gapino_owned_cosmetics', previousOwned.toList());
         return 'error';
       }
       coins = nextCoins;
       coinBalance.value = coins;
       ownedCosmetics.value = nextOwned;
-      await _recordGoldTransaction('خرید آیتم: $id', -price);
       return 'success';
     } catch (_) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('gapino_coins', previousCoins);
+        await prefs.setStringList('gapino_owned_cosmetics', previousOwned.toList());
+      } catch (_) {}
       return 'error';
     } finally {
       _purchasingCosmetics.remove(id);
