@@ -110,21 +110,33 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       backgroundColor: Colors.transparent,
       body: ListView(padding: const EdgeInsets.fromLTRB(14, 18, 14, 24), children: [
         Row(children: [
-          Container(width: 46, height: 46,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
-              gradient: const LinearGradient(colors: [_red, Color(0xFF690018)]),
-              border: Border.all(color: _gold, width: 1.5)),
-            child: const Icon(Icons.favorite_rounded, color: _gold, size: 27)),
+          Container(width: 50, height: 50,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [_red, Color(0xFF650018)]),
+              border: Border.all(color: _gold, width: 1.5),
+              boxShadow: [BoxShadow(color: _red.withValues(alpha: .28), blurRadius: 13, offset: const Offset(0, 4))],
+            ),
+            child: Stack(alignment: Alignment.center, children: const [
+              Positioned(left: 7, top: 10, child: Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 25)),
+              Positioned(right: 6, bottom: 8, child: Icon(Icons.chat_bubble_rounded, color: _gold, size: 22)),
+              Positioned(right: 10, top: 8, child: Icon(Icons.favorite, color: _red, size: 10)),
+            ])),
           const SizedBox(width: 11),
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('YOU & ME', textDirection: TextDirection.ltr,
               style: TextStyle(color: _gold, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-            Text('داستان ارتباط‌های تازه در گپینو', style: TextStyle(color: Colors.white60, fontSize: 11)),
+            Text('استوری • کانال • پیج • دنبال‌کردن', style: TextStyle(color: Colors.white60, fontSize: 11)),
           ])),
           const Icon(Icons.notifications_none_rounded, color: _gold, size: 25),
         ]),
         const SizedBox(height: 18),
-        const Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
+        Row(children: const [
+          Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
+          Spacer(),
+          Text('لحظه‌های تازه', style: TextStyle(color: Colors.white38, fontSize: 10)),
+        ]),
         const SizedBox(height: 10),
         SizedBox(height: 86, child: ListView(scrollDirection: Axis.horizontal, children: [
           _story('استوری من', _gold, add: true),
