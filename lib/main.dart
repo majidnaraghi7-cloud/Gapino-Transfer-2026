@@ -84,12 +84,14 @@ class GapinoApp extends StatelessWidget {
 }
 
 class GameProgress {
-  const GameProgress({this.played = 0, this.best = 0, this.total = 0, this.perfectRounds = 0, this.bestStreak = 0});
+  const GameProgress({this.played = 0, this.best = 0, this.total = 0, this.perfectRounds = 0, this.bestStreak = 0, this.correctAnswers = 0, this.totalQuestions = 0});
   final int played;
   final int best;
   final int total;
   final int perfectRounds;
   final int bestStreak;
+  final int correctAnswers;
+  final int totalQuestions;
 }
 
 class GameScore {
@@ -130,6 +132,8 @@ class GameScore {
         total: prefs.getInt('gapino_mind_room_total') ?? 0,
         perfectRounds: prefs.getInt('gapino_mind_room_perfect') ?? 0,
         bestStreak: prefs.getInt('gapino_mind_room_streak') ?? 0,
+        correctAnswers: prefs.getInt('gapino_mind_room_correct') ?? 0,
+        totalQuestions: prefs.getInt('gapino_mind_room_questions') ?? 0,
       ),
       'brain_arena': GameProgress(
         played: prefs.getInt('gapino_brain_arena_played') ?? 0,
@@ -137,6 +141,8 @@ class GameScore {
         total: prefs.getInt('gapino_brain_arena_total') ?? 0,
         perfectRounds: prefs.getInt('gapino_brain_arena_perfect') ?? 0,
         bestStreak: prefs.getInt('gapino_brain_arena_streak') ?? 0,
+        correctAnswers: prefs.getInt('gapino_brain_arena_correct') ?? 0,
+        totalQuestions: prefs.getInt('gapino_brain_arena_questions') ?? 0,
       ),
     };
     equippedCosmetic.value = prefs.getString('gapino_equipped_cosmetic');
@@ -239,7 +245,7 @@ class GameScore {
     await prefs.setStringList('gapino_achievement_badges', unlockedAchievementBadges.value.toList());
   }
 
-  static void recordGame(String gameId, int points, {int perfectRounds = 0, int bestStreak = 0}) {
+  static void recordGame(String gameId, int points, {int perfectRounds = 0, int bestStreak = 0, int correctAnswers = 0, int totalQuestions = 0}) {
     if (gameId != 'mind_room' && gameId != 'brain_arena') return;
     final current = gameProgress.value[gameId] ?? const GameProgress();
     final updated = GameProgress(
@@ -248,6 +254,8 @@ class GameScore {
       total: current.total + points,
       perfectRounds: current.perfectRounds + perfectRounds,
       bestStreak: max(current.bestStreak, bestStreak),
+      correctAnswers: current.correctAnswers + correctAnswers,
+      totalQuestions: current.totalQuestions + totalQuestions,
     );
     gameProgress.value = {...gameProgress.value, gameId: updated};
     SharedPreferences.getInstance().then((prefs) async {
@@ -256,6 +264,8 @@ class GameScore {
       await prefs.setInt('gapino_${gameId}_total', updated.total);
       await prefs.setInt('gapino_${gameId}_perfect', updated.perfectRounds);
       await prefs.setInt('gapino_${gameId}_streak', updated.bestStreak);
+      await prefs.setInt('gapino_${gameId}_correct', updated.correctAnswers);
+      await prefs.setInt('gapino_${gameId}_questions', updated.totalQuestions);
     });
     add(points);
   }
@@ -696,6 +706,9 @@ Widget _gameProgressRow(String title, GameProgress progress) {
         style: const TextStyle(color: Colors.white70, fontSize: 11)),
     ]),
     const SizedBox(height: 5),
+    Text('دقت تجمعی: ${progress.totalQuestions == 0 ? '—' : '${(progress.correctAnswers * 100 / progress.totalQuestions).round()}٪'}  •  پاسخ درست: ${progress.correctAnswers}/${progress.totalQuestions}',
+      style: const TextStyle(color: Colors.white54, fontSize: 11)),
+    const SizedBox(height: 3),
     Text('دور بی‌نقص: ${progress.perfectRounds}  •  بهترین پاسخ پیاپی: ${progress.bestStreak}',
       style: const TextStyle(color: Colors.white54, fontSize: 11)),
     ]),
@@ -850,7 +863,7 @@ class GamesPage extends StatelessWidget {
         ])),
         Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
-    PremiumCard(onTap: () => _open(context, MindRoomPage(stage: _gameStage(GameScore.gameProgress.value['mind_room']?.played ?? 0) + 1, onScore: (score, perfect, streak) => GameScore.recordGame('mind_room', score, perfectRounds: perfect, bestStreak: streak)), 'اتاق ذهن'),
+    PremiumCard(onTap: () => _open(context, MindRoomPage(stage: _gameStage(GameScore.gameProgress.value['mind_room']?.played ?? 0) + 1, onScore: (score, perfect, streak, correct, questions) => GameScore.recordGame('mind_room', score, perfectRounds: perfect, bestStreak: streak, correctAnswers: correct, totalQuestions: questions)), 'اتاق ذهن'),
       child: const Row(children: [
         Icon(Icons.lightbulb_outline, color: gold, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -859,7 +872,7 @@ class GamesPage extends StatelessWidget {
           SizedBox(height: 5), Text('تک‌نفره • ۸ پرسش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
-    PremiumCard(onTap: () => _open(context, BrainArenaPage(stage: _gameStage(GameScore.gameProgress.value['brain_arena']?.played ?? 0) + 1, onScore: (score, perfect, streak) => GameScore.recordGame('brain_arena', score, perfectRounds: perfect, bestStreak: streak)), 'نبرد نخبگان'),
+    PremiumCard(onTap: () => _open(context, BrainArenaPage(stage: _gameStage(GameScore.gameProgress.value['brain_arena']?.played ?? 0) + 1, onScore: (score, perfect, streak, correct, questions) => GameScore.recordGame('brain_arena', score, perfectRounds: perfect, bestStreak: streak, correctAnswers: correct, totalQuestions: questions)), 'نبرد نخبگان'),
       child: const Row(children: [
         Icon(Icons.emoji_events_outlined, color: gold, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

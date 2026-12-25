@@ -409,7 +409,7 @@ int _opponentAccuracyForStage(int stage) {
 
 class MindRoomPage extends StatelessWidget {
   const MindRoomPage({super.key, required this.onScore, required this.stage});
-  final void Function(int, int, int) onScore;
+  final void Function(int, int, int, int, int) onScore;
   final int stage;
   @override
   Widget build(BuildContext context) => DefaultTabController(
@@ -494,7 +494,7 @@ class _GameGuidePage extends StatelessWidget {
 
 class _MemorySequenceChallenge extends StatefulWidget {
   const _MemorySequenceChallenge({required this.onScore, required this.stage});
-  final void Function(int, int, int) onScore;
+  final void Function(int, int, int, int, int) onScore;
   final int stage;
   @override State<_MemorySequenceChallenge> createState() => _MemorySequenceChallengeState();
 }
@@ -584,7 +584,7 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
       setState(() => _finished = true);
       if (!_saved) {
         _saved = true;
-        widget.onScore(_score, _score == _roundCount * 10 ? 1 : 0, _bestStreak);
+        widget.onScore(_score, _score == _roundCount * 10 ? 1 : 0, _bestStreak, _score ~/ 10, _roundCount);
       }
       return;
     }
@@ -738,7 +738,7 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
 }
 class BrainArenaPage extends StatelessWidget {
   const BrainArenaPage({super.key, required this.onScore, required this.stage});
-  final void Function(int, int, int) onScore;
+  final void Function(int, int, int, int, int) onScore;
   final int stage;
   @override
   Widget build(BuildContext context) => DefaultTabController(
@@ -773,7 +773,7 @@ class BrainArenaPage extends StatelessWidget {
 
 class _TimedBrainDuel extends StatefulWidget {
   const _TimedBrainDuel({required this.onScore, required this.stage});
-  final void Function(int, int, int) onScore;
+  final void Function(int, int, int, int, int) onScore;
   final int stage;
   @override State<_TimedBrainDuel> createState() => _TimedBrainDuelState();
 }
@@ -868,7 +868,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
       setState(() => _finished = true);
       if (!_saved) {
         _saved = true;
-        widget.onScore(_score, _correctCount == _questions.length ? 1 : 0, _bestStreak);
+        widget.onScore(_score, _correctCount == _questions.length ? 1 : 0, _bestStreak, _correctCount, _questions.length);
       }
       return;
     }
@@ -1007,7 +1007,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
 }
 class _QuizExperience extends StatefulWidget {
   const _QuizExperience({required this.title, required this.subtitle, required this.opponentMode, required this.onScore, required this.stage});
-  final String title, subtitle; final bool opponentMode; final void Function(int, int, int) onScore; final int stage;
+  final String title, subtitle; final bool opponentMode; final void Function(int, int, int, int, int) onScore; final int stage;
   @override State<_QuizExperience> createState()=>_QuizExperienceState();
 }
 class _QuizExperienceState extends State<_QuizExperience> {
@@ -1067,7 +1067,7 @@ class _QuizExperienceState extends State<_QuizExperience> {
   }
   void _next() {
     if(_selected==null) return;
-    if(_index==_roundQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score, _score == _roundQuestions.length * 10 ? 1 : 0, _bestStreak);} }
+    if(_index==_roundQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score, _score == _roundQuestions.length * 10 ? 1 : 0, _bestStreak, _score ~/ 10, _roundQuestions.length);} }
     else { setState((){_index++;_selected=null;_opponentAnsweredCorrectly=null;_opponentChoice=null;}); }
   }
   void _restart() {
