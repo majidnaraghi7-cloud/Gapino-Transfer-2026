@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'games/real_3d_games.dart';
-import 'api_service.dart';
 import 'game_stages_page.dart';
 import 'gold_hub.dart';
 import 'game_branding.dart';
@@ -188,9 +187,8 @@ Future<void> _openStageFlow(
     ),
   );
   if (stage == null || !context.mounted) return;
-  // Launch the actual in-app Flutter 3D scene directly. The previous route
-  // depended on a native Godot host channel that is not part of the shipped
-  // Android app target, so selecting a stage could never open these scenes.
+  // Launch the in-app Flutter 3D scenes directly. This avoids routing game
+  // selection through the separate Godot host channel.
   final Widget gamePage = gameCode == 'speed_race'
       ? Real3DSpeedRacePage(
           stage: stage,
