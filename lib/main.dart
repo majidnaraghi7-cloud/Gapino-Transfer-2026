@@ -296,29 +296,35 @@ class GameScore {
 
   static Future<void> equipCosmetic(String? id) async {
     if (id != null && !ownedCosmetics.value.contains(id)) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (id == null) {
-      await prefs.remove('gapino_equipped_cosmetic');
-    } else {
-      await prefs.setString('gapino_equipped_cosmetic', id);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = id == null
+          ? await prefs.remove('gapino_equipped_cosmetic')
+          : await prefs.setString('gapino_equipped_cosmetic', id);
+      if (!saved) return;
+      equippedCosmetic.value = id;
+    } catch (_) {
+      // Keep the previous in-memory selection when local persistence fails.
     }
-    equippedCosmetic.value = id;
   }
 
   static Future<void> equipProfileStyle(String kind, String? id) async {
     if (kind != 'frame' && kind != 'badge') return;
     if (id != null && !ownedCosmetics.value.contains(id)) return;
-    final prefs = await SharedPreferences.getInstance();
-    final key = kind == 'frame' ? 'gapino_equipped_frame' : 'gapino_equipped_badge';
-    if (id == null) {
-      await prefs.remove(key);
-    } else {
-      await prefs.setString(key, id);
-    }
-    if (kind == 'frame') {
-      equippedFrame.value = id;
-    } else {
-      equippedBadge.value = id;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = kind == 'frame' ? 'gapino_equipped_frame' : 'gapino_equipped_badge';
+      final saved = id == null
+          ? await prefs.remove(key)
+          : await prefs.setString(key, id);
+      if (!saved) return;
+      if (kind == 'frame') {
+        equippedFrame.value = id;
+      } else {
+        equippedBadge.value = id;
+      }
+    } catch (_) {
+      // Keep the previous in-memory selection when local persistence fails.
     }
   }
 
