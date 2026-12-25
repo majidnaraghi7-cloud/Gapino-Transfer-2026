@@ -1867,6 +1867,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
   final controller = TextEditingController();
   final messages = <String>[];
   bool _messagesLoaded = false;
+  bool _savingMessage = false;
 
   @override
   void initState() {
@@ -1890,23 +1891,34 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
 
   Future<void> send() async {
     final value = controller.text.trim();
-    if (value.isEmpty || !_messagesLoaded) return;
-    final nextMessages = [...messages, value];
-    final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setStringList('gapino_local_messages', nextMessages);
-    if (!mounted) return;
-    if (!saved) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('ذخیرهٔ محلی پیام انجام نشد؛ دوباره تلاش کنید.'),
-      ));
-      return;
+    if (value.isEmpty || !_messagesLoaded || _savingMessage) return;
+    setState(() => _savingMessage = true);
+    try {
+      final nextMessages = [...messages, value];
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setStringList('gapino_local_messages', nextMessages);
+      if (!mounted) return;
+      if (!saved) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('ذخیرهٔ محلی پیام انجام نشد؛ دوباره تلاش کنید.'),
+        ));
+        return;
+      }
+      setState(() {
+        messages
+          ..clear()
+          ..addAll(nextMessages);
+        if (controller.text.trim() == value) controller.clear();
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('ذخیرهٔ پیام با خطا روبه‌رو شد؛ پیام را دوباره ارسال کنید.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _savingMessage = false);
     }
-    setState(() {
-      messages
-        ..clear()
-        ..addAll(nextMessages);
-      controller.clear();
-    });
   }
 
   @override
@@ -1943,8 +1955,8 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
             icon: const Icon(Icons.image_outlined, color: Colors.white30)),
           Expanded(child: TextField(controller: controller, decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'))),
           IconButton(
-            onPressed: _messagesLoaded ? send : null,
-            tooltip: _messagesLoaded ? 'ارسال پیام محلی' : 'در حال بارگذاری پیام‌های ذخیره‌شده',
+            onPressed: _messagesLoaded && !_savingMessage ? send : null,
+            tooltip: !_messagesLoaded ? 'در حال بارگذاری پیام‌های ذخیره‌شده' : (_savingMessage ? 'در حال ذخیرهٔ پیام' : 'ارسال پیام محلی'),
             icon: const Icon(Icons.send, color: gold),
           ),
         ])),
