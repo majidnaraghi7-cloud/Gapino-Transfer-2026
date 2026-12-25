@@ -381,15 +381,15 @@ func _activate(action: String) -> void:
    _save_theme()
    _show_page("themes")
  elif action.begins_with("game:"):
-  _text(Vector3(0, -2.0, 0.8), "اجرای بازی از پل میزبان اندروید انجام می‌شود.", 0.13, GOLD)
+  _show_notice("اتصال بازی", "پل اجرای بازی از رابط Godot هنوز به میزبان Flutter متصل نشده است.")
  elif action == "wallet" or action == "plans":
-  _text(Vector3(0, -2.0, 0.8), "عملیات کیف پول و خرید نیازمند تأیید میزبان و سرور است.", 0.12, GOLD)
+  _show_notice("کیف پول و گلد", "نمایش موجودی و عملیات خرید فقط پس از اتصال امن به میزبان و سرور فعال می‌شود.")
  elif action == "market":
-  _show_notice("بازارچه", "اتصال به ثبت و مدیریت آگهی‌ها هنوز تکمیل نشده است.")
+  _show_notice("بازارچه", "ثبت و مدیریت آگهی‌ها هنوز به سرویس اصلی متصل نشده است.")
  elif action == "language":
-  _show_notice("زبان برنامه", "بستهٔ ترجمهٔ کامل و انتخاب زبان هنوز پیاده‌سازی نشده است.")
+  _show_notice("زبان برنامه", "انتخاب زبان تا زمان تکمیل بستهٔ ترجمه غیرفعال است.")
  elif action == "privacy":
-  _show_notice("حریم خصوصی", "صفحهٔ سیاست حریم خصوصی و کنترل‌های حساب هنوز به سرویس اصلی متصل نشده‌اند.")
+  _show_notice("حریم خصوصی", "کنترل‌های حساب و سیاست حریم خصوصی هنوز به سرویس اصلی متصل نشده‌اند.")
  elif action == "about":
   _show_notice("دربارهٔ گپینو", "Majid Naraghizadeh  •  Founder & Creator")
  elif action == "settings":
@@ -402,9 +402,3 @@ func _activate(action: String) -> void:
   sound_enabled = not sound_enabled
   _save_preferences()
   _show_page("settings")
- elif action == "language":
-  _text(Vector3(0, -2.0, 0.8), "تغییر زبان کامل هنوز به بستهٔ ترجمه نیاز دارد.", 0.13, GOLD)
- elif action == "privacy":
-  _text(Vector3(0, -2.0, 0.8), "حریم خصوصی و مدیریت داده‌ها از حساب و سرویس میزبان پیروی می‌کند.", 0.12, GOLD)
- elif action == "market":
-  _text(Vector3(0, -2.0, 0.8), "بازارچه در انتظار اتصال سرویس است.", 0.13, GOLD)
