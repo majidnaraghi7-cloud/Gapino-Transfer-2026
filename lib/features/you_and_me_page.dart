@@ -238,6 +238,39 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     }
   }
 
+  Future<void> _clearLocalStories() async {
+    if (_localStories.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF21191E),
+        title: const Text('حذف همهٔ استوری‌های محلی؟', style: TextStyle(color: _gold)),
+        content: const Text('این کار فقط استوری‌های متنی ذخیره‌شده روی همین دستگاه را حذف می‌کند.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف همه'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setStringList('gapino_local_stories', const []);
+      if (!saved) throw Exception('local story clear failed');
+      if (mounted) setState(_localStories.clear);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('همهٔ استوری‌های محلی حذف شدند.')),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('حذف استوری‌ها ذخیره نشد؛ فهرست قبلی حفظ شد.')),
+      );
+    }
+  }
+
   Future<void> _toggleFollow(String handle) async {
     if (_savingFollowChanges) return;
     final wasFollowing = _following.contains(handle);
@@ -480,10 +513,16 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           ]),
         ),
         const SizedBox(height: 18),
-        Row(children: const [
-          Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
-          Spacer(),
-          Text('لحظه‌های تازه', style: TextStyle(color: Colors.white38, fontSize: 10)),
+        Row(children: [
+          const Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
+          const Spacer(),
+          if (_localStories.isNotEmpty)
+            TextButton(
+              onPressed: _clearLocalStories,
+              child: const Text('پاک‌سازی', style: TextStyle(color: Colors.white60, fontSize: 11)),
+            )
+          else
+            const Text('لحظه‌های تازه', style: TextStyle(color: Colors.white38, fontSize: 10)),
         ]),
         const SizedBox(height: 10),
         SizedBox(height: 86, child: ListView(scrollDirection: Axis.horizontal, children: [
