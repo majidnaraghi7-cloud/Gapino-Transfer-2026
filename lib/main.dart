@@ -1941,6 +1941,46 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     }
   }
 
+  Future<void> _deleteLocalMessage(int index) async {
+    if (!_messagesLoaded || _savingMessage || index < 0 || index >= messages.length) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف این پیام؟'),
+        content: const Text('این پیام فقط از فهرست محلی همین دستگاه حذف می‌شود.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _savingMessage = true);
+    try {
+      final nextMessages = [...messages]..removeAt(index);
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setStringList('gapino_local_messages', nextMessages);
+      if (!saved) throw Exception('local message was not deleted');
+      if (mounted) {
+        setState(() {
+          messages
+            ..clear()
+            ..addAll(nextMessages);
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('حذف پیام انجام نشد؛ پیام قبلی حفظ شده است.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _savingMessage = false);
+    }
+  }
+
   Future<void> _clearLocalMessages() async {
     if (!_messagesLoaded || _savingMessage || messages.isEmpty) return;
     final confirmed = await showDialog<bool>(
@@ -2041,7 +2081,16 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white38, fontSize: 11))),
                 ]
-              : messages.map((m) => PremiumCard(child: Text(m))).toList(),
+              : messages.asMap().entries.map((entry) => PremiumCard(
+                  child: Row(children: [
+                    Expanded(child: Text(entry.value, style: const TextStyle(height: 1.5))),
+                    IconButton(
+                      tooltip: 'حذف پیام',
+                      onPressed: _savingMessage ? null : () => _deleteLocalMessage(entry.key),
+                      icon: const Icon(Icons.delete_outline, color: Colors.white54, size: 19),
+                    ),
+                  ]),
+                )).toList(),
         )),
         Padding(padding: const EdgeInsets.fromLTRB(10, 4, 10, 10), child: Row(children: [
           IconButton(onPressed: null, tooltip: 'ارسال صوت پس از اتصال سرویس فعال می‌شود',
