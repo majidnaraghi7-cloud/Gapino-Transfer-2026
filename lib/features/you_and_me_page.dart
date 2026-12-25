@@ -14,6 +14,8 @@ class YouAndMePage extends StatefulWidget {
 
 class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 2, vsync: this);
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
   final Set<String> _following = {};
   final List<String> _localStories = [];
   bool _savingFollowChanges = false;
@@ -379,6 +381,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   @override
   void dispose() {
     _tabs.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -790,10 +793,64 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             tabs: const [Tab(text: 'پیج کاربران'), Tab(text: 'کانال‌ها')],
           ),
         ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _searchController,
+          onChanged: (value) => setState(() => _searchQuery = value.trim().toLowerCase()),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'جست‌وجوی نام، شناسه یا معرفی…',
+            prefixIcon: const Icon(Icons.search, color: _gold),
+            suffixIcon: _searchQuery.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'پاک‌کردن جست‌وجو',
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                    },
+                    icon: const Icon(Icons.close, color: Colors.white60),
+                  ),
+            filled: true,
+            fillColor: _surface.withValues(alpha: .92),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(15),
+              borderSide: BorderSide(color: _gold.withValues(alpha: .28)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(15),
+              borderSide: BorderSide(color: _gold.withValues(alpha: .28)),
+            ),
+          ),
+        ),
         const SizedBox(height: 13),
         AnimatedBuilder(animation: _tabs, builder: (context, _) {
           final items = _tabs.index == 0 ? _people : _channels;
-          return Column(children: items.map((p) => _personCard(p, channel: _tabs.index == 1)).toList());
+          final filtered = items.where((person) {
+            if (_searchQuery.isEmpty) return true;
+            final searchable = '${person.name} ${person.handle} ${person.bio}'.toLowerCase();
+            return searchable.contains(_searchQuery);
+          }).toList();
+          if (filtered.isEmpty) {
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+              decoration: BoxDecoration(
+                color: _surface.withValues(alpha: .8),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: _gold.withValues(alpha: .2)),
+              ),
+              child: const Column(children: [
+                Icon(Icons.search_off, color: Colors.white38, size: 30),
+                SizedBox(height: 8),
+                Text('موردی با این عبارت پیدا نشد.',
+                  style: TextStyle(color: Colors.white60, fontSize: 12)),
+              ]),
+            );
+          }
+          return Column(children: filtered
+              .map((person) => _personCard(person, channel: _tabs.index == 1))
+              .toList());
         }),
         Container(
           padding: const EdgeInsets.all(12),
