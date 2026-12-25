@@ -102,7 +102,7 @@ func _build_world() -> void:
  add_child(fill)
  camera = Camera3D.new()
  camera.projection = Camera3D.PROJECTION_ORTHOGONAL
- camera.size = 10.8
+ camera.size = 13.0
  camera.position = Vector3(0, 0, 12)
  add_child(camera)
  camera.current = true
@@ -134,6 +134,7 @@ func _show_page(page: String) -> void:
   "profile": _profile_page()
   "settings": _settings_page()
   "themes": _themes_page()
+ _text(Vector3(0, -3.63, 0.42), "Majid Naraghizadeh", 0.13, GOLD, true)
  _navigation()
 
 func _home_page() -> void:
