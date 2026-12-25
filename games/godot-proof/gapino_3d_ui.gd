@@ -33,8 +33,37 @@ const PAGES := {
 }
 
 func _ready() -> void:
+ _load_saved_theme()
  _build_world()
  _show_page("home")
+
+func _load_saved_theme() -> void:
+ var config := ConfigFile.new()
+ var error := config.load("user://gapino_settings.cfg")
+ if error != OK:
+  return
+ var saved_theme := int(config.get_value("appearance", "theme_index", 0))
+ if saved_theme < 0 or saved_theme >= THEME_PALETTES.size():
+  saved_theme = 0
+ _apply_theme_palette(saved_theme)
+
+func _save_theme() -> void:
+ var config := ConfigFile.new()
+ config.load("user://gapino_settings.cfg")
+ config.set_value("appearance", "theme_index", selected_theme)
+ var error := config.save("user://gapino_settings.cfg")
+ if error != OK:
+  push_warning("[GAPINO][UI] Could not persist selected theme: %s" % error)
+
+func _apply_theme_palette(theme_index: int) -> void:
+ if theme_index < 0 or theme_index >= THEME_PALETTES.size():
+  return
+ selected_theme = theme_index
+ var palette: Dictionary = THEME_PALETTES[selected_theme]
+ GOLD = palette["gold"]
+ RED = palette["red"]
+ PINK = palette["pink"]
+ ORANGE = palette["orange"]
 
 func _build_world() -> void:
  var world := WorldEnvironment.new()
@@ -269,12 +298,8 @@ func _activate(action: String) -> void:
  elif action.begins_with("theme:"):
   var requested_theme := int(action.trim_prefix("theme:"))
   if requested_theme >= 0 and requested_theme < THEME_PALETTES.size():
-   selected_theme = requested_theme
-   var palette: Dictionary = THEME_PALETTES[selected_theme]
-   GOLD = palette["gold"]
-   RED = palette["red"]
-   PINK = palette["pink"]
-   ORANGE = palette["orange"]
+   _apply_theme_palette(requested_theme)
+   _save_theme()
    _show_page("themes")
  elif action.begins_with("game:"):
   _text(Vector3(0, -2.0, 0.8), "اجرای بازی از پل میزبان اندروید انجام می‌شود.", 0.13, GOLD)
