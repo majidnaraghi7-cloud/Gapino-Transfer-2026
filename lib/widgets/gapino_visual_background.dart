@@ -185,10 +185,10 @@ class _GapinoParticlePainter extends CustomPainter {
       final drift = (progress * (0.025 + (i % 5) * 0.009)) % 1.0;
       final x = ((seed.dx + drift) % 1.0) * size.width;
       final wave = math.sin(phase + i * 1.73) * (5 + (i % 4) * 2);
-      final y = (seed.dy * size.height + wave).clamp(0.0, size.height);
+      final y = (seed.dy * size.height + wave).clamp(0.0, size.height).toDouble();
       final pulse = 0.55 + 0.35 * math.sin(phase * 0.7 + i);
       final radius = 1.0 + (i % 3) * 0.55;
-      final opacity = (0.12 + pulse * 0.24).clamp(0.0, 0.42);
+      final opacity = (0.12 + pulse * 0.24).clamp(0.0, 0.42).toDouble();
       glow.color = color.withValues(alpha: opacity * 0.55);
       canvas.drawCircle(Offset(x, y), radius * 2.8, glow);
       dot.color = Color.lerp(Colors.white, color, 0.38)!.withValues(alpha: opacity);
