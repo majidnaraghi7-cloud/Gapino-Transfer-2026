@@ -728,6 +728,9 @@ class PremiumCard extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
+            splashColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.16),
+            highlightColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07),
+            enableFeedback: true,
             onTap: onTap,
             child: Padding(padding: const EdgeInsets.all(16), child: child),
           ),
