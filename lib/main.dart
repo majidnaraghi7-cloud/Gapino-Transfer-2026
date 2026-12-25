@@ -2067,6 +2067,41 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ])),
       ]);
       return Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+          child: PremiumCard(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('ارتباط زنده', style: TextStyle(
+                color: gold, fontWeight: FontWeight.bold, fontSize: 15,
+              )),
+              const SizedBox(height: 4),
+              const Text(
+                'تماس صوتی و تصویری برای ارتباط زنده در نظر گرفته شده‌اند؛ فعال‌سازی آن‌ها به سرویس امن تماس، مجوزهای دستگاه و اتصال کاربران نیاز دارد.',
+                style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.5),
+              ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                OutlinedButton.icon(
+                  onPressed: () => _showManagementNotice(
+                    context, 'تماس صوتی',
+                    'قابلیت تماس صوتی در نقشهٔ راه گپینو قرار دارد، اما هنوز سرویس تماس و زیرساخت امن آن متصل نشده است.',
+                  ),
+                  icon: const Icon(Icons.call_outlined, size: 17),
+                  label: const Text('تماس صوتی'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _showManagementNotice(
+                    context, 'تماس تصویری زنده',
+                    'قابلیت تماس تصویری در نظر گرفته شده است؛ برای فعال‌شدن واقعی به سرویس ارتباط زنده، مجوز دوربین و میکروفون و زیرساخت امن نیاز است.',
+                  ),
+                  icon: const Icon(Icons.video_call_outlined, size: 18),
+                  label: const Text('تماس تصویری'),
+                ),
+              ]),
+            ],
+          )),
+        ),
         Expanded(child: ListView(
           padding: const EdgeInsets.all(12),
           children: messages.isEmpty
@@ -2097,6 +2132,8 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
             icon: const Icon(Icons.mic_none, color: Colors.white30)),
           IconButton(onPressed: null, tooltip: 'ارسال تصویر پس از اتصال سرویس فعال می‌شود',
             icon: const Icon(Icons.image_outlined, color: Colors.white30)),
+          IconButton(onPressed: null, tooltip: 'ارسال فیلم در گپینو غیرفعال است',
+            icon: const Icon(Icons.videocam_off_outlined, color: Colors.white30)),
           Expanded(child: TextField(
             controller: controller,
             enabled: _messagesLoaded && !_savingMessage && !_messageLoadFailed,
@@ -2120,7 +2157,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
       ]);
     })),
     const Padding(padding: EdgeInsets.fromLTRB(12, 0, 12, 8), child: Text(
-      'چت، ارسال صوت و تصویر، عضویت و همگام‌سازی گروه‌ها هنوز به سرور متصل نیستند؛ پیام متنی فعلی فقط محلی است.',
+      'ارسال فیلم در پیام‌رسان غیرفعال است. تماس صوتی و تصویری هنوز به سرویس زنده متصل نشده‌اند؛ پیام متنی فعلی فقط محلی است.',
       textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 10, height: 1.5))),
   ]);
 }
