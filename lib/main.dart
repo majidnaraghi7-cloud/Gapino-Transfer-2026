@@ -233,12 +233,15 @@ class GameScore {
   }
 
   static Future<void> _recordGoldTransaction(String description, int amount) async {
-    final entry = '${DateTime.now().millisecondsSinceEpoch}|$amount|$description';
-    final next = <String>[entry, ...goldHistory.value].take(100).toList();
-    final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setStringList('gapino_gold_history', next);
-    if (!saved) throw Exception('gold history was not saved');
-    goldHistory.value = next;
+    try {
+      final entry = '${DateTime.now().millisecondsSinceEpoch}|$amount|$description';
+      final next = <String>[entry, ...goldHistory.value].take(100).toList();
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setStringList('gapino_gold_history', next);
+      if (saved) goldHistory.value = next;
+    } catch (_) {
+      // A history write must never make a completed local reward or purchase look failed.
+    }
   }
 
   static Future<String> purchaseCosmetic(String id, int price) async {
