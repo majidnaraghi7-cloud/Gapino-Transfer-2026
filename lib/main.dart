@@ -146,14 +146,11 @@ class GameScore {
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
+    // Game progression is earned by play; stages never consume coins.
     final key = '$game|$stage';
-    if (unlockedStages.contains(key) || stage == 1) return true;
-    if (coins < amount) return false;
-    coins -= amount;
+    if (unlockedStages.contains(key) || stage <= 1) return true;
     unlockedStages.add(key);
-    coinBalance.value = coins;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('gapino_coins', coins);
     await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
     return true;
   }
@@ -692,7 +689,7 @@ Widget _gameProgressRow(String title, GameProgress progress) {
     const SizedBox(height: 7),
     Row(children: [
       Expanded(child: Text(
-        isMax ? 'مسیر فعلی کامل شده است' : '${progress.played} از ${nextTarget} دور برای مرحلهٔ بعد',
+        '${progress.played} از ${nextTarget} دور برای مرحلهٔ بعد',
         style: const TextStyle(color: Colors.white60, fontSize: 11),
       )),
       Text('رکورد: ${progress.best}  •  کل: ${progress.total}',

@@ -434,7 +434,7 @@ class MindRoomPage extends StatelessWidget {
           subtitle: 'پیش از شروع، شیوهٔ بازی، امتیازها و مسیر پیشرفت را مرور کن.',
           sections: const [
             _GuideSection(Icons.lightbulb_outline, 'منطق و استدلال', 'در هر دور ۸ پرسش متناسب با مرحله می‌بینی. گزینهٔ درست را انتخاب کن؛ پس از پاسخ، توضیح راه‌حل نمایش داده می‌شود. برای هر پاسخ درست ۱۰ امتیاز می‌گیری و پاسخ نادرست امتیاز مثبت ندارد.'),
-            _GuideSection(Icons.memory, 'حافظهٔ توالی', 'در هر بازی ۵ دور انجام می‌دهی. توالی نمادها در مرحلهٔ اول ۳٫۲ ثانیه و در مرحلهٔ پنجم ۲٫۴ ثانیه نمایش داده می‌شود؛ سپس باید توالی درست را از میان ۴ گزینه پیدا کنی. طول توالی از ۳ تا ۱۲ نماد افزایش می‌یابد و زمان نمایش متناسب با مرحله کاهش می‌یابد؛ در مراحل بالاتر زمان نمایش حداقل ۱٫۲ ثانیه است. هر پاسخ درست ۱۰ امتیاز دارد.'),
+            _GuideSection(Icons.memory, 'حافظهٔ توالی', 'در هر بازی ۵ دور انجام می‌دهی. توالی نمادها از ۳ تا ۱۲ نماد افزایش می‌یابد و زمان نمایش در حالت عادی با مرحله کاهش می‌یابد (حداقل ۱٫۲ ثانیه). حالت تمرین بدون زمان نیز وجود دارد که در آن خودت زمان پنهان‌کردن توالی را تعیین می‌کنی. هر پاسخ درست ۱۰ امتیاز دارد.'),
             _GuideSection(Icons.emoji_events_outlined, 'رکورد و دستاورد', 'پاسخ‌های درست پیاپی، بهترین زنجیره را می‌سازند. دور بی‌نقص زمانی ثبت می‌شود که تمام پرسش‌های همان حالت را درست پاسخ بدهی. رکوردهای منطق و حافظه در مسیر پیشرفت بازی ثبت می‌شوند.'),
             _GuideSection(Icons.trending_up, 'مراحل و پیشرفت', 'پیشرفت اتاق ذهن مستقل از نبرد نخبگان محاسبه می‌شود. با تکمیل دورها، مراحل بعدی و مجموعه پرسش‌های مربوط به آن‌ها به‌تدریج در دسترس قرار می‌گیرند.'),
             _GuideSection(Icons.savings_outlined, 'هزینه و قوانین عمومی', 'ورود و پاسخ‌گویی رایگان است و شروع دور از موجودی گلد چیزی کم نمی‌کند. برای ثبت نتیجه، دور را تا صفحهٔ نتیجه ادامه بده.'),
@@ -506,7 +506,7 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
   int _round = 0, _score = 0, _streak = 0, _bestStreak = 0;
   int? _selected;
   Timer? _revealTimer;
-  bool _showingSequence = true, _finished = false, _saved = false;
+  bool _showingSequence = true, _finished = false, _saved = false, _untimedPractice = false;
   late List<int> _sequence;
   late List<List<int>> _choices;
 
@@ -540,12 +540,14 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
     _choices.shuffle(Random());
     _selected = null;
     _showingSequence = true;
-    _revealTimer = Timer(_revealDuration, () {
-      _revealTimer = null;
-      if (mounted && !_finished && _selected == null && _showingSequence) {
-        setState(() => _showingSequence = false);
-      }
-    });
+    if (!_untimedPractice) {
+      _revealTimer = Timer(_revealDuration, () {
+        _revealTimer = null;
+        if (mounted && !_finished && _selected == null && _showingSequence) {
+          setState(() => _showingSequence = false);
+        }
+      });
+    }
   }
 
   bool _sameSequence(List<int> first, List<int> second) {
@@ -554,6 +556,12 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
       if (first[i] != second[i]) return false;
     }
     return true;
+  }
+
+  void _hideSequence() {
+    if (!_untimedPractice || !_showingSequence || _selected != null || _finished) return;
+    _revealTimer?.cancel();
+    setState(() => _showingSequence = false);
   }
 
   void _choose(int choice) {
@@ -610,10 +618,10 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text('حافظهٔ توالی', style: TextStyle(color: accent, fontSize: 22, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
-      Text('در هر دور، ترتیب نمادها را به خاطر بسپار و سپس همان توالی را از میان گزینه‌ها پیدا کن. با بالاتر رفتن مرحله، توالی طولانی‌تر و زمان نمایش کوتاه‌تر می‌شود.',
+      Text('در هر دور، ترتیب نمادها را به خاطر بسپار و سپس همان توالی را از میان گزینه‌ها پیدا کن. در صورت تمایل می‌توانی تمرین بدون زمان را فعال کنی.',
         style: const TextStyle(color: Colors.white70, height: 1.6)),
       const SizedBox(height: 6),
-      Text('زمان نمایش این مرحله: ${(_revealDuration.inMilliseconds / 1000).toStringAsFixed(1)} ثانیه • ${_sequenceLength} نماد',
+      Text('${_untimedPractice ? 'حالت تمرین بدون زمان' : 'زمان نمایش: ${(_revealDuration.inMilliseconds / 1000).toStringAsFixed(1)} ثانیه'} • ${_sequenceLength} نماد',
         style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
       Container(
@@ -624,6 +632,19 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
           style: TextStyle(color: Colors.white70, fontSize: 12)),
       ),
       const SizedBox(height: 16),
+      SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('تمرین بدون زمان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+        subtitle: const Text('توالی تا زمانی که خودت پنهانش کنی نمایش داده می‌شود.', style: TextStyle(color: Colors.white60, fontSize: 12)),
+        value: _untimedPractice,
+        onChanged: _finished ? null : (value) {
+          setState(() {
+            _untimedPractice = value;
+            _prepareRound();
+          });
+        },
+        activeColor: accent,
+      ),
       if (!_finished) ...[
         LinearProgressIndicator(value: (_round + 1) / _roundCount, color: accent, backgroundColor: Colors.white12),
         const SizedBox(height: 10),
@@ -643,10 +664,16 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
             Text(_showingSequence ? _sequenceText(_sequence) : '؟   ؟   ؟',
               textAlign: TextAlign.center, style: TextStyle(color: accent, fontSize: 30, fontWeight: FontWeight.w900)),
             const SizedBox(height: 8),
-            Text(_showingSequence ? 'پس از پایان زمان نمایش پنهان می‌شود' : 'توالی درست را انتخاب کن',
+            Text(_showingSequence ? '_untimedPractice ? 'برای شروع پاسخ‌گویی، دکمهٔ پنهان‌کردن را بزن' : 'پس از پایان زمان نمایش پنهان می‌شود' : 'توالی درست را انتخاب کن',
               style: const TextStyle(color: Colors.white54, fontSize: 12)),
           ]),
         ),
+        if (_showingSequence && _untimedPractice)
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: _hideSequence,
+            icon: const Icon(Icons.visibility_off),
+            label: const Text('پنهان کن و پاسخ بده'),
+          )),
         const SizedBox(height: 14),
         ...List.generate(_choices.length, (index) {
           final isCorrect = _sameSequence(_choices[index], _sequence);
