@@ -73,3 +73,10 @@ The Kotlin and Dart allowlists agree on the cross-runtime destinations plus `abo
 - The six-screen 3D shell now loads the bundled Vazirmatn font for Label3D text and the bold face for extruded TextMesh display text.
 - Mystery Case now applies the bundled regular/bold font overrides to its labels, buttons, and panel/container controls so the investigation HUD does not silently fall back to the engine default font.
 - This is a source/resource integration only. Actual Persian shaping, glyph coverage, baseline/line-height, and clipping still require a Godot render and Android device review; the current pass does not claim those visual checks have passed.
+
+## Speed Race typography and source consistency pass
+
+- Speed Race now preloads the same bundled Vazirmatn Regular/Bold resources used by the 3D shell and Mystery Case. Its HUD labels, creator credit, status label, HUD containers, and dynamically created touch buttons receive explicit theme font overrides instead of relying on the platform default font.
+- Normalized the recently added rim-light block indentation in the six-screen shell to match the surrounding GDScript file style. This is a source consistency correction only; no parser or runtime result is inferred from it.
+- Static follow-up re-fetch confirmed both game scripts and the shell still reference the bundled font paths, and all targeted Speed Race labels/buttons have font overrides.
+- Persian shaping, bidirectional ordering, line wrapping, touch-target fit, Android rendering, and runtime stability remain pending Godot/physical-device validation. No APK, CI, emulator, or device test was run in this pass.
