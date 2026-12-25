@@ -99,10 +99,10 @@ class _QuizExperienceState extends State<_QuizExperience> {
       const SizedBox(height:4),Text(widget.subtitle,style:const TextStyle(color:Colors.white54,height:1.5,fontSize:12)),
       const SizedBox(height:18),
       if(!_finished)...[
-        LinearProgressIndicator(value:(_index+1)/_mindQuestions.length,color:accent,backgroundColor:Colors.white12),
+        LinearProgressIndicator(value:(_index+1)/_roundQuestions.length,color:accent,backgroundColor:Colors.white12),
         const SizedBox(height:12),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-          Text('پرسش ${_index+1} از ${_mindQuestions.length}',style:const TextStyle(color:Colors.white70)),
+          Text('پرسش ${_index+1} از ${_roundQuestions.length}',style:const TextStyle(color:Colors.white70)),
           Text('امتیاز: $_score',style:TextStyle(color:accent,fontWeight:FontWeight.bold)),
         ]),
         if(widget.opponentMode)...[const SizedBox(height:6),Text('حریف تمرینی رایانه‌ای: $_opponentScore',style:const TextStyle(color:Colors.lightBlueAccent))],
@@ -119,14 +119,14 @@ class _QuizExperienceState extends State<_QuizExperience> {
           ));
         }),
         if(_selected!=null)Container(margin:const EdgeInsets.only(top:6),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.06),borderRadius:BorderRadius.circular(12)),child:Text(_question.explanation,style:const TextStyle(color:Colors.white70,height:1.6))),
-        const SizedBox(height:14),SizedBox(width:double.infinity,child:FilledButton(onPressed:_selected==null?null:_next,child:Text(_index==_mindQuestions.length-1?'نمایش نتیجه':'پرسش بعدی'))),
+        const SizedBox(height:14),SizedBox(width:double.infinity,child:FilledButton(onPressed:_selected==null?null:_next,child:Text(_index==_roundQuestions.length-1?'نمایش نتیجه':'پرسش بعدی'))),
       ] else ...[
         Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:_mindPanel,borderRadius:BorderRadius.circular(20),border:Border.all(color:accent.withValues(alpha:.4))),child:Column(children:[
           Icon(widget.opponentMode?Icons.emoji_events:Icons.psychology_alt,color:accent,size:54),const SizedBox(height:12),
           Text(widget.opponentMode?(_score>=_opponentScore?'این دور را بردی!':'حریف این دور جلو افتاد'):'تمرین به پایان رسید',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:accent)),
           const SizedBox(height:12),Text('امتیاز تو: $_score از $total',style:const TextStyle(fontSize:17)),
           if(widget.opponentMode)Text('امتیاز حریف تمرینی: $_opponentScore',style:const TextStyle(color:Colors.lightBlueAccent)),
-          const SizedBox(height:8),Text('پاسخ درست: ${_score~/10} از ${_mindQuestions.length}',style:const TextStyle(color:Colors.white70)),
+          const SizedBox(height:8),Text('پاسخ درست: ${_score~/10} از ${_roundQuestions.length}',style:const TextStyle(color:Colors.white70)),
         ])),
         const SizedBox(height:16),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_restart,icon:const Icon(Icons.refresh),label:const Text('شروع دوباره'))),
       ],
