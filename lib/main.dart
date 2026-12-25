@@ -8,10 +8,12 @@ import 'games/speed_race.dart';
 
 void main() => runApp(const GapinoApp());
 
-const gold = Color(0xFFFFC857);
-const purple = Color(0xFF8B45FF);
-const bg = Color(0xFF100D1B);
-const panel = Color(0xFF211A32);
+const gold = Color(0xFFD6AD55);
+const purple = Color(0xFFC8102E);
+const bg = Color(0xFF101012);
+const panel = Color(0xFF1A1416);
+const royalRed = Color(0xFF8B001B);
+const charcoal = Color(0xFF111214);
 
 class GapinoApp extends StatelessWidget {
   const GapinoApp({super.key});
@@ -169,14 +171,14 @@ class PremiumCard extends StatelessWidget {
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xFF302344), Color(0xFF191323)],
+        colors: [Color(0xFF321019), Color(0xFF171214)],
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
       ),
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: gold.withValues(alpha: 0.35)),
       boxShadow: [
-        BoxShadow(color: purple.withValues(alpha: 0.10), blurRadius: 15),
+        BoxShadow(color: purple.withValues(alpha: 0.18), blurRadius: 18, spreadRadius: 1),
       ],
     ),
     child: Material(
@@ -197,47 +199,97 @@ class Dashboard extends StatelessWidget {
   const Dashboard({super.key});
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => Stack(
     children: [
-      const SizedBox(height: 15),
-      const Center(child: Column(children: [
-        Text('GAPINO', style: TextStyle(
-          fontSize: 36, fontWeight: FontWeight.w900,
-          letterSpacing: 4, color: gold,
-        )),
-        Text('PLAY • LEARN • GROW', style: TextStyle(
-          letterSpacing: 2, color: Colors.white70,
-        )),
-        SizedBox(height: 5),
-        Text('Majid Naraghizadeh', style: TextStyle(
-          color: gold, fontStyle: FontStyle.italic,
-        )),
-        Text('Founder & Creator of GAPINO', style: TextStyle(
-          color: Colors.white54, fontSize: 11,
-        )),
-      ])),
-      const SizedBox(height: 20),
-      PremiumCard(child: Column(children: [
-        const Text('بازی کن، یاد بگیر، رشد کن',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 15),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-          _stat('امتیاز کل', GameScore.total, Icons.stars),
-          _stat('بهترین رکورد', GameScore.best, Icons.emoji_events),
-          _stat('بازی‌ها', GameScore.played, Icons.gamepad),
-          ValueListenableBuilder<int>(
-            valueListenable: GameScore.coinBalance,
-            builder: (_, value, __) => _stat('سکه', value, Icons.monetization_on),
+      const Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF080809), Color(0xFF210711), Color(0xFF09090A)],
+            ),
           ),
-        ]),
-      ])),
-      const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
-      PremiumCard(child: Row(children: [
-        const Icon(Icons.sports_esports, color: gold, size: 30),
-        const SizedBox(width: 12),
-        const Expanded(child: Text('برای ورود به شش بازی اکشن و بازکردن مراحل پنجم به بعد با سکه، از زبانه «بازی‌ها» استفاده کن.')),
-      ])),
-      const SizedBox(height: 20),
+        ),
+      ),
+      Positioned(
+        top: -90, left: -70,
+        child: Container(
+          width: 260, height: 260,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(colors: [Color(0x66C8102E), Colors.transparent]),
+          ),
+        ),
+      ),
+      Positioned(
+        top: 180, right: -100,
+        child: Container(
+          width: 260, height: 260,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(colors: [Color(0x33D6AD55), Colors.transparent]),
+          ),
+        ),
+      ),
+      ListView(
+        children: [
+          const SizedBox(height: 22),
+          Center(child: Column(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
+              decoration: BoxDecoration(
+                color: const Color(0xCC160B0F),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: gold.withValues(alpha: 0.65), width: 1.4),
+                boxShadow: [BoxShadow(color: purple.withValues(alpha: 0.22), blurRadius: 24)],
+              ),
+              child: const Column(children: [
+                Text('♛  G  ♛', style: TextStyle(
+                  fontSize: 43, height: 1.0, fontWeight: FontWeight.w900,
+                  color: Color(0xFFC8102E), shadows: [Shadow(color: Color(0xFFD6AD55), blurRadius: 12)],
+                )),
+                SizedBox(height: 5),
+                Text('GAPINO', style: TextStyle(
+                  fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 4, color: gold,
+                )),
+                Text('PLAY • LEARN • GROW', style: TextStyle(
+                  letterSpacing: 2, color: Colors.white70, fontSize: 11,
+                )),
+              ]),
+            ),
+            const SizedBox(height: 9),
+            const Text('Majid Naraghizadeh', style: TextStyle(
+              color: gold, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600,
+            )),
+            const Text('Founder & Creator of GAPINO', style: TextStyle(
+              color: Colors.white54, fontSize: 11,
+            )),
+          ])),
+          const SizedBox(height: 22),
+          PremiumCard(child: Column(children: [
+            const Text('بازی کن، یاد بگیر، رشد کن',
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: Colors.white)),
+            const SizedBox(height: 15),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+              _stat('امتیاز کل', GameScore.total, Icons.stars),
+              _stat('بهترین رکورد', GameScore.best, Icons.emoji_events),
+              _stat('بازی‌ها', GameScore.played, Icons.gamepad),
+              ValueListenableBuilder<int>(
+                valueListenable: GameScore.coinBalance,
+                builder: (_, value, __) => _stat('سکه', value, Icons.monetization_on),
+              ),
+            ]),
+          ])),
+          const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
+          PremiumCard(child: Row(children: [
+            const Icon(Icons.sports_esports, color: gold, size: 30),
+            const SizedBox(width: 12),
+            const Expanded(child: Text('برای ورود به شش بازی اکشن و بازکردن مراحل پنجم به بعد با سکه، از زبانه «بازی‌ها» استفاده کن.')),
+          ])),
+          const SizedBox(height: 20),
+        ],
+      ),
     ],
   );
 
@@ -253,8 +305,6 @@ class Dashboard extends StatelessWidget {
       )),
     ],
   );
-
-
 }
 
 class GamesPage extends StatelessWidget {
