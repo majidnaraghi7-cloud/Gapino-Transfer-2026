@@ -139,12 +139,15 @@ func _show_page(page: String) -> void:
  _navigation()
 
 func _home_page() -> void:
+ _home_city_backdrop()
  _brand_emblem(Vector3(0, 2.45, 0.55), 0.95)
  _text(Vector3(0, 1.62, 0.35), "گپینو؛ فراتر از یک اپلیکیشن", 0.19, GOLD)
  _text(Vector3(0, 1.28, 0.35), "Gapino — Beyond an App", 0.15, WHITE)
  _card(Vector3(0, 0.30, 0.0), Vector2(5.9, 0.82), Color("#211b20"), GOLD)
- _text(Vector3(0, 0.39, 0.42), "Majid Naraghizadeh  •  Founder & Creator", 0.16, WHITE)
- _text(Vector3(0, 0.12, 0.42), "سازنده و بنیان‌گذار گپینو", 0.13, GOLD)
+ _panel(Vector3(-2.42, 0.30, 0.47), Vector2(0.58, 0.58), Color("#34242b"), 0.12)
+ _text(Vector3(-2.42, 0.25, 0.57), "G", 0.38, RED, true)
+ _text(Vector3(0.38, 0.39, 0.42), "Majid Naraghizadeh", 0.18, WHITE, true)
+ _text(Vector3(0.38, 0.12, 0.42), "Founder & Creator  •  بنیان‌گذار", 0.12, GOLD)
  var quick := [
   ["بازی‌ها", "games", RED], ["گلد و جوایز", "gold", GOLD],
   ["بازارچه", "market", ORANGE], ["سایر بخش‌ها", "settings", PINK]
@@ -154,6 +157,30 @@ func _home_page() -> void:
   _button(Vector3(x, -0.78, 0.1), Vector2(1.34, 0.9), quick[i][0], quick[i][1], quick[i][2], 0.15)
  _text(Vector3(0, -1.72, 0.3), "پیام‌ها  •  دستاوردها  •  پشتیبانی", 0.15, WHITE)
  _text(Vector3(0, -2.15, 0.3), "طراحی سه‌بعدی | تجربه‌ای یکپارچه", 0.13, GOLD)
+
+func _home_city_backdrop() -> void:
+ # Layered low-rise silhouettes and a lit foreground plinth establish the
+ # night-city atmosphere from the approved home reference without image assets.
+ for i in range(9):
+  var x := -3.25 + float(i) * 0.81
+  var height := 1.05 + float((i * 7) % 5) * 0.22
+  var building := MeshInstance3D.new()
+  var mesh := BoxMesh.new()
+  mesh.size = Vector3(0.62, height, 0.16)
+  building.mesh = mesh
+  building.position = Vector3(x, 2.35 - height * 0.5, -0.62)
+  building.material_override = _material(Color("#17151d"), 0.12, 0.48)
+  ui_root.add_child(building)
+  for window_index in range(2):
+   var window := MeshInstance3D.new()
+   var window_mesh := BoxMesh.new()
+   window_mesh.size = Vector3(0.075, 0.12, 0.025)
+   window.mesh = window_mesh
+   window.position = Vector3(x - 0.13 + float(window_index) * 0.25, 2.12 - height * 0.35, -0.51)
+   window.material_override = _material(Color("#b88638"), 0.72, 0.2)
+   ui_root.add_child(window)
+ _panel(Vector3(0, -2.72, -0.42), Vector2(6.25, 0.12), Color("#6f4a20"), 0.08)
+ _panel(Vector3(0, -2.81, -0.30), Vector2(5.75, 0.035), GOLD, 0.035)
 
 func _games_page() -> void:
  _game_card(Vector3(0, 2.05, 0), "Speed Race", "مسابقه سرعت  •  تجربه سه‌بعدی", RED, "speed_race")
