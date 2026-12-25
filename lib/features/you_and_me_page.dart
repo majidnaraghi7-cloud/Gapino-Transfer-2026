@@ -21,6 +21,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   String _myBio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
   bool _profileDetailsLoaded = false;
   bool _profileLoadFailed = false;
+  bool _loadingProfileData = false;
   String _liveAudience = 'دنبال‌کنندگان';
   bool _liveCommentsEnabled = false;
 
@@ -31,6 +32,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _loadFollowing() async {
+    if (_loadingProfileData) return;
+    _loadingProfileData = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedStories = prefs.getStringList('gapino_local_stories') ?? const <String>[];
@@ -65,6 +68,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         _profileDetailsLoaded = true;
         _profileLoadFailed = true;
       });
+    } finally {
+      _loadingProfileData = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -524,8 +530,10 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             ),
             IconButton(
               tooltip: 'به‌روزرسانی اطلاعات پروفایل',
-              onPressed: _loadFollowing,
-              icon: const Icon(Icons.refresh_rounded, color: _gold, size: 20),
+              onPressed: _loadingProfileData ? null : _loadFollowing,
+              icon: _loadingProfileData
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
+                  : const Icon(Icons.refresh_rounded, color: _gold, size: 20),
             ),
           ]),
         ),
@@ -544,8 +552,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 style: TextStyle(color: Colors.orangeAccent, fontSize: 10, height: 1.5),
               )),
               TextButton(
-                onPressed: _loadFollowing,
-                child: const Text('تلاش دوباره', style: TextStyle(fontSize: 10)),
+                onPressed: _loadingProfileData ? null : _loadFollowing,
+                child: Text(_loadingProfileData ? 'در حال تلاش…' : 'تلاش دوباره', style: const TextStyle(fontSize: 10)),
               ),
             ]),
           ),
