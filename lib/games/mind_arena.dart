@@ -41,8 +41,18 @@ class _QuizExperience extends StatefulWidget {
   @override State<_QuizExperience> createState()=>_QuizExperienceState();
 }
 class _QuizExperienceState extends State<_QuizExperience> {
-  int _index=0, _score=0, _opponentScore=0; int? _selected; bool _finished=false, _saved=false;
-  _MindQuestion get _question=>_mindQuestions[_index];
+  int _index=0, _score=0, _opponentScore=0;
+  int? _selected;
+  bool _finished=false, _saved=false;
+  late List<_MindQuestion> _roundQuestions;
+
+  @override
+  void initState() {
+    super.initState();
+    _roundQuestions = List<_MindQuestion>.of(_mindQuestions)..shuffle(Random());
+  }
+
+  _MindQuestion get _question => _roundQuestions[_index];
   void _answer(int choice) {
     if (_selected!=null || _finished) return;
     setState(() { _selected=choice; if(choice==_question.answer) _score+=10; if(widget.opponentMode && Random().nextInt(100)<68) _opponentScore+=10; });
@@ -52,7 +62,23 @@ class _QuizExperienceState extends State<_QuizExperience> {
     if(_index==_mindQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score);} }
     else { setState((){_index++;_selected=null;}); }
   }
-  void _restart()=>setState((){_index=0;_score=0;_opponentScore=0;_selected=null;_finished=false;_saved=false;});
+  void _restart() {
+    final previousOpening = _roundQuestions.first;
+    final nextRound = List<_MindQuestion>.of(_mindQuestions)..shuffle(Random());
+    if (nextRound.length > 1 && identical(nextRound.first, previousOpening)) {
+      nextRound[0] = nextRound[1];
+      nextRound[1] = previousOpening;
+    }
+    setState(() {
+      _roundQuestions = nextRound;
+      _index = 0;
+      _score = 0;
+      _opponentScore = 0;
+      _selected = null;
+      _finished = false;
+      _saved = false;
+    });
+  }
   @override Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final total=_mindQuestions.length*10;
