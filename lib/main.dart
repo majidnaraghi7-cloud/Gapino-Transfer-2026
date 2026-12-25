@@ -404,7 +404,18 @@ class _HomePageState extends State<HomePage> {
     Navigator.pop(context);
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(title), backgroundColor: panel),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.1)),
+            const Text('گپینو؛ یک هویت تازه', style: TextStyle(color: Colors.white70, fontSize: 9, height: 1.2)),
+            const Text('Majid Naraghizadeh', style: TextStyle(color: gold, fontSize: 9, height: 1.2)),
+          ],
+        ),
+        backgroundColor: panel,
+      ),
       body: SafeArea(child: _gapinoBackdrop(page)),
     )));
   }
@@ -419,6 +430,7 @@ class _HomePageState extends State<HomePage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('GAPINO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, height: 1.05)),
+            Text('گپینو؛ یک هویت تازه', style: TextStyle(color: Colors.white70, fontSize: 9, height: 1.2)),
             Text('Majid Naraghizadeh', style: TextStyle(color: gold, fontSize: 9, height: 1.2, letterSpacing: 0.2)),
           ],
         ),
