@@ -10,6 +10,7 @@ class ApiService {
   String? _token;
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
+  Future<void> _outboxWriteLock = Future<void>.value();
   bool get configured {
     final uri = Uri.tryParse(baseUrl);
     return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
@@ -204,18 +205,34 @@ class ApiService {
     catch (_) { return []; }
   }
 
+  Future<void> _withOutboxWriteLock(Future<void> Function(SharedPreferences prefs) action) {
+    final previous = _outboxWriteLock;
+    final release = Completer<void>();
+    _outboxWriteLock = release.future;
+    return () async {
+      await previous;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await action(prefs);
+      } finally {
+        release.complete();
+      }
+    }();
+  }
+
   Future<void> _enqueue(String kind, String destinationId, String text) async {
-    final prefs = await SharedPreferences.getInstance();
-    final queue = _readQueue(prefs);
-    final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
     final ownerId = currentUser?['id']?.toString();
     if (!isLoggedIn || ownerId == null || ownerId.isEmpty) {
       throw Exception('برای ذخیرهٔ پیام در صف ارسال، ابتدا وارد حساب شوید.');
     }
-    queue.add({'kind': kind, 'destination_id': destinationId, 'body': text,
-      'client_message_id': id, 'owner_id': ownerId,
-      'created_at': DateTime.now().toUtc().toIso8601String()});
-    await prefs.setString('gapino_outbox', jsonEncode(queue));
+    await _withOutboxWriteLock((prefs) async {
+      final queue = _readQueue(prefs);
+      final id = '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
+      queue.add({'kind': kind, 'destination_id': destinationId, 'body': text,
+        'client_message_id': id, 'owner_id': ownerId,
+        'created_at': DateTime.now().toUtc().toIso8601String()});
+      await prefs.setString('gapino_outbox', jsonEncode(queue));
+    });
   }
 
   Future<void> flushOutbox() async {
@@ -266,14 +283,19 @@ class ApiService {
           break;
         }
       }
-      // Preserve messages enqueued while this flush was awaiting network responses.
+      // Merge and persist under the same lock used by enqueue to avoid lost updates.
       final originalIds = queue.map((item) => item['client_message_id']?.toString()).whereType<String>().toSet();
-      final latestQueue = _readQueue(prefs);
-      remaining.addAll(latestQueue.where((item) {
-        final id = item['client_message_id']?.toString();
-        return id == null || !originalIds.contains(id);
-      }));
-      await prefs.setString('gapino_outbox', jsonEncode(remaining));
+      await _withOutboxWriteLock((latestPrefs) async {
+        final latestQueue = _readQueue(latestPrefs);
+        final merged = <Map<String, dynamic>>[
+          ...remaining,
+          ...latestQueue.where((item) {
+            final id = item['client_message_id']?.toString();
+            return id == null || !originalIds.contains(id);
+          }),
+        ];
+        await latestPrefs.setString('gapino_outbox', jsonEncode(merged));
+      });
     } finally { _flushingOutbox = false; }
   }
 
