@@ -806,7 +806,10 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             indicatorColor: _gold,
             labelColor: _gold,
             unselectedLabelColor: Colors.white60,
-            tabs: const [Tab(text: 'پیج کاربران'), Tab(text: 'کانال‌ها')],
+            tabs: [
+              Tab(text: 'پیج کاربران (${_people.length})'),
+              Tab(text: 'کانال‌ها (${_channels.length})'),
+            ],
           ),
         ),
         const SizedBox(height: 12),
