@@ -497,6 +497,8 @@ class PageTitle extends StatelessWidget {
         Text(subtitle, style: TextStyle(
           color: Colors.white.withValues(alpha: 0.68), height: 1.55, fontSize: 12,
         )),
+        const SizedBox(height: 9),
+        const Center(child: GapinoBrandSlogan(compact: true)),
       ],
     ),
   );
@@ -728,7 +730,7 @@ class DiscoveryPage extends StatelessWidget {
     child: ListView(
       children: [
         const SizedBox(height: 14),
-        const PageTitle('کشف گپینو', 'در لحظه زندگی کن • Live in the Moment'),
+        const PageTitle('کشف گپینو', 'تجربه‌های تازه و چالش‌های روزانه'),
         PremiumCard(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
