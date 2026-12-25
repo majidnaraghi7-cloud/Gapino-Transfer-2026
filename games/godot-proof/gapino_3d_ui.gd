@@ -7,6 +7,8 @@ var RED := Color("#e51b32")
 var PINK := Color("#ed42b8")
 var ORANGE := Color("#ff8b24")
 var selected_theme := 0
+var notifications_enabled := true
+var sound_enabled := true
 const THEME_PALETTES := [
  {"gold": Color("#ffc928"), "red": Color("#e51b32"), "pink": Color("#ed42b8"), "orange": Color("#ff8b24")},
  {"gold": Color("#ffb8df"), "red": Color("#e94b9b"), "pink": Color("#ff78c6"), "orange": Color("#ff9dbe")},
@@ -46,6 +48,8 @@ func _load_saved_theme() -> void:
  if saved_theme < 0 or saved_theme >= THEME_PALETTES.size():
   saved_theme = 0
  _apply_theme_palette(saved_theme)
+ notifications_enabled = bool(config.get_value("preferences", "notifications", true))
+ sound_enabled = bool(config.get_value("preferences", "sound", true))
 
 func _save_theme() -> void:
  var config := ConfigFile.new()
@@ -54,6 +58,15 @@ func _save_theme() -> void:
  var error := config.save("user://gapino_settings.cfg")
  if error != OK:
   push_warning("[GAPINO][UI] Could not persist selected theme: %s" % error)
+
+func _save_preferences() -> void:
+ var config := ConfigFile.new()
+ config.load("user://gapino_settings.cfg")
+ config.set_value("preferences", "notifications", notifications_enabled)
+ config.set_value("preferences", "sound", sound_enabled)
+ var error := config.save("user://gapino_settings.cfg")
+ if error != OK:
+  push_warning("[GAPINO][UI] Could not persist preferences: %s" % error)
 
 func _apply_theme_palette(theme_index: int) -> void:
  if theme_index < 0 or theme_index >= THEME_PALETTES.size():
@@ -176,7 +189,7 @@ func _profile_page() -> void:
  _button(Vector3(0, -1.62, 0.45), Vector2(3.3, 0.5), "تنظیمات پروفایل", "settings", RED, 0.16)
 
 func _settings_page() -> void:
- var rows := [["اعلان‌ها", "notifications"], ["تم‌های زیبا", "themes"], ["تنظیمات صدا", "sound"], ["زبان برنامه", "language"], ["حریم خصوصی", "privacy"], ["درباره گپینو", "about"]]
+ var rows := [[("اعلان‌ها: روشن" if notifications_enabled else "اعلان‌ها: خاموش"), "notifications"], ["تم‌های زیبا", "themes"], [("صدا: روشن" if sound_enabled else "صدا: خاموش"), "sound"], ["زبان برنامه", "language"], ["حریم خصوصی", "privacy"], ["درباره گپینو", "about"]]
  for i in range(rows.size()):
   var y := 2.65 - float(i) * 0.66
   var action := str(rows[i][1])
@@ -309,7 +322,17 @@ func _activate(action: String) -> void:
   _text(Vector3(0, -2.0, 0.8), "Majid Naraghizadeh  •  Founder & Creator", 0.14, GOLD)
  elif action == "settings":
   _show_page("settings")
- elif action == "notifications" or action == "sound" or action == "language" or action == "privacy":
-  _text(Vector3(0, -2.0, 0.8), "این گزینه باید از سرویس میزبان خوانده و ذخیره شود.", 0.13, GOLD)
+ elif action == "notifications":
+  notifications_enabled = not notifications_enabled
+  _save_preferences()
+  _show_page("settings")
+ elif action == "sound":
+  sound_enabled = not sound_enabled
+  _save_preferences()
+  _show_page("settings")
+ elif action == "language":
+  _text(Vector3(0, -2.0, 0.8), "تغییر زبان کامل هنوز به بستهٔ ترجمه نیاز دارد.", 0.13, GOLD)
+ elif action == "privacy":
+  _text(Vector3(0, -2.0, 0.8), "حریم خصوصی و مدیریت داده‌ها از حساب و سرویس میزبان پیروی می‌کند.", 0.12, GOLD)
  elif action == "market":
   _text(Vector3(0, -2.0, 0.8), "بازارچه در انتظار اتصال سرویس است.", 0.13, GOLD)
