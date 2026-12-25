@@ -187,6 +187,57 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     }
   }
 
+  Future<void> _editOrDeleteLocalStory(String story) async {
+    final controller = TextEditingController(text: story);
+    final action = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF21191E),
+        title: const Text('مدیریت استوری محلی', style: TextStyle(color: _gold)),
+        content: TextField(
+          controller: controller,
+          maxLength: 240,
+          maxLines: 4,
+          decoration: const InputDecoration(labelText: 'متن استوری'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, 'cancel'), child: const Text('انصراف')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, 'delete'),
+            child: const Text('حذف', style: TextStyle(color: Colors.redAccent))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, 'save'), child: const Text('ذخیرهٔ تغییرات')),
+        ],
+      ),
+    );
+    final edited = controller.text.trim();
+    controller.dispose();
+    if (!mounted || action == null || action == 'cancel') return;
+    final next = List<String>.from(_localStories);
+    final index = next.indexOf(story);
+    if (index < 0) return;
+    if (action == 'delete') {
+      next.removeAt(index);
+    } else {
+      if (edited.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('متن استوری نمی‌تواند خالی باشد.')));
+        return;
+      }
+      next[index] = edited;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setStringList('gapino_local_stories', next);
+      if (!saved) throw Exception('local story update failed');
+      if (mounted) setState(() { _localStories..clear()..addAll(next); });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(action == 'delete' ? 'استوری محلی حذف شد.' : 'استوری محلی ویرایش شد.'),
+      ));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('ذخیرهٔ تغییرات استوری انجام نشد؛ نسخهٔ قبلی حفظ شد.'),
+      ));
+    }
+  }
+
   Future<void> _toggleFollow(String handle) async {
     if (_savingFollowChanges) return;
     final wasFollowing = _following.contains(handle);
@@ -286,6 +337,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           ),
         );
       },
+      onLongPress: !add && _localStories.contains(label)
+          ? () => _editOrDeleteLocalStory(label)
+          : null,
       child: Column(children: [
         Container(
           padding: const EdgeInsets.all(3),
