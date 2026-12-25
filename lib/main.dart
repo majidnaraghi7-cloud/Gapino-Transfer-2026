@@ -105,6 +105,25 @@ class GapinoApp extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: accent,
             foregroundColor: charcoal,
+            overlayColor: accent.withValues(alpha: 0.14),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: accent,
+            overlayColor: accent.withValues(alpha: 0.12),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: accent,
+            overlayColor: accent.withValues(alpha: 0.12),
+          ),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            foregroundColor: accent,
+            overlayColor: accent.withValues(alpha: 0.12),
           ),
         ),
         switchTheme: SwitchThemeData(
