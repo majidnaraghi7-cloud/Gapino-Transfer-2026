@@ -697,6 +697,67 @@ Widget _gameProgressRow(String title, GameProgress progress) {
   ]);
 }
 
+class AchievementsPage extends StatelessWidget {
+  const AchievementsPage({super.key});
+  @override
+  Widget build(BuildContext context) => ListView(children: [
+    const PageTitle('مرکز دستاوردها', 'شرایط دریافت نشان‌ها و میزان پیشرفتت'),
+    PremiumCard(child: ValueListenableBuilder<Set<String>>(
+      valueListenable: GameScore.unlockedAchievementBadges,
+      builder: (context, unlocked, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('نشان‌های قابل‌کسب', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
+        const SizedBox(height: 6),
+        const Text('نشان‌ها با فعالیت واقعی آزاد می‌شوند؛ خرید گلد یا پرداخت هزینه برای دریافت آن‌ها لازم نیست.', style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 12)),
+        const SizedBox(height: 12),
+        ..._gapinoProfileStyles.where((item) => item.id.startsWith('badge_')).map((item) {
+          final earned = unlocked.contains(item.id);
+          final current = item.id == 'badge_focus' || item.id == 'badge_streak' ? GameScore.played : GameScore.total;
+          final target = item.id == 'badge_focus' ? 1 : item.id == 'badge_logic' ? 100 : item.id == 'badge_streak' ? 5 : 500;
+          final value = (current / target).clamp(0.0, 1.0).toDouble();
+          final progressText = item.id == 'badge_focus' ? '$current از ۱ بازی'
+              : item.id == 'badge_logic' ? '$current از ۱۰۰ امتیاز'
+              : item.id == 'badge_streak' ? '$current از ۵ بازی' : '$current از ۵۰۰ امتیاز';
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                CircleAvatar(radius: 19, backgroundColor: earned ? gold.withValues(alpha: 0.18) : Colors.white10,
+                  child: Icon(item.icon, color: earned ? gold : Colors.white38, size: 20)),
+                const SizedBox(width: 11),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(item.title, style: TextStyle(fontWeight: FontWeight.bold, color: earned ? Colors.white : Colors.white70)),
+                  Text(_achievementRequirement(item.id), style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                ])),
+                Icon(earned ? Icons.verified : Icons.lock_outline, color: earned ? gold : Colors.white38),
+              ]),
+              const SizedBox(height: 8),
+              ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
+                value: earned ? 1 : value, minHeight: 6, backgroundColor: Colors.white12,
+                color: earned ? gold : Theme.of(context).colorScheme.primary)),
+              const SizedBox(height: 4),
+              Text(earned ? 'دریافت‌شده' : progressText, style: const TextStyle(color: Colors.white45, fontSize: 10)),
+            ]),
+          );
+        }),
+      ]),
+    )),
+    PremiumCard(child: ValueListenableBuilder<Map<String, GameProgress>>(
+      valueListenable: GameScore.gameProgress,
+      builder: (context, progress, _) {
+        final mind = progress['mind_room'] ?? const GameProgress();
+        final brain = progress['brain_arena'] ?? const GameProgress();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('رکوردهای مستقل بازی‌ها', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 17)),
+          const SizedBox(height: 10),
+          _gameProgressRow('اتاق ذهن', mind),
+          const Divider(color: Colors.white12, height: 20),
+          _gameProgressRow('نبرد نخبگان', brain),
+        ]);
+      },
+    )),
+  ]);
+}
+
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
   void _open(BuildContext context, Widget page, String title) {
@@ -731,6 +792,17 @@ class GamesPage extends StatelessWidget {
         ]);
       },
     )),
+    PremiumCard(onTap: () => _open(context, const AchievementsPage(), 'مرکز دستاوردها'),
+      child: const Row(children: [
+        Icon(Icons.workspace_premium, color: gold, size: 32),
+        SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('مرکز دستاوردها', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 17)),
+          SizedBox(height: 4),
+          Text('شرایط دریافت نشان‌ها، نوار پیشرفت و رکوردهای مستقل دو بازی', style: TextStyle(color: Colors.white70, height: 1.5, fontSize: 12)),
+        ])),
+        Icon(Icons.arrow_forward_ios, color: gold, size: 16),
+      ])),
     PremiumCard(onTap: () => _open(context, MindRoomPage(stage: _gameStage(GameScore.gameProgress.value['mind_room']?.played ?? 0) + 1, onScore: (score, perfect, streak) => GameScore.recordGame('mind_room', score, perfectRounds: perfect, bestStreak: streak)), 'اتاق ذهن'),
       child: const Row(children: [
         Icon(Icons.lightbulb_outline, color: gold, size: 36), SizedBox(width: 14),
@@ -1799,7 +1871,7 @@ class _ThemesPageState extends State<ThemesPage> {
 String _achievementRequirement(String id) {
   switch (id) {
     case 'badge_focus': return 'با پایان اولین بازی';
-    case 'badge_logic': return 'با ثبت رکورد ۱۰۰ امتیاز';
+    case 'badge_logic': return 'با رسیدن امتیاز کل به ۱۰۰';
     case 'badge_streak': return 'با انجام ۵ بازی';
     case 'badge_star': return 'با رسیدن امتیاز کل به ۵۰۰';
     default: return 'با پیشرفت در بازی‌ها';
