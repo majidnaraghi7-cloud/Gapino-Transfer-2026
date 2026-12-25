@@ -20,6 +20,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   String _myDisplayName = 'عضو گپینو';
   String _myBio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
   bool _profileDetailsLoaded = false;
+  bool _profileLoadFailed = false;
   String _liveAudience = 'دنبال‌کنندگان';
   bool _liveCommentsEnabled = false;
 
@@ -57,9 +58,13 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         }
         _liveCommentsEnabled = prefs.getBool('gapino_live_comments') ?? false;
         _profileDetailsLoaded = true;
+        _profileLoadFailed = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _profileDetailsLoaded = true);
+      if (mounted) setState(() {
+        _profileDetailsLoaded = true;
+        _profileLoadFailed = true;
+      });
     }
   }
 
@@ -524,6 +529,26 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             ),
           ]),
         ),
+        if (_profileLoadFailed)
+          Container(
+            margin: const EdgeInsets.only(top: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: Colors.orange.withValues(alpha: .10),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.orangeAccent.withValues(alpha: .35)),
+            ),
+            child: Row(children: [
+              const Expanded(child: Text(
+                'بارگذاری اطلاعات محلی کامل نشد؛ ممکن است نام و معرفی نمایش‌داده‌شده پیش‌فرض باشند.',
+                style: TextStyle(color: Colors.orangeAccent, fontSize: 10, height: 1.5),
+              )),
+              TextButton(
+                onPressed: _loadFollowing,
+                child: const Text('تلاش دوباره', style: TextStyle(fontSize: 10)),
+              ),
+            ]),
+          ),
         const SizedBox(height: 18),
         Row(children: [
           const Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
