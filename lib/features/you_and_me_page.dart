@@ -386,7 +386,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     width: 72,
     child: InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () {
+      onTap: _savingStoryChanges ? null : () {
         if (add) {
           _createLocalStory();
           return;
@@ -429,7 +429,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           ),
         );
       },
-      onLongPress: !add && _localStories.contains(label)
+      onLongPress: !_savingStoryChanges && !add && _localStories.contains(label)
           ? () => _editOrDeleteLocalStory(label)
           : null,
       child: Column(children: [
@@ -561,8 +561,16 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             ])),
             IconButton(
               tooltip: 'ویرایش پروفایل محلی',
-              onPressed: _profileDetailsLoaded ? _editLocalProfile : null,
-              icon: const Icon(Icons.edit_outlined, color: _gold, size: 19),
+              onPressed: _profileDetailsLoaded && !_savingProfileChanges
+                  ? _editLocalProfile
+                  : null,
+              icon: _savingProfileChanges
+                  ? const SizedBox(
+                      width: 17,
+                      height: 17,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: _gold),
+                    )
+                  : const Icon(Icons.edit_outlined, color: _gold, size: 19),
             ),
             IconButton(
               tooltip: 'به‌روزرسانی اطلاعات پروفایل',
@@ -599,8 +607,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           const Spacer(),
           if (_localStories.isNotEmpty)
             TextButton(
-              onPressed: _clearLocalStories,
-              child: const Text('پاک‌سازی', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              onPressed: _savingStoryChanges ? null : _clearLocalStories,
+              child: Text(
+                _savingStoryChanges ? 'در حال ذخیره…' : 'پاک‌سازی',
+                style: const TextStyle(color: Colors.white60, fontSize: 11),
+              ),
             )
           else
             const Text('لحظه‌های تازه', style: TextStyle(color: Colors.white38, fontSize: 10)),
