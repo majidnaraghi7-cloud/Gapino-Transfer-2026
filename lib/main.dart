@@ -2911,6 +2911,8 @@ class ThemesPage extends StatefulWidget {
 
 class _ThemesPageState extends State<ThemesPage> {
   String selected = 'طلایی';
+  bool _themeLoaded = false;
+  bool _themeLoadFailed = false;
 
   @override
   void initState() {
@@ -2919,19 +2921,34 @@ class _ThemesPageState extends State<ThemesPage> {
   }
 
   Future<void> _loadTheme() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString('gapino_theme') ?? 'طلایی';
-    if (!mounted) return;
-    setState(() {
-      selected = GapinoTheme.choices.containsKey(saved) ? saved : 'طلایی';
-      GapinoTheme.accent.value = GapinoTheme.choices[selected]!;
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString('gapino_theme') ?? 'طلایی';
+      if (!mounted) return;
+      setState(() {
+        selected = GapinoTheme.choices.containsKey(saved) ? saved : 'طلایی';
+        GapinoTheme.accent.value = GapinoTheme.choices[selected]!;
+        _themeLoadFailed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        selected = 'طلایی';
+        GapinoTheme.accent.value = GapinoTheme.choices['طلایی'] ?? gold;
+        _themeLoadFailed = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('بارگذاری تم ذخیره‌شده انجام نشد؛ تم پیش‌فرض نمایش داده می‌شود.'),
+      ));
+    } finally {
+      if (mounted) setState(() => _themeLoaded = true);
+    }
   }
 
   bool _savingTheme = false;
 
   Future<void> _selectTheme(String name) async {
-    if (_savingTheme || !GapinoTheme.choices.containsKey(name)) return;
+    if (!_themeLoaded || _savingTheme || !GapinoTheme.choices.containsKey(name)) return;
     final previous = selected;
     setState(() {
       _savingTheme = true;
@@ -2960,6 +2977,17 @@ class _ThemesPageState extends State<ThemesPage> {
     const PageTitle('تم‌ها', 'انتخاب خانواده رنگی گپینو'),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('تم فعال', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 6),
+      if (!_themeLoaded)
+        const LinearProgressIndicator(minHeight: 2),
+      if (_themeLoadFailed)
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text(
+            'تنظیم ذخیره‌شده در دسترس نبود؛ تم پیش‌فرض فعال است.',
+            style: TextStyle(color: Colors.orangeAccent, fontSize: 11),
+          ),
+        ),
       const SizedBox(height: 12),
       Wrap(spacing: 10, runSpacing: 10, children: GapinoTheme.choices.entries.map((entry) => ChoiceChip(
         label: Text(entry.key),
@@ -2967,7 +2995,7 @@ class _ThemesPageState extends State<ThemesPage> {
         selectedColor: entry.value.withValues(alpha: 0.35),
         side: BorderSide(color: entry.value),
         avatar: CircleAvatar(backgroundColor: entry.value, radius: 8),
-        onSelected: _savingTheme ? null : (_) => _selectTheme(entry.key),
+        onSelected: !_themeLoaded || _savingTheme ? null : (_) => _selectTheme(entry.key),
       )).toList()),
       const SizedBox(height: 10),
       Text('انتخاب فعلی: $selected', style: const TextStyle(color: gold)),
