@@ -107,6 +107,11 @@ try {
   $pdo=db();
   $ip=$_SERVER['REMOTE_ADDR']??null;
   $pdo->beginTransaction();
+  // Serialize checks by both account and source IP so concurrent requests cannot bypass limits.
+  $lockKeys=['lookup-user:'.$u['id'],'lookup-ip:'.($ip??'unknown')];
+  sort($lockKeys,SORT_STRING);
+  $lock=$pdo->prepare('SELECT pg_advisory_xact_lock(hashtextextended(:lock_key,0))');
+  foreach($lockKeys as $lockKey) $lock->execute(['lock_key'=>$lockKey]);
   $rate=$pdo->prepare("SELECT COUNT(*) FROM user_lookup_attempts WHERE requester_id=:u AND created_at>NOW()-INTERVAL '15 minutes'");
   $rate->execute(['u'=>$u['id']]); $userCount=(int)$rate->fetchColumn();
   $ipRate=$pdo->prepare("SELECT COUNT(*) FROM user_lookup_attempts WHERE request_ip=:ip AND created_at>NOW()-INTERVAL '15 minutes'");
