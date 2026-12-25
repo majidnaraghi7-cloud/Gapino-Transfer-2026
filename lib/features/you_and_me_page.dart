@@ -859,11 +859,27 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: _gold.withValues(alpha: .2)),
               ),
-              child: const Column(children: [
-                Icon(Icons.search_off, color: Colors.white38, size: 30),
-                SizedBox(height: 8),
-                Text('موردی با این عبارت پیدا نشد.',
-                  style: TextStyle(color: Colors.white60, fontSize: 12)),
+              child: Column(children: [
+                Icon(
+                  _showFollowingOnly && _searchQuery.isEmpty
+                      ? Icons.person_add_alt_1_outlined
+                      : Icons.search_off,
+                  color: Colors.white38,
+                  size: 30,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _showFollowingOnly && _searchQuery.isEmpty
+                      ? 'هنوز موردی در فهرست دنبال‌شده‌ها نیست.'
+                      : 'موردی با این عبارت پیدا نشد.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                ),
+                if (_showFollowingOnly)
+                  TextButton(
+                    onPressed: () => setState(() => _showFollowingOnly = false),
+                    child: const Text('نمایش همهٔ موارد'),
+                  ),
               ]),
             );
           }
