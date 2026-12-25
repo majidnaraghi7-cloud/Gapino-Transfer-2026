@@ -1230,7 +1230,9 @@ class AchievementsPage extends StatelessWidget {
         const SizedBox(height: 12),
         ..._gapinoProfileStyles.where((item) => item.id.startsWith('badge_')).map((item) {
           final earned = unlocked.contains(item.id);
-          final current = item.id == 'badge_focus' || item.id == 'badge_streak' ? GameScore.played : GameScore.total;
+          final current = item.id == 'badge_focus' || item.id == 'badge_streak'
+              ? GameScore.played
+              : item.id == 'badge_logic' ? GameScore.best : GameScore.total;
           final target = item.id == 'badge_focus' ? 1 : item.id == 'badge_logic' ? 100 : item.id == 'badge_streak' ? 5 : 500;
           final value = (current / target).clamp(0.0, 1.0).toDouble();
           final progressText = item.id == 'badge_focus' ? '$current از ۱ بازی'
