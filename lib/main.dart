@@ -564,7 +564,7 @@ class PageTitle extends StatelessWidget {
           color: Colors.white.withValues(alpha: 0.68), height: 1.55, fontSize: 12,
         )),
         const SizedBox(height: 9),
-        const Center(child: Text('گپینو؛ جایی برای گفتگو، یادگیری و رشد',
+        const Center(child: Text('گپینو؛ یک هویت تازه',
           textAlign: TextAlign.center,
           style: TextStyle(color: gold, fontSize: 11, fontWeight: FontWeight.w700))),
       ],
