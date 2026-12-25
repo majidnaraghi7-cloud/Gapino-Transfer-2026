@@ -499,6 +499,16 @@ func _show_notice(heading: String, message: String) -> void:
  _text(Vector3(0, -2.0, 0.8), heading, 0.18, GOLD)
  _text(Vector3(0, -2.35, 0.8), message, 0.11, WHITE)
 
+func _dispatch_ui_action(action: String) -> void:
+ if not Engine.has_singleton("GapinoHostPlugin"):
+  _show_notice("اتصال میزبان", "پل ارتباطی میزبان در دسترس نیست.")
+  return
+ var bridge = Engine.get_singleton("GapinoHostPlugin")
+ if bridge == null or not bridge.has_method("dispatchUiAction"):
+  _show_notice("اتصال میزبان", "فرمان این بخش هنوز در میزبان ثبت نشده است.")
+  return
+ bridge.dispatchUiAction(action)
+
 func _activate(action: String) -> void:
  if action.begins_with("page:"):
   _show_page(action.trim_prefix("page:"))
@@ -509,9 +519,9 @@ func _activate(action: String) -> void:
    _save_theme()
    _show_page("themes")
  elif action.begins_with("game:"):
-  _show_notice("اتصال بازی", "پل اجرای بازی از رابط Godot هنوز به میزبان Flutter متصل نشده است.")
+  _dispatch_ui_action("games")
  elif action == "wallet" or action == "plans":
-  _show_notice("کیف پول و گلد", "نمایش موجودی و عملیات خرید فقط پس از اتصال امن به میزبان و سرور فعال می‌شود.")
+  _dispatch_ui_action("gold")
  elif action == "market":
   _show_notice("بازارچه", "ثبت و مدیریت آگهی‌ها هنوز به سرویس اصلی متصل نشده است.")
  elif action == "language":
@@ -519,7 +529,7 @@ func _activate(action: String) -> void:
  elif action == "privacy":
   _show_notice("حریم خصوصی", "کنترل‌های حساب و سیاست حریم خصوصی هنوز به سرویس اصلی متصل نشده‌اند.")
  elif action == "about":
-  _show_notice("دربارهٔ گپینو", "Majid Naraghizadeh  •  Founder & Creator")
+  _dispatch_ui_action("about")
  elif action == "settings":
   _show_page("settings")
  elif action == "notifications":
