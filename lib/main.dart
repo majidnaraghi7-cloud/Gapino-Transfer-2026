@@ -655,41 +655,45 @@ class PremiumCard extends StatelessWidget {
   const PremiumCard({super.key, required this.child, this.onTap});
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween<double>(begin: 0.975, end: 1),
-    duration: const Duration(milliseconds: 360),
-    curve: Curves.easeOutCubic,
-    builder: (context, value, animatedChild) => Opacity(
-      opacity: value.clamp(0.0, 1.0),
-      child: Transform.scale(scale: value, child: animatedChild),
-    ),
-    child: Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xE62B1119), Color(0xE8171418), Color(0xE60D0E12)],
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: GapinoMotion.enabled,
+    builder: (context, motionEnabled, _) {
+      final card = Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xE62B1119), Color(0xE8171418), Color(0xE60D0E12)],
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.34), width: 1),
+          boxShadow: [
+            BoxShadow(color: const Color(0xAA000000), blurRadius: 20, offset: const Offset(0, 8)),
+            BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09), blurRadius: 16, spreadRadius: 0),
+          ],
         ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.34), width: 1),
-        boxShadow: [
-          BoxShadow(color: const Color(0xAA000000), blurRadius: 20, offset: const Offset(0, 8)),
-          BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09), blurRadius: 16, spreadRadius: 0),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: child,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Padding(padding: const EdgeInsets.all(16), child: child),
           ),
         ),
-      ),
-    ),
+      );
+      if (!motionEnabled) return card;
+      return TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0.975, end: 1),
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, animatedChild) => Opacity(
+          opacity: value.clamp(0.0, 1.0),
+          child: Transform.scale(scale: value, child: animatedChild),
+        ),
+        child: card,
+      );
+    },
   );
 }
 
