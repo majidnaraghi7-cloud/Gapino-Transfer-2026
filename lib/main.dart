@@ -796,7 +796,18 @@ class DiscoveryPage extends StatelessWidget {
   void _open(BuildContext context, Widget page, String title) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(title), backgroundColor: panel),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.1)),
+            const Text('گپینو؛ یک هویت تازه', style: TextStyle(color: Colors.white70, fontSize: 9, height: 1.2)),
+            const Text('Majid Naraghizadeh', style: TextStyle(color: gold, fontSize: 9, height: 1.2)),
+          ],
+        ),
+        backgroundColor: panel,
+      ),
       body: SafeArea(child: _gapinoBackdrop(page)),
     )));
   }
@@ -997,7 +1008,18 @@ class GamesPage extends StatelessWidget {
   void _open(BuildContext context, Widget page, String title) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(title), backgroundColor: panel.withValues(alpha: 0.88)),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.1)),
+            const Text('گپینو؛ یک هویت تازه', style: TextStyle(color: Colors.white70, fontSize: 9, height: 1.2)),
+            const Text('Majid Naraghizadeh', style: TextStyle(color: gold, fontSize: 9, height: 1.2)),
+          ],
+        ),
+        backgroundColor: panel.withValues(alpha: 0.88),
+      ),
       body: SafeArea(child: _gapinoBackdrop(page)),
     )));
   }
@@ -1073,7 +1095,18 @@ class GamePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.transparent,
-    appBar: AppBar(title: Text(title), backgroundColor: panel),
+    appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.1)),
+            const Text('گپینو؛ یک هویت تازه', style: TextStyle(color: Colors.white70, fontSize: 9, height: 1.2)),
+            const Text('Majid Naraghizadeh', style: TextStyle(color: gold, fontSize: 9, height: 1.2)),
+          ],
+        ),
+        backgroundColor: panel,
+      ),
     body: SafeArea(child: _gapinoBackdrop(ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -2034,7 +2067,18 @@ class _SettingsPageState extends State<SettingsPage> {
   void _open(BuildContext context, Widget page, String title) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(title), backgroundColor: panel),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.1)),
+            const Text('گپینو؛ یک هویت تازه', style: TextStyle(color: Colors.white70, fontSize: 9, height: 1.2)),
+            const Text('Majid Naraghizadeh', style: TextStyle(color: gold, fontSize: 9, height: 1.2)),
+          ],
+        ),
+        backgroundColor: panel,
+      ),
       body: SafeArea(child: _GapinoRouteBackground(child: page)),
     )));
   }
