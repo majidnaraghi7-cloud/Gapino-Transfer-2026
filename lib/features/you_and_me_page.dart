@@ -58,6 +58,66 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     }
   }
 
+  Future<void> _editLocalProfile() async {
+    if (!_profileDetailsLoaded) return;
+    final nameController = TextEditingController(text: _myDisplayName == 'عضو گپینو' ? '' : _myDisplayName);
+    final bioController = TextEditingController(text: _myBio == 'هنوز توضیحی برای پروفایل ثبت نشده است.' ? '' : _myBio);
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF21191E),
+        title: const Text('ویرایش پروفایل محلی', style: TextStyle(color: _gold)),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: nameController, maxLength: 40, decoration: const InputDecoration(labelText: 'نام نمایشی')),
+          const SizedBox(height: 8),
+          TextField(controller: bioController, maxLength: 160, maxLines: 3, decoration: const InputDecoration(labelText: 'معرفی کوتاه')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, [nameController.text.trim(), bioController.text.trim()]), child: const Text('ذخیره')),
+        ],
+      ),
+    );
+    nameController.dispose();
+    bioController.dispose();
+    if (!mounted || result == null) return;
+    final nextName = result[0].isEmpty ? 'عضو گپینو' : result[0];
+    final nextBio = result[1].isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : result[1];
+    final previousName = _myDisplayName;
+    final previousBio = _myBio;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final oldName = prefs.getString('gapino_profile_display_name');
+      final oldBio = prefs.getString('gapino_profile_bio');
+      final nameSaved = await prefs.setString('gapino_profile_display_name', nextName);
+      if (!nameSaved) throw Exception('profile name was not saved');
+      final bioSaved = await prefs.setString('gapino_profile_bio', nextBio);
+      if (!bioSaved) {
+        if (oldName == null) {
+          await prefs.remove('gapino_profile_display_name');
+        } else {
+          await prefs.setString('gapino_profile_display_name', oldName);
+        }
+        throw Exception('profile bio was not saved');
+      }
+      if (mounted) setState(() {
+        _myDisplayName = nextName;
+        _myBio = nextBio;
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('پروفایل روی همین دستگاه ذخیره شد؛ هنوز با حساب آنلاین همگام نیست.'),
+      ));
+    } catch (_) {
+      if (mounted) setState(() {
+        _myDisplayName = previousName;
+        _myBio = previousBio;
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('ذخیرهٔ پروفایل انجام نشد؛ اطلاعات قبلی حفظ شدند.'),
+      ));
+    }
+  }
+
   final Set<String> _savingLivePreferences = {};
 
   Future<void> _saveLivePreference(
@@ -353,6 +413,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               const Text('اطلاعات محلی پروفایل • بدون همگام‌سازی آنلاین',
                 style: TextStyle(color: Colors.white38, fontSize: 9)),
             ])),
+            IconButton(
+              tooltip: 'ویرایش پروفایل محلی',
+              onPressed: _profileDetailsLoaded ? _editLocalProfile : null,
+              icon: const Icon(Icons.edit_outlined, color: _gold, size: 19),
+            ),
             IconButton(
               tooltip: 'به‌روزرسانی اطلاعات پروفایل',
               onPressed: _loadFollowing,
