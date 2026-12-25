@@ -240,7 +240,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: _red.withValues(alpha: .12), borderRadius: BorderRadius.circular(14),
             border: Border.all(color: _red.withValues(alpha: .35))),
-          child: const Text('این صفحه در حال حاضر پیش‌نمایش رابط کاربری است. دنبال‌کردن‌ها فقط در همین نشست نمایش داده می‌شوند؛ استوری، کانال و پیج هنوز به سرویس آنلاین متصل نیستند. انتشار عکس و فیلم در پیج‌ها نیز طبق تصمیم شما غیرفعال است.',
+          child: const Text('این صفحه در حال حاضر پیش‌نمایش رابط کاربری است. فهرست دنبال‌کردن‌ها روی همین دستگاه ذخیره می‌شود و با ورود دوباره باقی می‌ماند؛ اما هنوز به حساب کاربری یا سرویس آنلاین همگام‌سازی نمی‌شود. استوری، کانال و پیج نیز هنوز به سرویس آنلاین متصل نیستند. انتشار عکس و فیلم در پیج‌ها طبق تصمیم شما غیرفعال است.',
             style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.7)),
         ),
         const SizedBox(height: 12),
