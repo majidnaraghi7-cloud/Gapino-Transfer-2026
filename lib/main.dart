@@ -1882,7 +1882,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     setState(() {
       messages
         ..clear()
-        ..addAll(saved == null || saved.isEmpty
+        ..addAll(saved == null
           ? ['به گپینو خوش آمدید! این گفت‌وگو فعلاً محلی است.']
           : saved);
       _messagesLoaded = true;
@@ -1921,12 +1921,62 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     }
   }
 
+  Future<void> _clearLocalMessages() async {
+    if (!_messagesLoaded || _savingMessage || messages.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('پاک‌کردن گفت‌وگوی محلی؟'),
+        content: const Text('همهٔ پیام‌های ذخیره‌شده روی این دستگاه پاک می‌شوند. این کار قابل بازگشت نیست.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('پاک‌کردن')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _savingMessage = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setStringList('gapino_local_messages', const []);
+      if (!saved) throw Exception('local messages were not cleared');
+      if (mounted) setState(messages.clear);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('پاک‌کردن پیام‌ها انجام نشد؛ اطلاعات قبلی حفظ شده‌اند.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _savingMessage = false);
+    }
+  }
+
   @override
   void dispose() { _tabs.dispose(); controller.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('پیام‌رسانی و گروه‌ها', 'گفت‌وگوهای خصوصی و فضاهای گروهی در یک بخش'),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+      child: Row(children: [
+        Expanded(child: Text(
+          _messagesLoaded ? '${messages.length} پیام محلی ذخیره‌شده' : 'در حال بارگذاری پیام‌ها…',
+          style: const TextStyle(color: Colors.white54, fontSize: 10),
+        )),
+        TextButton.icon(
+          onPressed: _messagesLoaded && !_savingMessage && messages.isNotEmpty
+              ? _clearLocalMessages : null,
+          icon: const Icon(Icons.delete_outline, size: 17),
+          label: const Text('پاک‌کردن گفتگو'),
+          style: TextButton.styleFrom(foregroundColor: Colors.white70,
+            visualDensity: VisualDensity.compact),
+        ),
+      ]),
+    ),
     Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TabBar(
       controller: _tabs, indicatorColor: gold, labelColor: gold, unselectedLabelColor: Colors.white60,
       tabs: const [Tab(icon: Icon(Icons.chat_bubble_outline), text: 'خصوصی'), Tab(icon: Icon(Icons.groups_outlined), text: 'گروه‌ها')],
@@ -1946,8 +1996,22 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ])),
       ]);
       return Column(children: [
-        Expanded(child: ListView(padding: const EdgeInsets.all(12), children:
-          messages.map((m) => PremiumCard(child: Text(m))).toList())),
+        Expanded(child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: messages.isEmpty
+              ? const [
+                  SizedBox(height: 44),
+                  Icon(Icons.chat_bubble_outline, color: Colors.white30, size: 38),
+                  SizedBox(height: 10),
+                  Center(child: Text('گفت‌وگوی محلی خالی است',
+                    style: TextStyle(color: Colors.white60, fontWeight: FontWeight.bold))),
+                  SizedBox(height: 5),
+                  Center(child: Text('پیام تازه‌ای بنویسید تا در همین دستگاه ذخیره شود.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white38, fontSize: 11))),
+                ]
+              : messages.map((m) => PremiumCard(child: Text(m))).toList(),
+        )),
         Padding(padding: const EdgeInsets.fromLTRB(10, 4, 10, 10), child: Row(children: [
           IconButton(onPressed: null, tooltip: 'ارسال صوت پس از اتصال سرویس فعال می‌شود',
             icon: const Icon(Icons.mic_none, color: Colors.white30)),
