@@ -2645,7 +2645,15 @@ class GoldRewardsPage extends StatelessWidget {
       ]),
     )),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('فروشگاه نشان و عنوان', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+      ValueListenableBuilder<Set<String>>(
+        valueListenable: GameScore.ownedCosmetics,
+        builder: (context, owned, _) => Row(children: [
+          const Expanded(child: Text('فروشگاه نشان و عنوان',
+            style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold))),
+          Text('${owned.intersection(_gapinoCosmetics.map((item) => item.id).toSet()).length}/${_gapinoCosmetics.length} بازشده',
+            style: const TextStyle(color: Colors.white60, fontSize: 10)),
+        ]),
+      ),
       const SizedBox(height: 6),
       const Text('هر آیتم قیمت مشخص دارد و مستقیماً با گلدی که از فعالیت‌ها به دست آورده‌ای باز می‌شود؛ جعبه شانسی و پرداخت پولی وجود ندارد.', style: TextStyle(color: Colors.white70, height: 1.6)),
       const SizedBox(height: 10),
@@ -2693,7 +2701,15 @@ class GoldRewardsPage extends StatelessWidget {
       )),
     ])),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('قاب‌ها و نشان‌های پروفایل', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+      ValueListenableBuilder<Set<String>>(
+        valueListenable: GameScore.ownedCosmetics,
+        builder: (context, owned, _) => Row(children: [
+          const Expanded(child: Text('قاب‌ها و نشان‌های پروفایل',
+            style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold))),
+          Text('${owned.intersection(_gapinoProfileStyles.map((item) => item.id).toSet()).length}/${_gapinoProfileStyles.length} بازشده',
+            style: const TextStyle(color: Colors.white60, fontSize: 10)),
+        ]),
+      ),
       const SizedBox(height: 5),
       const Text('قاب و نشان را جداگانه باز کن و هرکدام را مستقل روی پروفایل فعال کن.', style: TextStyle(color: Colors.white70)),
       const SizedBox(height: 10),
