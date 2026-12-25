@@ -89,6 +89,9 @@ class GameScore {
   static int played = 0;
   static int coins = 120;
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
+  static final ValueNotifier<Set<String>> ownedCosmetics = ValueNotifier<Set<String>>({});
+  static final ValueNotifier<String?> equippedCosmetic = ValueNotifier<String?>(null);
+  static final Set<String> _purchasingCosmetics = {};
   static final Set<String> unlockedStages = {'all|1'};
 
   static Future<void> loadCoins() async {
@@ -96,6 +99,8 @@ class GameScore {
     coins = prefs.getInt('gapino_coins') ?? 120;
     coinBalance.value = coins;
     unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
+    ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
+    equippedCosmetic.value = prefs.getString('gapino_equipped_cosmetic');
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
@@ -109,6 +114,44 @@ class GameScore {
     await prefs.setInt('gapino_coins', coins);
     await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
     return true;
+  }
+
+  static Future<String> purchaseCosmetic(String id, int price) async {
+    if (ownedCosmetics.value.contains(id)) return 'owned';
+    if (_purchasingCosmetics.contains(id)) return 'pending';
+    if (coins < price) return 'insufficient';
+    _purchasingCosmetics.add(id);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final nextCoins = coins - price;
+      final nextOwned = {...ownedCosmetics.value, id};
+      final coinsSaved = await prefs.setInt('gapino_coins', nextCoins);
+      if (!coinsSaved) return 'error';
+      final ownedSaved = await prefs.setStringList('gapino_owned_cosmetics', nextOwned.toList());
+      if (!ownedSaved) {
+        await prefs.setInt('gapino_coins', coins);
+        return 'error';
+      }
+      coins = nextCoins;
+      coinBalance.value = coins;
+      ownedCosmetics.value = nextOwned;
+      return 'success';
+    } catch (_) {
+      return 'error';
+    } finally {
+      _purchasingCosmetics.remove(id);
+    }
+  }
+
+  static Future<void> equipCosmetic(String? id) async {
+    if (id != null && !ownedCosmetics.value.contains(id)) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (id == null) {
+      await prefs.remove('gapino_equipped_cosmetic');
+    } else {
+      await prefs.setString('gapino_equipped_cosmetic', id);
+    }
+    equippedCosmetic.value = id;
   }
 
   static void add(int points) {
@@ -1289,6 +1332,24 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 }
 
+class _GapinoCosmetic {
+  const _GapinoCosmetic(this.id, this.title, this.description, this.price, this.icon);
+  final String id, title, description;
+  final int price;
+  final IconData icon;
+}
+
+const _gapinoCosmetics = <_GapinoCosmetic>[
+  _GapinoCosmetic('title_scholar', 'پژوهشگر', 'عنوان ویژهٔ پروفایل', 80, Icons.school),
+  _GapinoCosmetic('title_creator', 'خلاق', 'عنوان ویژهٔ پروفایل', 90, Icons.lightbulb),
+  _GapinoCosmetic('title_strategist', 'استراتژیست', 'عنوان ویژهٔ پروفایل', 100, Icons.psychology),
+  _GapinoCosmetic('title_pioneer', 'پیشگام', 'عنوان ویژهٔ پروفایل', 110, Icons.explore),
+  _GapinoCosmetic('title_master', 'استاد تمرین', 'عنوان ویژهٔ پروفایل', 120, Icons.workspace_premium),
+  _GapinoCosmetic('title_visionary', 'دوراندیش', 'عنوان ویژهٔ پروفایل', 130, Icons.visibility),
+  _GapinoCosmetic('title_analyst', 'تحلیل‌گر', 'عنوان ویژهٔ پروفایل', 140, Icons.analytics),
+  _GapinoCosmetic('title_legend', 'افسانهٔ ذهن', 'عنوان ویژهٔ پروفایل', 160, Icons.auto_awesome),
+];
+
 class GoldRewardsPage extends StatelessWidget {
   const GoldRewardsPage({super.key});
 
@@ -1306,6 +1367,50 @@ class GoldRewardsPage extends StatelessWidget {
         ])),
       ]),
     )),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('فروشگاه نشان و عنوان', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 6),
+      const Text('هر آیتم قیمت مشخص دارد و مستقیماً با گلدی که از فعالیت‌ها به دست آورده‌ای باز می‌شود؛ جعبه شانسی و پرداخت پولی وجود ندارد.', style: TextStyle(color: Colors.white70, height: 1.6)),
+      const SizedBox(height: 10),
+      ..._gapinoCosmetics.map((item) => ValueListenableBuilder<Set<String>>(
+        valueListenable: GameScore.ownedCosmetics,
+        builder: (context, owned, _) {
+          final isOwned = owned.contains(item.id);
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(children: [
+              Icon(item.icon, color: Theme.of(context).colorScheme.primary, size: 25),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(item.description, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+              ])),
+              const SizedBox(width: 8),
+              if (isOwned)
+                ValueListenableBuilder<String?>(
+                  valueListenable: GameScore.equippedCosmetic,
+                  builder: (context, equipped, _) => TextButton(
+                    onPressed: equipped == item.id ? null : () => GameScore.equipCosmetic(item.id),
+                    child: Text(equipped == item.id ? 'فعال' : 'استفاده'),
+                  ),
+                )
+              else
+                FilledButton.tonal(
+                  onPressed: () async {
+                    final result = await GameScore.purchaseCosmetic(item.id, item.price);
+                    if (!context.mounted) return;
+                    final message = result == 'success' ? 'آیتم به مجموعه‌ات اضافه شد.' :
+                      result == 'insufficient' ? 'گلد کافی نیست؛ با فعالیت و بازی رایگان گلد جمع کن.' :
+                      result == 'owned' ? 'این آیتم قبلاً باز شده است.' : 'ذخیره‌سازی خرید انجام نشد؛ دوباره تلاش کن.';
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+                  },
+                  child: Text('${item.price} گلد'),
+                ),
+            ]),
+          );
+        },
+      )),
+    ])),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('کسب امتیاز و جایزه', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
@@ -1473,6 +1578,25 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
+    PremiumCard(child: ValueListenableBuilder<String?>(
+      valueListenable: GameScore.equippedCosmetic,
+      builder: (context, equipped, _) {
+        final title = _gapinoCosmetics.where((item) => item.id == equipped).map((item) => item.title).toList();
+        return Row(children: [
+          const Icon(Icons.workspace_premium, color: gold, size: 28),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('عنوان پروفایل', style: TextStyle(color: Colors.white60, fontSize: 12)),
+            Text(title.isEmpty ? 'بدون عنوان ویژه' : title.first,
+              style: const TextStyle(color: gold, fontSize: 17, fontWeight: FontWeight.bold)),
+          ])),
+          if (equipped != null) TextButton(
+            onPressed: () => GameScore.equipCosmetic(null),
+            child: const Text('برداشتن'),
+          ),
+        ]);
+      },
+    )),
     PremiumCard(child: Column(children: [
       ListTile(
         contentPadding: EdgeInsets.zero,
