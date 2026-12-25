@@ -964,7 +964,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             avatar: Icon(
               _showFollowingOnly ? Icons.people_alt : Icons.people_outline,
               size: 17,
-              color: _showFollowingOnly ? charcoal : _gold,
+              color: _showFollowingOnly ? _surface : _gold,
             ),
             label: Text(_showFollowingOnly
                 ? 'دنبال‌شده‌ها (${_following.length})'
