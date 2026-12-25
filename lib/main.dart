@@ -83,8 +83,16 @@ class GapinoApp extends StatelessWidget {
   }
 }
 
-class GameProgress {
-  const GameProgress({this.played = 0, this.best = 0, this.total = 0, this.perfectRounds = 0, this.bestStreak = 0, this.correctAnswers = 0, this.totalQuestions = 0});
+class GameCheckpoint {
+  const GameCheckpoint({
+    required this.played,
+    required this.best,
+    required this.total,
+    required this.perfectRounds,
+    required this.bestStreak,
+    required this.correctAnswers,
+    required this.totalQuestions,
+  });
   final int played;
   final int best;
   final int total;
@@ -92,6 +100,30 @@ class GameProgress {
   final int bestStreak;
   final int correctAnswers;
   final int totalQuestions;
+  int get accuracyPercent => totalQuestions == 0 ? 0 : (correctAnswers * 100 / totalQuestions).round();
+}
+
+class GameProgress {
+  const GameProgress({
+    this.played = 0,
+    this.best = 0,
+    this.total = 0,
+    this.perfectRounds = 0,
+    this.bestStreak = 0,
+    this.correctAnswers = 0,
+    this.totalQuestions = 0,
+    this.stageFiveCheckpoint,
+    this.stageTenCheckpoint,
+  });
+  final int played;
+  final int best;
+  final int total;
+  final int perfectRounds;
+  final int bestStreak;
+  final int correctAnswers;
+  final int totalQuestions;
+  final GameCheckpoint? stageFiveCheckpoint;
+  final GameCheckpoint? stageTenCheckpoint;
 }
 
 class GameScore {
@@ -134,6 +166,8 @@ class GameScore {
         bestStreak: prefs.getInt('gapino_mind_room_streak') ?? 0,
         correctAnswers: prefs.getInt('gapino_mind_room_correct') ?? 0,
         totalQuestions: prefs.getInt('gapino_mind_room_questions') ?? 0,
+        stageFiveCheckpoint: _readCheckpoint(prefs, 'mind_room', 5),
+        stageTenCheckpoint: _readCheckpoint(prefs, 'mind_room', 10),
       ),
       'brain_arena': GameProgress(
         played: prefs.getInt('gapino_brain_arena_played') ?? 0,
@@ -143,12 +177,45 @@ class GameScore {
         bestStreak: prefs.getInt('gapino_brain_arena_streak') ?? 0,
         correctAnswers: prefs.getInt('gapino_brain_arena_correct') ?? 0,
         totalQuestions: prefs.getInt('gapino_brain_arena_questions') ?? 0,
+        stageFiveCheckpoint: _readCheckpoint(prefs, 'brain_arena', 5),
+        stageTenCheckpoint: _readCheckpoint(prefs, 'brain_arena', 10),
       ),
     };
     equippedCosmetic.value = prefs.getString('gapino_equipped_cosmetic');
     equippedFrame.value = prefs.getString('gapino_equipped_frame');
     equippedBadge.value = prefs.getString('gapino_equipped_badge');
     _refreshAchievementBadges();
+  }
+
+  static GameCheckpoint? _readCheckpoint(SharedPreferences prefs, String gameId, int stage) {
+    final prefix = 'gapino_${gameId}_checkpoint_${stage}';
+    final playedAt = prefs.getInt('${prefix}_played');
+    if (playedAt == null) return null;
+    return GameCheckpoint(
+      played: playedAt,
+      best: prefs.getInt('${prefix}_best') ?? 0,
+      total: prefs.getInt('${prefix}_total') ?? 0,
+      perfectRounds: prefs.getInt('${prefix}_perfect') ?? 0,
+      bestStreak: prefs.getInt('${prefix}_streak') ?? 0,
+      correctAnswers: prefs.getInt('${prefix}_correct') ?? 0,
+      totalQuestions: prefs.getInt('${prefix}_questions') ?? 0,
+    );
+  }
+
+  static Future<void> _saveCheckpoint(
+    SharedPreferences prefs,
+    String gameId,
+    int stage,
+    GameCheckpoint checkpoint,
+  ) async {
+    final prefix = 'gapino_${gameId}_checkpoint_${stage}';
+    await prefs.setInt('${prefix}_played', checkpoint.played);
+    await prefs.setInt('${prefix}_best', checkpoint.best);
+    await prefs.setInt('${prefix}_total', checkpoint.total);
+    await prefs.setInt('${prefix}_perfect', checkpoint.perfectRounds);
+    await prefs.setInt('${prefix}_streak', checkpoint.bestStreak);
+    await prefs.setInt('${prefix}_correct', checkpoint.correctAnswers);
+    await prefs.setInt('${prefix}_questions', checkpoint.totalQuestions);
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
@@ -248,14 +315,39 @@ class GameScore {
   static void recordGame(String gameId, int points, {int perfectRounds = 0, int bestStreak = 0, int correctAnswers = 0, int totalQuestions = 0}) {
     if (gameId != 'mind_room' && gameId != 'brain_arena') return;
     final current = gameProgress.value[gameId] ?? const GameProgress();
+    final nextPlayed = current.played + 1;
+    final nextBest = max(current.best, points);
+    final nextTotal = current.total + points;
+    final nextPerfect = current.perfectRounds + perfectRounds;
+    final nextStreak = max(current.bestStreak, bestStreak);
+    final nextCorrect = current.correctAnswers + correctAnswers;
+    final nextQuestions = current.totalQuestions + totalQuestions;
+    GameCheckpoint? stageFive = current.stageFiveCheckpoint;
+    GameCheckpoint? stageTen = current.stageTenCheckpoint;
+    if (stageFive == null && current.played < 10 && nextPlayed >= 10) {
+      stageFive = GameCheckpoint(
+        played: nextPlayed, best: nextBest, total: nextTotal,
+        perfectRounds: nextPerfect, bestStreak: nextStreak,
+        correctAnswers: nextCorrect, totalQuestions: nextQuestions,
+      );
+    }
+    if (stageTen == null && current.played < 35 && nextPlayed >= 35) {
+      stageTen = GameCheckpoint(
+        played: nextPlayed, best: nextBest, total: nextTotal,
+        perfectRounds: nextPerfect, bestStreak: nextStreak,
+        correctAnswers: nextCorrect, totalQuestions: nextQuestions,
+      );
+    }
     final updated = GameProgress(
-      played: current.played + 1,
-      best: max(current.best, points),
-      total: current.total + points,
-      perfectRounds: current.perfectRounds + perfectRounds,
-      bestStreak: max(current.bestStreak, bestStreak),
-      correctAnswers: current.correctAnswers + correctAnswers,
-      totalQuestions: current.totalQuestions + totalQuestions,
+      played: nextPlayed,
+      best: nextBest,
+      total: nextTotal,
+      perfectRounds: nextPerfect,
+      bestStreak: nextStreak,
+      correctAnswers: nextCorrect,
+      totalQuestions: nextQuestions,
+      stageFiveCheckpoint: stageFive,
+      stageTenCheckpoint: stageTen,
     );
     gameProgress.value = {...gameProgress.value, gameId: updated};
     SharedPreferences.getInstance().then((prefs) async {
@@ -266,6 +358,12 @@ class GameScore {
       await prefs.setInt('gapino_${gameId}_streak', updated.bestStreak);
       await prefs.setInt('gapino_${gameId}_correct', updated.correctAnswers);
       await prefs.setInt('gapino_${gameId}_questions', updated.totalQuestions);
+      if (current.stageFiveCheckpoint == null && stageFive != null) {
+        await _saveCheckpoint(prefs, gameId, 5, stageFive!);
+      }
+      if (current.stageTenCheckpoint == null && stageTen != null) {
+        await _saveCheckpoint(prefs, gameId, 10, stageTen!);
+      }
     });
     add(points);
   }
@@ -709,7 +807,13 @@ Widget _gameProgressRow(String title, GameProgress progress) {
     Text('دقت تجمعی: ${progress.totalQuestions == 0 ? '—' : '${(progress.correctAnswers * 100 / progress.totalQuestions).round()}٪'}  •  پاسخ درست: ${progress.correctAnswers}/${progress.totalQuestions}',
       style: const TextStyle(color: Colors.white54, fontSize: 11)),
     const SizedBox(height: 3),
-    Text('ایستگاه ۵: ${progress.played >= 15 ? 'تکمیل‌شده' : 'در مسیر'}  •  ایستگاه ۱۰: ${progress.played >= 40 ? 'تکمیل‌شده' : 'در مسیر'}',
+    Text('ایستگاه ۵: ${progress.stageFiveCheckpoint == null ? 'در مسیر' : 'ثبت شد'}  •  ایستگاه ۱۰: ${progress.stageTenCheckpoint == null ? 'در مسیر' : 'ثبت شد'}',
+      style: const TextStyle(color: Colors.white54, fontSize: 11)),
+    if (progress.stageFiveCheckpoint != null) Text(
+      'گزارش ایستگاه ۵: ${progress.stageFiveCheckpoint!.played} دور • ${progress.stageFiveCheckpoint!.total} امتیاز • دقت ${progress.stageFiveCheckpoint!.accuracyPercent}٪',
+      style: const TextStyle(color: Colors.white54, fontSize: 11)),
+    if (progress.stageTenCheckpoint != null) Text(
+      'گزارش ایستگاه ۱۰: ${progress.stageTenCheckpoint!.played} دور • ${progress.stageTenCheckpoint!.total} امتیاز • دقت ${progress.stageTenCheckpoint!.accuracyPercent}٪',
       style: const TextStyle(color: Colors.white54, fontSize: 11)),
     const SizedBox(height: 3),
     Text('دور بی‌نقص: ${progress.perfectRounds}  •  بهترین پاسخ پیاپی: ${progress.bestStreak}',

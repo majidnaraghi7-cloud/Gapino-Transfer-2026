@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 const _mindPanel = Color(0xCC1A1416);
 class _MindQuestion {
   const _MindQuestion(this.prompt, this.options, this.answer, this.explanation, {this.stage = 1});
@@ -401,6 +402,67 @@ List<_MindQuestion> _generateEndlessQuestions({
   return questions;
 }
 
+
+Future<List<_MindQuestion>> _loadStageQuestions({
+  required int stage,
+  required bool opponentMode,
+}) async {
+  final bank = opponentMode ? _brainQuestions : _mindQuestions;
+  final fixed = bank.where((question) => question.stage == stage).toList();
+  if (fixed.isNotEmpty) {
+    fixed.shuffle(Random());
+    return fixed;
+  }
+
+  final prefs = await SharedPreferences.getInstance();
+  final historyKey = opponentMode
+      ? 'gapino_brain_arena_endless_recent'
+      : 'gapino_mind_room_endless_recent';
+  final recent = prefs.getStringList(historyKey) ?? <String>[];
+  final recentSet = recent.toSet();
+  final selected = <_MindQuestion>[];
+  final selectedPrompts = <String>{};
+
+  for (var attempt = 0; attempt < 16 && selected.length < 8; attempt++) {
+    final batch = _generateEndlessQuestions(
+      stage: stage,
+      opponentMode: opponentMode,
+    );
+    for (final question in batch) {
+      if (!recentSet.contains(question.prompt) &&
+          selectedPrompts.add(question.prompt)) {
+        selected.add(question);
+        if (selected.length == 8) break;
+      }
+    }
+  }
+
+  // The fallback only applies if a random template combination collides;
+  // it still keeps the round valid and avoids duplicate prompts in this round.
+  for (var attempt = 0; attempt < 8 && selected.length < 8; attempt++) {
+    for (final question in _generateEndlessQuestions(
+      stage: stage,
+      opponentMode: opponentMode,
+    )) {
+      if (!recentSet.contains(question.prompt) &&
+          selectedPrompts.add(question.prompt)) selected.add(question);
+      if (selected.length == 8) break;
+    }
+  }
+
+  final result = selected.take(8).toList();
+  final updatedHistory = <String>[...recent, ...result.map((q) => q.prompt)];
+  await prefs.setStringList(
+    historyKey,
+    updatedHistory.length > 40
+        ? updatedHistory.sublist(updatedHistory.length - 40)
+        : updatedHistory,
+  );
+  result.shuffle(Random());
+  return result;
+}
+
+
 int _opponentAccuracyForStage(int stage) {
   const values = [35, 45, 55, 65, 75, 78, 80, 82, 84, 86];
   if (stage <= values.length) return values[stage - 1];
@@ -788,19 +850,46 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
   int _streak = 0, _bestStreak = 0;
   int? _selected, _opponentChoice;
   bool? _opponentCorrect;
-  bool _timedOut = false, _finished = false, _saved = false, _started = false;
+  bool _timedOut = false, _finished = false, _saved = false, _started = false, _loadingQuestions = true;
+  int _comebackBonusTotal = 0;
 
   _MindQuestion get _question => _questions[_index];
 
   @override
   void initState() {
     super.initState();
-    _questions = _stageQuestions()..shuffle(Random());
+    _prepareQuestions();
   }
 
-  List<_MindQuestion> _stageQuestions() {
-    final available = _brainQuestions.where((question) => question.stage == widget.stage).toList();
-    return available.isNotEmpty ? available : _generateEndlessQuestions(stage: widget.stage, opponentMode: true);
+  Future<void> _prepareQuestions({bool startAfterLoad = false}) async {
+    List<_MindQuestion> questions;
+    try {
+      questions = await _loadStageQuestions(stage: widget.stage, opponentMode: true);
+    } catch (_) {
+      questions = _generateEndlessQuestions(stage: widget.stage, opponentMode: true);
+    }
+    if (!mounted) return;
+    setState(() {
+      _questions = questions;
+      _index = 0;
+      _remaining = _secondsPerQuestion;
+      _score = 0;
+      _opponentScore = 0;
+      _correctCount = 0;
+      _speedBonusTotal = 0;
+      _comebackBonusTotal = 0;
+      _streak = 0;
+      _bestStreak = 0;
+      _selected = null;
+      _opponentChoice = null;
+      _opponentCorrect = null;
+      _timedOut = false;
+      _finished = false;
+      _saved = false;
+      _started = startAfterLoad;
+      _loadingQuestions = false;
+    });
+    if (startAfterLoad) _startClock();
   }
 
   void _beginDuel() {
@@ -846,10 +935,15 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
     setState(() {
       _selected = choice;
       _resolveOpponent();
+      final wasBehind = _score < _opponentScore;
       if (choice == _question.answer) {
         final speedBonus = min(_remaining, _maxSpeedBonus);
         _score += 10 + speedBonus;
         _speedBonusTotal += speedBonus;
+        if (widget.stage >= 8 && wasBehind) {
+          _score += 3;
+          _comebackBonusTotal += 3;
+        }
         _correctCount++;
         _streak++;
         if (_streak > _bestStreak) _bestStreak = _streak;
@@ -890,24 +984,8 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
 
   void _restart() {
     _timer?.cancel();
-    setState(() {
-      _questions = _stageQuestions()..shuffle(Random());
-      _index = 0;
-      _score = 0;
-      _opponentScore = 0;
-      _correctCount = 0;
-      _speedBonusTotal = 0;
-      _streak = 0;
-      _bestStreak = 0;
-      _selected = null;
-      _opponentChoice = null;
-      _opponentCorrect = null;
-      _timedOut = false;
-      _finished = false;
-      _started = true;
-      _saved = false;
-      _startClock();
-    });
+    setState(() => _loadingQuestions = true);
+    _prepareQuestions(startAfterLoad: true);
   }
 
   @override
@@ -918,12 +996,15 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loadingQuestions) return const Center(child: CircularProgressIndicator());
     final accent = Theme.of(context).colorScheme.primary;
     final resolved = _selected != null || _timedOut;
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text('دوئل سرعت', style: TextStyle(color: accent, fontSize: 23, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
-      const Text('برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز دارد؛ پاداش سرعت در مراحل ابتدایی حداکثر ۵ و از مرحلهٔ ۷ به بعد حداکثر ۲ امتیاز است.',
+      Text(widget.stage >= 8
+        ? 'برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز دارد؛ پاداش سرعت حداکثر ۲ است. اگر عقب باشی و پاسخ درست بدهی، ۳ امتیاز جبرانی می‌گیری.'
+        : 'برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز دارد؛ پاداش سرعت در مراحل ابتدایی حداکثر ۵ و از مرحلهٔ ۷ به بعد حداکثر ۲ امتیاز است.',
         style: TextStyle(color: Colors.white70, height: 1.6)),
       const SizedBox(height: 8),
       Container(
@@ -1009,6 +1090,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
             Text('حداکثر امتیاز ممکن: ${_questions.length * 15}', style: const TextStyle(color: Colors.white54, fontSize: 12)),
             Text('امتیاز حریف تمرینی: $_opponentScore', style: const TextStyle(color: Colors.lightBlueAccent)),
             Text('پاسخ درست: $_correctCount از ${_questions.length}', style: const TextStyle(color: Colors.white70)),
+            Text('پاداش سرعت: +$_speedBonusTotal  •  امتیاز جبرانی: +$_comebackBonusTotal', style: const TextStyle(color: Colors.white70)),
             Text('بهترین زنجیره: $_bestStreak', style: const TextStyle(color: Colors.white60)),
             if (_correctCount == _questions.length)
               const Padding(padding: EdgeInsets.only(top: 8),
@@ -1028,16 +1110,50 @@ class _QuizExperience extends StatefulWidget {
 }
 class _QuizExperienceState extends State<_QuizExperience> {
   int _index=0, _score=0, _opponentScore=0, _currentStreak=0, _bestStreak=0;
+  int _correctCount = 0, _comebackBonusTotal = 0, _lastComebackBonus = 0;
   int? _selected;
   bool? _opponentAnsweredCorrectly;
   int? _opponentChoice;
-  bool _finished=false, _saved=false;
+  bool _finished=false, _saved=false, _loadingQuestions=true;
   late List<_MindQuestion> _roundQuestions;
 
   @override
   void initState() {
     super.initState();
-    _roundQuestions = _questionsForStage(widget.stage)..shuffle(Random());
+    _prepareQuestions();
+  }
+
+  Future<void> _prepareQuestions() async {
+    List<_MindQuestion> questions;
+    try {
+      questions = await _loadStageQuestions(
+        stage: widget.stage,
+        opponentMode: widget.opponentMode,
+      );
+    } catch (_) {
+      questions = _generateEndlessQuestions(
+        stage: widget.stage,
+        opponentMode: widget.opponentMode,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _roundQuestions = questions;
+      _index = 0;
+      _score = 0;
+      _opponentScore = 0;
+      _correctCount = 0;
+      _comebackBonusTotal = 0;
+      _lastComebackBonus = 0;
+      _currentStreak = 0;
+      _bestStreak = 0;
+      _selected = null;
+      _opponentAnsweredCorrectly = null;
+      _opponentChoice = null;
+      _finished = false;
+      _saved = false;
+      _loadingQuestions = false;
+    });
   }
 
   static const _stageNames = ['تازه‌وارد', 'آغازگر', 'پیگیر', 'ماهر', 'استاد', 'راهبردگر', 'تحلیلگر', 'استاد بزرگ', 'فرمانده ذهن', 'اسطوره'];
@@ -1053,11 +1169,6 @@ class _QuizExperienceState extends State<_QuizExperience> {
     'فرمانده ذهن: تحلیل چند داده و انتخاب نتیجهٔ ضروری.',
     'اسطوره: چالش نهایی چندمهارتی و استنتاج دقیق.',
   ];
-  List<_MindQuestion> _questionsForStage(int value) {
-    final bank = widget.opponentMode ? _brainQuestions : _mindQuestions;
-    final available = bank.where((question) => question.stage == value).toList();
-    return available.isNotEmpty ? available : _generateEndlessQuestions(stage: value, opponentMode: widget.opponentMode);
-  }
   _MindQuestion get _question => _roundQuestions[_index];
   String get _currentStageName => widget.stage <= _stageNames.length ? _stageNames[widget.stage - 1] : 'مسیر بی‌پایان';
   String get _currentStageDescription => widget.stage <= _stageDescriptions.length ? _stageDescriptions[widget.stage - 1] : 'مسیر بی‌پایان: مرحلهٔ ' + _faNumber(widget.stage - 10) + ' با پرسش‌های تازه و متغیر.';
@@ -1065,49 +1176,47 @@ class _QuizExperienceState extends State<_QuizExperience> {
     if (_selected!=null || _finished) return;
     final opponentChance = _opponentAccuracyForStage(widget.stage);
     setState(() {
-      _selected=choice;
-      if(choice==_question.answer) { _score+=10; _currentStreak++; if(_currentStreak>_bestStreak) _bestStreak=_currentStreak; }
-      else { _currentStreak=0; }
-      if(widget.opponentMode) {
+      _selected = choice;
+      _lastComebackBonus = 0;
+      if (widget.opponentMode) {
         final rivalIsCorrect = Random().nextInt(100) < opponentChance;
         _opponentAnsweredCorrectly = rivalIsCorrect;
         if (rivalIsCorrect) {
           _opponentChoice = _question.answer;
           _opponentScore += 10;
         } else {
-          final wrongChoices = List<int>.generate(_question.options.length, (i) => i)..remove(_question.answer);
+          final wrongChoices = List<int>.generate(_question.options.length, (i) => i)
+            ..remove(_question.answer);
           _opponentChoice = wrongChoices[Random().nextInt(wrongChoices.length)];
         }
+      }
+      final wasBehind = widget.opponentMode && _score < _opponentScore;
+      if (choice == _question.answer) {
+        _score += 10;
+        _correctCount++;
+        if (widget.opponentMode && widget.stage >= 8 && wasBehind) {
+          _score += 3;
+          _comebackBonusTotal += 3;
+          _lastComebackBonus = 3;
+        }
+        _currentStreak++;
+        if (_currentStreak > _bestStreak) _bestStreak = _currentStreak;
+      } else {
+        _currentStreak = 0;
       }
     });
   }
   void _next() {
     if(_selected==null) return;
-    if(_index==_roundQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score, _score == _roundQuestions.length * 10 ? 1 : 0, _bestStreak, _score ~/ 10, _roundQuestions.length);} }
+    if(_index==_roundQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score, _correctCount == _roundQuestions.length ? 1 : 0, _bestStreak, _correctCount, _roundQuestions.length);} }
     else { setState((){_index++;_selected=null;_opponentAnsweredCorrectly=null;_opponentChoice=null;}); }
   }
   void _restart() {
-    final previousOpening = _roundQuestions.first;
-    final nextRound = _questionsForStage(widget.stage)..shuffle(Random());
-    if (nextRound.length > 1 && identical(nextRound.first, previousOpening)) {
-      nextRound[0] = nextRound[1];
-      nextRound[1] = previousOpening;
-    }
-    setState(() {
-      _roundQuestions = nextRound;
-      _index = 0;
-      _score = 0;
-      _opponentScore = 0;
-      _currentStreak = 0;
-      _bestStreak = 0;
-      _selected = null;
-      _opponentAnsweredCorrectly = null;
-      _opponentChoice = null;
-      _finished = false;
-      _saved = false;
-    });
+    setState(() => _loadingQuestions = true);
+    _prepareQuestions();
   }
   @override Widget build(BuildContext context) {
+    if (_loadingQuestions) return const Center(child: CircularProgressIndicator());
     final accent = Theme.of(context).colorScheme.primary;
     final total=_roundQuestions.length*10;
     return Container(color:Colors.transparent,child:ListView(padding:const EdgeInsets.all(16),children:[
@@ -1147,7 +1256,7 @@ class _QuizExperienceState extends State<_QuizExperience> {
             child:Row(children:[Expanded(child:Text(_question.options[i],style:const TextStyle(fontSize:16))),if(_selected!=null&&correct)const Icon(Icons.check_circle,color:Colors.greenAccent),if(chosen&&!correct)const Icon(Icons.cancel,color:Colors.redAccent)]),
           ));
         }),
-        if(_selected!=null)Container(margin:const EdgeInsets.only(top:6),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.06),borderRadius:BorderRadius.circular(12)),child:Text(_question.explanation,style:const TextStyle(color:Colors.white70,height:1.6))),
+        if(_selected!=null)Container(margin:const EdgeInsets.only(top:6),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.06),borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(_question.explanation,style:const TextStyle(color:Colors.white70,height:1.6)),if(_lastComebackBonus>0)const Padding(padding:EdgeInsets.only(top:6),child:Text('پاداش بازگشت: +۳ امتیاز',style:TextStyle(color:Colors.greenAccent,fontWeight:FontWeight.bold)))])),
         const SizedBox(height:14),SizedBox(width:double.infinity,child:FilledButton(onPressed:_selected==null?null:_next,child:Text(_index==_roundQuestions.length-1?'نمایش نتیجه':'پرسش بعدی'))),
       ] else ...[
         Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:_mindPanel,borderRadius:BorderRadius.circular(20),border:Border.all(color:accent.withValues(alpha:.4))),child:Column(children:[
@@ -1155,9 +1264,10 @@ class _QuizExperienceState extends State<_QuizExperience> {
           Text(widget.opponentMode?(_score>_opponentScore?'این دور را بردی!':_score==_opponentScore?'این دور مساوی شد.':'حریف این دور جلو افتاد'):'تمرین به پایان رسید',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:accent)),
           const SizedBox(height:12),Text('امتیاز تو: $_score از $total',style:const TextStyle(fontSize:17)),
           if(widget.opponentMode)Text('امتیاز حریف تمرینی سطح ${widget.stage}: $_opponentScore',style:const TextStyle(color:Colors.lightBlueAccent)),
-          const SizedBox(height:8),Text('پاسخ درست: ${_score~/10} از ${_roundQuestions.length}',style:const TextStyle(color:Colors.white70)),
+          if(widget.opponentMode && _comebackBonusTotal > 0) Text('پاداش جبرانی: +$_comebackBonusTotal',style:const TextStyle(color:Colors.greenAccent)),
+          const SizedBox(height:8),Text('پاسخ درست: $_correctCount از ${_roundQuestions.length}',style:const TextStyle(color:Colors.white70)),
           const SizedBox(height:5),Text('بهترین پاسخ پیاپی: $_bestStreak',style:const TextStyle(color:Colors.white60)),
-          if(_score == total) const Padding(padding:EdgeInsets.only(top:8),child:Text('⭐ دور بی‌نقص!',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold))),
+          if(_correctCount == _roundQuestions.length) const Padding(padding:EdgeInsets.only(top:8),child:Text('⭐ دور بی‌نقص!',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold))),
         ])),
         const SizedBox(height:16),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_restart,icon:const Icon(Icons.refresh),label:const Text('شروع دوباره'))),
       ],
