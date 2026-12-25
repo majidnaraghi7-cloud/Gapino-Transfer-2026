@@ -192,6 +192,31 @@ class _GapinoParticlePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+
+    // Slow, multi-hue ambient lights add color independent of the active page theme.
+    // They are painted behind content and particles, so text and controls stay clear.
+    const lightPalette = <Color>[
+      Color(0xFF20D9E8),
+      Color(0xFF756BFF),
+      Color(0xFFFF4FA3),
+      Color(0xFFFFB347),
+      Color(0xFF65E6A5),
+      Color(0xFF438CFF),
+    ];
+    final lightGlow = Paint()
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 58);
+    final phase = progress * math.pi * 2;
+    for (var i = 0; i < lightPalette.length; i++) {
+      final angle = phase * 0.34 + i * (math.pi * 2 / lightPalette.length);
+      final x = size.width * (0.5 + math.cos(angle) * 0.37);
+      final y = size.height * (0.5 + math.sin(angle * 0.83 + i) * 0.34);
+      final pulse = 0.5 + 0.5 * math.sin(phase * 0.55 + i * 1.2);
+      final radius = math.min(size.width, size.height) * (0.16 + pulse * 0.045);
+      lightGlow.color = lightPalette[i].withValues(alpha: 0.075 + pulse * 0.045);
+      canvas.drawCircle(Offset(x, y), radius, lightGlow);
+    }
+
     final dot = Paint()..style = PaintingStyle.fill;
     final glow = Paint()..style = PaintingStyle.fill..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
     final phase = progress * math.pi * 2;
