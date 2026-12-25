@@ -157,7 +157,9 @@ func _home_page() -> void:
  for i in range(quick.size()):
   var x := -2.25 + float(i) * 1.5
   _button(Vector3(x, -0.78, 0.1), Vector2(1.34, 0.9), quick[i][0], quick[i][1], quick[i][2], 0.15)
- _text(Vector3(0, -1.72, 0.3), "پیام‌ها  •  دستاوردها  •  پشتیبانی", 0.15, WHITE)
+ _button(Vector3(-1.88, -1.72, 0.42), Vector2(1.62, 0.42), "پیام‌ها", "messages", PINK, 0.14)
+ _button(Vector3(0, -1.72, 0.42), Vector2(1.62, 0.42), "چالش روزانه", "daily_challenge", GOLD, 0.13)
+ _button(Vector3(1.88, -1.72, 0.42), Vector2(1.62, 0.42), "دانش", "knowledge", ORANGE, 0.14)
  _text(Vector3(0, -2.15, 0.3), "طراحی سه‌بعدی | تجربه‌ای یکپارچه", 0.13, GOLD)
 
 func _home_city_backdrop() -> void:
@@ -522,6 +524,8 @@ func _activate(action: String) -> void:
   _dispatch_ui_action("games")
  elif action == "wallet" or action == "plans":
   _dispatch_ui_action("gold")
+ elif action in ["messages", "revenue", "dashboard", "daily_challenge", "knowledge"]:
+  _dispatch_ui_action(action)
  elif action == "market":
   _show_notice("بازارچه", "ثبت و مدیریت آگهی‌ها هنوز به سرویس اصلی متصل نشده است.")
  elif action == "language":
