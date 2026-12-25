@@ -5,6 +5,10 @@ extends Node3D
 
 var camera: Camera3D
 var hud: CanvasLayer
+var top_bar: ColorRect
+var heading_label: Label
+var creator_label: Label
+var case_board_button: Button
 var status_label: Label
 var detail_label: Label
 var count_label: Label
@@ -79,6 +83,8 @@ func _ready() -> void:
 	_build_interview_panel()
 	_build_case_board()
 	_build_verdict_panel()
+	get_viewport().size_changed.connect(_layout_responsive_hud)
+	_layout_responsive_hud()
 	_build_evidence()
 	_build_suspects()
 	_load_case_progress()
@@ -158,35 +164,35 @@ func _build_camera() -> void:
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	add_child(hud)
-	var top := ColorRect.new()
-	top.position = Vector2(0,0)
-	top.size = Vector2(900,76)
-	top.color = Color(0.035,0.045,0.065,0.88)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(top)
-	var heading := Label.new()
-	heading.text = "پرونده مرموز  /  اتاق شماره ۱۳  •  مرحله %d" % stage_number
-	heading.position = Vector2(20,12)
-	heading.add_theme_font_size_override("font_size",24)
-	heading.add_theme_color_override("font_color",Color(0.94,0.78,0.48))
-	heading.add_theme_color_override("font_shadow_color",Color(0.0,0.0,0.0,0.85))
-	heading.add_theme_constant_override("shadow_offset_x",2)
-	heading.add_theme_constant_override("shadow_offset_y",2)
-	heading.size = Vector2(650,34)
-	hud.add_child(heading)
-	var creator := Label.new()
-	creator.text = "Majid Naraghizadeh"
-	creator.position = Vector2(650,10)
-	creator.size = Vector2(235,24)
-	creator.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	creator.add_theme_font_size_override("font_size",12)
-	creator.add_theme_color_override("font_color",Color(0.88,0.72,0.46))
-	hud.add_child(creator)
+	top_bar = ColorRect.new()
+	top_bar.position = Vector2(0,0)
+	top_bar.size = Vector2(900,76)
+	top_bar.color = Color(0.035,0.045,0.065,0.88)
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(top_bar)
+	heading_label = Label.new()
+	heading_label.text = "پرونده مرموز  /  اتاق شماره ۱۳  •  مرحله %d" % stage_number
+	heading_label.position = Vector2(20,12)
+	heading_label.add_theme_font_size_override("font_size",24)
+	heading_label.add_theme_color_override("font_color",Color(0.94,0.78,0.48))
+	heading_label.add_theme_color_override("font_shadow_color",Color(0.0,0.0,0.0,0.85))
+	heading_label.add_theme_constant_override("shadow_offset_x",2)
+	heading_label.add_theme_constant_override("shadow_offset_y",2)
+	heading_label.size = Vector2(250,34)
+	hud.add_child(heading_label)
+	creator_label = Label.new()
+	creator_label.text = "Majid Naraghizadeh"
+	creator_label.position = Vector2(285,10)
+	creator_label.size = Vector2(235,24)
+	creator_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	creator_label.add_theme_font_size_override("font_size",12)
+	creator_label.add_theme_color_override("font_color",Color(0.88,0.72,0.46))
+	hud.add_child(creator_label)
 	count_label = Label.new()
 	count_label.position = Vector2(20,43)
 	count_label.add_theme_font_size_override("font_size",16)
 	count_label.add_theme_color_override("font_color",Color(0.82,0.86,0.92))
-	count_label.size = Vector2(420,26)
+	count_label.size = Vector2(500,26)
 	hud.add_child(count_label)
 	var reticle := Label.new()
 	reticle.text = "+"
@@ -207,7 +213,7 @@ func _build_hud() -> void:
 	detail_label = Label.new()
 	detail_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	detail_label.position = Vector2(22,-100)
-	detail_label.size = Vector2(850,82)
+	detail_label.size = Vector2(-44,82)
 	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail_label.add_theme_font_size_override("font_size",18)
 	detail_label.add_theme_color_override("font_color",Color(0.9,0.92,0.96))
@@ -223,6 +229,38 @@ func _build_hud() -> void:
 	hud.add_child(status_label)
 
  
+
+func _layout_responsive_hud() -> void:
+	# Fit the investigation HUD and all modal panels to the actual phone viewport.
+	var viewport_size := get_viewport().get_visible_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	if is_instance_valid(top_bar):
+		top_bar.size = Vector2(viewport_size.x, 76.0)
+	if is_instance_valid(heading_label):
+		heading_label.size = Vector2(maxf(180.0, viewport_size.x - 290.0), 34.0)
+	if is_instance_valid(creator_label):
+		creator_label.position = Vector2(viewport_size.x - 255.0, 10.0)
+	if is_instance_valid(count_label):
+		count_label.size = Vector2(maxf(180.0, viewport_size.x - 40.0), 26.0)
+	if is_instance_valid(detail_label):
+		detail_label.size = Vector2(-44.0, 82.0)
+	if is_instance_valid(case_board_button):
+		case_board_button.position = Vector2(-236.0, 58.0)
+	var interview_size := Vector2(minf(660.0, viewport_size.x - 32.0), minf(350.0, viewport_size.y - 180.0))
+	if is_instance_valid(interview_panel):
+		interview_panel.size = interview_size
+		interview_panel.position = -interview_size * 0.5
+	var board_size := Vector2(minf(680.0, viewport_size.x - 32.0), minf(440.0, viewport_size.y - 150.0))
+	if is_instance_valid(case_board_panel):
+		case_board_panel.size = board_size
+		case_board_panel.position = -board_size * 0.5
+	var verdict_size := Vector2(minf(620.0, viewport_size.x - 32.0), minf(380.0, viewport_size.y - 150.0))
+	if is_instance_valid(verdict_panel):
+		verdict_panel.size = verdict_size
+		verdict_panel.position = -verdict_size * 0.5
+
+
 func _build_interview_panel() -> void:
 	interview_panel = PanelContainer.new()
 	interview_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -392,13 +430,13 @@ func _open_interview(suspect_id: String) -> void:
 
 
 func _build_case_board() -> void:
-	var open_button := Button.new()
-	open_button.text = "تخته پرونده"
-	open_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	open_button.position = Vector2(-238, 58)
-	open_button.size = Vector2(220, 42)
-	open_button.pressed.connect(_show_case_board)
-	hud.add_child(open_button)
+	case_board_button = Button.new()
+	case_board_button.text = "تخته پرونده"
+	case_board_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	case_board_button.position = Vector2(-238, 58)
+	case_board_button.size = Vector2(220, 42)
+	case_board_button.pressed.connect(_show_case_board)
+	hud.add_child(case_board_button)
 	case_board_panel = PanelContainer.new()
 	case_board_panel.set_anchors_preset(Control.PRESET_CENTER)
 	case_board_panel.position = Vector2(-340, -220)
@@ -408,10 +446,10 @@ func _build_case_board() -> void:
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 12)
 	case_board_panel.add_child(layout)
-	var heading := Label.new()
-	heading.text = "تخته پرونده — اتاق شماره ۱۳"
-	heading.add_theme_font_size_override("font_size", 24)
-	heading.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
+	heading_label = Label.new()
+	heading_label.text = "تخته پرونده — اتاق شماره ۱۳"
+	heading_label.add_theme_font_size_override("font_size", 24)
+	heading_label.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
 	layout.add_child(heading)
 	case_board_label = Label.new()
 	case_board_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -565,10 +603,10 @@ func _build_verdict_panel() -> void:
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 12)
 	verdict_panel.add_child(layout)
-	var heading := Label.new()
-	heading.text = "جمع‌بندی پرونده و صدور حکم"
-	heading.add_theme_font_size_override("font_size", 23)
-	heading.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
+	heading_label = Label.new()
+	heading_label.text = "جمع‌بندی پرونده و صدور حکم"
+	heading_label.add_theme_font_size_override("font_size", 23)
+	heading_label.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
 	layout.add_child(heading)
 	verdict_result = Label.new()
 	verdict_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
