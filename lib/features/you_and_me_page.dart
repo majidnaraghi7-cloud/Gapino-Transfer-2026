@@ -223,7 +223,13 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       return;
     }
     if (_savingStoryChanges) return;
-    final next = <String>[normalizedStory, ..._localStories].take(30).toList();
+    if (_localStories.length >= 30) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('ظرفیت ۳۰ استوری محلی تکمیل شده است؛ ابتدا یکی از استوری‌های قبلی را حذف کن.'),
+      ));
+      return;
+    }
+    final next = <String>[normalizedStory, ..._localStories];
     setState(() => _savingStoryChanges = true);
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -614,6 +620,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         const SizedBox(height: 18),
         Row(children: [
           const Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
+          const SizedBox(width: 7),
+          Text('${_localStories.length}/۳۰ محلی',
+            style: const TextStyle(color: Colors.white38, fontSize: 10)),
           const Spacer(),
           if (_localStories.isNotEmpty)
             TextButton(
