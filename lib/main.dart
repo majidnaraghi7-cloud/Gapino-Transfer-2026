@@ -2752,13 +2752,55 @@ class GoldRewardsPage extends StatelessWidget {
             const Text('هنوز آیتمی باز نکرده‌ای؛ می‌توانی از فروشگاه آیتم‌های دلخواهت را انتخاب کنی.',
               style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.5))
           else
-            Wrap(spacing: 7, runSpacing: 7, children: ownedItems.map((item) => Chip(
-              avatar: Icon(item.icon, size: 17, color: gold),
-              label: Text(item.title, style: const TextStyle(fontSize: 11)),
-              visualDensity: VisualDensity.compact,
-              side: BorderSide(color: gold.withValues(alpha: .28)),
-              backgroundColor: const Color(0xFF211B20),
-            )).toList()),
+            Column(children: ownedItems.map((item) {
+              final isFrame = item.id.startsWith('frame_');
+              final isBadge = item.id.startsWith('badge_');
+              final ValueListenable<String?> equippedValue = isFrame
+                  ? GameScore.equippedFrame
+                  : isBadge ? GameScore.equippedBadge : GameScore.equippedCosmetic;
+              return ValueListenableBuilder<String?>(
+                valueListenable: equippedValue,
+                builder: (context, equippedId, _) {
+                  final isEquipped = equippedId == item.id;
+                  return Container(
+                    margin: const EdgeInsets.only(top: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF211B20),
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: isEquipped ? gold : gold.withValues(alpha: .20),
+                      ),
+                    ),
+                    child: ListTile(
+                      dense: true,
+                      leading: Icon(item.icon, color: gold),
+                      title: Text(item.title, style: const TextStyle(fontSize: 12)),
+                      subtitle: Text(
+                        isEquipped ? 'اکنون روی پروفایل فعال است'
+                            : isFrame ? 'قاب پروفایل'
+                                : isBadge ? 'نشان پروفایل' : 'عنوان نمایشی',
+                        style: TextStyle(
+                          color: isEquipped ? gold : Colors.white54,
+                          fontSize: 10,
+                        ),
+                      ),
+                      trailing: TextButton(
+                        onPressed: () {
+                          if (isFrame) {
+                            GameScore.equipProfileStyle('frame', isEquipped ? null : item.id);
+                          } else if (isBadge) {
+                            GameScore.equipProfileStyle('badge', isEquipped ? null : item.id);
+                          } else {
+                            GameScore.equipCosmetic(isEquipped ? null : item.id);
+                          }
+                        },
+                        child: Text(isEquipped ? 'برداشتن' : 'فعال‌سازی'),
+                      ),
+                    ),
+                  );
+                },
+              );
+            }).toList()),
         ]);
       },
     )),
