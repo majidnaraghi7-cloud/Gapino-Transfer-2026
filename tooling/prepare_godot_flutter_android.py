@@ -164,6 +164,13 @@ if "gapino/godot" not in source:
                     resetGapinoGame()
                     result.success(true)
                 }
+                "showHome" -> {
+                    ensureHomeSurface()
+                    supportFragmentManager.findFragmentByTag("gapino_godot_home")?.let {
+                        supportFragmentManager.beginTransaction().show(it).commit()
+                    }
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -240,6 +247,19 @@ if "gapino/godot" not in source:
                     runOnUiThread {
                         gapinoChannel?.invokeMethod("gameBridgeError", message)
                     }
+                },
+                { action ->
+                    runOnUiThread {
+                        val allowed = setOf("messages", "games", "gold", "profile", "revenue", "dashboard", "daily_challenge", "knowledge", "about")
+                        if (action in allowed) {
+                            supportFragmentManager.findFragmentByTag("gapino_godot_home")?.let {
+                                supportFragmentManager.beginTransaction().hide(it).commit()
+                            }
+                            gapinoChannel?.invokeMethod("uiAction", action)
+                        } else {
+                            gapinoChannel?.invokeMethod("uiActionRejected", action)
+                        }
+                    }
                 }
             )
         }
@@ -252,7 +272,8 @@ class GapinoHostPlugin(
     private val launchConfigJson: String,
     private val onResult: (String) -> Unit,
     private val onExit: () -> Unit,
-    private val onError: (String) -> Unit
+    private val onError: (String) -> Unit,
+    private val onUiAction: (String) -> Unit
 ) : GodotPlugin(godot) {
     override fun getPluginName() = "GapinoHostPlugin"
 
@@ -272,6 +293,12 @@ class GapinoHostPlugin(
     @UsedByGodot
     fun reportBridgeError(message: String) {
         onError(message)
+    }
+
+    @UsedByGodot
+    fun dispatchUiAction(action: String) {
+        val allowed = setOf("messages", "games", "gold", "profile", "revenue", "dashboard", "daily_challenge", "knowledge", "about")
+        if (action in allowed) onUiAction(action) else onError("Rejected UI action: " + action)
     }
 
     @UsedByGodot
