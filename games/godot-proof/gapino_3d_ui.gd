@@ -420,6 +420,14 @@ func _card(pos: Vector3, size: Vector2, color: Color, edge: Color) -> void:
  highlight.position = pos + Vector3(0, size.y * 0.5 - 0.055, 0.095)
  highlight.material_override = _material(edge.lightened(0.2), 0.78, 0.2)
  ui_root.add_child(highlight)
+ # Fine metallic rails reinforce the layered premium-card language while
+ # keeping the content area uncluttered and readable.
+ _panel(pos + Vector3(-size.x * 0.5 + 0.055, 0, 0.105),
+  Vector2(0.035, size.y * 0.62), edge.lightened(0.12), 0.022)
+ _panel(pos + Vector3(size.x * 0.5 - 0.055, size.y * 0.5 - 0.055, 0.105),
+  Vector2(0.16, 0.035), edge.lightened(0.24), 0.022)
+ _panel(pos + Vector3(-size.x * 0.5 + 0.16, -size.y * 0.5 + 0.045, 0.105),
+  Vector2(0.22, 0.025), edge.darkened(0.05), 0.018)
 
 func _panel(pos: Vector3, size: Vector2, color: Color, depth: float) -> void:
  var node := MeshInstance3D.new()
