@@ -442,13 +442,14 @@ class GameScore {
   }
 
   static Future<void> _queueProgressSave(
-    Future<void> Function(SharedPreferences) write,
-  ) {
+    Future<void> Function(SharedPreferences) write, {
+    bool clearWarningOnSuccess = false,
+  }) {
     final operation = _progressSaveQueue.then((_) async {
       try {
         final prefs = await SharedPreferences.getInstance();
         await write(prefs);
-        progressSaveWarning.value = false;
+        if (clearWarningOnSuccess) progressSaveWarning.value = false;
       } catch (_) {
         progressSaveWarning.value = true;
       }
@@ -476,7 +477,7 @@ class GameScore {
       if (results.any((saved) => !saved)) {
         throw Exception('one or more progress values were not saved');
       }
-    });
+    }, clearWarningOnSuccess: true);
   }
 
   static void recordGame(String gameId, int points, {int perfectRounds = 0, int bestStreak = 0, int correctAnswers = 0, int totalQuestions = 0}) {
