@@ -158,11 +158,19 @@ class _GapinoParticleLayerState extends State<_GapinoParticleLayer>
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: GapinoMotion.enabled,
     builder: (context, enabled, _) {
-      if (!enabled || !_motionAllowed) return CustomPaint(painter: _GapinoParticlePainter(progress: 0.12, color: widget.color));
-      return AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) => CustomPaint(
-          painter: _GapinoParticlePainter(progress: _controller.value, color: widget.color),
+      if (!enabled || !_motionAllowed) {
+        return RepaintBoundary(
+          child: CustomPaint(
+            painter: _GapinoParticlePainter(progress: 0.12, color: widget.color),
+          ),
+        );
+      }
+      return RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => CustomPaint(
+            painter: _GapinoParticlePainter(progress: _controller.value, color: widget.color),
+          ),
         ),
       );
     },
