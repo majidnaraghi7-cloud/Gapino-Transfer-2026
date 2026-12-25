@@ -1,6 +1,6 @@
 # Gapino Godot host integration — verified plan
 
-Status: first app-shell startup/lifecycle implementation committed; Android build and runtime validation are still pending.
+Status: app-shell startup/lifecycle split and first allowlisted Godot-to-Flutter navigation bridge are committed; Android build and runtime validation are still pending.
 
 ## Confirmed current architecture
 
