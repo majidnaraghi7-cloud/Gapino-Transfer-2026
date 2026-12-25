@@ -405,6 +405,17 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     super.dispose();
   }
 
+  Widget _profileMetric(IconData icon, String value, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, color: _gold, size: 15),
+      const SizedBox(width: 5),
+      Text(value, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+      const SizedBox(width: 4),
+      Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+    ],
+  );
+
   Widget _story(String label, Color color, {bool add = false}) => SizedBox(
     width: 72,
     child: InkWell(
@@ -602,6 +613,19 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
                   : const Icon(Icons.refresh_rounded, color: _gold, size: 20),
             ),
+          ]),
+        ),
+        Container(
+          margin: const EdgeInsets.only(top: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+          decoration: BoxDecoration(
+            color: _surface.withValues(alpha: .72),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: _gold.withValues(alpha: .16)),
+          ),
+          child: Wrap(spacing: 18, runSpacing: 7, children: [
+            _profileMetric(Icons.people_alt_outlined, '${_following.length}', 'دنبال‌شده'),
+            _profileMetric(Icons.auto_awesome_outlined, '${_localStories.length}/۳۰', 'استوری محلی'),
           ]),
         ),
         if (_profileLoadFailed)
