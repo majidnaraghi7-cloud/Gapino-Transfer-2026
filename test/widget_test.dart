@@ -389,8 +389,17 @@ void main() {
     );
     await ApiService.instance.restore();
 
-    await tester.tap(find.text('ذخیره پیش‌نویس'));
-    await tester.pumpAndSettle();
+    // The form is a scroll-controlled bottom sheet; after entering text
+    // and changing the active account, its submit action may be below the
+    // visible viewport. Bring it into view before tapping.
+    final saveDraftButton = find.text('ذخیره پیش‌نویس');
+    await tester.ensureVisible(saveDraftButton);
+    await tester.pump();
+    await tester.tap(saveDraftButton);
+    // GapinoAtmosphere includes a repeating visual animation, so
+    // pumpAndSettle() can wait forever even after the modal has closed.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
 
     final accountADrafts = jsonDecode(prefs.getString('gapino_ad_drafts_account-a')!) as List;
     expect(accountADrafts, hasLength(1));
