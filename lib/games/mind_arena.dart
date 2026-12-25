@@ -1218,7 +1218,6 @@ class _QuizExperienceState extends State<_QuizExperience> {
   @override Widget build(BuildContext context) {
     if (_loadingQuestions) return const Center(child: CircularProgressIndicator());
     final accent = Theme.of(context).colorScheme.primary;
-    final total=_roundQuestions.length*10;
     return Container(color:Colors.transparent,child:ListView(padding:const EdgeInsets.all(16),children:[
       Text(widget.title,style:TextStyle(color:accent,fontSize:24,fontWeight:FontWeight.w900)),
       const SizedBox(height:5),
@@ -1262,7 +1261,8 @@ class _QuizExperienceState extends State<_QuizExperience> {
         Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:_mindPanel,borderRadius:BorderRadius.circular(20),border:Border.all(color:accent.withValues(alpha:.4))),child:Column(children:[
           Icon(widget.opponentMode?Icons.emoji_events:Icons.psychology_alt,color:accent,size:54),const SizedBox(height:12),
           Text(widget.opponentMode?(_score>_opponentScore?'این دور را بردی!':_score==_opponentScore?'این دور مساوی شد.':'حریف این دور جلو افتاد'):'تمرین به پایان رسید',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:accent)),
-          const SizedBox(height:12),Text('امتیاز تو: $_score از $total',style:const TextStyle(fontSize:17)),
+          const SizedBox(height:12),Text('امتیاز تو: $_score',style:const TextStyle(fontSize:17)),
+          if(widget.opponentMode && _comebackBonusTotal > 0)Text('پاداش جبرانی: +$_comebackBonusTotal',style:const TextStyle(color:Colors.greenAccent)),
           if(widget.opponentMode)Text('امتیاز حریف تمرینی سطح ${widget.stage}: $_opponentScore',style:const TextStyle(color:Colors.lightBlueAccent)),
           if(widget.opponentMode && _comebackBonusTotal > 0) Text('پاداش جبرانی: +$_comebackBonusTotal',style:const TextStyle(color:Colors.greenAccent)),
           const SizedBox(height:8),Text('پاسخ درست: $_correctCount از ${_roundQuestions.length}',style:const TextStyle(color:Colors.white70)),
