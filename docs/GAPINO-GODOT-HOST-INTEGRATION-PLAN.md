@@ -1,63 +1,48 @@
-# Gapino Godot host integration — verified plan
+# Gapino Godot host integration — source-verified status
 
-Status: app-shell startup/lifecycle split and first allowlisted Godot-to-Flutter navigation bridge are committed; Android build and runtime validation are still pending.
+Status: the app-shell fragment, separate game fragment lifecycle, and allowlisted Godot-to-Flutter UI-action bridge are present in source. Android build, Godot runtime parsing, navigation behavior, and device validation remain unverified and are deferred to final stabilization.
 
-## Confirmed current architecture
+## Five parallel development tracks
 
-- `lib/main.dart` still boots `HomePage` as `MaterialApp.home`.
-- `HomePage` owns the visible Flutter navigation and hosts Dashboard, ChatHubPage, DiscoverHubPage, RevenueHubPage, and ProfilePage.
-- `tooling/prepare_godot_flutter_android.py` converts the activity to `FlutterFragmentActivity`, schedules a persistent `gapino_godot_home` fragment after the host view is ready, and adds game sessions as separate `gapino_godot_game` fragments on the back stack.
-- The generated native `gapino/godot` channel currently handles only `launchGame` and `closeGame`.
-- `lib/godot_game_bridge.dart` validates game launch/result sessions. Its native-call handler handles game exit, bridge errors, and game results only.
-- `games/godot-proof/game_router.gd` contains a fallback that starts the six-page Godot UI when no game launch configuration is present. However, the current Kotlin host only creates `GodotFragment` inside the validated `launchGame` branch, which always supplies a game code, so this fallback is not an implemented app-start path.
-- The Godot UI currently labels game launch, wallet/plans, marketplace, language, and privacy actions as pending host/service connections. This must remain explicit until connected.
+1. **3D visual system** — `games/godot-proof/gapino_3d_ui.gd` defines six pages, four persisted local palettes, raised multi-layer cards, dimensional G/crown branding, portrait-aware orthographic framing, and touch raycast controls. Visual matching against the supplied reference is not runtime-verified.
+2. **Screen content and truthful states** — Games has separate Speed Race and Mystery Case cards; Gold has a chest, wallet entry, and three offer cards; Profile keeps unavailable account statistics as placeholders; Settings exposes local notification/sound preferences and pending language/privacy destinations. Marketplace remains an explicit pending notice rather than routing to an unrelated screen.
+3. **Game entry and result ownership** — `game_router.gd` reads native launch configuration and starts `speed_race.tscn` or `mystery_case.tscn`; without a recognized game code it starts the six-page UI. Stage authorization, account ownership, and result validation remain in Flutter/API code, not Godot artwork.
+4. **Flutter/native navigation bridge** — `tooling/prepare_godot_flutter_android.py` generates a `FlutterFragmentActivity`, attaches a persistent `gapino_godot_home` fragment after the host view is ready, and uses a separate `gapino_godot_game` fragment for game sessions. Kotlin exposes an allowlisted `dispatchUiAction`; Dart validates the same action set and routes to existing destinations. Returning from a Flutter destination invokes `showHome`.
+5. **Release readiness and evidence** — source-level checks and documentation may proceed now. Do not start a build, CI run, runtime test, or device install until the agreed final stabilization stage. The previous successful proof APK predates the latest visual commits and is not the current preview.
 
-## Required destination architecture
+## Current action routing
 
-1. Keep Flutter as the Android/Flutter host and service layer, but make the Godot home scene the visible primary application surface.
-2. Add a narrowly scoped, typed UI-action bridge from Godot to Flutter. Do not reuse the game-result payload channel for unrelated UI actions.
-3. Flutter must validate each action against an allowlist and route to the existing, real page/service implementation. Unknown actions must fail closed.
-4. Keep account identity, wallet balance, stage authorization, purchases, ads, messaging, and marketplace operations in their existing Flutter/API/server owners. Godot must not fabricate these values or authorize transactions.
-5. Define explicit navigation lifecycle behavior: opening a Flutter-owned service page overlays or temporarily replaces the Godot fragment; returning restores the same Godot page and selected theme. Back handling must not be mistaken for a game exit.
-6. Only after the bridge and lifecycle are implemented should Godot controls be changed from pending notices to real actions.
+| Godot action | Current behavior |
+|---|---|
+| `messages` | Flutter `ChatHubPage` |
+| `games` | Flutter `GamesPage`; the user then selects a game/stage through the existing flow |
+| `gold`, `wallet`, `plans` | Flutter `GoldHubPage` |
+| `profile`, `about` | Flutter `ProfilePage` |
+| `revenue` | Flutter `RevenueHubPage` |
+| `dashboard` | Flutter `Dashboard` |
+| `daily_challenge` | `DiscoverHubPage(initialIndex: 0)` |
+| `knowledge` | `DiscoverHubPage(initialIndex: 2)` |
+| `market` | Explicit pending notice; no verified marketplace destination |
+| `language`, `privacy` | Explicit pending notices |
+| `notifications`, `sound` | Persist locally in Godot configuration only; Flutter preference synchronization is not established |
+| `page:*`, `theme:*` | Local Godot navigation and palette selection |
 
-## Implementation gates
+The Kotlin and Dart allowlists agree on the cross-runtime destinations plus `about`. Unknown actions fail closed. The Godot host callback hides the persistent home fragment before dispatch; Dart route completion requests `showHome`. These are source observations, not proof of correct Android fragment behavior.
 
-- Inspect the complete navigation destinations and service constructors before mapping action names.
-- Confirm the Godot Android plugin callback API from the exact bundled Godot AAR/version rather than assuming an API.
-- Implement and statically validate Dart, Kotlin, and GDScript sides together.
-- Verify fragment transactions, back stack, rotation/configuration changes, process recreation, and account-switch behavior.
-- Do not claim Godot is the primary UI until an installed Android runtime visibly starts in Godot and can reach the existing Flutter-owned services and return safely.
-- Do not build or test game scenes as part of this UI integration scope unless separately authorized.
+## Source constraints and remaining risks
 
-## Current blocker
+- `project.godot` sets a 540×960 portrait viewport and the GL Compatibility renderer.
+- The Godot UI uses `Label3D` for Persian. Persian shaping, ordering, and font coverage still require runtime inspection; do not claim they are correct yet.
+- English extruded text uses `TextMesh`; preserve the exact Latin creator name `Majid Naraghizadeh`.
+- Wallet amounts, purchase completion, reward grants, user statistics, ratings, and account profile data must never be fabricated by the Godot presentation layer.
+- The game cards currently navigate to the Flutter Games destination; this is not a direct launch of a selected stage from the Godot card.
+- The Android host source includes a persistent home fragment and separate game fragment tags. Rotation, process recreation, repeated navigation, Back behavior, and service-page return still need device validation.
+- The prior CI proof artifact was built from an earlier commit. The adaptive-camera, card-detail, and latest notice-dialog source changes are not contained in that old APK.
 
-The existing bridge is game-specific and the Flutter app still boots into `HomePage`. More importantly, the Godot home fallback is currently unreachable through the normal app startup: the native host only attaches `GodotFragment` after `launchGame`, and that path always supplies a game code. Therefore, changing `MaterialApp.home` or adding a generic GDScript callback alone would not make Godot the primary UI.
+## Final stabilization gates
 
-The native `onBackPressed()` handler also treats every fragment tagged `gapino_godot` as a game session and reports `gameExited`. Reusing that fragment tag for a persistent home surface would incorrectly complete the game-exit flow. A correct integration must first separate app-shell lifecycle from game-session lifecycle, define how Flutter-owned service pages temporarily take focus, and preserve the Godot scene/theme state when returning. Do not paper over this with a broad channel or by routing the marketplace to an unrelated page.
-
-The next implementation step is a dedicated app-shell host state machine (distinct from the existing game launch/result state machine), followed by a typed, allowlisted UI-action bridge and a verified return path. The current repository inspection does not establish a safe implementation of that state machine yet; no bridge should be claimed until Kotlin, Dart, and GDScript agree and are validated together.
-
-## Current Godot UI source review — 2026-12-25
-
-The six page builders and four palette definitions are present in `games/godot-proof/gapino_3d_ui.gd`. The current implementation is a meaningful 3D UI shell, but it is not yet a complete match to the binding reference.
-
-| Reference requirement | Current source evidence | Remaining gap |
-|---|---|---|
-| Home night-city scene and founder identity | Procedural building silhouettes, gold platform, crowned G, creator card | No verified founder portrait asset; gold light trails are not yet represented as a rich scene element; quick actions still lead to pending service notices for some destinations |
-| Games | Two dedicated cards and simple 3D car / mystery-case artwork | Cards are still geometric illustrations rather than rich finished game art; launch action is explicitly pending from this Godot UI |
-| Gold & Rewards | Treasure chest, wallet entry, three offer cards | Wallet balance, coin top-up, offers, and daily reward are not connected to the real account/API flow |
-| Profile | Creator identity, three stat tiles, maker biography | Stats are placeholders; user/account profile and portrait are not bound to the authenticated account |
-| Settings | Notifications, theme, sound, language, privacy, About rows | Theme and two local preferences persist in Godot config; language and privacy remain pending; settings are not yet synchronized with Flutter preferences |
-| Themes | Four preview cards and selected-state indicator | Selection persists locally in Godot; cross-runtime synchronization with Flutter has not been implemented |
-
-### Visual constraints to preserve
-
-- The Persian UI continues to use `Label3D`; do not switch Persian labels to `TextMesh` extrusion without verifying correct shaping and glyph order.
-- The current raised-card helper builds multiple physical mesh layers. Retain this actual geometry when refining the cards; do not replace it with a flat panel and shadow.
-- The English crowned GAPINO identity uses extruded `TextMesh` geometry in the page header; keep the exact Latin creator name unchanged.
-- No ratings, wallet values, profile statistics, purchase status, or rewards should be invented to fill visual gaps.
-
-### Next safe visual work
-
-Refine each page against its own reference composition using existing 3D primitives and truthful empty/pending states. Prioritize richer Games card composition and a clearer Gold wallet/reward hierarchy, then verify the Persian text path and portrait-safe layout in a real runtime when build authorization is available. These are source-review findings only; no visual runtime comparison has been performed.
+1. Run static checks for GDScript, Dart, generated Kotlin, and the Android preparation script.
+2. Run the Android integration workflow and resolve build/export issues.
+3. Verify the fresh APK contains the Flutter host and Godot runtime/project.
+4. Install on the target Android phone and inspect portrait framing, Persian text, touch targets, theme persistence, both game launch/back flows, Flutter destination return, and process recreation.
+5. Report only checks actually completed; deliver a fresh APK only after the current branch has been built and the artifact path verified.
