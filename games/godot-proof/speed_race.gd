@@ -15,6 +15,7 @@ var hud_score: Label
 var hud_time: Label
 var hud_best: Label
 var hud_status: Label
+var hud_creator: Label
 var left_button: Button
 var right_button: Button
 var start_button: Button
@@ -194,15 +195,15 @@ func _build_hud() -> void:
 	title.add_theme_constant_override("shadow_offset_x", 2)
 	title.add_theme_constant_override("shadow_offset_y", 2)
 	stack.add_child(title)
-	var creator := Label.new()
-	creator.text = "Majid Naraghizadeh"
-	creator.add_theme_font_size_override("font_size", 12)
-	creator.add_theme_color_override("font_color", Color(0.88, 0.72, 0.46))
-	creator.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	creator.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	creator.position = Vector2(-250, 16)
-	creator.size = Vector2(230, 24)
-	layer.add_child(creator)
+	hud_creator = Label.new()
+	hud_creator.text = "Majid Naraghizadeh"
+	hud_creator.add_theme_font_size_override("font_size", 12)
+	hud_creator.add_theme_color_override("font_color", Color(0.88, 0.72, 0.46))
+	hud_creator.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hud_creator.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	hud_creator.position = Vector2(-250, 16)
+	hud_creator.size = Vector2(230, 24)
+	layer.add_child(hud_creator)
 	hud_score = Label.new()
 	hud_score.text = "امتیاز: ۰"
 	stack.add_child(hud_score)
@@ -214,8 +215,8 @@ func _build_hud() -> void:
 	stack.add_child(hud_best)
 	hud_status = Label.new()
 	hud_status.text = "برای شروع مسابقه آماده‌ای؟"
-	hud_status.position = Vector2(16, 130)
-	hud_status.size = Vector2(650, 42)
+	hud_status.position = Vector2(16, 148)
+	hud_status.size = Vector2(508, 42)
 	hud_status.add_theme_font_size_override("font_size", 20)
 	hud_status.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
 	layer.add_child(hud_status)
@@ -239,6 +240,13 @@ func _layout_touch_controls() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return
+	if is_instance_valid(hud_creator):
+		hud_creator.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		hud_creator.position = Vector2(16.0, 116.0)
+		hud_creator.size = Vector2(minf(230.0, viewport_size.x - 32.0), 24.0)
+	if is_instance_valid(hud_status):
+		hud_status.position = Vector2(16.0, 144.0)
+		hud_status.size = Vector2(maxf(180.0, viewport_size.x - 32.0), 42.0)
 	var bottom_y := maxf(16.0, viewport_size.y - 104.0)
 	var side_width := 76.0
 	var left_width := 84.0
