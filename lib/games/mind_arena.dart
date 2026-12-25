@@ -67,6 +67,7 @@ class _QuizExperience extends StatefulWidget {
 class _QuizExperienceState extends State<_QuizExperience> {
   int _index=0, _score=0, _opponentScore=0, _currentStreak=0, _bestStreak=0;
   int? _selected;
+  bool? _opponentAnsweredCorrectly;
   bool _finished=false, _saved=false;
   late List<_MindQuestion> _roundQuestions;
 
@@ -94,13 +95,16 @@ class _QuizExperienceState extends State<_QuizExperience> {
       _selected=choice;
       if(choice==_question.answer) { _score+=10; _currentStreak++; if(_currentStreak>_bestStreak) _bestStreak=_currentStreak; }
       else { _currentStreak=0; }
-      if(widget.opponentMode && Random().nextInt(100)<opponentChance) _opponentScore+=10;
+      if(widget.opponentMode) {
+        _opponentAnsweredCorrectly = Random().nextInt(100) < opponentChance;
+        if (_opponentAnsweredCorrectly!) _opponentScore += 10;
+      }
     });
   }
   void _next() {
     if(_selected==null) return;
     if(_index==_roundQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score, _score == _roundQuestions.length * 10 ? 1 : 0, _bestStreak);} }
-    else { setState((){_index++;_selected=null;}); }
+    else { setState((){_index++;_selected=null;_opponentAnsweredCorrectly=null;}); }
   }
   void _restart() {
     final previousOpening = _roundQuestions.first;
@@ -117,6 +121,7 @@ class _QuizExperienceState extends State<_QuizExperience> {
       _currentStreak = 0;
       _bestStreak = 0;
       _selected = null;
+      _opponentAnsweredCorrectly = null;
       _finished = false;
       _saved = false;
     });
@@ -138,7 +143,15 @@ class _QuizExperienceState extends State<_QuizExperience> {
           Text('پرسش ${_index+1} از ${_roundQuestions.length}',style:const TextStyle(color:Colors.white70)),
           Text('امتیاز: $_score',style:TextStyle(color:accent,fontWeight:FontWeight.bold)),
         ]),
-        if(widget.opponentMode)...[const SizedBox(height:6),Text('حریف تمرینی رایانه‌ای • سطح ${widget.stage}: $_opponentScore',style:const TextStyle(color:Colors.lightBlueAccent))],
+        if(widget.opponentMode)...[
+          const SizedBox(height:6),
+          Text('حریف تمرینی شبیه‌سازی‌شده • سطح ${widget.stage}: $_opponentScore',style:const TextStyle(color:Colors.lightBlueAccent)),
+          if (_opponentAnsweredCorrectly != null) ...[
+            const SizedBox(height:5),
+            Text(_opponentAnsweredCorrectly! ? 'حریف در این پرسش پاسخ درست داد.' : 'حریف در این پرسش پاسخ نادرست داد.',
+              style: TextStyle(color: _opponentAnsweredCorrectly! ? Colors.greenAccent : Colors.orangeAccent, fontSize: 12)),
+          ],
+        ],
         const SizedBox(height:18),
         Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:_mindPanel,borderRadius:BorderRadius.circular(18),border:Border.all(color:accent.withValues(alpha:.35))),child:Text(_question.prompt,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w700,height:1.6))),
         const SizedBox(height:14),
@@ -156,7 +169,7 @@ class _QuizExperienceState extends State<_QuizExperience> {
       ] else ...[
         Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:_mindPanel,borderRadius:BorderRadius.circular(20),border:Border.all(color:accent.withValues(alpha:.4))),child:Column(children:[
           Icon(widget.opponentMode?Icons.emoji_events:Icons.psychology_alt,color:accent,size:54),const SizedBox(height:12),
-          Text(widget.opponentMode?(_score>=_opponentScore?'این دور را بردی!':'حریف این دور جلو افتاد'):'تمرین به پایان رسید',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:accent)),
+          Text(widget.opponentMode?(_score>_opponentScore?'این دور را بردی!':_score==_opponentScore?'این دور مساوی شد.':'حریف این دور جلو افتاد'):'تمرین به پایان رسید',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:accent)),
           const SizedBox(height:12),Text('امتیاز تو: $_score از $total',style:const TextStyle(fontSize:17)),
           if(widget.opponentMode)Text('امتیاز حریف تمرینی سطح ${widget.stage}: $_opponentScore',style:const TextStyle(color:Colors.lightBlueAccent)),
           const SizedBox(height:8),Text('پاسخ درست: ${_score~/10} از ${_roundQuestions.length}',style:const TextStyle(color:Colors.white70)),
