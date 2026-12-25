@@ -13,13 +13,14 @@ This is a source and product readiness checklist, not a declaration that the app
 ## 2. Visual identity and navigation
 - [x] Six primary destinations are present: Home, Games, Gold & Rewards, Profile, Settings, and Themes.
 - [x] The reusable background is used behind the six primary destinations and nested discovery/game routes.
-- [x] Four selectable theme accents are defined.
+- [x] Four selectable theme accents are defined, with a live preview card on the Themes page.
 - [ ] Confirm final approved logo artwork and compare the in-app logo with Android launcher assets.
 - [ ] Inspect image crop, opacity, contrast, text scaling, and narrow-screen layout on real devices.
 - [ ] Confirm all packaged image assets exist and are the intended final versions.
 
 ## 3. Store, Gold, rewards, and profile
 - [x] Direct-price cosmetic ownership and equipped state are stored locally.
+- [x] Profile title collection contains 20 direct-purchase cosmetics; frames and badges remain separate collections.
 - [x] Performance achievements are separate from purchasable cosmetics.
 - [x] UI disclosure states that Gold and purchases are local to the device.
 - [ ] Add account-backed sync and a server-authoritative wallet before presenting balances as transferable or commercially backed.

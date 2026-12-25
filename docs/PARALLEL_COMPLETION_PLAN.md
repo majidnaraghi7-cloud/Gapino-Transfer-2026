@@ -10,7 +10,7 @@
 
 ### 1. Games and progression
 - Keep Mind Room and Brain Arena mechanically distinct.
-- Expand and quality-review each question bank; each currently has 30 questions arranged as five stages of six.
+- Expand and quality-review each question bank; each currently has 40 questions arranged as five stages of eight.
 - Review explanations, ambiguity, duplicate prompts, timers, score persistence, stage unlocks, and achievements.
 - Keep opponent play explicitly labeled as local simulation until a real online service exists.
 
@@ -21,7 +21,7 @@
 - Complete final visual review across four themes and multiple screen sizes only during the deferred verification stage.
 
 ### 3. Store, Gold, rewards, and profile
-- Continue expanding direct-purchase cosmetics without random boxes or pay-to-win benefits.
+- Continue expanding direct-purchase cosmetics without random boxes or pay-to-win benefits; the profile title collection now contains 20 options.
 - Keep profile title, frame, badge, and achievement unlocks independent.
 - Clearly disclose that current balance and ownership persistence are local, not server-authoritative.
 - Later connect account sync and a secure reward ledger before any commercial wallet claims.
@@ -44,8 +44,8 @@
 - At the end, perform one focused test/build/device-verification cycle and resolve all discovered issues before release.
 
 ## Current source-inspection findings
-- Mind Room and Brain Arena each contain 30 stage-tagged questions (six per stage).
-- Both game cards previously described four challenges per stage; this wording is corrected to six questions per stage.
+- Mind Room and Brain Arena each contain 40 stage-tagged questions (eight per stage).
+- Both game cards now state eight questions per stage.
 - The shared background asset is registered in `pubspec.yaml` and is rendered by the reusable background widget.
 - The launcher icon generator points to the approved root-level `gapino_logo_official.jpg`; final generated mipmap verification remains deferred.
 - Ad Center currently previews a request locally; it does not submit a live campaign.

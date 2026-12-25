@@ -1923,6 +1923,32 @@ class _ThemesPageState extends State<ThemesPage> {
       )).toList()),
       const SizedBox(height: 10),
       Text('انتخاب فعلی: $selected', style: const TextStyle(color: gold)),
+      const SizedBox(height: 12),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(colors: [
+            GapinoTheme.choices[selected]!.withValues(alpha: 0.38),
+            const Color(0xCC181619),
+          ]),
+          border: Border.all(color: GapinoTheme.choices[selected]!.withValues(alpha: 0.75)),
+        ),
+        child: Row(children: [
+          Icon(Icons.auto_awesome, color: GapinoTheme.choices[selected]!, size: 27),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('GAPINO • تم $selected', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 3),
+            const Text('پیش‌نمایش رنگ فعال در کارت‌ها و کنترل‌ها', style: TextStyle(color: Colors.white70, fontSize: 11)),
+          ])),
+          Container(width: 24, height: 24, decoration: BoxDecoration(
+            color: GapinoTheme.choices[selected]!, shape: BoxShape.circle,
+            border: Border.all(color: Colors.white70, width: 1.5),
+          )),
+        ]),
+      ),
       const Text('رنگ انتخابی در دکمه‌ها، نشانگرهای پیشرفت، کنترل‌ها و قاب‌های اصلی اعمال می‌شود؛ زمینه تیره و هویت قرمز و طلایی گپینو حفظ می‌شود.',
         style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 12)),
     ])),
