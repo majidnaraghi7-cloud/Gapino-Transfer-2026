@@ -298,7 +298,7 @@ func _button(pos: Vector3, size: Vector2, label: String, action: String, accent:
  hit_targets.append(area)
 
 func _contains_persian(value: String) -> bool:
- for codepoint in value.to_utf32():
+ for codepoint in value.to_utf32_buffer():
   if codepoint >= 0x0600 and codepoint <= 0x06FF:
    return true
  return false
