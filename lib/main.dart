@@ -2822,6 +2822,11 @@ class GoldRewardsPage extends StatelessWidget {
         });
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('تاریخچهٔ گلد', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        const Text(
+          'این گزارش محلی است و با حساب یا دستگاه دیگری همگام‌سازی نمی‌شود.',
+          style: TextStyle(color: Colors.white38, fontSize: 10, height: 1.5),
+        ),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: Container(
