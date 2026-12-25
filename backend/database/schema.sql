@@ -7,9 +7,12 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS otp_codes (
  id BIGSERIAL PRIMARY KEY, phone VARCHAR(20) NOT NULL, code_hash TEXT NOT NULL,
  expires_at TIMESTAMPTZ NOT NULL, attempts SMALLINT NOT NULL DEFAULT 0, consumed_at TIMESTAMPTZ,
- created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ request_ip INET
 );
+ALTER TABLE otp_codes ADD COLUMN IF NOT EXISTS request_ip INET;
 CREATE INDEX IF NOT EXISTS otp_phone_created_idx ON otp_codes(phone, created_at DESC);
+CREATE INDEX IF NOT EXISTS otp_ip_created_idx ON otp_codes(request_ip, created_at DESC);
 CREATE TABLE IF NOT EXISTS rooms (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), title VARCHAR(100) NOT NULL,
  description VARCHAR(500), created_by UUID REFERENCES users(id), is_public BOOLEAN NOT NULL DEFAULT TRUE,
