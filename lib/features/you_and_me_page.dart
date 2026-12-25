@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+
+const _red = Color(0xFFC8102E);
+const _gold = Color(0xFFD6AD55);
+const _surface = Color(0xFF1A1416);
+
+class YouAndMePage extends StatefulWidget {
+  const YouAndMePage({super.key});
+
+  @override
+  State<YouAndMePage> createState() => _YouAndMePageState();
+}
+
+class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this);
+  final Set<String> _following = {};
+  static const _people = [
+    _SocialPerson('آوای باران', '@ava.rain', 'علاقه‌مند به کتاب، هنر و گفت‌وگوهای تازه', '۲٫۴ هزار', '۱۸۶', Icons.auto_awesome, Color(0xFFB76E79)),
+    _SocialPerson('آرمان‌نگر', '@arman.view', 'ایده‌ها را به تجربه‌های تازه تبدیل می‌کنم.', '۱٫۸ هزار', '۲۴۱', Icons.visibility, Color(0xFF547C9A)),
+    _SocialPerson('ماه‌چهر', '@mah.chehr', 'دنیای کوچک من؛ رنگ‌ها، موسیقی و یادگیری', '۹۶۰', '۳۱۲', Icons.palette, Color(0xFF9575CD)),
+  ];
+  static const _channels = [
+    _SocialPerson('باشگاه دانایی', '@danayi.club', 'دانستنی‌ها، پرسش‌های روز و نکته‌های کوتاه', '۱۲٫۶ هزار', '۲۱', Icons.psychology, Color(0xFFB58B3B)),
+    _SocialPerson('پنجره فناوری', '@tech.window', 'خبرها و ایده‌های ساده از دنیای فناوری', '۸٫۲ هزار', '۳۴', Icons.devices, Color(0xFF3D8C91)),
+  ];
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  Widget _story(String label, Color color, {bool add = false}) => SizedBox(
+    width: 72,
+    child: Column(children: [
+      Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: color, width: 2.2)),
+        child: CircleAvatar(
+          radius: 25,
+          backgroundColor: color.withValues(alpha: .22),
+          child: Icon(add ? Icons.add : Icons.person, color: add ? _gold : Colors.white, size: 25),
+        ),
+      ),
+      const SizedBox(height: 5),
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 10, color: Colors.white70)),
+    ]),
+  );
+
+  Widget _personCard(_SocialPerson person, {required bool channel}) {
+    final followed = _following.contains(person.handle);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 11),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: _surface.withValues(alpha: .94),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _gold.withValues(alpha: .28)),
+        boxShadow: [BoxShadow(color: _red.withValues(alpha: .12), blurRadius: 16)],
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CircleAvatar(radius: 27, backgroundColor: person.color.withValues(alpha: .25),
+          child: Icon(person.icon, color: person.color, size: 28)),
+        const SizedBox(width: 11),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(person.name, style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 14)),
+          Text(person.handle, textDirection: TextDirection.ltr,
+            style: const TextStyle(color: _gold, fontSize: 10)),
+          const SizedBox(height: 5),
+          Text(person.bio, style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5)),
+          const SizedBox(height: 8),
+          Row(children: [
+            const Icon(Icons.people_alt_outlined, color: _gold, size: 14),
+            const SizedBox(width: 4),
+            Text('${person.followers} دنبال‌کننده', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+            const SizedBox(width: 10),
+            const Icon(Icons.person_add_alt_1, color: _gold, size: 13),
+            const SizedBox(width: 3),
+            Text('${person.following} دنبال‌شونده', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: followed ? Colors.white70 : _gold,
+                side: BorderSide(color: followed ? Colors.white24 : _gold),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                visualDensity: VisualDensity.compact,
+              ),
+              onPressed: () => setState(() {
+                if (followed) { _following.remove(person.handle); } else { _following.add(person.handle); }
+              }),
+              child: Text(followed ? 'دنبال‌شده' : 'دنبال‌کردن'),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.photo_library_outlined, color: Colors.white30, size: 16),
+            const SizedBox(width: 4),
+            const Text('انتشار پست غیرفعال', style: TextStyle(color: Colors.white38, fontSize: 10)),
+          ]),
+        ])),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      body: ListView(padding: const EdgeInsets.fromLTRB(14, 18, 14, 24), children: [
+        Row(children: [
+          Container(width: 46, height: 46,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+              gradient: const LinearGradient(colors: [_red, Color(0xFF690018)]),
+              border: Border.all(color: _gold, width: 1.5)),
+            child: const Icon(Icons.favorite_rounded, color: _gold, size: 27)),
+          const SizedBox(width: 11),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('YOU & ME', textDirection: TextDirection.ltr,
+              style: TextStyle(color: _gold, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+            Text('داستان ارتباط‌های تازه در گپینو', style: TextStyle(color: Colors.white60, fontSize: 11)),
+          ])),
+          const Icon(Icons.notifications_none_rounded, color: _gold, size: 25),
+        ]),
+        const SizedBox(height: 18),
+        const Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
+        const SizedBox(height: 10),
+        SizedBox(height: 86, child: ListView(scrollDirection: Axis.horizontal, children: [
+          _story('استوری من', _gold, add: true),
+          _story('آوای باران', const Color(0xFFE45C83)),
+          _story('آرمان‌نگر', const Color(0xFF5BA9D1)),
+          _story('ماه‌چهر', const Color(0xFFB28AE8)),
+          _story('باشگاه دانایی', const Color(0xFFD6AD55)),
+        ])),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: _gold.withValues(alpha: .3))),
+          child: TabBar(
+            controller: _tabs,
+            indicatorColor: _gold,
+            labelColor: _gold,
+            unselectedLabelColor: Colors.white60,
+            tabs: const [Tab(text: 'پیج کاربران'), Tab(text: 'کانال‌ها')],
+          ),
+        ),
+        const SizedBox(height: 13),
+        AnimatedBuilder(animation: _tabs, builder: (context, _) {
+          final items = _tabs.index == 0 ? _people : _channels;
+          return Column(children: items.map((p) => _personCard(p, channel: _tabs.index == 1)).toList());
+        }),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: _red.withValues(alpha: .12), borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _red.withValues(alpha: .35))),
+          child: const Text('این صفحه در حال حاضر پیش‌نمایش رابط کاربری است. دنبال‌کردن‌ها فقط در همین نشست نمایش داده می‌شوند؛ استوری، کانال و پیج هنوز به سرویس آنلاین متصل نیستند. انتشار عکس و فیلم در پیج‌ها نیز طبق تصمیم شما غیرفعال است.',
+            style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.7)),
+        ),
+      ]),
+    ),
+  );
+}
+
+class _SocialPerson {
+  final String name, handle, bio, followers, following;
+  final IconData icon;
+  final Color color;
+  const _SocialPerson(this.name, this.handle, this.bio, this.followers, this.following, this.icon, this.color);
+}
