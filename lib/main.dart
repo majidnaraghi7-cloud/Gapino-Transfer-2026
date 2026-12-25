@@ -197,6 +197,8 @@ class GameScore {
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final ValueNotifier<List<String>> goldHistory = ValueNotifier<List<String>>(<String>[]);
   static final ValueNotifier<bool> goldHistoryWarning = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> progressSaveWarning = ValueNotifier<bool>(false);
+  static Future<void> _progressSaveQueue = Future<void>.value();
   static final ValueNotifier<Set<String>> ownedCosmetics = ValueNotifier<Set<String>>({});
   static final ValueNotifier<String?> equippedCosmetic = ValueNotifier<String?>(null);
   static final ValueNotifier<String?> equippedFrame = ValueNotifier<String?>(null);
@@ -439,14 +441,42 @@ class GameScore {
     }
   }
 
-  static Future<void> _saveProgress() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('gapino_coins', coins);
-    await prefs.setInt('gapino_total_score', total);
-    await prefs.setInt('gapino_best_score', best);
-    await prefs.setInt('gapino_games_played', played);
-    await prefs.setStringList('gapino_owned_cosmetics', ownedCosmetics.value.toList());
-    await prefs.setStringList('gapino_achievement_badges', unlockedAchievementBadges.value.toList());
+  static Future<void> _queueProgressSave(
+    Future<void> Function(SharedPreferences) write,
+  ) {
+    final operation = _progressSaveQueue.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await write(prefs);
+        progressSaveWarning.value = false;
+      } catch (_) {
+        progressSaveWarning.value = true;
+      }
+    });
+    _progressSaveQueue = operation.then<void>((_) {}, onError: (_) {});
+    return operation;
+  }
+
+  static Future<void> _saveProgress() {
+    final savedCoins = coins;
+    final savedTotal = total;
+    final savedBest = best;
+    final savedPlayed = played;
+    final savedOwned = ownedCosmetics.value.toList();
+    final savedBadges = unlockedAchievementBadges.value.toList();
+    return _queueProgressSave((prefs) async {
+      final results = await Future.wait<bool>([
+        prefs.setInt('gapino_coins', savedCoins),
+        prefs.setInt('gapino_total_score', savedTotal),
+        prefs.setInt('gapino_best_score', savedBest),
+        prefs.setInt('gapino_games_played', savedPlayed),
+        prefs.setStringList('gapino_owned_cosmetics', savedOwned),
+        prefs.setStringList('gapino_achievement_badges', savedBadges),
+      ]);
+      if (results.any((saved) => !saved)) {
+        throw Exception('one or more progress values were not saved');
+      }
+    });
   }
 
   static void recordGame(String gameId, int points, {int perfectRounds = 0, int bestStreak = 0, int correctAnswers = 0, int totalQuestions = 0}) {
@@ -487,14 +517,19 @@ class GameScore {
       stageTenCheckpoint: stageTen,
     );
     gameProgress.value = {...gameProgress.value, gameId: updated};
-    SharedPreferences.getInstance().then((prefs) async {
-      await prefs.setInt('gapino_${gameId}_played', updated.played);
-      await prefs.setInt('gapino_${gameId}_best', updated.best);
-      await prefs.setInt('gapino_${gameId}_total', updated.total);
-      await prefs.setInt('gapino_${gameId}_perfect', updated.perfectRounds);
-      await prefs.setInt('gapino_${gameId}_streak', updated.bestStreak);
-      await prefs.setInt('gapino_${gameId}_correct', updated.correctAnswers);
-      await prefs.setInt('gapino_${gameId}_questions', updated.totalQuestions);
+    _queueProgressSave((prefs) async {
+      final results = await Future.wait<bool>([
+        prefs.setInt('gapino_${gameId}_played', updated.played),
+        prefs.setInt('gapino_${gameId}_best', updated.best),
+        prefs.setInt('gapino_${gameId}_total', updated.total),
+        prefs.setInt('gapino_${gameId}_perfect', updated.perfectRounds),
+        prefs.setInt('gapino_${gameId}_streak', updated.bestStreak),
+        prefs.setInt('gapino_${gameId}_correct', updated.correctAnswers),
+        prefs.setInt('gapino_${gameId}_questions', updated.totalQuestions),
+      ]);
+      if (results.any((saved) => !saved)) {
+        throw Exception('game progress was not saved');
+      }
       if (current.stageFiveCheckpoint == null && stageFive != null) {
         await _saveCheckpoint(prefs, gameId, 5, stageFive!);
       }
@@ -2559,6 +2594,18 @@ class GoldRewardsPage extends StatelessWidget {
       builder: (context, history, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('تاریخچهٔ گلد', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
+        ValueListenableBuilder<bool>(
+          valueListenable: GameScore.progressSaveWarning,
+          builder: (context, hasWarning, _) => hasWarning
+              ? const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'هشدار: ذخیرهٔ پیشرفت یا امتیازها کامل نشد؛ اطلاعات محلی را دوباره بررسی کن.',
+                    style: TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.5),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
         ValueListenableBuilder<bool>(
           valueListenable: GameScore.goldHistoryWarning,
           builder: (context, hasWarning, _) => hasWarning
