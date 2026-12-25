@@ -32,6 +32,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   Future<void> _loadFollowing() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final savedStories = prefs.getStringList('gapino_local_stories') ?? const <String>[];
+      final uniqueStories = savedStories.toSet().toList();
+      if (uniqueStories.length != savedStories.length) {
+        await prefs.setStringList('gapino_local_stories', uniqueStories);
+      }
       if (!mounted) return;
       setState(() {
         _following
@@ -39,7 +44,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           ..addAll(prefs.getStringList('gapino_you_me_following') ?? const []);
         _localStories
           ..clear()
-          ..addAll(prefs.getStringList('gapino_local_stories') ?? const []);
+          ..addAll(uniqueStories);
         final savedName = prefs.getString('gapino_profile_display_name') ?? '';
         final savedBio = prefs.getString('gapino_profile_bio') ?? '';
         _myDisplayName = savedName.trim().isEmpty || savedName == 'عضو گپینو'
@@ -171,7 +176,14 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     );
     controller.dispose();
     if (!mounted || story == null || story.trim().isEmpty) return;
-    final next = <String>[story.trim(), ..._localStories].take(30).toList();
+    final normalizedStory = story.trim();
+    if (_localStories.contains(normalizedStory)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('این متن قبلاً در استوری‌های محلی ثبت شده است.'),
+      ));
+      return;
+    }
+    final next = <String>[normalizedStory, ..._localStories].take(30).toList();
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = await prefs.setStringList('gapino_local_stories', next);
