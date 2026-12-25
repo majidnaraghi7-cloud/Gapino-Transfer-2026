@@ -15,6 +15,7 @@ class YouAndMePage extends StatefulWidget {
 class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final Set<String> _following = {};
+  String _myDisplayName = 'استوری من';
 
   @override
   void initState() {
@@ -25,7 +26,13 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   Future<void> _loadFollowing() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => _following.addAll(prefs.getStringList('gapino_you_me_following') ?? const []));
+    setState(() {
+      _following.addAll(prefs.getStringList('gapino_you_me_following') ?? const []);
+      final savedName = prefs.getString('gapino_profile_display_name') ?? '';
+      if (savedName.trim().isNotEmpty && savedName != 'عضو گپینو') {
+        _myDisplayName = savedName;
+      }
+    });
   }
 
   Future<void> _toggleFollow(String handle) async {
@@ -79,7 +86,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             backgroundColor: const Color(0xFF21191E),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
               side: BorderSide(color: _gold.withValues(alpha: .45))),
-            title: Text(add ? 'استوری من' : label,
+            title: Text(add ? _myDisplayName : label,
               textAlign: TextAlign.center,
               style: const TextStyle(color: _gold, fontWeight: FontWeight.bold)),
             content: Container(
@@ -213,7 +220,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         ]),
         const SizedBox(height: 10),
         SizedBox(height: 86, child: ListView(scrollDirection: Axis.horizontal, children: [
-          _story('استوری من', _gold, add: true),
+          _story(_myDisplayName, _gold, add: true),
           _story('آوای باران', const Color(0xFFE45C83)),
           _story('آرمان‌نگر', const Color(0xFF5BA9D1)),
           _story('ماه‌چهر', const Color(0xFFB28AE8)),
