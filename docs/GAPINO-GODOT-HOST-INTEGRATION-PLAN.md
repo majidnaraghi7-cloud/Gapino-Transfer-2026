@@ -10,6 +10,21 @@ Status: the app-shell fragment, separate game fragment lifecycle, and allowliste
 4. **Flutter/native navigation bridge** — `tooling/prepare_godot_flutter_android.py` generates a `FlutterFragmentActivity`, attaches a persistent `gapino_godot_home` fragment after the host view is ready, and uses a separate `gapino_godot_game` fragment for game sessions. Kotlin exposes an allowlisted `dispatchUiAction`; Dart validates the same action set and routes to existing destinations. Returning from a Flutter destination invokes `showHome`.
 5. **Release readiness and evidence** — source-level checks and documentation may proceed now. Do not start a build, CI run, runtime test, or device install until the agreed final stabilization stage. The previous successful proof APK predates the latest visual commits and is not the current preview.
 
+## Latest historical integration-proof diagnosis (25 December 2026)
+
+The latest inspected integration workflow run is **51767214239**. It did not reach Flutter dependency resolution or APK compilation.
+
+- Godot AAR export completed successfully in that run.
+- The next host-generation/import step failed while Godot loaded `res://gapino_3d_ui.gd`.
+- Godot reported a GDScript parse error at **line 527**: a tab character was used where the surrounding function uses space indentation.
+- Source inspection confirms the mixed indentation in `_material()`: lines 527–529 and 532–533 begin with tabs, while the other statements in that function use one leading space.
+- The log also reports that no Godot project icon is configured. The Godot project directory currently has no dedicated icon asset; this remains a branding/export item, not the cause of the parse failure.
+- Flutter dependency resolution, Flutter tests, integrated APK compilation, and APK-content verification were skipped after the earlier failure.
+
+**Required source correction:** replace the five tab-indented statements in `_material()` with the same one-space indentation used by the rest of the function. Add the approved Gapino icon resource to the Godot project and reference it in `project.godot` before the final export.
+
+This is a diagnosis of an existing historical run, not a new test or a claim that the source has already been corrected. The source patch and all verification remain deferred to the agreed final stabilization stage.
+
 ## Current action routing
 
 | Godot action | Current behavior |
