@@ -633,18 +633,55 @@ class DiscoveryPage extends StatelessWidget {
   );
 }
 
-Widget _gameProgressRow(String title, GameProgress progress) => Row(children: [
-  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-    const SizedBox(height: 3),
-    Text('دورهای تکمیل‌شده: ${progress.played}  •  امتیاز کل: ${progress.total}',
-      style: const TextStyle(color: Colors.white60, fontSize: 11)),
-  ])),
-  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-    const Text('بهترین رکورد', style: TextStyle(color: Colors.white54, fontSize: 10)),
-    Text('${progress.best}', style: const TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
-  ]),
-]);
+const _gameMilestones = <int>[0, 1, 3, 5, 10];
+const _gameMilestoneNames = <String>[
+  'تازه‌وارد', 'آغازگر', 'پیگیر', 'ماهر', 'استاد',
+];
+
+int _gameStage(int completedRounds) {
+  var stage = 0;
+  for (var i = 1; i < _gameMilestones.length; i++) {
+    if (completedRounds >= _gameMilestones[i]) stage = i;
+  }
+  return stage;
+}
+
+Widget _gameProgressRow(String title, GameProgress progress) {
+  final stage = _gameStage(progress.played);
+  final isMax = stage == _gameMilestones.length - 1;
+  final currentTarget = _gameMilestones[stage];
+  final nextTarget = isMax ? currentTarget : _gameMilestones[stage + 1];
+  final progressValue = isMax
+      ? 1.0
+      : ((progress.played - currentTarget) / (nextTarget - currentTarget))
+          .clamp(0.0, 1.0).toDouble();
+  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [
+      Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold))),
+      Text('مرحله ${stage + 1}: ${_gameMilestoneNames[stage]}',
+        style: const TextStyle(color: gold, fontSize: 12, fontWeight: FontWeight.bold)),
+    ]),
+    const SizedBox(height: 9),
+    ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: LinearProgressIndicator(
+        value: progressValue,
+        minHeight: 7,
+        backgroundColor: Colors.white12,
+        color: gold,
+      ),
+    ),
+    const SizedBox(height: 7),
+    Row(children: [
+      Expanded(child: Text(
+        isMax ? 'مسیر فعلی کامل شده است' : '${progress.played} از ${nextTarget} دور برای مرحلهٔ بعد',
+        style: const TextStyle(color: Colors.white60, fontSize: 11),
+      )),
+      Text('رکورد: ${progress.best}  •  کل: ${progress.total}',
+        style: const TextStyle(color: Colors.white70, fontSize: 11)),
+    ]),
+  ]);
+}
 
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
@@ -669,8 +706,11 @@ class GamesPage extends StatelessWidget {
         final mind = progress['mind_room'] ?? const GameProgress();
         final brain = progress['brain_arena'] ?? const GameProgress();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('پیشرفت مستقل بازی‌ها', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 17)),
-          const SizedBox(height: 10),
+          const Text('مسیر مرحله‌ای پیشرفت بازی‌ها', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 17)),
+          const SizedBox(height: 5),
+          const Text('مرحله‌ها با تکمیل دورهای رایگان باز می‌شوند؛ هیچ گلد یا پرداختی برای پیشرفت لازم نیست.',
+            style: TextStyle(color: Colors.white60, height: 1.5, fontSize: 12)),
+          const SizedBox(height: 12),
           _gameProgressRow('اتاق ذهن', mind),
           const Divider(color: Colors.white12, height: 18),
           _gameProgressRow('نبرد نخبگان', brain),
