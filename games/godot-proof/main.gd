@@ -600,6 +600,13 @@ func _load_case_progress() -> void:
 		_report_diagnostic("R13-LOAD-002", "اعتبارسنجی فایل ذخیره", "Save root is not a Dictionary; a fresh case will be started.")
 		return
 
+	# Reject saves from another stage or unsupported schema before restoring state.
+	var saved_version: int = int(parsed.get("version", 0))
+	var saved_stage: int = int(parsed.get("stage", 0))
+	if saved_version != 3 or saved_stage != stage_number:
+		_report_diagnostic("R13-LOAD-005", "اعتبارسنجی نسخه ذخیره", "Save version or stage does not match this session; progress was not restored.")
+		return
+
 	# Validate collection types before iterating. A damaged or older save must
 	# never crash the investigation scene during startup.
 	var saved_evidence: Variant = parsed.get("collected", [])
@@ -742,7 +749,7 @@ func _submit_verdict(suspect_id: String) -> void:
 	else:
 		verdict_result.text = "نتیجه‌گیری با ارزیابی شواهد سازگار نیست. بیشترین تناقض‌های تأییدشده به %s مربوط است. امتیازها — آرش %d، نادر %d، لیلا %d." % [inferred_name, int(scores.get("manager", 0)), int(scores.get("guest", 0)), int(scores.get("staff", 0))]
 		status_label.text = "نتیجه‌گیری نیازمند بازبینی"
-		_send_game_result(0, "completed")
+		_send_game_result(0, "failed")
 	interview_detail.text = verdict_result.text
 	verdict_panel.show()
 
