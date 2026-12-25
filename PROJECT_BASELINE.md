@@ -1,78 +1,66 @@
 # Gapino — Current Project Baseline
 
-**Status:** Active baseline for all work from 2026-12-23 onward  
-**Repository:** MNaragh/gapino_v2  
-**Authority:** This document records the user's latest explicit correction and supersedes conflicting or older working assumptions until the user provides the original roadmap and explicitly approves a consolidated revision.
+**Repository:** `majidnaraghi7-cloud/Gapino-Transfer-2026`  
+**Active development branch:** `design/no-ci-completion`  
+**Default branch:** `main` (do not modify or merge without the user's explicit approval)
 
-## 1. Product direction
+## 1. Work priority and sequence
 
-Gapino remains a feature-rich super-app. This baseline does not reduce the project to a messenger, a demo, or a basic collection of mini-games. The wider super-app scope already established in the project remains in force; this document clarifies the game commitments.
+The current priority is to complete the two approved games first. Only after their agreed functionality and source review are complete should the broader app's visual redesign proceed.
 
-## 2. Exactly two games
+During this development phase, do not run or record app executions, automated tests, Flutter analysis, builds or APK generation. Source inspection and code/documentation edits are allowed. The final QA/build/device phase is deferred until the user explicitly authorizes it. Never describe source review as a successful runtime test.
 
-The agreed scope is **exactly two games**. The recent repository roadmap identifies them as **Speed Race (مسابقه سرعت)** and **Mystery Case (پرونده مرموز)**. Do not expand this to five or any other number without the user's explicit approval. Older game prototypes and unused game entries must not be reintroduced into the active product catalog.
+## 2. Exactly two active games
 
-## 3. Quality and 3D requirements
+The only approved games are:
 
-- The game experience must meet a high quality standard; simple repetitive mini-games are not an acceptable substitute.
-- The 3D game experience must be genuinely three-dimensional, with real 3D environments, characters/objects, cameras, lighting, interaction and gameplay—not a 2D presentation dressed up with shadows or visual effects.
-- The game interface must also be genuinely and impressively 3D, including its menus, transitions, animations, and interactions. Flat screens with simulated depth do not satisfy this requirement.
-- A visual or technical prototype is not automatically an accepted final game. Runtime, gameplay, device and quality validation are required.
+1. **Mind Room (اتاق ذهن)**
+2. **Brain Arena (نبرد نخبگان)**
 
-## 4. Game features
+Do not add new games or restore legacy games. The following unused game modules have been removed from the active branch: Speed Race, Mystery Case, Action Games, Code Breaker and Extra Games. The two approved game experiences are implemented in `lib/games/mind_arena.dart` and surfaced from `lib/main.dart`.
 
-The game experience must include the complete supporting features appropriate to the final design, including player identity/profile, scores and history, progression and achievements, competition/rankings, settings and controls, save/resume, and integration with the Gapino account.
+## 3. Question banks and progression
 
-## 5. Wider super-app scope
+- Stages 1–5: 8 questions per stage, 40 introductory questions per game.
+- Stages 6–10: 8 new advanced questions per stage, 40 additional questions per game.
+- Total authored content: 80 questions per game; 160 across both games.
+- Stage names 6–10: راهبردگر، تحلیلگر، استاد بزرگ، فرمانده ذهن، اسطوره.
+- Stage 11 onward: offline parameterized question generation using reviewed templates; it is a personal endless path, not an online leaderboard.
+- Each game has separate local progress: completed sessions, best round score, cumulative points, perfect rounds, best streak, correct answers and total answered questions.
+- Progress UI marks the stage-5 and stage-10 checkpoints. These are progress markers, not separately archived historical snapshots.
+- Stage entry and replays are free. Coins are not spent to unlock stages.
 
-The other established Gapino areas remain part of the project roadmap, including social profiles and networking, private/group/public messaging, media sharing, presence and notifications, safety/reporting controls, marketplace and ad management, useful services/content, support/administration, and the planned account, wallet, and Golden subscription capabilities. Their exact implementation and production readiness must be verified; listing them here is not a claim that they are already complete.
+## 4. Game-specific behavior
 
-## 6. Repository work observed in the latest 12-hour window
+### Mind Room
+- Logic and reasoning question rounds.
+- Sequence-memory mode with 3–12 symbols depending on stage.
+- Optional untimed memory practice: the player manually hides the sequence before answering.
 
-The following activity was visible in the repository and its pull-request records on 2026-12-23. GitHub timestamps below are UTC. Pull requests are isolated proposals; their presence does not mean their changes have been merged into `main`.
+### Brain Arena
+- Multi-skill question rounds and a 12-second timed duel.
+- The opponent is a local probability-based simulation, not a human player, online service or independent AI.
+- From stage 7 onward, the timed-mode speed bonus is capped lower so accuracy matters more.
+- The stage-8 comeback mechanic and persistent anti-repeat history remain pending; do not claim them as complete.
 
-### 6.1 Two-game product scope and super-app redesign — PR #8
+## 5. Current code-level work and limits
 
-- Draft PR: [Gapino quality-first super-app redesign](https://github.com/MNaragh/gapino_v2/pull/8), branch `work/gapino-superapp-redesign`.
-- Its product scope explicitly restricts the active game catalog to two approved titles: Speed Race and Mystery Case; board games and other legacy games are not to return to the active experience.
-- It records development work across the main navigation/discovery experience, offline content, ads, chat, administration and Gapino Gold.
-- It documents preliminary infrastructure for public/private chat, OTP and conversation requests, private groups and member management, message read/edit/delete, report/block flows, administration, Gold wallet/transactions, content catalog and ad/service submission.
-- These items are described by the PR as code/infrastructure foundations, not production-ready features. Real services and end-to-end testing remain necessary.
-- The PR explicitly keeps the default `main` branch untouched and remains Draft; it must not be merged without review and user approval.
+Implemented in the active branch:
+- Both 80-question banks integrated into the game source and aligned with their Markdown reference banks.
+- Stage progression through 10 and a parameterized endless path after stage 10.
+- Free stage progression, local simulated opponent scaling, untimed memory practice, cumulative accuracy tracking and stage checkpoint markers.
+- Separate per-game local score/progress records.
+- Removal of unused legacy game modules outside the approved two-game scope.
 
-### 6.2 Godot/Flutter integration experiment and game improvements — PR #9
+Not yet verified:
+- No app execution, test suite, analyzer, APK build or physical-device check has been run in this phase.
+- Endless-question anti-repeat history, stage-8 comeback rounds and archived checkpoint snapshots still need implementation/review.
+- No production backend, online multiplayer, cloud sync, verified payment service or server-side wallet is established by these game changes.
 
-- Draft PR: [Prototype Godot 4.8 Android export for Gapino](https://github.com/MNaragh/gapino_v2/pull/9).
-- The proposal explores embedding a Godot 4.8 Android export inside the Flutter host as a Fragment, rather than launching a separate Godot Activity. It includes a proposed score callback bridge from Godot to Flutter.
-- Mystery Case's Room 13 work includes an investigation room, evidence and suspect interactions, interviews, a case board, contradiction/ambiguity tracking, save/load and duplicate-verdict protection.
-- Source-level improvements recorded in the PR include distinct 3D evidence silhouettes, articulated suspect models, evidence placement corrections, landscape layout, structured error reporting, and corrections to Speed Race swipe lane controls and gesture direction.
-- The PR records that the score callback is not yet end-to-end verified and that physical-device behavior, lifecycle, navigation, touch and performance remain unverified.
-- The PR also sets an architecture decision gate: treat Flutter/Godot embedding as an experiment, not a mandatory decision. If it cannot pass a bounded integration validation, stop the two-runtime embedding attempt and consolidate the two approved games on the existing Flutter 3D runtime, without reducing the agreed gameplay or visual-quality target.
-- Keep this PR Draft. Its code changes are not to be treated as a completed build or release.
+## 6. Git and change-control rules
 
-### 6.3 Android build and diagnostics work on main
-
-- Commit `beba42cfe16f9195bdc16cbc6e4a695dd10e2932` (2026-12-23 10:56 UTC) added `.github/workflows/gapino-diagnostics-report.yml`, intended to collect workflow job/runner/step metadata and artifact inventory into a downloadable Markdown diagnostics report.
-- Commit `dbb3405fc9a6bfe7f3029d383fc50a1a28c515e7` (2026-12-23 17:17 UTC) added a small workflow-file change to trigger another Android APK build attempt on `main`.
-- The later baseline document commit is separate from application implementation.
-- Earlier workflow evidence recorded in PR #9 shows repeated failures before runner startup: jobs with runner ID 0, no runner name, and no executed steps/log artifacts. This prevents a reliable conclusion about source compilation. No successful current APK build is established by these attempts.
-- The diagnostics workflow was added to `main`, but a generated downloadable report is not claimed unless a successful run and artifact are observed.
-
-## 7. Validation status and delivery gates
-
-- Current PRs #8 and #9 remain Draft proposals and are not merged into `main`.
-- Source changes described in PRs are not equivalent to successful compilation or working gameplay.
-- Before release, run Flutter analysis and tests, validate the selected 3D runtime and both games, complete an Android release build, inspect installation and behavior on a physical Android device, and verify performance, memory, heat, controls, lifecycle, navigation and save/resume.
-- Real backend dependencies—including production database/server, SMS/OTP, payment gateway and signed callbacks, push notifications, file/image storage, migrations and security review—must be configured and tested before the related features are called production-ready.
-- The runner startup issue must be diagnosed separately from source-code defects. Do not repeatedly rerun workflows that fail before any steps execute.
-
-## 8. Implementation and reporting rules
-
-- Treat this baseline as the current source of truth for planning and implementation.
-- Do not silently change the agreed count of two games or weaken the genuine-3D requirements.
-- Do not claim a feature, build, test, backend integration, or release is complete unless it has actually been implemented and verified.
-- Keep the repository private; do not change visibility, merge pull requests, or make other consequential repository changes without the user's approval.
-- The user will later provide the original roadmap prepared using another email/account. At that point, compare it with this baseline and prepare a consolidated roadmap. Do not assume missing details before receiving it.
-
----
-Updated on 2026-12-23 to include repository activity observed during the latest 12-hour review.
+- Continue source changes only on `design/no-ci-completion`.
+- Keep `main` untouched until explicit user approval.
+- Check GitHub Actions before every commit; do not commit while a workflow is active.
+- Report only commits and changes that are actually verified in the repository.
+- Do not claim release readiness or device correctness before the authorized final QA phase.

@@ -30,15 +30,14 @@ The application focuses on a premium visual identity, intuitive navigation, and 
 
 🎯 Games & Entertainment
 
-Gapino includes a collection of standalone games designed to provide an enjoyable and challenging experience.
+The active game scope is limited to two offline-first intellectual games:
 
-Current planned and established game categories:
+- **Mind Room (اتاق ذهن):** logic, patterns, deduction, probability and sequence-memory practice, including an untimed memory option.
+- **Brain Arena (نبرد نخبگان):** multi-skill question rounds, a timed duel and a locally simulated practice opponent.
 
-- General Knowledge (Danestaniha)
-- Tic-Tac-Toe
-- Word Guessing
-- Visual Memory
-- Rock Paper Scissors
+Each game has 10 authored stages with 8 questions per stage (80 questions per game). A parameterized endless path follows stage 10. Progress and records are stored locally and separately for each game. Brain Arena's opponent is simulated on-device; there is no real online multiplayer or online ranking service.
+
+Stage entry and replays are free. Coins are not required to unlock game stages, and paid advantages or paid random loot boxes are not part of this design.
 
 🧠 Knowledge Challenge
 
@@ -142,10 +141,11 @@ The intended workflow:
 - [x] Create core application resources.
 - [x] Develop initial game modules.
 - [ ] Expand knowledge database to 500 questions.
-- [ ] Improve game complexity and replayability.
+- [x] Integrate 10 stages and 80 questions per game, with an endless question path after stage 10.
+- [ ] Complete anti-repeat history, stage-specific checkpoint summaries and remaining advanced-round mechanics.
 - [ ] Complete messaging integration.
 - [ ] Verify offline functionality.
-- [ ] Complete Android release testing.
+- [ ] Complete Android release testing after the user authorizes the final QA phase.
 - [ ] Publish stable APK.
 
 👨‍💻 Creator
