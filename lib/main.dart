@@ -21,6 +21,7 @@ final GlobalKey<NavigatorState> gapinoNavigatorKey =
 const MethodChannel _gapinoHostChannel = MethodChannel('gapino/godot');
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   GodotGameBridge.configureUiActions(_handleGodotUiAction);
   runApp(const GapinoApp());
 }
