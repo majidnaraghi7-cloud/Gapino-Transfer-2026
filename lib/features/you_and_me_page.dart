@@ -32,20 +32,58 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
 
   Widget _story(String label, Color color, {bool add = false}) => SizedBox(
     width: 72,
-    child: Column(children: [
-      Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: color, width: 2.2)),
-        child: CircleAvatar(
-          radius: 25,
-          backgroundColor: color.withValues(alpha: .22),
-          child: Icon(add ? Icons.add : Icons.person, color: add ? _gold : Colors.white, size: 25),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () {
+        showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: const Color(0xFF21191E),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
+              side: BorderSide(color: _gold.withValues(alpha: .45))),
+            title: Text(add ? 'استوری من' : label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+            content: Container(
+              height: 260,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [color.withValues(alpha: .65), const Color(0xFF171316)]),
+              ),
+              child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(add ? Icons.add_a_photo_outlined : Icons.auto_awesome,
+                  color: Colors.white, size: 42),
+                const SizedBox(height: 12),
+                Text(add ? 'ایجاد استوری' : 'پیش‌نمایش استوری',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 18),
+                  child: Text('نمایش و انتشار استوری پس از اتصال سرویس اجتماعی فعال می‌شود.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.6))),
+              ])),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('بستن'))],
+          ),
+        );
+      },
+      child: Column(children: [
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: color, width: 2.2)),
+          child: CircleAvatar(
+            radius: 25,
+            backgroundColor: color.withValues(alpha: .22),
+            child: Icon(add ? Icons.add : Icons.person, color: add ? _gold : Colors.white, size: 25),
+          ),
         ),
-      ),
-      const SizedBox(height: 5),
-      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 10, color: Colors.white70)),
-    ]),
+        const SizedBox(height: 5),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 10, color: Colors.white70)),
+      ]),
+    ),
   );
 
   Widget _personCard(_SocialPerson person, {required bool channel}) {
