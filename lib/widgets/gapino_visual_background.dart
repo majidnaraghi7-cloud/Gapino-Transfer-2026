@@ -1,4 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+class GapinoMotion {
+  static final ValueNotifier<bool> enabled = ValueNotifier<bool>(true);
+}
 
 /// Shared visual layer for Gapino pages.
 /// The optimized image is registered in pubspec.yaml. A branded gradient
@@ -62,6 +68,9 @@ class GapinoVisualBackground extends StatelessWidget {
             ),
           ),
         ),
+        Positioned.fill(
+          child: IgnorePointer(child: _GapinoParticleLayer(color: tint)),
+        ),
         child,
       ],
     );
@@ -105,4 +114,88 @@ class GapinoBrandSlogan extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Lightweight animated particles shared by pages using the brand backdrop.
+class _GapinoParticleLayer extends StatefulWidget {
+  const _GapinoParticleLayer({required this.color});
+  final Color color;
+  @override
+  State<_GapinoParticleLayer> createState() => _GapinoParticleLayerState();
+}
+
+class _GapinoParticleLayerState extends State<_GapinoParticleLayer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(seconds: 34));
+    GapinoMotion.enabled.addListener(_syncMotion);
+    _syncMotion();
+  }
+  void _syncMotion() {
+    if (GapinoMotion.enabled.value) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller.stop();
+    }
+  }
+  @override
+  void dispose() {
+    GapinoMotion.enabled.removeListener(_syncMotion);
+    _controller.dispose();
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: GapinoMotion.enabled,
+    builder: (context, enabled, _) {
+      if (!enabled) return CustomPaint(painter: _GapinoParticlePainter(progress: 0.12, color: widget.color));
+      return AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => CustomPaint(
+          painter: _GapinoParticlePainter(progress: _controller.value, color: widget.color),
+        ),
+      );
+    },
+  );
+}
+
+class _GapinoParticlePainter extends CustomPainter {
+  const _GapinoParticlePainter({required this.progress, required this.color});
+  final double progress;
+  final Color color;
+  static const List<Offset> _seeds = [
+    Offset(.04, .12), Offset(.13, .28), Offset(.22, .08), Offset(.31, .42),
+    Offset(.39, .17), Offset(.48, .31), Offset(.57, .10), Offset(.66, .38),
+    Offset(.75, .19), Offset(.84, .09), Offset(.94, .33), Offset(.08, .61),
+    Offset(.19, .78), Offset(.29, .57), Offset(.41, .86), Offset(.52, .66),
+    Offset(.63, .82), Offset(.73, .58), Offset(.82, .76), Offset(.93, .64),
+    Offset(.15, .94), Offset(.36, .96), Offset(.59, .96), Offset(.88, .92),
+  ];
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final dot = Paint()..style = PaintingStyle.fill;
+    final glow = Paint()..style = PaintingStyle.fill..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    final phase = progress * math.pi * 2;
+    for (var i = 0; i < _seeds.length; i++) {
+      final seed = _seeds[i];
+      final drift = (progress * (0.025 + (i % 5) * 0.009)) % 1.0;
+      final x = ((seed.dx + drift) % 1.0) * size.width;
+      final wave = math.sin(phase + i * 1.73) * (5 + (i % 4) * 2);
+      final y = (seed.dy * size.height + wave).clamp(0.0, size.height);
+      final pulse = 0.55 + 0.35 * math.sin(phase * 0.7 + i);
+      final radius = 1.0 + (i % 3) * 0.55;
+      final opacity = (0.12 + pulse * 0.24).clamp(0.0, 0.42);
+      glow.color = color.withValues(alpha: opacity * 0.55);
+      canvas.drawCircle(Offset(x, y), radius * 2.8, glow);
+      dot.color = Color.lerp(Colors.white, color, 0.38)!.withValues(alpha: opacity);
+      canvas.drawCircle(Offset(x, y), radius, dot);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _GapinoParticlePainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color;
 }
