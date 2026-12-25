@@ -317,7 +317,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
   Timer? _timer;
   late List<_MindQuestion> _questions;
   int _index = 0, _remaining = _secondsPerQuestion;
-  int _score = 0, _opponentScore = 0, _correctCount = 0;
+  int _score = 0, _opponentScore = 0, _correctCount = 0, _speedBonusTotal = 0;
   int _streak = 0, _bestStreak = 0;
   int? _selected, _opponentChoice;
   bool? _opponentCorrect;
@@ -373,7 +373,9 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
       _selected = choice;
       _resolveOpponent();
       if (choice == _question.answer) {
-        _score += 10;
+        final speedBonus = min(_remaining, 5);
+        _score += 10 + speedBonus;
+        _speedBonusTotal += speedBonus;
         _correctCount++;
         _streak++;
         if (_streak > _bestStreak) _bestStreak = _streak;
@@ -420,6 +422,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
       _score = 0;
       _opponentScore = 0;
       _correctCount = 0;
+      _speedBonusTotal = 0;
       _streak = 0;
       _bestStreak = 0;
       _selected = null;
@@ -445,7 +448,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text('دوئل سرعت', style: TextStyle(color: accent, fontSize: 23, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
-      const Text('برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست و سریع، تو را در رقابت جلو می‌اندازد.',
+      const Text('برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز دارد و پاسخ سریع تا ۵ امتیاز اضافه می‌گیرد.',
         style: TextStyle(color: Colors.white70, height: 1.6)),
       const SizedBox(height: 8),
       Container(
@@ -496,7 +499,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
         }),
         if (resolved) ...[
           Text(_timedOut ? 'زمان تمام شد؛ این پرسش بدون امتیاز ثبت شد.' :
-            (_selected == _question.answer ? 'پاسخ درست؛ امتیاز گرفتی.' : 'پاسخ درست: ${_question.options[_question.answer]}'),
+            (_selected == _question.answer ? 'پاسخ درست؛ ${10 + min(_remaining, 5)} امتیاز گرفتی (شامل پاداش سرعت).' : 'پاسخ درست: ${_question.options[_question.answer]}'),
             style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 5),
           Text('حریف تمرینی: ${_question.options[_opponentChoice!]} • ${_opponentCorrect! ? 'درست' : 'نادرست'}',
@@ -517,7 +520,9 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
               _score == _opponentScore ? 'دوئل مساوی شد.' : 'حریف جلو افتاد',
               style: TextStyle(color: accent, fontSize: 21, fontWeight: FontWeight.w900)),
             const SizedBox(height: 10),
-            Text('امتیاز تو: $_score از ${_questions.length * 10}', style: const TextStyle(fontSize: 18)),
+            Text('امتیاز تو: $_score', style: const TextStyle(fontSize: 18)),
+            Text('پاداش سرعت: +$_speedBonusTotal', style: const TextStyle(color: Colors.greenAccent)),
+            Text('حداکثر امتیاز ممکن: ${_questions.length * 15}', style: const TextStyle(color: Colors.white54, fontSize: 12)),
             Text('امتیاز حریف تمرینی: $_opponentScore', style: const TextStyle(color: Colors.lightBlueAccent)),
             Text('پاسخ درست: $_correctCount از ${_questions.length}', style: const TextStyle(color: Colors.white70)),
             Text('بهترین زنجیره: $_bestStreak', style: const TextStyle(color: Colors.white60)),
