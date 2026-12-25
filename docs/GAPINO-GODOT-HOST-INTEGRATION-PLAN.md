@@ -97,3 +97,9 @@ The Kotlin and Dart allowlists agree on the cross-runtime destinations plus `abo
 - Speed Race has a per-attempt result-submission guard, reset on each new race, to prevent duplicate result callbacks for one attempt.
 - Best-score loading now validates the saved integer string before conversion and retains the safe default if the local file is malformed.
 - Source review only; persistence behavior, Godot API compatibility, and bridge delivery still require runtime/device verification. No build, CI, emulator, or APK was run.
+
+## Visual polish pass — premium 3D card language
+
+- The shared 3D card builder now adds restrained metallic jewel-like corner inlays and a fine lower accent rail. The treatment is shared by the six shell screens, keeping the component language consistent rather than styling isolated pages.
+- The two game cards receive a clearer vertical accent divider and a thin title-area underline, strengthening hierarchy between artwork, game identity, descriptive copy, and launch action.
+- These are source-level geometry and material refinements. The visual target remains 9/10; actual rendered quality, Persian shaping, mobile safe-area fit, and performance must still be judged in a later approved runtime/device pass. No APK, CI, emulator, or device test was run.
