@@ -15,12 +15,18 @@ const panel = Color(0xFF1A1416);
 const royalRed = Color(0xFF8B001B);
 const charcoal = Color(0xFF111214);
 
+class GapinoTheme {
+  static final ValueNotifier<Color> accent = ValueNotifier<Color>(gold);
+}
+
 class GapinoApp extends StatelessWidget {
   const GapinoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<Color>(
+      valueListenable: GapinoTheme.accent,
+      builder: (context, accent, _) => MaterialApp(
       title: 'GAPINO',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -33,6 +39,7 @@ class GapinoApp extends StatelessWidget {
         useMaterial3: true,
       ),
       home: const HomePage(),
+      ),
     );
   }
 }
@@ -119,7 +126,7 @@ class _HomePageState extends State<HomePage> {
         body: SafeArea(child: pages[tab]),
         bottomNavigationBar: NavigationBar(
           backgroundColor: panel,
-          indicatorColor: purple.withValues(alpha: 0.25),
+          indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
           selectedIndex: tab,
           onDestinationSelected: (v) => setState(() => tab = v),
           destinations: const [
@@ -1274,6 +1281,29 @@ class _ThemesPageState extends State<ThemesPage> {
   String selected = 'طلایی';
 
   @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('gapino_theme') ?? 'طلایی';
+    if (!mounted) return;
+    setState(() {
+      selected = choices.containsKey(saved) ? saved : 'طلایی';
+      GapinoTheme.accent.value = choices[selected]!;
+    });
+  }
+
+  Future<void> _selectTheme(String name) async {
+    setState(() => selected = name);
+    GapinoTheme.accent.value = choices[name]!;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_theme', name);
+  }
+
+  @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('تم‌ها', 'انتخاب خانواده رنگی گپینو'),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1285,7 +1315,7 @@ class _ThemesPageState extends State<ThemesPage> {
         selectedColor: entry.value.withValues(alpha: 0.35),
         side: BorderSide(color: entry.value),
         avatar: CircleAvatar(backgroundColor: entry.value, radius: 8),
-        onSelected: (_) => setState(() => selected = entry.key),
+        onSelected: (_) => _selectTheme(entry.key),
       )).toList()),
       const SizedBox(height: 10),
       Text('انتخاب فعلی: $selected', style: const TextStyle(color: gold)),
