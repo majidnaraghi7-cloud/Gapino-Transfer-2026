@@ -409,15 +409,37 @@ Future<List<_MindQuestion>> _loadStageQuestions({
 }) async {
   final bank = opponentMode ? _brainQuestions : _mindQuestions;
   final fixed = bank.where((question) => question.stage == stage).toList();
+  final prefs = await SharedPreferences.getInstance();
+  final modeKey = opponentMode ? 'brain_arena' : 'mind_room';
+
   if (fixed.isNotEmpty) {
-    fixed.shuffle(Random());
-    return fixed;
+    final historyKey = 'gapino_${modeKey}_stage_${stage}_recent';
+    final recent = prefs.getStringList(historyKey) ?? <String>[];
+    final recentSet = recent.toSet();
+    var available = fixed
+        .where((question) => !recentSet.contains(question.prompt))
+        .toList();
+
+    // Once every fixed question has appeared, begin a fresh cycle.
+    if (available.length < 8) {
+      available = List<_MindQuestion>.from(fixed);
+    }
+    available.shuffle(Random());
+    final result = available.take(min(8, available.length)).toList();
+    final updatedHistory = <String>[
+      ...(available.length == fixed.length ? <String>[] : recent),
+      ...result.map((question) => question.prompt),
+    ];
+    await prefs.setStringList(
+      historyKey,
+      updatedHistory.length > fixed.length
+          ? updatedHistory.sublist(updatedHistory.length - fixed.length)
+          : updatedHistory,
+    );
+    return result;
   }
 
-  final prefs = await SharedPreferences.getInstance();
-  final historyKey = opponentMode
-      ? 'gapino_brain_arena_endless_recent'
-      : 'gapino_mind_room_endless_recent';
+  final historyKey = 'gapino_${modeKey}_endless_recent';
   final recent = prefs.getStringList(historyKey) ?? <String>[];
   final recentSet = recent.toSet();
   final selected = <_MindQuestion>[];
@@ -437,16 +459,17 @@ Future<List<_MindQuestion>> _loadStageQuestions({
     }
   }
 
-  // The fallback only applies if a random template combination collides;
-  // it still keeps the round valid and avoids duplicate prompts in this round.
-  for (var attempt = 0; attempt < 8 && selected.length < 8; attempt++) {
-    for (final question in _generateEndlessQuestions(
-      stage: stage,
-      opponentMode: opponentMode,
-    )) {
-      if (!recentSet.contains(question.prompt) &&
-          selectedPrompts.add(question.prompt)) selected.add(question);
-      if (selected.length == 8) break;
+  // If the recent window exhausts available templates, restart the cycle.
+  if (selected.length < 8) {
+    recentSet.clear();
+    for (var attempt = 0; attempt < 8 && selected.length < 8; attempt++) {
+      for (final question in _generateEndlessQuestions(
+        stage: stage,
+        opponentMode: opponentMode,
+      )) {
+        if (selectedPrompts.add(question.prompt)) selected.add(question);
+        if (selected.length == 8) break;
+      }
     }
   }
 
