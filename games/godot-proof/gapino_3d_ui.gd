@@ -285,7 +285,7 @@ func _panel(pos: Vector3, size: Vector2, color: Color, depth: float) -> void:
 
 func _button(pos: Vector3, size: Vector2, label: String, action: String, accent: Color, font_size: float) -> void:
  _card(pos, size, Color("#18141b"), accent)
- _text(pos + Vector3(0, -0.015, 0.42), label, font_size, WHITE, true)
+ _text(pos + Vector3(0, -0.015, 0.42), label, font_size, WHITE, not _contains_persian(label))
  var area := Area3D.new()
  area.position = pos + Vector3(0, 0, 0.45)
  area.set_meta("action", action)
@@ -296,6 +296,12 @@ func _button(pos: Vector3, size: Vector2, label: String, action: String, accent:
  area.add_child(shape)
  ui_root.add_child(area)
  hit_targets.append(area)
+
+func _contains_persian(value: String) -> bool:
+ for codepoint in value.to_utf32():
+  if codepoint >= 0x0600 and codepoint <= 0x06FF:
+   return true
+ return false
 
 func _text(pos: Vector3, value: String, font_size: float, color: Color, extruded := false) -> void:
  if extruded:
@@ -317,6 +323,8 @@ func _text(pos: Vector3, value: String, font_size: float, color: Color, extruded
  var label := Label3D.new()
  label.text = value
  label.font_size = int(font_size * 100)
+ label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
  label.modulate = color
  label.pixel_size = 0.001
  label.outline_size = 10
