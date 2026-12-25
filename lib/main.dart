@@ -647,7 +647,7 @@ class DiscoveryPage extends StatelessWidget {
   );
 }
 
-const _gameMilestones = <int>[0, 1, 3, 5, 10, 15, 20, 25, 30, 35];
+const _gameMilestones = <int>[0, 1, 3, 5, 10, 15, 20, 25, 30, 35, 40];
 const _gameMilestoneNames = <String>[
   'تازه‌وارد', 'آغازگر', 'پیگیر', 'ماهر', 'استاد',
   'راهبردگر', 'تحلیلگر', 'استاد بزرگ', 'فرمانده ذهن', 'اسطوره',
@@ -658,22 +658,25 @@ int _gameStage(int completedRounds) {
   for (var i = 1; i < _gameMilestones.length; i++) {
     if (completedRounds >= _gameMilestones[i]) stage = i;
   }
+  if (completedRounds >= _gameMilestones.last) {
+    stage += (completedRounds - _gameMilestones.last) ~/ 5;
+  }
   return stage;
 }
 
 Widget _gameProgressRow(String title, GameProgress progress) {
   final stage = _gameStage(progress.played);
-  final isMax = stage == _gameMilestones.length - 1;
-  final currentTarget = _gameMilestones[stage];
-  final nextTarget = isMax ? currentTarget : _gameMilestones[stage + 1];
-  final progressValue = isMax
-      ? 1.0
-      : ((progress.played - currentTarget) / (nextTarget - currentTarget))
-          .clamp(0.0, 1.0).toDouble();
+  final endless = stage >= _gameMilestoneNames.length;
+  final currentTarget = endless
+      ? _gameMilestones.last + (stage - _gameMilestoneNames.length) * 5
+      : _gameMilestones[stage];
+  final nextTarget = endless ? currentTarget + 5 : _gameMilestones[stage + 1];
+  final progressValue = ((progress.played - currentTarget) / (nextTarget - currentTarget))
+      .clamp(0.0, 1.0).toDouble();
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(children: [
       Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold))),
-      Text('مرحله ${stage + 1}: ${_gameMilestoneNames[stage]}',
+      Text('مرحله ${stage + 1}: ${endless ? 'مسیر بی‌پایان' : _gameMilestoneNames[stage]}',
         style: const TextStyle(color: gold, fontSize: 12, fontWeight: FontWeight.bold)),
     ]),
     const SizedBox(height: 9),

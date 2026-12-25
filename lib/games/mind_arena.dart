@@ -182,6 +182,231 @@ const _brainQuestions = <_MindQuestion>[
   _MindQuestion('در یک رقابت، امتیاز نهایی از مجموع ۷۰ درصد دقت و ۳۰ درصد سرعت محاسبه می‌شود. بازیکنی دقت ۸۰ و سرعت ۶۰ دارد. امتیاز نهایی او چند است؟', ['۶۸', '۷۰', '۷۲', '۷۴'], 3, '۰٫۷×۸۰ + ۰٫۳×۶۰ = ۵۶+۱۸=۷۴.', stage: 10),
 ];
 
+
+String _faNumber(int value) => value.toString().replaceAllMapped(
+  RegExp(r'[0-9]'),
+  (match) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(match[0]!)],
+);
+
+_MindQuestion _makeEndlessNumberQuestion(
+  String prompt,
+  int answer,
+  List<int> distractors,
+  String explanation,
+  int stage,
+  Random random,
+) {
+  final values = <int>{answer, ...distractors.where((value) => value != answer)};
+  var candidate = answer + 1;
+  while (values.length < 4) {
+    values.add(candidate++);
+  }
+  final options = values.toList()..shuffle(random);
+  return _MindQuestion(
+    prompt,
+    options.map(_faNumber).toList(),
+    options.indexOf(answer),
+    explanation,
+    stage: stage,
+  );
+}
+
+List<_MindQuestion> _generateEndlessQuestions({
+  required int stage,
+  required bool opponentMode,
+}) {
+  final random = Random();
+  final level = (stage - 10).clamp(1, 25).toInt();
+  final questions = <_MindQuestion>[];
+
+  if (!opponentMode) {
+    final start = 4 + random.nextInt(8) + level;
+    final step = 2 + random.nextInt(7);
+    final next = start + step * 4;
+    questions.add(_makeEndlessNumberQuestion(
+      'دنبالهٔ ' + _faNumber(start) + '، ' + _faNumber(start + step) + '، ' +
+      _faNumber(start + step * 2) + '، ' + _faNumber(start + step * 3) + '، ؟ را کامل کن.',
+      next, [next - step, next + step, next + step * 2],
+      'در هر گام ' + _faNumber(step) + ' واحد اضافه می‌شود؛ پاسخ ' + _faNumber(next) + ' است.',
+      stage, random));
+
+    final base = 2 + random.nextInt(4);
+    final product = base * 16;
+    questions.add(_makeEndlessNumberQuestion(
+      'دنبالهٔ ' + _faNumber(base) + '، ' + _faNumber(base * 2) + '، ' +
+      _faNumber(base * 4) + '، ' + _faNumber(base * 8) + '، ؟ را کامل کن.',
+      product, [product - base, product + base, product + base * 2],
+      'هر جمله دو برابر قبلی است؛ پاسخ ' + _faNumber(product) + ' می‌شود.',
+      stage, random));
+
+    final rate = 3 + random.nextInt(5);
+    final machines = 2 + random.nextInt(3);
+    final hours = 2 + random.nextInt(3);
+    final targetMachines = machines + 1;
+    final targetHours = hours + 1;
+    final output = rate * targetMachines * targetHours;
+    questions.add(_makeEndlessNumberQuestion(
+      _faNumber(machines) + ' دستگاه در ' + _faNumber(hours) + ' ساعت ' +
+      _faNumber(rate * machines * hours) + ' قطعه تولید می‌کنند. ' +
+      _faNumber(targetMachines) + ' دستگاه در ' + _faNumber(targetHours) +
+      ' ساعت چند قطعه تولید می‌کنند؟',
+      output, [output - rate, output + rate, output + targetMachines],
+      'نرخ هر دستگاه در ساعت ' + _faNumber(rate) + ' قطعه است؛ پاسخ ' + _faNumber(output) + ' است.',
+      stage, random));
+
+    final average = 18 + random.nextInt(12) + level;
+    final scores = [average - 5, average + 2, average - 1];
+    final missing = average * 4 - scores.reduce((a, b) => a + b);
+    questions.add(_makeEndlessNumberQuestion(
+      'میانگین چهار امتیاز باید ' + _faNumber(average) +
+      ' باشد. سه امتیاز ثبت‌شده ' + scores.map(_faNumber).join('، ') +
+      ' هستند. امتیاز چهارم چند است؟',
+      missing, [missing - 2, missing + 2, missing + 4],
+      'مجموع لازم ' + _faNumber(average * 4) + ' و مجموع سه امتیاز ' +
+      _faNumber(scores.reduce((a, b) => a + b)) + ' است؛ پاسخ ' + _faNumber(missing) + ' است.',
+      stage, random));
+
+    final amount = (100 + random.nextInt(8) * 25) * (1 + level ~/ 5);
+    final percent = [10, 20, 25][random.nextInt(3)];
+    final increase = amount * percent ~/ 100;
+    final deduction = 10 * (1 + random.nextInt(4));
+    final finalAmount = amount + increase - deduction;
+    questions.add(_makeEndlessNumberQuestion(
+      'مقدار ' + _faNumber(amount) + ' ابتدا ' + _faNumber(percent) +
+      ' درصد افزایش و سپس ' + _faNumber(deduction) + ' واحد کاهش می‌یابد. مقدار نهایی چند است؟',
+      finalAmount, [finalAmount - increase, finalAmount + deduction, finalAmount + increase],
+      _faNumber(amount) + '+' + _faNumber(increase) + '−' + _faNumber(deduction) +
+      '=' + _faNumber(finalAmount) + '.',
+      stage, random));
+
+    final length = 8 + random.nextInt(8) + level;
+    final width = 4 + random.nextInt(6);
+    final area = length * width;
+    questions.add(_makeEndlessNumberQuestion(
+      'مساحت مستطیلی با طول ' + _faNumber(length) + ' و عرض ' +
+      _faNumber(width) + ' چند واحد مربع است؟',
+      area, [area - length, area + width, 2 * (length + width)],
+      'مساحت برابر طول ضرب‌در عرض است؛ پاسخ ' + _faNumber(area) + ' است.',
+      stage, random));
+
+    final people = 7 + random.nextInt(5) + level;
+    final pairs = people * (people - 1) ~/ 2;
+    questions.add(_makeEndlessNumberQuestion(
+      'در گروهی با ' + _faNumber(people) +
+      ' نفر، هر دو نفر فقط یک‌بار با هم دست می‌دهند. چند دست‌دادن انجام می‌شود؟',
+      pairs, [pairs - 1, pairs + people, people * (people - 1)],
+      'تعداد جفت‌ها n×(n−۱)÷۲ است؛ پاسخ ' + _faNumber(pairs) + ' است.',
+      stage, random));
+
+    questions.add(_MindQuestion(
+      'همهٔ اعضای گروه آلفا در گروه بتا هستند و هیچ عضو گروه بتا در گروه گاما نیست. کدام نتیجه قطعی است؟',
+      ['هیچ عضو آلفا در گاما نیست', 'همهٔ اعضای گاما عضو آلفا هستند',
+       'بعضی اعضای آلفا حتماً در گاما هستند', 'رابطهٔ آلفا و گاما مشخص نیست'],
+      0,
+      'اعضای آلفا زیرمجموعهٔ بتا هستند و بتا با گاما اشتراک ندارد؛ بنابراین آلفا نیز با گاما اشتراک ندارد.',
+      stage));
+  } else {
+    final wins = 3 + random.nextInt(5) + level;
+    final draws = 1 + random.nextInt(4);
+    final points = wins * 3 + draws;
+    questions.add(_makeEndlessNumberQuestion(
+      'تیمی ' + _faNumber(wins) + ' برد و ' + _faNumber(draws) +
+      ' مساوی دارد. هر برد ۳ و هر مساوی ۱ امتیاز دارد. مجموع امتیاز چند است؟',
+      points, [points - 2, points + 2, points + wins],
+      _faNumber(wins) + '×۳+' + _faNumber(draws) + '=' + _faNumber(points) + ' امتیاز.',
+      stage, random));
+
+    final speed = 24 + random.nextInt(8) * 4;
+    final hours = 2 + random.nextInt(4);
+    final distance = speed * hours;
+    questions.add(_makeEndlessNumberQuestion(
+      'خودرویی ' + _faNumber(distance) + ' کیلومتر را در ' +
+      _faNumber(hours) + ' ساعت می‌پیماید. سرعت متوسط چند کیلومتر بر ساعت است؟',
+      speed, [speed - 4, speed + 4, speed * 2],
+      'سرعت متوسط مسافت تقسیم بر زمان است؛ پاسخ ' + _faNumber(speed) + ' است.',
+      stage, random));
+
+    final start = 3 + random.nextInt(8) + level;
+    final second = start * 2 + 1;
+    final third = second * 2 + 1;
+    final fourth = third * 2 + 1;
+    questions.add(_makeEndlessNumberQuestion(
+      'الگو را کامل کن: ' + _faNumber(start) + '، ' + _faNumber(second) +
+      '، ' + _faNumber(third) + '، ؟',
+      fourth, [third + 1, third * 2, fourth + 2],
+      'هر جمله دو برابر قبلی به‌علاوهٔ یک است؛ پاسخ ' + _faNumber(fourth) + ' است.',
+      stage, random));
+
+    final total = 45 + level * 2;
+    final groupA = 18 + random.nextInt(8);
+    final groupB = 16 + random.nextInt(8);
+    final overlap = 5 + random.nextInt(5);
+    final union = groupA + groupB - overlap;
+    questions.add(_makeEndlessNumberQuestion(
+      'در گروهی ' + _faNumber(total) + ' نفره، ' + _faNumber(groupA) +
+      ' نفر حالت A و ' + _faNumber(groupB) + ' نفر حالت B را انتخاب کرده‌اند؛ ' +
+      _faNumber(overlap) + ' نفر هر دو را انتخاب کرده‌اند. چند نفر دست‌کم یکی را انتخاب کرده‌اند؟',
+      union, [union - overlap, union + overlap, groupA + groupB],
+      'اجتماع برابر A+B−اشتراک است؛ پاسخ ' + _faNumber(union) + ' است.',
+      stage, random));
+
+    final accuracy = 70 + random.nextInt(3) * 10;
+    final speedScore = 40 + random.nextInt(5) * 10;
+    final weighted = accuracy * 7 ~/ 10 + speedScore * 3 ~/ 10;
+    questions.add(_makeEndlessNumberQuestion(
+      'امتیاز نهایی از ۷۰ درصد دقت و ۳۰ درصد سرعت ساخته می‌شود. دقت ' +
+      _faNumber(accuracy) + ' و سرعت ' + _faNumber(speedScore) +
+      ' است. امتیاز نهایی چند است؟',
+      weighted, [weighted - 5, weighted + 5, (accuracy + speedScore) ~/ 2],
+      '۰٫۷×' + _faNumber(accuracy) + '+۰٫۳×' + _faNumber(speedScore) +
+      '=' + _faNumber(weighted) + '.',
+      stage, random));
+
+    final rate = 3 + random.nextInt(5);
+    final workers = 2 + random.nextInt(3);
+    final days = 2 + random.nextInt(3);
+    final newWorkers = workers + 1;
+    final newDays = days + 1;
+    final output = rate * newWorkers * newDays;
+    questions.add(_makeEndlessNumberQuestion(
+      _faNumber(workers) + ' نفر در ' + _faNumber(days) + ' روز ' +
+      _faNumber(rate * workers * days) + ' واحد کار انجام می‌دهند. ' +
+      _faNumber(newWorkers) + ' نفر در ' + _faNumber(newDays) +
+      ' روز چند واحد کار انجام می‌دهند؟',
+      output, [output - rate, output + rate, output + workers],
+      'نرخ هر نفر در روز ' + _faNumber(rate) + ' واحد است؛ پاسخ ' + _faNumber(output) + ' است.',
+      stage, random));
+
+    final average = 20 + random.nextInt(10) + level;
+    final scores = [average - 4, average + 3, average - 2];
+    final missing = average * 4 - scores.reduce((a, b) => a + b);
+    questions.add(_makeEndlessNumberQuestion(
+      'برای میانگین ' + _faNumber(average) + ' در چهار دور، سه امتیاز ' +
+      scores.map(_faNumber).join('، ') + ' ثبت شده است. امتیاز دور چهارم چند است؟',
+      missing, [missing - 3, missing + 2, missing + 5],
+      'مجموع لازم ' + _faNumber(average * 4) + ' است؛ امتیاز چهارم ' + _faNumber(missing) + ' است.',
+      stage, random));
+
+    final current = 20 + random.nextInt(15) + level;
+    final needed = 1 + random.nextInt(4);
+    final target = current + needed * 4;
+    questions.add(_makeEndlessNumberQuestion(
+      'تیمی ' + _faNumber(current) + ' امتیاز دارد و برای رسیدن به هدف ' +
+      _faNumber(target) + ' امتیازی، در هر برد ۴ امتیاز می‌گیرد. حداقل چند برد لازم دارد؟',
+      needed, [needed + 1, max(1, needed - 1), needed + 2],
+      'فاصله تا هدف ' + _faNumber(target - current) +
+      ' امتیاز است؛ با ۴ امتیاز برای هر برد، ' + _faNumber(needed) + ' برد لازم است.',
+      stage, random));
+  }
+  return questions;
+}
+
+int _opponentAccuracyForStage(int stage) {
+  const values = [35, 45, 55, 65, 75, 78, 80, 82, 84, 86];
+  if (stage <= values.length) return values[stage - 1];
+  return min(92, 86 + stage - 10);
+}
+
 class MindRoomPage extends StatelessWidget {
   const MindRoomPage({super.key, required this.onScore, required this.stage});
   final void Function(int, int, int) onScore;
@@ -509,7 +734,7 @@ class BrainArenaPage extends StatelessWidget {
           sections: const [
             _GuideSection(Icons.sports_esports, 'دوئل مرحله‌ای', 'در هر دور ۸ پرسش از مرحلهٔ فعلی پاسخ می‌دهی. هر پاسخ درست ۱۰ امتیاز دارد. پس از هر پاسخ، انتخاب و نتیجهٔ حریف تمرینی نیز نمایش داده می‌شود.'),
             _GuideSection(Icons.timer, 'دوئل سرعت', 'برای هر پرسش ۱۲ ثانیه فرصت داری. پاسخ درست ۱۰ امتیاز پایه به‌علاوهٔ حداکثر ۵ امتیاز سرعت دارد؛ هرچه زودتر پاسخ بدهی، پاداش بیشتری می‌گیری. پاسخ نادرست یا پایان زمان امتیاز آن پرسش را صفر می‌کند.'),
-            _GuideSection(Icons.smart_toy_outlined, 'حریف تمرینی', 'حریف در حال حاضر شبیه‌سازی محلی است و آنلاین یا هوش مصنوعی مستقل نیست. شانس پاسخ صحیح آن با مرحله افزایش می‌یابد: ۳۵، ۴۵، ۵۵، ۶۵ و ۷۵ درصد.'),
+            _GuideSection(Icons.smart_toy_outlined, 'حریف تمرینی', 'حریف در حال حاضر شبیه‌سازی محلی است و آنلاین یا هوش مصنوعی مستقل نیست. شانس پاسخ صحیح حریف با مرحله افزایش می‌یابد: ۳۵، ۴۵، ۵۵، ۶۵، ۷۵، ۷۸، ۸۰، ۸۲، ۸۴ و ۸۶ درصد؛ در مسیر بی‌پایان تا سقف ۹۲ درصد.'),
             _GuideSection(Icons.emoji_events_outlined, 'برد، مساوی و رکورد', 'در پایان هر دور، امتیاز تو با امتیاز حریف مقایسه می‌شود. امتیاز برابر مساوی است. بهترین زنجیرهٔ پاسخ صحیح و دورهای بی‌نقص نیز در پیشرفت بازی ثبت می‌شوند.'),
             _GuideSection(Icons.trending_up, 'مراحل و هزینه', 'مسیر پیشرفت نبرد نخبگان مستقل از اتاق ذهن است. ورود و پاسخ‌گویی رایگان است و هیچ گلدی برای شروع دور کسر نمی‌شود. نتیجه پس از رسیدن به صفحهٔ پایان دور ذخیره می‌شود.'),
           ],
@@ -528,7 +753,6 @@ class _TimedBrainDuel extends StatefulWidget {
 
 class _TimedBrainDuelState extends State<_TimedBrainDuel> {
   static const _secondsPerQuestion = 12;
-  static const _opponentAccuracyByStage = [35, 45, 55, 65, 75, 78, 80, 82, 84, 86];
   Timer? _timer;
   late List<_MindQuestion> _questions;
   int _index = 0, _remaining = _secondsPerQuestion;
@@ -547,8 +771,10 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
     _startClock();
   }
 
-  List<_MindQuestion> _stageQuestions() =>
-      _brainQuestions.where((question) => question.stage == widget.stage).toList();
+  List<_MindQuestion> _stageQuestions() {
+    final available = _brainQuestions.where((question) => question.stage == widget.stage).toList();
+    return available.isNotEmpty ? available : _generateEndlessQuestions(stage: widget.stage, opponentMode: true);
+  }
 
   void _startClock() {
     _timer?.cancel();
@@ -568,7 +794,7 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
   }
 
   void _resolveOpponent() {
-    final chance = _opponentAccuracyByStage[widget.stage - 1];
+    final chance = _opponentAccuracyForStage(widget.stage);
     final correct = Random().nextInt(100) < chance;
     _opponentCorrect = correct;
     if (correct) {
@@ -784,12 +1010,17 @@ class _QuizExperienceState extends State<_QuizExperience> {
     'فرمانده ذهن: تحلیل چند داده و انتخاب نتیجهٔ ضروری.',
     'اسطوره: چالش نهایی چندمهارتی و استنتاج دقیق.',
   ];
-  List<_MindQuestion> _questionsForStage(int value) => (widget.opponentMode ? _brainQuestions : _mindQuestions).where((q) => q.stage == value).toList();
+  List<_MindQuestion> _questionsForStage(int value) {
+    final bank = widget.opponentMode ? _brainQuestions : _mindQuestions;
+    final available = bank.where((question) => question.stage == value).toList();
+    return available.isNotEmpty ? available : _generateEndlessQuestions(stage: value, opponentMode: widget.opponentMode);
+  }
   _MindQuestion get _question => _roundQuestions[_index];
-  static const _opponentAccuracyByStage = [35, 45, 55, 65, 75, 78, 80, 82, 84, 86];
+  String get _currentStageName => widget.stage <= _stageNames.length ? _stageNames[widget.stage - 1] : 'مسیر بی‌پایان';
+  String get _currentStageDescription => widget.stage <= _stageDescriptions.length ? _stageDescriptions[widget.stage - 1] : 'مسیر بی‌پایان: مرحلهٔ ' + _faNumber(widget.stage - 10) + ' با پرسش‌های تازه و متغیر.';
   void _answer(int choice) {
     if (_selected!=null || _finished) return;
-    final opponentChance = _opponentAccuracyByStage[widget.stage - 1];
+    final opponentChance = _opponentAccuracyForStage(widget.stage);
     setState(() {
       _selected=choice;
       if(choice==_question.answer) { _score+=10; _currentStreak++; if(_currentStreak>_bestStreak) _bestStreak=_currentStreak; }
@@ -839,8 +1070,8 @@ class _QuizExperienceState extends State<_QuizExperience> {
     return Container(color:Colors.transparent,child:ListView(padding:const EdgeInsets.all(16),children:[
       Text(widget.title,style:TextStyle(color:accent,fontSize:24,fontWeight:FontWeight.w900)),
       const SizedBox(height:5),
-      Text('مرحله ${widget.stage}: ${_stageNames[widget.stage-1]}',style:TextStyle(color:accent,fontWeight:FontWeight.bold)),
-      const SizedBox(height:5),Text(_stageDescriptions[widget.stage-1],style:const TextStyle(color:Colors.white70,height:1.6)),
+      Text('مرحله ${widget.stage}: $_currentStageName',style:TextStyle(color:accent,fontWeight:FontWeight.bold)),
+      const SizedBox(height:5),Text(_currentStageDescription,style:const TextStyle(color:Colors.white70,height:1.6)),
       const SizedBox(height:4),Text(widget.subtitle,style:const TextStyle(color:Colors.white54,height:1.5,fontSize:12)),
       const SizedBox(height:8),
       Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:Colors.green.withValues(alpha:.10),borderRadius:BorderRadius.circular(10),border:Border.all(color:Colors.greenAccent.withValues(alpha:.25))),child:const Row(children:[Icon(Icons.check_circle_outline,color:Colors.greenAccent,size:17),SizedBox(width:8),Expanded(child:Text('ورود و پاسخ‌گویی رایگان است؛ هیچ سکه‌ای برای این دور کسر نمی‌شود.',style:TextStyle(color:Colors.white70,fontSize:12,height:1.5))) ])),
