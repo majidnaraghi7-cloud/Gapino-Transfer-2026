@@ -1,7 +1,9 @@
 
 🎮 GAPINO
 
-Connect • Play • Challenge
+گپینو؛ یک هویت تازه
+
+GAPINO — A New Identity
 
 Gapino – Premium Social & Gaming Experience
 
@@ -154,7 +156,7 @@ Designed and Developed by
 
 Majid Naraghizadeh
 
-Gapino – A new experience in communication, knowledge and entertainment.
+گپینو؛ یک هویت تازه
 
 ---
 
