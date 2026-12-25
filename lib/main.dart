@@ -33,7 +33,7 @@ class GapinoApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: bg,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: purple,
+          seedColor: accent,
           brightness: Brightness.dark,
         ),
         useMaterial3: true,
