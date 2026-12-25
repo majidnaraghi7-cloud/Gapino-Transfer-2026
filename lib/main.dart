@@ -83,6 +83,13 @@ class GapinoApp extends StatelessWidget {
   }
 }
 
+class GameProgress {
+  const GameProgress({this.played = 0, this.best = 0, this.total = 0});
+  final int played;
+  final int best;
+  final int total;
+}
+
 class GameScore {
   static int total = 0;
   static int best = 0;
@@ -95,6 +102,11 @@ class GameScore {
   static final ValueNotifier<String?> equippedFrame = ValueNotifier<String?>(null);
   static final ValueNotifier<String?> equippedBadge = ValueNotifier<String?>(null);
   static final ValueNotifier<Set<String>> unlockedAchievementBadges = ValueNotifier<Set<String>>({});
+  static final ValueNotifier<Map<String, GameProgress>> gameProgress =
+      ValueNotifier<Map<String, GameProgress>>({
+    'mind_room': const GameProgress(),
+    'brain_arena': const GameProgress(),
+  });
   static final Set<String> _purchasingCosmetics = {};
   static final Set<String> unlockedStages = {'all|1'};
 
@@ -109,6 +121,18 @@ class GameScore {
     unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
     ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
     unlockedAchievementBadges.value = (prefs.getStringList('gapino_achievement_badges') ?? const []).toSet();
+    gameProgress.value = {
+      'mind_room': GameProgress(
+        played: prefs.getInt('gapino_mind_room_played') ?? 0,
+        best: prefs.getInt('gapino_mind_room_best') ?? 0,
+        total: prefs.getInt('gapino_mind_room_total') ?? 0,
+      ),
+      'brain_arena': GameProgress(
+        played: prefs.getInt('gapino_brain_arena_played') ?? 0,
+        best: prefs.getInt('gapino_brain_arena_best') ?? 0,
+        total: prefs.getInt('gapino_brain_arena_total') ?? 0,
+      ),
+    };
     equippedCosmetic.value = prefs.getString('gapino_equipped_cosmetic');
     equippedFrame.value = prefs.getString('gapino_equipped_frame');
     equippedBadge.value = prefs.getString('gapino_equipped_badge');
@@ -206,6 +230,23 @@ class GameScore {
     await prefs.setInt('gapino_games_played', played);
     await prefs.setStringList('gapino_owned_cosmetics', ownedCosmetics.value.toList());
     await prefs.setStringList('gapino_achievement_badges', unlockedAchievementBadges.value.toList());
+  }
+
+  static void recordGame(String gameId, int points) {
+    if (gameId != 'mind_room' && gameId != 'brain_arena') return;
+    final current = gameProgress.value[gameId] ?? const GameProgress();
+    final updated = GameProgress(
+      played: current.played + 1,
+      best: max(current.best, points),
+      total: current.total + points,
+    );
+    gameProgress.value = {...gameProgress.value, gameId: updated};
+    SharedPreferences.getInstance().then((prefs) async {
+      await prefs.setInt('gapino_${gameId}_played', updated.played);
+      await prefs.setInt('gapino_${gameId}_best', updated.best);
+      await prefs.setInt('gapino_${gameId}_total', updated.total);
+    });
+    add(points);
   }
 
   static void add(int points) {
@@ -592,6 +633,19 @@ class DiscoveryPage extends StatelessWidget {
   );
 }
 
+Widget _gameProgressRow(String title, GameProgress progress) => Row(children: [
+  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+    const SizedBox(height: 3),
+    Text('دورهای تکمیل‌شده: ${progress.played}  •  امتیاز کل: ${progress.total}',
+      style: const TextStyle(color: Colors.white60, fontSize: 11)),
+  ])),
+  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+    const Text('بهترین رکورد', style: TextStyle(color: Colors.white54, fontSize: 10)),
+    Text('${progress.best}', style: const TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
+  ]),
+]);
+
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
   void _open(BuildContext context, Widget page, String title) {
@@ -609,7 +663,21 @@ class GamesPage extends StatelessWidget {
       const SizedBox(width: 12),
       const Expanded(child: Text('هر دو بازی برای تمرین رایگان‌اند. امتیازها فقط برای ثبت پیشرفت هستند و خرید سکه یا پرداخت ورودی برای رقابت لازم نیست.', style: TextStyle(height: 1.6))),
     ])),
-    PremiumCard(onTap: () => _open(context, MindRoomPage(onScore: GameScore.add), 'اتاق ذهن'),
+    PremiumCard(child: ValueListenableBuilder<Map<String, GameProgress>>(
+      valueListenable: GameScore.gameProgress,
+      builder: (context, progress, _) {
+        final mind = progress['mind_room'] ?? const GameProgress();
+        final brain = progress['brain_arena'] ?? const GameProgress();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('پیشرفت مستقل بازی‌ها', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 17)),
+          const SizedBox(height: 10),
+          _gameProgressRow('اتاق ذهن', mind),
+          const Divider(color: Colors.white12, height: 18),
+          _gameProgressRow('نبرد نخبگان', brain),
+        ]);
+      },
+    )),
+    PremiumCard(onTap: () => _open(context, MindRoomPage(onScore: (score) => GameScore.recordGame('mind_room', score)), 'اتاق ذهن'),
       child: const Row(children: [
         Icon(Icons.lightbulb_outline, color: gold, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -618,7 +686,7 @@ class GamesPage extends StatelessWidget {
           SizedBox(height: 5), Text('تک‌نفره • ۲۰ پرسش', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
-    PremiumCard(onTap: () => _open(context, BrainArenaPage(onScore: GameScore.add), 'نبرد نخبگان'),
+    PremiumCard(onTap: () => _open(context, BrainArenaPage(onScore: (score) => GameScore.recordGame('brain_arena', score)), 'نبرد نخبگان'),
       child: const Row(children: [
         Icon(Icons.emoji_events_outlined, color: gold, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
