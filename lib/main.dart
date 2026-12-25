@@ -1628,160 +1628,133 @@ class _KnowledgePageState extends State<KnowledgePage> {
 
 class AdCenterPage extends StatefulWidget {
   const AdCenterPage({super.key});
-
   @override
   State<AdCenterPage> createState() => _AdCenterPageState();
 }
 
-class _AdCenterPageState extends State<AdCenterPage> {
-  final titleController = TextEditingController();
-  final descriptionController = TextEditingController();
-  final imageController = TextEditingController();
-  final contactController = TextEditingController();
-  String selectedSlot = 'ساعات پرترافیک (۱۸ تا ۲۳)';
-  int durationHours = 1;
-  static const slots = {
-    'ساعات کم‌تقاضا (۲۳ تا ۸)': 0.7,
-    'ساعات معمولی (۸ تا ۱۸)': 1.0,
-    'ساعات پرترافیک (۱۸ تا ۲۳)': 1.5,
-  };
+class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 5, vsync: this);
+  final titles = List.generate(5, (_) => TextEditingController());
+  final descriptions = List.generate(5, (_) => TextEditingController());
+  final contacts = List.generate(5, (_) => TextEditingController());
+  final statuses = List<String>.filled(5, 'پیش‌نویس');
+  int durationHours = 24;
+  static const slots = ['خانه', 'کشف', 'گلد و جوایز', 'پیام‌رسانی', 'YOU & ME'];
 
   @override
   void dispose() {
-    titleController.dispose();
-    descriptionController.dispose();
-    imageController.dispose();
-    contactController.dispose();
+    _tabs.dispose();
+    for (final c in [...titles, ...descriptions, ...contacts]) { c.dispose(); }
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final multiplier = slots[selectedSlot]!;
-    return ListView(children: [
-      const PageTitle('تبلیغات گپینو', 'معرفی کسب‌وکار، خدمات، محصولات و ایده‌ها'),
-      PremiumCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.info_outline, color: gold),
-        const SizedBox(width: 10),
-        const Expanded(child: Text('این صفحه فعلاً ابزار پیش‌نمایش و محاسبهٔ نمونه است. هیچ آگهی یا سفارشی به سرور ارسال نمی‌شود و تعرفهٔ واقعی یا شبکهٔ تبلیغاتی متصل نیست.', style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12))),
-      ])),
-      PremiumCard(child: Column(
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.only(bottom: 20), children: [
+    const PageTitle('مرکز تبلیغات', 'ساخت و پیگیری حداکثر پنج آگهی مستقل'),
+    PremiumCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+      Icon(Icons.info_outline, color: gold), SizedBox(width: 10),
+      Expanded(child: Text('هر جایگاه آگهی فرم و وضعیت مستقل دارد. اطلاعات فعلاً فقط در همین صفحه نگهداری می‌شوند؛ ثبت، زمان‌بندی و انتشار واقعی به سرویس تبلیغات و پنل مدیریت متصل نیاز دارد.',
+        style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12))),
+    ])),
+    Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TabBar(
+      controller: _tabs, isScrollable: true, indicatorColor: gold, labelColor: gold,
+      unselectedLabelColor: Colors.white60,
+      tabs: List.generate(5, (i) => Tab(text: 'آگهی ${i+1}')),
+    )),
+    AnimatedBuilder(animation: _tabs, builder: (context, _) {
+      final i = _tabs.index;
+      return Padding(padding: const EdgeInsets.all(14), child: PremiumCard(child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('نمونه آگهی تصویری', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          Row(children: [
+            Expanded(child: Text('جایگاه: ${slots[i]}', style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17))),
+            Chip(label: Text(statuses[i]), backgroundColor: Colors.white10),
+          ]),
+          const SizedBox(height: 8),
+          TextField(controller: titles[i], decoration: const InputDecoration(labelText: 'عنوان آگهی')),
+          TextField(controller: descriptions[i], maxLines: 3, decoration: const InputDecoration(labelText: 'شرح آگهی')),
+          TextField(controller: contacts[i], decoration: const InputDecoration(labelText: 'راه ارتباطی')),
           const SizedBox(height: 12),
-          if (imageController.text.trim().startsWith('https://') || imageController.text.trim().startsWith('http://'))
-            ClipRRect(borderRadius: BorderRadius.circular(14),
-              child: Image.network(imageController.text.trim(), height: 170, width: double.infinity, fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox(height: 100, child: Center(child: Text('تصویر بارگذاری نشد'))))),
-          if (imageController.text.trim().isEmpty)
-            Container(height: 150, width: double.infinity,
-              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(14)),
-              child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.add_photo_alternate_outlined, color: gold, size: 42),
-                SizedBox(height: 8), Text('تصویر تبلیغاتی آگهی'),
-              ])),
-          const SizedBox(height: 12),
-          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان شغل، کسب‌وکار یا موضوع')),
-          TextField(controller: descriptionController, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات و مفاهیم آگهی')),
-          TextField(controller: imageController, onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'نشانی تصویر آگهی (URL)')),
-          TextField(controller: contactController, decoration: const InputDecoration(labelText: 'راه ارتباطی تبلیغ‌دهنده')),
-        ],
-      )),
-      PremiumCard(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('زمان‌بندی و تعرفه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            value: selectedSlot,
-            decoration: const InputDecoration(labelText: 'بازه زمانی نمایش'),
-            items: slots.keys.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-            onChanged: (v) => setState(() => selectedSlot = v ?? selectedSlot),
-          ),
-          const SizedBox(height: 10),
           DropdownButtonFormField<int>(
             value: durationHours,
-            decoration: const InputDecoration(labelText: 'مدت نمایش (ساعت)'),
-            items: List.generate(24, (i) => i + 1).map((h) => DropdownMenuItem(value: h, child: Text('$h ساعت'))).toList(),
-            onChanged: (v) => setState(() => durationHours = v ?? 1),
+            decoration: const InputDecoration(labelText: 'مدت پیشنهادی نمایش'),
+            items: [6, 12, 24, 48, 72].map((h) => DropdownMenuItem(value: h, child: Text('$h ساعت'))).toList(),
+            onChanged: (v) => setState(() => durationHours = v ?? 24),
           ),
-          const SizedBox(height: 10),
-          Text('ضریب نمونه این بازه: ${multiplier.toStringAsFixed(1)} برابر تعرفه پایه در ساعت',
-            style: const TextStyle(color: gold)),
-          const Text('مبلغ نهایی پس از تعیین تعرفه پایه و ضرایب توسط مدیریت نمایش داده می‌شود.',
-            style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
-          Text('مجموع ضریب برای $durationHours ساعت: ${(multiplier * durationHours).toStringAsFixed(1)}'),
+          const SizedBox(height: 14),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: () {
+              if (titles[i].text.trim().isEmpty || descriptions[i].text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و شرح آگهی را وارد کنید.')));
+                return;
+              }
+              setState(() => statuses[i] = 'آمادهٔ بازبینی');
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پیش‌نویس این جایگاه ذخیره شد؛ هنوز به سرور ارسال نشده است.')));
+            },
+            icon: const Icon(Icons.save_outlined), label: const Text('ذخیره پیش‌نویس'),
+          )),
         ],
-      )),
-      PremiumCard(child: Column(children: [
-        const Text('پیش‌نمایش درخواست تبلیغ', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        const Text('در نسخه نهایی، درخواست پس از بررسی مدیر و پرداخت هزینه منتشر می‌شود.'),
-        const SizedBox(height: 12),
-        SizedBox(width: double.infinity, child: FilledButton.icon(
-          onPressed: () {
-            if (titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
-              return;
-            }
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فرم نمونه بررسی شد؛ هیچ آگهی یا سفارشی ارسال نشده است.')));
-          },
-          icon: const Icon(Icons.send),
-          label: const Text('تأیید فرم نمونه (بدون ارسال)'),
-        )),
-      ])),
-    ]);
-  }
+      )));
+    }),
+  ]);
 }
 
 class MessagesPage extends StatefulWidget {
   const MessagesPage({super.key});
-
   @override
   State<MessagesPage> createState() => _MessagesPageState();
 }
 
-class _MessagesPageState extends State<MessagesPage> {
+class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this);
   final controller = TextEditingController();
-  final messages = <String>[
-    'به گپینو خوش آمدید! این بخش فعلاً محلی است.',
-  ];
-
+  final messages = <String>['به گپینو خوش آمدید! این گفت‌وگو فعلاً محلی است.'];
   void send() {
     final value = controller.text.trim();
     if (value.isEmpty) return;
-    setState(() {
-      messages.add(value);
-      controller.clear();
-    });
+    setState(() { messages.add(value); controller.clear(); });
   }
+  @override
+  void dispose() { _tabs.dispose(); controller.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) => Column(children: [
-    const PageTitle('پیام‌ها', 'گفت‌وگوی آزمایشی روی همین دستگاه'),
-    Expanded(child: ListView(
-      children: messages.map((m) => PremiumCard(child: Text(m))).toList(),
+    const PageTitle('پیام‌رسانی و گروه‌ها', 'گفت‌وگوهای خصوصی و فضاهای گروهی در یک بخش'),
+    Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TabBar(
+      controller: _tabs, indicatorColor: gold, labelColor: gold, unselectedLabelColor: Colors.white60,
+      tabs: const [Tab(icon: Icon(Icons.chat_bubble_outline), text: 'خصوصی'), Tab(icon: Icon(Icons.groups_outlined), text: 'گروه‌ها')],
     )),
-    Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(children: [
-        Expanded(child: TextField(
-          controller: controller,
-          decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'),
-        )),
-        IconButton(onPressed: send,
-          icon: const Icon(Icons.send, color: gold)),
-      ]),
-    ),
+    Expanded(child: AnimatedBuilder(animation: _tabs, builder: (context, _) {
+      if (_tabs.index == 1) return ListView(padding: const EdgeInsets.all(12), children: [
+        PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+          Text('گروه‌های شما', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          ListTile(leading: CircleAvatar(child: Icon(Icons.lock_outline)), title: Text('گروه خصوصی دوستان'), subtitle: Text('خصوصی • نمونهٔ رابط کاربری')),
+          Divider(color: Colors.white12),
+          ListTile(leading: CircleAvatar(child: Icon(Icons.public)), title: Text('گروه عمومی گپینو'), subtitle: Text('عمومی • نمونهٔ رابط کاربری')),
+        ])),
+        PremiumCard(child: Row(children: [
+          const Icon(Icons.add_circle_outline, color: gold, size: 28), const SizedBox(width: 10),
+          const Expanded(child: Text('ایجاد گروه خصوصی یا عمومی', style: TextStyle(fontWeight: FontWeight.bold))),
+          TextButton(onPressed: null, child: const Text('به‌زودی')),
+        ])),
+      ]);
+      return Column(children: [
+        Expanded(child: ListView(padding: const EdgeInsets.all(12), children:
+          messages.map((m) => PremiumCard(child: Text(m))).toList())),
+        Padding(padding: const EdgeInsets.fromLTRB(10, 4, 10, 10), child: Row(children: [
+          IconButton(onPressed: null, tooltip: 'ارسال صوت پس از اتصال سرویس فعال می‌شود',
+            icon: const Icon(Icons.mic_none, color: Colors.white30)),
+          IconButton(onPressed: null, tooltip: 'ارسال تصویر پس از اتصال سرویس فعال می‌شود',
+            icon: const Icon(Icons.image_outlined, color: Colors.white30)),
+          Expanded(child: TextField(controller: controller, decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'))),
+          IconButton(onPressed: send, icon: const Icon(Icons.send, color: gold)),
+        ])),
+      ]);
+    })),
+    const Padding(padding: EdgeInsets.fromLTRB(12, 0, 12, 8), child: Text(
+      'چت، ارسال صوت و تصویر، عضویت و همگام‌سازی گروه‌ها هنوز به سرور متصل نیستند؛ پیام متنی فعلی فقط محلی است.',
+      textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 10, height: 1.5))),
   ]);
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
 }
 
 class _GapinoCosmetic {
@@ -1957,7 +1930,6 @@ class GoldRewardsPage extends StatelessWidget {
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
-
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -1965,13 +1937,8 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool notifications = true;
   bool sound = true;
-
   @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
+  void initState() { super.initState(); _load(); }
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
@@ -1980,52 +1947,46 @@ class _SettingsPageState extends State<SettingsPage> {
       sound = prefs.getBool('gapino_sound') ?? true;
     });
   }
-
   Future<void> _save(String key, bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(key, value);
   }
-
+  void _open(BuildContext context, Widget page, String title) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: Text(title), backgroundColor: panel),
+      body: SafeArea(child: _GapinoRouteBackground(child: page)),
+    )));
+  }
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('تنظیمات', 'مدیریت ترجیحات برنامه'),
-    PremiumCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Icon(Icons.storage_outlined, color: gold),
-      const SizedBox(width: 10),
-      const Expanded(child: Text('تنظیمات اعلان و صدا در این نسخه فقط به‌صورت ترجیح محلی ذخیره می‌شوند؛ سرویس اعلان پوش و همگام‌سازی ابری هنوز راه‌اندازی نشده است.', style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12))),
-    ])),
+    const PageTitle('تنظیمات، امکانات و قواعد', 'همهٔ ابزارهای راهنما و شخصی‌سازی در یک منو'),
     PremiumCard(child: SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      value: notifications,
+      contentPadding: EdgeInsets.zero, value: notifications,
       activeColor: Theme.of(context).colorScheme.primary,
-      title: const Text('اعلان‌ها'),
-      subtitle: const Text('تنظیم ترجیح دریافت اعلان‌ها'),
+      title: const Text('اعلان‌ها'), subtitle: const Text('ترجیح محلی دریافت اعلان‌ها'),
       onChanged: (v) { setState(() => notifications = v); _save('gapino_notifications', v); },
     )),
     PremiumCard(child: SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      value: sound,
+      contentPadding: EdgeInsets.zero, value: sound,
       activeColor: Theme.of(context).colorScheme.primary,
-      title: const Text('صداها'),
-      subtitle: const Text('تنظیم ترجیح صداهای برنامه'),
+      title: const Text('صداها'), subtitle: const Text('ترجیح محلی صداهای برنامه'),
       onChanged: (v) { setState(() => sound = v); _save('gapino_sound', v); },
     )),
-    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('ابزارهای بیشتر', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.campaign, color: gold),
-        title: const Text('مرکز تبلیغات'),
-        subtitle: const Text('مدیریت پیش‌نمایش و درخواست آگهی'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: AdCenterPage()))))),
-      ),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.forum, color: gold),
-        title: const Text('پیام‌ها'),
-        subtitle: const Text('گفت‌وگوی محلی این نسخه'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: MessagesPage()))))),
-      ),
+    PremiumCard(child: Column(children: [
+      ListTile(leading: const Icon(Icons.palette_outlined, color: gold), title: const Text('تم‌ها و رنگ‌بندی'),
+        subtitle: const Text('طلایی، قرمز، صورتی و نارنجی'),
+        onTap: () => _open(context, const ThemesPage(), 'تم‌ها')),
+      const Divider(color: Colors.white12),
+      ListTile(leading: const Icon(Icons.menu_book_outlined, color: gold), title: const Text('امکانات و قواعد'),
+        subtitle: const Text('راهنمای بخش‌ها و اصول استفاده'),
+        onTap: () => _open(context, const FeaturesRulesPage(), 'امکانات و قواعد')),
+    ])),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+      Text('وضعیت خدمات', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+      SizedBox(height: 7),
+      Text('تنظیمات اعلان و صدا فعلاً محلی ذخیره می‌شوند. سرویس‌های آنلاین پیام‌رسانی، گروه‌ها، استوری و تبلیغات هنوز به زیرساخت سرور متصل نشده‌اند.',
+        style: TextStyle(color: Colors.white60, height: 1.7, fontSize: 12)),
     ])),
   ]);
 }
@@ -2304,21 +2265,6 @@ class ProfilePage extends StatelessWidget {
         ]);
       },
     )),
-    PremiumCard(child: Column(children: [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.campaign, color: gold),
-        title: const Text('مرکز تبلیغات'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: AdCenterPage()))))),
-      ),
-      const Divider(color: Colors.white12),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.forum, color: gold),
-        title: const Text('پیام‌ها'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: MessagesPage()))))),
-      ),
-    ])),
     const SizedBox(height: 12),
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
