@@ -116,6 +116,100 @@ class GapinoBrandSlogan extends StatelessWidget {
   }
 }
 
+/// Global ambient light wash mounted above the app navigator so every route
+/// receives the multicolor light treatment, including pages with opaque scaffolds.
+class GapinoLightShowOverlay extends StatefulWidget {
+  const GapinoLightShowOverlay({super.key});
+
+  @override
+  State<GapinoLightShowOverlay> createState() => _GapinoLightShowOverlayState();
+}
+
+class _GapinoLightShowOverlayState extends State<GapinoLightShowOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _motionAllowed = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(seconds: 42));
+    GapinoMotion.enabled.addListener(_syncMotion);
+    _syncMotion();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _motionAllowed = !MediaQuery.of(context).disableAnimations && TickerMode.of(context);
+    _syncMotion();
+  }
+
+  void _syncMotion() {
+    if (GapinoMotion.enabled.value && _motionAllowed) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    GapinoMotion.enabled.removeListener(_syncMotion);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: GapinoMotion.enabled,
+    builder: (context, enabled, _) => RepaintBoundary(
+      child: CustomPaint(
+        painter: _GapinoLightWashPainter(
+          progress: enabled && _motionAllowed ? _controller.value : 0.18,
+        ),
+        child: const SizedBox.expand(),
+      ),
+    ),
+  );
+}
+
+class _GapinoLightWashPainter extends CustomPainter {
+  const _GapinoLightWashPainter({required this.progress});
+  final double progress;
+
+  static const List<Color> _palette = [
+    Color(0xFF20D9E8),
+    Color(0xFF756BFF),
+    Color(0xFFFF4FA3),
+    Color(0xFFFFB347),
+    Color(0xFF65E6A5),
+    Color(0xFF438CFF),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final phase = progress * math.pi * 2;
+    final glow = Paint()
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 62);
+    for (var i = 0; i < _palette.length; i++) {
+      final angle = phase * 0.28 + i * (math.pi * 2 / _palette.length);
+      final x = size.width * (0.5 + math.cos(angle) * 0.39);
+      final y = size.height * (0.5 + math.sin(angle * 0.81 + i * 0.7) * 0.36);
+      final pulse = 0.5 + 0.5 * math.sin(phase * 0.48 + i * 1.17);
+      final radius = math.min(size.width, size.height) * (0.17 + pulse * 0.035);
+      glow.color = _palette[i].withValues(alpha: 0.035 + pulse * 0.025);
+      canvas.drawCircle(Offset(x, y), radius, glow);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GapinoLightWashPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
 /// Lightweight animated particles shared by pages using the brand backdrop.
 class _GapinoParticleLayer extends StatefulWidget {
   const _GapinoParticleLayer({required this.color});
