@@ -66,3 +66,10 @@ The Kotlin and Dart allowlists agree on the cross-runtime destinations plus `abo
 - Mystery Case interview, case-board, and verdict panels now clamp both dimensions to positive viewport-safe bounds before centering, avoiding negative panel sizes on unusually small windows.
 - Gapino's 3D shell adds a restrained cool rim light to balance the existing warm key light and red fill. Shared card materials now use a controlled clear coat/specular response and lower emission, aiming for more legible metal/glass surfaces without excessive glow.
 - Changes remain source-level. Godot parser/runtime, Persian glyph shaping, touch behavior, frame rate, Android build, and physical-device appearance are not verified in this pass.
+
+## Persian typography integration pass
+
+- Bundled the existing Vazirmatn Regular and Bold font files inside the Godot project at `games/godot-proof/fonts/`, so the Godot resource paths do not depend on files outside the project root.
+- The six-screen 3D shell now loads the bundled Vazirmatn font for Label3D text and the bold face for extruded TextMesh display text.
+- Mystery Case now applies the bundled regular/bold font overrides to its labels, buttons, and panel/container controls so the investigation HUD does not silently fall back to the engine default font.
+- This is a source/resource integration only. Actual Persian shaping, glyph coverage, baseline/line-height, and clipping still require a Godot render and Android device review; the current pass does not claim those visual checks have passed.
