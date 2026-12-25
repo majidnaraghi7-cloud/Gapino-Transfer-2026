@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/mind_arena.dart';
+import 'features/you_and_me_page.dart';
 import 'widgets/gapino_visual_background.dart';
 
 Future<void> main() async {
@@ -381,82 +382,125 @@ class GameScore {
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
-
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
   int tab = 0;
-
   @override
   void initState() {
     super.initState();
     GameScore.coinBalance.addListener(_coinsChanged);
     GameScore.loadCoins();
   }
+  void _coinsChanged() { if (mounted) setState(() {}); }
+  @override
+  void dispose() { GameScore.coinBalance.removeListener(_coinsChanged); super.dispose(); }
 
-  void _coinsChanged() {
-    if (mounted) setState(() {});
+  final pages = const [Dashboard(), MessagesPage(), DiscoveryPage(), GoldRewardsPage(), ProfilePage()];
+
+  void _open(Widget page, String title) {
+    Navigator.pop(context);
+    Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: Text(title), backgroundColor: panel),
+      body: SafeArea(child: _gapinoBackdrop(page)),
+    )));
   }
 
   @override
-  void dispose() {
-    GameScore.coinBalance.removeListener(_coinsChanged);
-    super.dispose();
-  }
-
-  final pages = const [
-    Dashboard(),
-    GamesPage(),
-    GoldRewardsPage(),
-    ProfilePage(),
-    SettingsPage(),
-    ThemesPage(),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        body: SafeArea(
-          child: GapinoVisualBackground(
-            tint: tab == 2
-                ? const Color(0xFFD6AD55)
-                : tab == 3
-                    ? const Color(0xFF303744)
-                    : tab == 4
-                        ? const Color(0xFF25282D)
-                        : tab == 5
-                            ? Theme.of(context).colorScheme.primary
-                            : const Color(0xFF8B001B),
-            imageOpacity: tab == 4 ? 0.27 : 0.40,
-            child: pages[tab],
-          ),
-        ),
-        bottomNavigationBar: NavigationBar(
-          height: 76,
-          elevation: 18,
-          backgroundColor: const Color(0xF2121012),
-          surfaceTintColor: Colors.transparent,
-          indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.20),
-          indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          selectedIndex: tab,
-          onDestinationSelected: (v) => setState(() => tab = v),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'خانه'),
-            NavigationDestination(icon: Icon(Icons.sports_esports_outlined), selectedIcon: Icon(Icons.sports_esports_rounded), label: 'بازی‌ها'),
-            NavigationDestination(icon: Icon(Icons.workspace_premium_outlined), selectedIcon: Icon(Icons.workspace_premium), label: 'گلد و جوایز'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'پروفایل'),
-            NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'تنظیمات'),
-            NavigationDestination(icon: Icon(Icons.palette_outlined), selectedIcon: Icon(Icons.palette), label: 'تم‌ها'),
-          ],
-        ),
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(
+        title: const Text('GAPINO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+        backgroundColor: panel.withValues(alpha: .92),
+        actions: [Builder(builder: (context) => IconButton(
+          tooltip: 'منوی بیشتر',
+          icon: const Icon(Icons.menu_rounded, color: gold),
+          onPressed: () => Scaffold.of(context).openEndDrawer(),
+        ))],
       ),
-    );
-  }
+      endDrawer: Drawer(
+        backgroundColor: const Color(0xFF171316),
+        child: SafeArea(child: ListView(padding: const EdgeInsets.all(12), children: [
+          const ListTile(
+            leading: Icon(Icons.diamond, color: gold, size: 30),
+            title: Text('GAPINO', style: TextStyle(color: gold, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+            subtitle: Text('منوی خدمات و مدیریت', style: TextStyle(color: Colors.white60)),
+          ),
+          const Divider(color: Colors.white12),
+          ListTile(leading: const Icon(Icons.favorite, color: gold), title: const Text('YOU & ME'),
+            subtitle: const Text('استوری، کانال‌ها و پیج کاربران'),
+            onTap: () => _open(const YouAndMePage(), 'YOU & ME')),
+          ListTile(leading: const Icon(Icons.campaign, color: gold), title: const Text('مرکز تبلیغات'),
+            onTap: () => _open(const AdCenterPage(), 'مرکز تبلیغات')),
+          ListTile(leading: const Icon(Icons.admin_panel_settings, color: gold), title: const Text('مدیریت'),
+            onTap: () => _open(const ManagementPage(), 'مدیریت')),
+          ListTile(leading: const Icon(Icons.settings, color: gold), title: const Text('تنظیمات، امکانات و قواعد'),
+            onTap: () => _open(const SettingsPage(), 'تنظیمات، امکانات و قواعد')),
+        ])),
+      ),
+      body: SafeArea(child: GapinoVisualBackground(
+        tint: tab == 3 ? const Color(0xFFD6AD55) : const Color(0xFF8B001B),
+        imageOpacity: .40,
+        child: pages[tab],
+      )),
+      bottomNavigationBar: NavigationBar(
+        height: 76,
+        backgroundColor: const Color(0xF2121012),
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: .20),
+        selectedIndex: tab,
+        onDestinationSelected: (v) => setState(() => tab = v),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'خانه'),
+          NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: 'پیام‌رسانی'),
+          NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'کشف'),
+          NavigationDestination(icon: Icon(Icons.workspace_premium_outlined), selectedIcon: Icon(Icons.workspace_premium), label: 'گلد'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'پروفایل'),
+        ],
+      ),
+    ),
+  );
+}
+
+class ManagementPage extends StatelessWidget {
+  const ManagementPage({super.key});
+  @override
+  Widget build(BuildContext context) => ListView(children: [
+    const PageTitle('مدیریت گپینو', 'مرکز یکپارچهٔ نظارت و رسیدگی'),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('ابزارهای مدیریتی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+      ListTile(leading: const Icon(Icons.campaign, color: gold), title: const Text('بررسی تبلیغات'), subtitle: const Text('درخواست‌ها و وضعیت انتشار')),
+      ListTile(leading: const Icon(Icons.flag_outlined, color: gold), title: const Text('گزارش‌ها و تخلفات'), subtitle: const Text('رسیدگی به گزارش کاربران')),
+      ListTile(leading: const Icon(Icons.groups_outlined, color: gold), title: const Text('مدیریت گروه‌ها و کانال‌ها')),
+      ListTile(leading: const Icon(Icons.people_outline, color: gold), title: const Text('مدیریت کاربران و دسترسی‌ها')),
+    ])),
+    const Text('این صفحه فعلاً ساختار رابط مدیریتی است؛ عملیات مدیریتی واقعی به حساب مدیر و سرویس سمت سرور نیاز دارد.',
+      textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6)),
+  ]);
+}
+
+class FeaturesRulesPage extends StatelessWidget {
+  const FeaturesRulesPage({super.key});
+  @override
+  Widget build(BuildContext context) => ListView(children: [
+    const PageTitle('امکانات و قواعد', 'راهنمای استفادهٔ مسئولانه از گپینو'),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+      Text('امکانات اصلی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+      ListTile(leading: Icon(Icons.chat, color: gold), title: Text('پیام‌رسانی و گروه‌ها'), subtitle: Text('گفت‌وگوهای خصوصی و گروهی')),
+      ListTile(leading: Icon(Icons.favorite, color: gold), title: Text('YOU & ME'), subtitle: Text('استوری، کانال‌ها و پیج‌های کاربران')),
+      ListTile(leading: Icon(Icons.explore, color: gold), title: Text('کشف و بازی‌ها'), subtitle: Text('دانستنی‌ها، چالش‌ها و سرگرمی')),
+      ListTile(leading: Icon(Icons.workspace_premium, color: gold), title: Text('گلد و جوایز')),
+    ])),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+      Text('قواعد اجتماعی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+      Text('به حریم خصوصی دیگران احترام بگذارید؛ از آزار، تهدید، جعل هویت، انتشار اطلاعات خصوصی و محتوای ناقض حقوق دیگران خودداری کنید. در صورت مشاهدهٔ تخلف، از مسیر گزارش استفاده کنید.',
+        style: TextStyle(color: Colors.white70, height: 1.8)),
+    ])),
+  ]);
 }
 
 class _GapinoRouteBackground extends StatelessWidget {
@@ -713,99 +757,31 @@ class Dashboard extends StatelessWidget {
 
 class DiscoveryPage extends StatelessWidget {
   const DiscoveryPage({super.key});
-
-  void _open(BuildContext context, Widget page) {
-    Navigator.push(context, MaterialPageRoute(
-      builder: (_) => Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(child: _gapinoBackdrop(page)),
-      ),
-    ));
+  void _open(BuildContext context, Widget page, String title) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: Text(title), backgroundColor: panel),
+      body: SafeArea(child: _gapinoBackdrop(page)),
+    )));
   }
-
+  Widget _item(BuildContext context, IconData icon, String title, String subtitle, Widget page) =>
+    PremiumCard(onTap: () => _open(context, page, title), child: Row(children: [
+      Icon(icon, color: gold, size: 30), const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+      ])),
+      const Icon(Icons.chevron_left, color: gold),
+    ]));
   @override
-  Widget build(BuildContext context) => GapinoVisualBackground(
-    tint: const Color(0xFF8B001B),
-    imageOpacity: 0.40,
-    child: ListView(
-      children: [
-        const SizedBox(height: 14),
-        const PageTitle('کشف گپینو', 'تجربه‌های تازه و چالش‌های روزانه'),
-        PremiumCard(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('پیشنهاد امروز', style: TextStyle(
-              color: gold, fontWeight: FontWeight.w900, fontSize: 18,
-            )),
-            const SizedBox(height: 7),
-            const Text('یک تجربه تازه انتخاب کن؛ بازی کن، یاد بگیر و امتیاز جمع کن.',
-              style: TextStyle(height: 1.7)),
-            const SizedBox(height: 12),
-            SizedBox(width: double.infinity, child: FilledButton.icon(
-              onPressed: () => _open(context, const KnowledgePage()),
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('شروع چالش دانستنی'),
-            )),
-          ],
-        )),
-        PremiumCard(
-          onTap: () => _open(context, const KnowledgePage()),
-          child: const Row(children: [
-            Icon(Icons.psychology, color: gold, size: 30),
-            SizedBox(width: 12),
-            Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('دانستنی‌ها', style: TextStyle(
-                  color: gold, fontWeight: FontWeight.bold, fontSize: 17,
-                )),
-                Text('پرسش‌های موضوعی و مسابقه با هوش مصنوعی',
-                  style: TextStyle(color: Colors.white70)),
-              ],
-            )),
-            Icon(Icons.chevron_left, color: gold),
-          ]),
-        ),
-        PremiumCard(
-          onTap: () => _open(context, const GamesPage()),
-          child: const Row(children: [
-            Icon(Icons.sports_esports, color: gold, size: 30),
-            SizedBox(width: 12),
-            Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('بازی‌های منتخب', style: TextStyle(
-                  color: gold, fontWeight: FontWeight.bold, fontSize: 17,
-                )),
-                Text('ورود به مجموعه بازی‌های گپینو',
-                  style: TextStyle(color: Colors.white70)),
-              ],
-            )),
-            Icon(Icons.chevron_left, color: gold),
-          ]),
-        ),
-        PremiumCard(
-          onTap: () => _open(context, const GoldRewardsPage()),
-          child: const Row(children: [
-            Icon(Icons.workspace_premium, color: gold, size: 30),
-            SizedBox(width: 12),
-            Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('گلد و جوایز', style: TextStyle(
-                  color: gold, fontWeight: FontWeight.bold, fontSize: 17,
-                )),
-                Text('مشاهده موجودی و مسیرهای کسب امتیاز',
-                  style: TextStyle(color: Colors.white70)),
-              ],
-            )),
-            Icon(Icons.chevron_left, color: gold),
-          ]),
-        ),
-        const SizedBox(height: 18),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => ListView(children: [
+    const PageTitle('کشف گپینو', 'بازی، دانستنی، چالش و تجربه‌های تازه'),
+    _item(context, Icons.sports_esports, 'بازی‌های گپینو', 'ورود به مجموعه بازی‌ها و مسیر پیشرفت', const GamesPage()),
+    _item(context, Icons.quiz_outlined, 'چالش روزانه و دانستنی‌ها', 'پرسش‌های موضوعی و مسابقه‌های دانشی', const KnowledgePage()),
+    _item(context, Icons.favorite, 'YOU & ME', 'استوری، پیج کاربران، کانال‌ها و دنبال‌کردن', const YouAndMePage()),
+    _item(context, Icons.rule, 'امکانات و قواعد', 'آشنایی با قابلیت‌ها و قوانین استفاده', const FeaturesRulesPage()),
+    const SizedBox(height: 16),
+  ]);
 }
 
 const _gameMilestones = <int>[0, 1, 3, 5, 10, 15, 20, 25, 30, 35, 40];
