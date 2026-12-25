@@ -388,6 +388,64 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     }
   }
 
+  Future<void> _clearFollowing() async {
+    if (_following.isEmpty || _savingFollowChanges) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF21191E),
+        title: const Text('پاک‌کردن فهرست دنبال‌شده‌ها؟',
+          style: TextStyle(color: _gold)),
+        content: const Text(
+          'این کار فقط فهرست دنبال‌کردن ذخیره‌شده روی همین دستگاه را پاک می‌کند؛ '
+          'هیچ حساب یا ارتباط آنلاینی تغییر نمی‌کند.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('پاک‌کردن فهرست'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _savingFollowChanges) return;
+    final previous = Set<String>.from(_following);
+    setState(() {
+      _savingFollowChanges = true;
+      _following.clear();
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setStringList(
+        'gapino_you_me_following',
+        const <String>[],
+      );
+      if (!saved) throw Exception('following list clear failed');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('فهرست دنبال‌شده‌های محلی پاک شد.'),
+        ));
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _following
+            ..clear()
+            ..addAll(previous);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('پاک‌سازی ذخیره نشد؛ فهرست قبلی بازیابی شد.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _savingFollowChanges = false);
+    }
+  }
+
   static const _people = [
     _SocialPerson('آوای باران', '@ava.rain', 'علاقه‌مند به کتاب، هنر و گفت‌وگوهای تازه', '۲٫۴ هزار', '۱۸۶', Icons.auto_awesome, Color(0xFFB76E79)),
     _SocialPerson('آرمان‌نگر', '@arman.view', 'ایده‌ها را به تجربه‌های تازه تبدیل می‌کنم.', '۱٫۸ هزار', '۲۴۱', Icons.visibility, Color(0xFF547C9A)),
@@ -695,6 +753,19 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 14))),
               Text('${_following.length} مورد',
                 style: const TextStyle(color: Colors.white54, fontSize: 10)),
+              if (_following.isNotEmpty) ...[
+                const SizedBox(width: 4),
+                TextButton(
+                  onPressed: _savingFollowChanges ? null : _clearFollowing,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.redAccent,
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text('پاک‌سازی', style: TextStyle(fontSize: 10)),
+                ),
+              ],
             ]),
             const SizedBox(height: 7),
             if (_following.isEmpty)
