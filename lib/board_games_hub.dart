@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'godot_game_bridge.dart';
+import 'games/real_3d_games.dart';
 import 'api_service.dart';
 import 'game_stages_page.dart';
 import 'gold_hub.dart';
@@ -188,21 +188,21 @@ Future<void> _openStageFlow(
     ),
   );
   if (stage == null || !context.mounted) return;
-  final ownerId = ApiService.instance.currentUser?['id']?.toString() ?? 'guest';
-  try {
-    await GodotGameBridge.launchGame(
-      gameCode: gameCode,
-      stage: stage,
-      ownerId: ownerId,
-      onScore: onScore,
-    );
-  } catch (error) {
-    if (!context.mounted) return;
-    final message = error.toString().replaceFirst('Exception: ', '');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('اجرای بازی سه‌بعدی ناموفق بود: ' + message)),
-    );
-  }
+  // Launch the actual in-app Flutter 3D scene directly. The previous route
+  // depended on a native Godot host channel that is not part of the shipped
+  // Android app target, so selecting a stage could never open these scenes.
+  final Widget gamePage = gameCode == 'speed_race'
+      ? Real3DSpeedRacePage(
+          stage: stage,
+          onScore: (score) => onScore?.call(score),
+        )
+      : Real3DMysteryCasePage(
+          stage: stage,
+          onScore: (score) => onScore?.call(score),
+        );
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(builder: (_) => gamePage),
+  );
 }
 
 class _GameCard extends StatefulWidget {
