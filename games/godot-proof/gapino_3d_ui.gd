@@ -218,8 +218,12 @@ func _game_card(pos: Vector3, title: String, subtitle: String, accent: Color, co
 
 func _game_artwork(pos: Vector3, code: String, accent: Color) -> void:
  if code == "speed_race":
+  # Layered road markings and speed streaks give the miniature track depth.
+  _panel(pos + Vector3(0.0, 0.0, 0.015), Vector2(1.12, 0.88), Color("#11131a"), 0.035)
   for lane in range(3):
-   _panel(pos + Vector3(-0.28 + float(lane) * 0.24, 0.0, 0.02), Vector2(0.055, 0.78), accent.lightened(0.12), 0.045)
+   _panel(pos + Vector3(-0.28 + float(lane) * 0.28, 0.0, 0.055), Vector2(0.035, 0.76), accent.lightened(0.12), 0.035)
+  for streak in range(3):
+   _panel(pos + Vector3(-0.48 + float(streak) * 0.12, 0.32 - float(streak) * 0.12, 0.09), Vector2(0.24, 0.025), GOLD, 0.025)
   var car := MeshInstance3D.new()
   var body := BoxMesh.new()
   body.size = Vector3(0.62, 0.25, 0.18)
@@ -248,9 +252,20 @@ func _game_artwork(pos: Vector3, code: String, accent: Color) -> void:
   for lamp_x in [-0.23, 0.23]:
    _panel(pos + Vector3(lamp_x, -0.15, 0.31), Vector2(0.09, 0.055), Color("#fff0b0"), 0.025)
  else:
+  # Case folder, clipped evidence strip, and three dimensional evidence markers.
   _panel(pos + Vector3(0.0, 0.0, 0.08), Vector2(0.68, 0.72), Color("#30212b"), 0.12)
   _panel(pos + Vector3(0.0, 0.0, 0.17), Vector2(0.48, 0.52), Color("#17121b"), 0.08)
   _panel(pos + Vector3(0.0, 0.39, 0.18), Vector2(0.42, 0.07), accent, 0.035)
+  _panel(pos + Vector3(-0.12, -0.28, 0.22), Vector2(0.26, 0.025), GOLD, 0.02)
+  for marker in range(3):
+   var evidence := MeshInstance3D.new()
+   var evidence_mesh := SphereMesh.new()
+   evidence_mesh.radius = 0.045
+   evidence_mesh.height = 0.07
+   evidence.mesh = evidence_mesh
+   evidence.position = pos + Vector3(-0.22 + float(marker) * 0.22, 0.48, 0.24)
+   evidence.material_override = _material([RED, GOLD, PINK][marker], 0.7, 0.18)
+   ui_root.add_child(evidence)
   _text(pos + Vector3(0.0, -0.02, 0.25), "?", 0.48, accent, true)
 
 
