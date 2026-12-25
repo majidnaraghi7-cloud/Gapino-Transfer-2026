@@ -1,12 +1,12 @@
 # Gapino Godot host integration — verified plan
 
-Status: investigation only; no Android build or runtime test has been performed.
+Status: first app-shell startup/lifecycle implementation committed; Android build and runtime validation are still pending.
 
 ## Confirmed current architecture
 
 - `lib/main.dart` still boots `HomePage` as `MaterialApp.home`.
 - `HomePage` owns the visible Flutter navigation and hosts Dashboard, ChatHubPage, DiscoverHubPage, RevenueHubPage, and ProfilePage.
-- `tooling/prepare_godot_flutter_android.py` converts the activity to `FlutterFragmentActivity` and adds a `GodotFragment` when Flutter invokes `launchGame`.
+- `tooling/prepare_godot_flutter_android.py` converts the activity to `FlutterFragmentActivity`, schedules a persistent `gapino_godot_home` fragment after the host view is ready, and adds game sessions as separate `gapino_godot_game` fragments on the back stack.
 - The generated native `gapino/godot` channel currently handles only `launchGame` and `closeGame`.
 - `lib/godot_game_bridge.dart` validates game launch/result sessions. Its native-call handler handles game exit, bridge errors, and game results only.
 - `games/godot-proof/game_router.gd` contains a fallback that starts the six-page Godot UI when no game launch configuration is present. However, the current Kotlin host only creates `GodotFragment` inside the validated `launchGame` branch, which always supplies a game code, so this fallback is not an implemented app-start path.
