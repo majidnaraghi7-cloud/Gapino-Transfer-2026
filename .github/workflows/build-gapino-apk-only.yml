@@ -1,6 +1,7 @@
 name: Build Gapino APK Only
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - design/no-ci-completion
