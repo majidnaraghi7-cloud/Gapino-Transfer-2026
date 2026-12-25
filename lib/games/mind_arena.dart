@@ -52,8 +52,233 @@ const _brainQuestions = <_MindQuestion>[
 ];
 
 class MindRoomPage extends StatelessWidget {
-  const MindRoomPage({super.key, required this.onScore, required this.stage}); final void Function(int, int, int) onScore; final int stage;
-  @override Widget build(BuildContext context) => _QuizExperience(title:'اتاق ذهن', subtitle:'چالش‌های مرحله‌ای منطق و استدلال؛ پس از هر پاسخ، دلیل جواب را ببین.', opponentMode:false, onScore:onScore, stage:stage);
+  const MindRoomPage({super.key, required this.onScore, required this.stage});
+  final void Function(int, int, int) onScore;
+  final int stage;
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 2,
+    child: Column(children: [
+      Material(
+        color: Colors.transparent,
+        child: TabBar(
+          tabs: const [
+            Tab(icon: Icon(Icons.psychology_alt), text: 'منطق و استدلال'),
+            Tab(icon: Icon(Icons.memory), text: 'حافظهٔ توالی'),
+          ],
+        ),
+      ),
+      Expanded(child: TabBarView(children: [
+        _QuizExperience(title:'اتاق ذهن', subtitle:'چالش‌های مرحله‌ای منطق و استدلال؛ پس از هر پاسخ، دلیل جواب را ببین.', opponentMode:false, onScore:onScore, stage:stage),
+        _MemorySequenceChallenge(onScore:onScore, stage:stage),
+      ])),
+    ]),
+  );
+}
+
+class _MemorySequenceChallenge extends StatefulWidget {
+  const _MemorySequenceChallenge({required this.onScore, required this.stage});
+  final void Function(int, int, int) onScore;
+  final int stage;
+  @override State<_MemorySequenceChallenge> createState() => _MemorySequenceChallengeState();
+}
+
+class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
+  static const _symbols = ['●', '◆', '▲', '■'];
+  static const _digitLabels = ['۱', '۲', '۳', '۴'];
+  static const _roundCount = 5;
+  int _round = 0, _score = 0, _streak = 0, _bestStreak = 0;
+  int? _selected;
+  bool _showingSequence = true, _finished = false, _saved = false;
+  late List<int> _sequence;
+  late List<List<int>> _choices;
+
+  int get _sequenceLength => widget.stage + 2;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepareRound();
+  }
+
+  List<int> _randomSequence() {
+    final random = Random();
+    return List<int>.generate(_sequenceLength, (_) => random.nextInt(_symbols.length));
+  }
+
+  String _sequenceText(List<int> sequence) =>
+      sequence.map((value) => _symbols[value]).join('   ');
+
+  void _prepareRound() {
+    _sequence = _randomSequence();
+    _choices = <List<int>>[_sequence];
+    while (_choices.length < 4) {
+      final candidate = _randomSequence();
+      if (!_choices.any((choice) => _sameSequence(choice, candidate))) {
+        _choices.add(candidate);
+      }
+    }
+    _choices.shuffle(Random());
+    _selected = null;
+    _showingSequence = true;
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted && !_finished && _selected == null) {
+        setState(() => _showingSequence = false);
+      }
+    });
+  }
+
+  bool _sameSequence(List<int> first, List<int> second) {
+    if (first.length != second.length) return false;
+    for (var i = 0; i < first.length; i++) {
+      if (first[i] != second[i]) return false;
+    }
+    return true;
+  }
+
+  void _choose(int choice) {
+    if (_showingSequence || _selected != null || _finished) return;
+    setState(() {
+      _selected = choice;
+      if (_sameSequence(_choices[choice], _sequence)) {
+        _score += 10;
+        _streak++;
+        if (_streak > _bestStreak) _bestStreak = _streak;
+      } else {
+        _streak = 0;
+      }
+    });
+  }
+
+  void _next() {
+    if (_selected == null) return;
+    if (_round == _roundCount - 1) {
+      setState(() => _finished = true);
+      if (!_saved) {
+        _saved = true;
+        widget.onScore(_score, _score == _roundCount * 10 ? 1 : 0, _bestStreak);
+      }
+      return;
+    }
+    setState(() {
+      _round++;
+      _prepareRound();
+    });
+  }
+
+  void _restart() {
+    setState(() {
+      _round = 0;
+      _score = 0;
+      _streak = 0;
+      _bestStreak = 0;
+      _finished = false;
+      _saved = false;
+      _prepareRound();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Text('حافظهٔ توالی', style: TextStyle(color: accent, fontSize: 22, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 6),
+      Text('در هر دور، ترتیب نمادها را به خاطر بسپار و سپس همان توالی را از میان گزینه‌ها پیدا کن.',
+        style: const TextStyle(color: Colors.white70, height: 1.6)),
+      const SizedBox(height: 8),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(color: Colors.green.withValues(alpha: .10), borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.greenAccent.withValues(alpha: .25))),
+        child: const Text('این چالش رایگان است و هیچ سکه‌ای کسر نمی‌کند.',
+          style: TextStyle(color: Colors.white70, fontSize: 12)),
+      ),
+      const SizedBox(height: 16),
+      if (!_finished) ...[
+        LinearProgressIndicator(value: (_round + 1) / _roundCount, color: accent, backgroundColor: Colors.white12),
+        const SizedBox(height: 10),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text('دور ${_round + 1} از $_roundCount', style: const TextStyle(color: Colors.white70)),
+          Text('امتیاز: $_score', style: TextStyle(color: accent, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(color: _mindPanel, borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: accent.withValues(alpha: .35))),
+          child: Column(children: [
+            Text(_showingSequence ? 'توالی را به خاطر بسپار' : 'کدام توالی را دیدی؟',
+              style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            Text(_showingSequence ? _sequenceText(_sequence) : '؟   ؟   ؟',
+              textAlign: TextAlign.center, style: TextStyle(color: accent, fontSize: 30, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            Text(_showingSequence ? 'پس از ۳ ثانیه پنهان می‌شود' : 'توالی درست را انتخاب کن',
+              style: const TextStyle(color: Colors.white54, fontSize: 12)),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        ...List.generate(_choices.length, (index) {
+          final isCorrect = _sameSequence(_choices[index], _sequence);
+          final isChosen = _selected == index;
+          var border = Colors.white24;
+          if (_selected != null && isCorrect) border = Colors.greenAccent;
+          if (isChosen && !isCorrect) border = Colors.redAccent;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: OutlinedButton(
+              onPressed: _showingSequence || _selected != null ? null : () => _choose(index),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                side: BorderSide(color: border, width: 1.4),
+                backgroundColor: isChosen ? Colors.white10 : Colors.transparent,
+              ),
+              child: Row(children: [
+                Text('${index + 1}.', style: const TextStyle(color: Colors.white54)),
+                const SizedBox(width: 12),
+                Expanded(child: Text(_showingSequence ? '•••••••' : _sequenceText(_choices[index]),
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, letterSpacing: 2))),
+                if (_selected != null && isCorrect) const Icon(Icons.check_circle, color: Colors.greenAccent),
+                if (isChosen && !isCorrect) const Icon(Icons.cancel, color: Colors.redAccent),
+              ]),
+            ),
+          );
+        }),
+        if (_selected != null)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(
+            _sameSequence(_choices[_selected!], _sequence)
+              ? 'آفرین؛ ترتیب را درست به خاطر سپردی.'
+              : 'توالی درست: ${_sequenceText(_sequence)}',
+            style: const TextStyle(color: Colors.white70, height: 1.5))),
+        const SizedBox(height: 12),
+        SizedBox(width: double.infinity, child: FilledButton(
+          onPressed: _selected == null ? null : _next,
+          child: Text(_round == _roundCount - 1 ? 'نمایش نتیجه' : 'دور بعدی'))),
+      ] else ...[
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(color: _mindPanel, borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: accent.withValues(alpha: .4))),
+          child: Column(children: [
+            Icon(Icons.memory, color: accent, size: 50),
+            const SizedBox(height: 10),
+            Text('تمرین حافظه تمام شد', style: TextStyle(color: accent, fontSize: 21, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 10),
+            Text('امتیاز: $_score از ${_roundCount * 10}', style: const TextStyle(fontSize: 18)),
+            Text('پاسخ درست: ${_score ~/ 10} از $_roundCount', style: const TextStyle(color: Colors.white70)),
+            Text('بهترین زنجیره: $_bestStreak', style: const TextStyle(color: Colors.white60)),
+            if (_score == _roundCount * 10)
+              const Padding(padding: EdgeInsets.only(top: 8),
+                child: Text('⭐ حافظهٔ بی‌نقص!', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold))),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: _restart, icon: const Icon(Icons.refresh), label: const Text('تمرین دوباره'))),
+      ],
+    ]);
+  }
 }
 class BrainArenaPage extends StatelessWidget {
   const BrainArenaPage({super.key, required this.onScore, required this.stage}); final void Function(int, int, int) onScore; final int stage;
