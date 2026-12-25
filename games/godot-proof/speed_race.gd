@@ -6,6 +6,12 @@ extends Node3D
 const LANES := [-2.2, 0.0, 2.2]
 const PLAYER_Z := 2.4
 const DIAGNOSTIC_PREFIX := "[GAPINO][SPEEDRACE]"
+const PERSIAN_FONT := preload("res://fonts/Vazirmatn-Regular.ttf")
+const PERSIAN_DISPLAY_FONT := preload("res://fonts/Vazirmatn-Bold.ttf")
+
+func _apply_persian_font(control: Control, bold := false) -> void:
+	control.add_theme_font_override("font", PERSIAN_DISPLAY_FONT if bold else PERSIAN_FONT)
+
 
 var rng := RandomNumberGenerator.new()
 var player_lane := 1
@@ -182,12 +188,15 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var panel := PanelContainer.new()
+	_apply_persian_font(panel)
 	panel.position = Vector2(16, 14)
 	panel.size = Vector2(360, 100)
 	layer.add_child(panel)
 	var stack := VBoxContainer.new()
+	_apply_persian_font(stack)
 	panel.add_child(stack)
 	var title := Label.new()
+	_apply_persian_font(title, true)
 	title.text = "GAPINO  •  SPEED RACE  •  STAGE %d" % stage_number
 	title.add_theme_color_override("font_color", Color(1.0, 0.79, 0.43))
 	title.add_theme_font_size_override("font_size", 18)
@@ -196,6 +205,7 @@ func _build_hud() -> void:
 	title.add_theme_constant_override("shadow_offset_y", 2)
 	stack.add_child(title)
 	hud_creator = Label.new()
+	_apply_persian_font(hud_creator)
 	hud_creator.text = "Majid Naraghizadeh"
 	hud_creator.add_theme_font_size_override("font_size", 12)
 	hud_creator.add_theme_color_override("font_color", Color(0.88, 0.72, 0.46))
@@ -205,15 +215,19 @@ func _build_hud() -> void:
 	hud_creator.size = Vector2(230, 24)
 	layer.add_child(hud_creator)
 	hud_score = Label.new()
+	_apply_persian_font(hud_score)
 	hud_score.text = "امتیاز: ۰"
 	stack.add_child(hud_score)
 	hud_time = Label.new()
+	_apply_persian_font(hud_time)
 	hud_time.text = "زمان: ۰"
 	stack.add_child(hud_time)
 	hud_best = Label.new()
+	_apply_persian_font(hud_best)
 	hud_best.text = "رکورد: %d" % best_score
 	stack.add_child(hud_best)
 	hud_status = Label.new()
+	_apply_persian_font(hud_status, true)
 	hud_status.text = "برای شروع مسابقه آماده‌ای؟"
 	hud_status.position = Vector2(16, 148)
 	hud_status.size = Vector2(508, 42)
@@ -268,6 +282,7 @@ func _layout_touch_controls() -> void:
 
 func _make_button(parent: Node, caption: String, position: Vector2, size: Vector2, action: Callable) -> Button:
 	var button := Button.new()
+	_apply_persian_font(button)
 	button.text = caption
 	button.position = position
 	button.size = size
