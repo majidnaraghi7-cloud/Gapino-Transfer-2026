@@ -850,7 +850,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               size: 17,
               color: _showFollowingOnly ? charcoal : _gold,
             ),
-            label: Text(_showFollowingOnly ? 'نمایش دنبال‌شده‌ها' : 'همهٔ موارد'),
+            label: Text(_showFollowingOnly
+                ? 'دنبال‌شده‌ها (${_following.length})'
+                : 'فقط دنبال‌شده‌ها (${_following.length})'),
             selectedColor: _gold.withValues(alpha: .22),
             checkmarkColor: _gold,
             side: BorderSide(color: _gold.withValues(alpha: .35)),
