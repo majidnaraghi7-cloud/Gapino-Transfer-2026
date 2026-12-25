@@ -72,9 +72,19 @@ try {
  }
  if($method==='POST' && $path==='/v1/auth/verify-otp') {
   $b=body(); $phone=trim((string)($b['phone']??'')); $code=(string)($b['code']??'');
-  $q=db()->prepare('SELECT * FROM otp_codes WHERE phone=:p AND consumed_at IS NULL AND expires_at>NOW() ORDER BY id DESC LIMIT 1'); $q->execute(['p'=>$phone]); $otp=$q->fetch();
-  if(!$otp || (int)$otp['attempts']>=5 || !password_verify($code,$otp['code_hash'])) { if($otp) { db()->prepare('UPDATE otp_codes SET attempts=attempts+1, consumed_at=CASE WHEN attempts+1>=5 THEN NOW() ELSE consumed_at END WHERE id=:id')->execute(['id'=>$otp['id']]); } out(['error'=>'Invalid or expired verification code'],422); }
-  db()->prepare('UPDATE otp_codes SET consumed_at=NOW() WHERE id=:id')->execute(['id'=>$otp['id']]);
+  if(!preg_match('/^[0-9]{6}$/',$code)) out(['error'=>'Invalid or expired verification code'],422);
+  $pdo=db();
+  $pdo->beginTransaction();
+  $q=$pdo->prepare('SELECT * FROM otp_codes WHERE phone=:p AND consumed_at IS NULL AND expires_at>NOW() ORDER BY id DESC LIMIT 1 FOR UPDATE');
+  $q->execute(['p'=>$phone]); $otp=$q->fetch();
+  if(!$otp || (int)$otp['attempts']>=5 || !password_verify($code,$otp['code_hash'])) {
+   if($otp) $pdo->prepare('UPDATE otp_codes SET attempts=attempts+1, consumed_at=CASE WHEN attempts+1>=5 THEN NOW() ELSE consumed_at END WHERE id=:id')->execute(['id'=>$otp['id']]);
+   $pdo->commit();
+   out(['error'=>'Invalid or expired verification code'],422);
+  }
+  $pdo->prepare('UPDATE otp_codes SET consumed_at=NOW() WHERE id=:id AND consumed_at IS NULL')->execute(['id'=>$otp['id']]);
+  if($pdo->query('SELECT 1')->fetchColumn() === false) { $pdo->rollBack(); out(['error'=>'Verification failed'],422); }
+  $pdo->commit();
   $q=db()->prepare('INSERT INTO users(phone) VALUES(:p) ON CONFLICT(phone) DO UPDATE SET updated_at=NOW() RETURNING id,phone,display_name,is_admin,is_blocked'); $q->execute(['p'=>$phone]); $u=$q->fetch(); if($u['is_blocked']) out(['error'=>'Account blocked'],403);
   out(['token'=>tokenFor($u),'user'=>$u]);
  }
