@@ -359,6 +359,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   });
 
+  // Regression: the ad draft must remain bound to the account that opened it, even after an account switch.
   testWidgets('Ad draft remains owned by the account that opened the draft form', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
