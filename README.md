@@ -144,7 +144,7 @@ The intended workflow:
 - [x] Develop initial game modules.
 - [x] Build the knowledge challenge bank with 526 entries: 46 fixed topic questions and 480 generated mental-arithmetic questions.
 - [ ] Expand the curated topic-question collection; the current 526-entry total should not be mistaken for 500 diverse general-knowledge questions.
-- [x] Add 160 logic-and-reasoning questions across 10 stages (16 per stage), shared by the Mind Room and Elite Battle round modes; each round selects 8 questions.
+- [x] Add 80 fixed logic-and-reasoning questions per game across 10 stages (8 per stage); each round currently uses all 8 questions assigned to its stage.
 - [x] Add an endless generated-question path after stage 10.
 - [ ] Complete anti-repeat history, stage-specific checkpoint summaries and remaining advanced-round mechanics.
 - [ ] Complete messaging integration.
