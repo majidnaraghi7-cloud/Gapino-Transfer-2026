@@ -105,10 +105,10 @@ class _HomePageState extends State<HomePage> {
   final pages = const [
     Dashboard(),
     GamesPage(),
-    KnowledgePage(),
-    AdCenterPage(),
-    MessagesPage(),
+    GoldRewardsPage(),
     ProfilePage(),
+    SettingsPage(),
+    ThemesPage(),
   ];
 
   @override
@@ -125,10 +125,10 @@ class _HomePageState extends State<HomePage> {
           destinations: const [
             NavigationDestination(icon: Icon(Icons.home), label: 'خانه'),
             NavigationDestination(icon: Icon(Icons.sports_esports), label: 'بازی‌ها'),
-            NavigationDestination(icon: Icon(Icons.psychology), label: 'دانستنی'),
-            NavigationDestination(icon: Icon(Icons.campaign), label: 'تبلیغات'),
-            NavigationDestination(icon: Icon(Icons.forum), label: 'پیام‌ها'),
+            NavigationDestination(icon: Icon(Icons.workspace_premium), label: 'گلد و جوایز'),
             NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
+            NavigationDestination(icon: Icon(Icons.settings), label: 'تنظیمات'),
+            NavigationDestination(icon: Icon(Icons.palette), label: 'تم‌ها'),
           ],
         ),
       ),
@@ -1154,6 +1154,147 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 }
 
+class GoldRewardsPage extends StatelessWidget {
+  const GoldRewardsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(children: [
+    const PageTitle('گلد و جوایز', 'موجودی، امتیازها و فعالیت‌های تشویقی گپینو'),
+    PremiumCard(child: ValueListenableBuilder<int>(
+      valueListenable: GameScore.coinBalance,
+      builder: (_, coins, __) => Row(children: [
+        const Icon(Icons.diamond, color: gold, size: 34),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('موجودی گلد', style: TextStyle(color: Colors.white70)),
+          Text('$coins', style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w900)),
+        ])),
+      ]),
+    )),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('کسب امتیاز و جایزه', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      const Text('با انجام بازی‌ها و پاسخ به پرسش‌های دانستنی، امتیاز جمع‌آوری کن.'),
+      const SizedBox(height: 12),
+      SizedBox(width: double.infinity, child: FilledButton.icon(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          body: SafeArea(child: KnowledgePage()),
+        ))),
+        icon: const Icon(Icons.psychology),
+        label: const Text('ورود به مسابقه‌های دانستنی'),
+      )),
+    ])),
+  ]);
+}
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool notifications = true;
+  bool sound = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      notifications = prefs.getBool('gapino_notifications') ?? true;
+      sound = prefs.getBool('gapino_sound') ?? true;
+    });
+  }
+
+  Future<void> _save(String key, bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(key, value);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(children: [
+    const PageTitle('تنظیمات', 'مدیریت ترجیحات برنامه'),
+    PremiumCard(child: SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      value: notifications,
+      activeColor: gold,
+      title: const Text('اعلان‌ها'),
+      subtitle: const Text('تنظیم ترجیح دریافت اعلان‌ها'),
+      onChanged: (v) { setState(() => notifications = v); _save('gapino_notifications', v); },
+    )),
+    PremiumCard(child: SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      value: sound,
+      activeColor: gold,
+      title: const Text('صداها'),
+      subtitle: const Text('تنظیم ترجیح صداهای برنامه'),
+      onChanged: (v) { setState(() => sound = v); _save('gapino_sound', v); },
+    )),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('ابزارهای بیشتر', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.campaign, color: gold),
+        title: const Text('مرکز تبلیغات'),
+        subtitle: const Text('مدیریت پیش‌نمایش و درخواست آگهی'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: AdCenterPage())))),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.forum, color: gold),
+        title: const Text('پیام‌ها'),
+        subtitle: const Text('گفت‌وگوی محلی این نسخه'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: MessagesPage())))),
+      ),
+    ])),
+  ]);
+}
+
+class ThemesPage extends StatefulWidget {
+  const ThemesPage({super.key});
+
+  @override
+  State<ThemesPage> createState() => _ThemesPageState();
+}
+
+class _ThemesPageState extends State<ThemesPage> {
+  static const choices = <String, Color>{
+    'طلایی': Color(0xFFD6AD55),
+    'قرمز': Color(0xFFC8102E),
+    'صورتی': Color(0xFFE7A0BC),
+    'نارنجی': Color(0xFFE87924),
+  };
+  String selected = 'طلایی';
+
+  @override
+  Widget build(BuildContext context) => ListView(children: [
+    const PageTitle('تم‌ها', 'انتخاب خانواده رنگی گپینو'),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('تم فعال', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      Wrap(spacing: 10, runSpacing: 10, children: choices.entries.map((entry) => ChoiceChip(
+        label: Text(entry.key),
+        selected: selected == entry.key,
+        selectedColor: entry.value.withValues(alpha: 0.35),
+        side: BorderSide(color: entry.value),
+        avatar: CircleAvatar(backgroundColor: entry.value, radius: 8),
+        onSelected: (_) => setState(() => selected = entry.key),
+      )).toList()),
+      const SizedBox(height: 10),
+      Text('انتخاب فعلی: $selected', style: const TextStyle(color: gold)),
+      const Text('هماهنگ‌سازی کامل رنگ همه صفحات با تم انتخابی در مرحله بعدی اتصال سراسری تم انجام می‌شود.',
+        style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 12)),
+    ])),
+  ]);
+}
+
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
@@ -1179,6 +1320,21 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
+    PremiumCard(child: Column(children: [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.campaign, color: gold),
+        title: const Text('مرکز تبلیغات'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: AdCenterPage())))),
+      ),
+      const Divider(color: Colors.white12),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.forum, color: gold),
+        title: const Text('پیام‌ها'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: MessagesPage())))),
+      ),
+    ])),
     const SizedBox(height: 12),
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
