@@ -778,7 +778,8 @@ class Dashboard extends StatelessWidget {
           PremiumCard(
             onTap: () => Navigator.push(context, MaterialPageRoute(
               builder: (_) => const Scaffold(
-                body: SafeArea(child: DiscoveryPage()),
+                backgroundColor: Colors.transparent,
+                body: SafeArea(child: _GapinoRouteBackground(child: DiscoveryPage())),
               ),
             )),
             child: Row(children: [
