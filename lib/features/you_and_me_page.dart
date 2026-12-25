@@ -16,6 +16,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _showFollowingOnly = false;
   final Set<String> _following = {};
   final List<String> _localStories = [];
   bool _savingFollowChanges = false;
@@ -823,10 +824,28 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             ),
           ),
         ),
-        const SizedBox(height: 13),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilterChip(
+            selected: _showFollowingOnly,
+            onSelected: (selected) => setState(() => _showFollowingOnly = selected),
+            avatar: Icon(
+              _showFollowingOnly ? Icons.people_alt : Icons.people_outline,
+              size: 17,
+              color: _showFollowingOnly ? charcoal : _gold,
+            ),
+            label: Text(_showFollowingOnly ? 'نمایش دنبال‌شده‌ها' : 'همهٔ موارد'),
+            selectedColor: _gold.withValues(alpha: .22),
+            checkmarkColor: _gold,
+            side: BorderSide(color: _gold.withValues(alpha: .35)),
+          ),
+        ),
+        const SizedBox(height: 8),
         AnimatedBuilder(animation: _tabs, builder: (context, _) {
           final items = _tabs.index == 0 ? _people : _channels;
           final filtered = items.where((person) {
+            if (_showFollowingOnly && !_following.contains(person.handle)) return false;
             if (_searchQuery.isEmpty) return true;
             final searchable = '${person.name} ${person.handle} ${person.bio}'.toLowerCase();
             return searchable.contains(_searchQuery);
