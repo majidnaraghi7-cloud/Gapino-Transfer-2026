@@ -839,8 +839,23 @@ class PageTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.diamond_outlined, size: 13, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: Image.asset(
+              'assets/gapino_launcher.png',
+              width: 24,
+              height: 24,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              semanticLabel: 'لوگوی رسمی گپینو',
+              errorBuilder: (_, __, ___) => Icon(
+                Icons.diamond_outlined,
+                size: 18,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 7),
           Text('GAPINO  •  PREMIUM EXPERIENCE', style: TextStyle(
             fontSize: 9, letterSpacing: 1.15, fontWeight: FontWeight.w800,
             color: Colors.white.withValues(alpha: 0.55),
@@ -904,23 +919,7 @@ class PremiumCard extends StatelessWidget {
             child: Padding(padding: const EdgeInsets.all(16), child: child),
           ),
         ),
-      );
-      if (!motionEnabled) return card;
-      return TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0.975, end: 1),
-        duration: const Duration(milliseconds: 360),
-        curve: Curves.easeOutCubic,
-        builder: (context, value, animatedChild) => Opacity(
-          opacity: value.clamp(0.0, 1.0),
-          child: Transform.scale(scale: value, child: animatedChild),
-        ),
-        child: card,
-      );
-    },
-  );
-}
-
-class GapinoBrandMark extends StatelessWidget {
+  class GapinoBrandMark extends StatelessWidget {
   const GapinoBrandMark({super.key, this.size = 154, this.showWordmark = true});
   final double size;
   final bool showWordmark;
@@ -932,6 +931,7 @@ class GapinoBrandMark extends StatelessWidget {
       Container(
         width: size,
         height: size,
+        padding: EdgeInsets.all(size * 0.055),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: const LinearGradient(
@@ -945,31 +945,35 @@ class GapinoBrandMark extends StatelessWidget {
             BoxShadow(color: Color(0x33D6AD55), blurRadius: 12),
           ],
         ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: size * 0.78,
-              height: size * 0.78,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: gold.withValues(alpha: 0.20), width: 1),
-              ),
-            ),
-            Text('G', style: TextStyle(
+        child: Image.asset(
+          'assets/gapino_launcher.png',
+          width: size * 0.88,
+          height: size * 0.88,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          semanticLabel: 'لوگوی رسمی گپینو؛ حرف G قرمز با تاج طلایی و الماس قرمز',
+          errorBuilder: (_, __, ___) => Center(
+            child: Text('G', style: TextStyle(
               fontSize: size * 0.67,
               height: 1,
               fontWeight: FontWeight.w900,
               color: const Color(0xFFE11B3D),
-              shadows: const [Shadow(color: Color(0x99D6AD55), blurRadius: 15)],
             )),
-            Positioned(
-              top: size * 0.025,
-              child: Icon(Icons.workspace_premium, size: size * 0.27, color: gold),
-            ),
-            Positioned(
-              bottom: size * 0.12,
-              right: size * 0.15,
+          ),
+        ),
+      ),
+      if (showWordmark) ...[
+        const SizedBox(height: 9),
+        const Text('GAPINO', style: TextStyle(
+          color: gold, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 4,
+          shadows: [Shadow(color: Color(0x88D6AD55), blurRadius: 10)],
+        )),
+      ],
+    ],
+  );
+}
+
+ht: size * 0.15,
               child: Icon(Icons.diamond, size: size * 0.19, color: const Color(0xFFE11B3D)),
             ),
           ],
