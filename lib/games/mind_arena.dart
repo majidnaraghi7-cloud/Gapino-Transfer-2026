@@ -101,7 +101,7 @@ class MindRoomPage extends StatelessWidget {
           subtitle: 'پیش از شروع، شیوهٔ بازی، امتیازها و مسیر پیشرفت را مرور کن.',
           sections: const [
             _GuideSection(Icons.lightbulb_outline, 'منطق و استدلال', 'در هر دور ۶ پرسش متناسب با مرحله می‌بینی. گزینهٔ درست را انتخاب کن؛ پس از پاسخ، توضیح راه‌حل نمایش داده می‌شود. برای هر پاسخ درست ۱۰ امتیاز می‌گیری و پاسخ نادرست امتیاز مثبت ندارد.'),
-            _GuideSection(Icons.memory, 'حافظهٔ توالی', 'در هر بازی ۵ دور انجام می‌دهی. توالی نمادها ۳ ثانیه نمایش داده می‌شود؛ سپس باید توالی درست را از میان ۴ گزینه پیدا کنی. طول توالی با مرحلهٔ فعلی از ۳ تا ۷ نماد افزایش می‌یابد. هر پاسخ درست ۱۰ امتیاز دارد.'),
+            _GuideSection(Icons.memory, 'حافظهٔ توالی', 'در هر بازی ۵ دور انجام می‌دهی. توالی نمادها در مرحلهٔ اول ۳٫۲ ثانیه و در مرحلهٔ پنجم ۲٫۴ ثانیه نمایش داده می‌شود؛ سپس باید توالی درست را از میان ۴ گزینه پیدا کنی. طول توالی از ۳ تا ۷ نماد افزایش می‌یابد و زمان نمایش متناسب با مرحله کاهش می‌یابد. هر پاسخ درست ۱۰ امتیاز دارد.'),
             _GuideSection(Icons.emoji_events_outlined, 'رکورد و دستاورد', 'پاسخ‌های درست پیاپی، بهترین زنجیره را می‌سازند. دور بی‌نقص زمانی ثبت می‌شود که تمام پرسش‌های همان حالت را درست پاسخ بدهی. رکوردهای منطق و حافظه در مسیر پیشرفت بازی ثبت می‌شوند.'),
             _GuideSection(Icons.trending_up, 'مراحل و پیشرفت', 'پیشرفت اتاق ذهن مستقل از نبرد نخبگان محاسبه می‌شود. با تکمیل دورها، مراحل بعدی و مجموعه پرسش‌های مربوط به آن‌ها به‌تدریج در دسترس قرار می‌گیرند.'),
             _GuideSection(Icons.savings_outlined, 'هزینه و قوانین عمومی', 'ورود و پاسخ‌گویی رایگان است و شروع دور از موجودی گلد چیزی کم نمی‌کند. برای ثبت نتیجه، دور را تا صفحهٔ نتیجه ادامه بده.'),
@@ -178,6 +178,7 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
   late List<List<int>> _choices;
 
   int get _sequenceLength => widget.stage + 2;
+  Duration get _revealDuration => Duration(milliseconds: 3200 - (widget.stage - 1) * 200);
 
   @override
   void initState() {
@@ -206,7 +207,7 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
     _choices.shuffle(Random());
     _selected = null;
     _showingSequence = true;
-    _revealTimer = Timer(const Duration(seconds: 3), () {
+    _revealTimer = Timer(_revealDuration, () {
       _revealTimer = null;
       if (mounted && !_finished && _selected == null && _showingSequence) {
         setState(() => _showingSequence = false);
@@ -276,8 +277,11 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text('حافظهٔ توالی', style: TextStyle(color: accent, fontSize: 22, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
-      Text('در هر دور، ترتیب نمادها را به خاطر بسپار و سپس همان توالی را از میان گزینه‌ها پیدا کن.',
+      Text('در هر دور، ترتیب نمادها را به خاطر بسپار و سپس همان توالی را از میان گزینه‌ها پیدا کن. با بالاتر رفتن مرحله، توالی طولانی‌تر و زمان نمایش کوتاه‌تر می‌شود.',
         style: const TextStyle(color: Colors.white70, height: 1.6)),
+      const SizedBox(height: 6),
+      Text('زمان نمایش این مرحله: ${(_revealDuration.inMilliseconds / 1000).toStringAsFixed(1)} ثانیه • ${_sequenceLength} نماد',
+        style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),

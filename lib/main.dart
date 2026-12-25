@@ -1564,7 +1564,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
         ],
       )),
       PremiumCard(child: Column(children: [
-        const Text('ثبت درخواست تبلیغ', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+        const Text('پیش‌نمایش درخواست تبلیغ', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         const Text('در نسخه نهایی، درخواست پس از بررسی مدیر و پرداخت هزینه منتشر می‌شود.'),
         const SizedBox(height: 12),
@@ -1574,10 +1574,10 @@ class _AdCenterPageState extends State<AdCenterPage> {
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
               return;
             }
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فرم نمونه تکمیل شد؛ اتصال ثبت سفارش به سرور در مرحله بعد انجام می‌شود.')));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فرم نمونه بررسی شد؛ هیچ آگهی یا سفارشی ارسال نشده است.')));
           },
           icon: const Icon(Icons.send),
-          label: const Text('بررسی پیش‌نمایش آگهی'),
+          label: const Text('تأیید فرم نمونه (بدون ارسال)'),
         )),
       ])),
     ]);

@@ -22,6 +22,9 @@ It is a development foundation, **not yet production-approved**.
 
 For Docker, set values in `.env`, then run `docker compose up --build`.
 
+## Current integration boundary
+The Flutter client currently stores game progress, Gold balance, cosmetic ownership, theme, and basic preferences locally. The existence of these API routes does not mean the mobile client is connected to this backend. No production SMS provider, payment gateway, push provider, or object-storage provider is configured in this repository documentation. Treat the API as a development foundation until client integration, deployment, monitoring, and security review are complete.
+
 ## Before real users
 A real SMS provider adapter, payment gateway callbacks/signature verification, file storage,
 message pagination, push notifications, rate limiting, audit logs, abuse reporting workflow,
