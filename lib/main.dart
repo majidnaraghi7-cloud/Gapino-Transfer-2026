@@ -963,7 +963,6 @@ class _KnowledgePageState extends State<KnowledgePage> {
       selected = choice;
       if (choice == questions[index].answer) {
         scoreOne += 10;
-        GameScore.add(10);
       }
       if (duelMode && random.nextInt(100) < min(90, 58 + index * 3)) {
         scoreTwo += 10;
@@ -974,6 +973,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
   void next() {
     if (index + 1 >= questions.length) {
       setState(() { finished = true; });
+      GameScore.add(scoreOne);
       return;
     }
     setState(() {
