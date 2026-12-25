@@ -49,3 +49,10 @@ The Kotlin and Dart allowlists agree on the cross-runtime destinations plus `abo
 3. Verify the fresh APK contains the Flutter host and Godot runtime/project.
 4. Install on the target Android phone and inspect portrait framing, Persian text, touch targets, theme persistence, both game launch/back flows, Flutter destination return, and process recreation.
 5. Report only checks actually completed; deliver a fresh APK only after the current branch has been built and the artifact path verified.
+
+## Latest integrated visual/responsive pass
+
+- Speed Race touch controls now calculate their positions and widths from the live viewport. The previous fixed-width row extended to roughly 930 px and was clipped by the project's 540 px portrait viewport; the revised layout keeps steering on the left, throttle/brake/pause on the right, and the start control in a separate row. It reflows on viewport-size changes.
+- Mystery Case now sizes its top bar, heading, creator label, evidence counter, bottom detail area, interview dialog, case board, and verdict dialog against the live viewport. The prior 900 px header and 620–680 px centered dialogs were wider than the 540 px phone canvas. Layout refresh is connected to viewport-size changes.
+- The six-page shell retains adaptive orthographic framing, raised metallic cards, separate illustrated game cards, four persisted palettes, and explicit pending notices for unconnected destinations.
+- These are source-level layout corrections only. No Godot parser, Android build, CI, emulator, or physical-device validation was run; the visual score must not be raised to a verified 9/10 until those checks are completed.
