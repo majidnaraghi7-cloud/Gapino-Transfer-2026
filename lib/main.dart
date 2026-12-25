@@ -1351,6 +1351,14 @@ const _gapinoCosmetics = <_GapinoCosmetic>[
   _GapinoCosmetic('title_visionary', 'دوراندیش', 'عنوان ویژهٔ پروفایل', 130, Icons.visibility),
   _GapinoCosmetic('title_analyst', 'تحلیل‌گر', 'عنوان ویژهٔ پروفایل', 140, Icons.analytics),
   _GapinoCosmetic('title_legend', 'افسانهٔ ذهن', 'عنوان ویژهٔ پروفایل', 160, Icons.auto_awesome),
+  _GapinoCosmetic('title_mind_explorer', 'ذهن‌کاو', 'عنوان ویژهٔ پروفایل', 95, Icons.travel_explore),
+  _GapinoCosmetic('title_idea_architect', 'معمار ایده', 'عنوان ویژهٔ پروفایل', 105, Icons.architecture),
+  _GapinoCosmetic('title_memory_keeper', 'حافظه‌یار', 'عنوان ویژهٔ پروفایل', 115, Icons.memory),
+  _GapinoCosmetic('title_problem_solver', 'حل‌مسئله‌گر', 'عنوان ویژهٔ پروفایل', 125, Icons.extension),
+  _GapinoCosmetic('title_curiosity', 'کاوشگر کنجکاو', 'عنوان ویژهٔ پروفایل', 135, Icons.travel_explore),
+  _GapinoCosmetic('title_dynamic_mind', 'ذهن پویا', 'عنوان ویژهٔ پروفایل', 145, Icons.bolt),
+  _GapinoCosmetic('title_logic_master', 'استاد منطق', 'عنوان ویژهٔ پروفایل', 155, Icons.account_tree),
+  _GapinoCosmetic('title_innovator', 'نوآور', 'عنوان ویژهٔ پروفایل', 170, Icons.tips_and_updates),
 ];
 
 class GoldRewardsPage extends StatelessWidget {
