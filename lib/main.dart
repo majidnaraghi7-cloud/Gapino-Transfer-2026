@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/action_games.dart';
 import 'games/speed_race.dart';
+import 'widgets/gapino_visual_background.dart';
 
 void main() => runApp(const GapinoApp());
 
@@ -123,7 +124,21 @@ class _HomePageState extends State<HomePage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        body: SafeArea(child: pages[tab]),
+        body: SafeArea(
+          child: GapinoVisualBackground(
+            tint: tab == 2
+                ? const Color(0xFFD6AD55)
+                : tab == 3
+                    ? const Color(0xFF303744)
+                    : tab == 4
+                        ? const Color(0xFF25282D)
+                        : tab == 5
+                            ? Theme.of(context).colorScheme.primary
+                            : const Color(0xFF8B001B),
+            imageOpacity: tab == 4 ? 0.20 : 0.34,
+            child: pages[tab],
+          ),
+        ),
         bottomNavigationBar: NavigationBar(
           backgroundColor: panel,
           indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
@@ -208,17 +223,7 @@ class Dashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      const Positioned.fill(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF080809), Color(0xFF210711), Color(0xFF09090A)],
-            ),
-          ),
-        ),
-      ),
+      const Positioned.fill(child: SizedBox.shrink()),
       Positioned(
         top: -90, left: -70,
         child: Container(
@@ -251,19 +256,27 @@ class Dashboard extends StatelessWidget {
                 border: Border.all(color: gold.withValues(alpha: 0.65), width: 1.4),
                 boxShadow: [BoxShadow(color: purple.withValues(alpha: 0.22), blurRadius: 24)],
               ),
-              child: const Column(children: [
-                Text('♛  G  ♛', style: TextStyle(
-                  fontSize: 43, height: 1.0, fontWeight: FontWeight.w900,
-                  color: Color(0xFFC8102E), shadows: [Shadow(color: Color(0xFFD6AD55), blurRadius: 12)],
-                )),
-                SizedBox(height: 5),
-                Text('GAPINO', style: TextStyle(
-                  fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 4, color: gold,
-                )),
-                Text('PLAY • LEARN • GROW', style: TextStyle(
-                  letterSpacing: 2, color: Colors.white70, fontSize: 11,
-                )),
-              ]),
+              child: Image.asset(
+                'gapino_logo_full.png',
+                width: 154,
+                height: 154,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('♛  G  ♛', style: TextStyle(
+                      fontSize: 43, height: 1.0, fontWeight: FontWeight.w900,
+                      color: Color(0xFFC8102E),
+                      shadows: [Shadow(color: Color(0xFFD6AD55), blurRadius: 12)],
+                    )),
+                    SizedBox(height: 5),
+                    Text('GAPINO', style: TextStyle(
+                      fontSize: 30, fontWeight: FontWeight.w900,
+                      letterSpacing: 4, color: gold,
+                    )),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 9),
             const Text('Majid Naraghizadeh', style: TextStyle(
@@ -272,6 +285,8 @@ class Dashboard extends StatelessWidget {
             const Text('Founder & Creator of GAPINO', style: TextStyle(
               color: Colors.white54, fontSize: 11,
             )),
+            const SizedBox(height: 12),
+            const GapinoBrandSlogan(),
           ])),
           const SizedBox(height: 22),
           PremiumCard(child: Column(children: [
@@ -288,6 +303,28 @@ class Dashboard extends StatelessWidget {
               ),
             ]),
           ])),
+          PremiumCard(
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const Scaffold(
+                body: SafeArea(child: DiscoveryPage()),
+              ),
+            )),
+            child: Row(children: [
+              const Icon(Icons.explore, color: gold, size: 32),
+              const SizedBox(width: 12),
+              const Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('کشف', style: TextStyle(
+                    color: gold, fontSize: 19, fontWeight: FontWeight.w900,
+                  )),
+                  Text('چالش‌های روزانه، دانستنی‌ها و تجربه‌های تازه',
+                    style: TextStyle(color: Colors.white70, height: 1.5)),
+                ],
+              )),
+              const Icon(Icons.arrow_back_ios_new, color: gold, size: 17),
+            ]),
+          ),
           const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
           PremiumCard(child: Row(children: [
             const Icon(Icons.sports_esports, color: gold, size: 30),
@@ -311,6 +348,102 @@ class Dashboard extends StatelessWidget {
         fontSize: 11, color: Colors.white60,
       )),
     ],
+  );
+}
+
+class DiscoveryPage extends StatelessWidget {
+  const DiscoveryPage({super.key});
+
+  void _open(BuildContext context, Widget page) {
+    Navigator.push(context, MaterialPageRoute(
+      builder: (_) => Scaffold(
+        body: SafeArea(child: page),
+      ),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) => GapinoVisualBackground(
+    tint: const Color(0xFF8B001B),
+    imageOpacity: 0.34,
+    child: ListView(
+      children: [
+        const SizedBox(height: 14),
+        const PageTitle('کشف گپینو', 'در لحظه زندگی کن • Live in the Moment'),
+        PremiumCard(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('پیشنهاد امروز', style: TextStyle(
+              color: gold, fontWeight: FontWeight.w900, fontSize: 18,
+            )),
+            const SizedBox(height: 7),
+            const Text('یک تجربه تازه انتخاب کن؛ بازی کن، یاد بگیر و امتیاز جمع کن.',
+              style: TextStyle(height: 1.7)),
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: FilledButton.icon(
+              onPressed: () => _open(context, const KnowledgePage()),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('شروع چالش دانستنی'),
+            )),
+          ],
+        )),
+        PremiumCard(
+          onTap: () => _open(context, const KnowledgePage()),
+          child: const Row(children: [
+            Icon(Icons.psychology, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('دانستنی‌ها', style: TextStyle(
+                  color: gold, fontWeight: FontWeight.bold, fontSize: 17,
+                )),
+                Text('پرسش‌های موضوعی و مسابقه با هوش مصنوعی',
+                  style: TextStyle(color: Colors.white70)),
+              ],
+            )),
+            Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
+        PremiumCard(
+          onTap: () => _open(context, const GamesPage()),
+          child: const Row(children: [
+            Icon(Icons.sports_esports, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('بازی‌های منتخب', style: TextStyle(
+                  color: gold, fontWeight: FontWeight.bold, fontSize: 17,
+                )),
+                Text('ورود به مجموعه بازی‌های گپینو',
+                  style: TextStyle(color: Colors.white70)),
+              ],
+            )),
+            Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
+        PremiumCard(
+          onTap: () => _open(context, const GoldRewardsPage()),
+          child: const Row(children: [
+            Icon(Icons.workspace_premium, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('گلد و جوایز', style: TextStyle(
+                  color: gold, fontWeight: FontWeight.bold, fontSize: 17,
+                )),
+                Text('مشاهده موجودی و مسیرهای کسب امتیاز',
+                  style: TextStyle(color: Colors.white70)),
+              ],
+            )),
+            Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
+        const SizedBox(height: 18),
+      ],
+    ),
   );
 }
 
