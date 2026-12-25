@@ -1,0 +1,269 @@
+extends Node3D
+## Six-screen, 3D-first Gapino interface. Visual controls use real 3D meshes
+## and ray-cast hit areas; service actions remain explicitly host-owned.
+
+const GOLD := Color("#ffc928")
+const RED := Color("#e51b32")
+const PINK := Color("#ed42b8")
+const ORANGE := Color("#ff8b24")
+const WHITE := Color("#fff4df")
+const BG := Color("#08090e")
+const PANEL := Color("#19151d")
+
+var camera: Camera3D
+var ui_root: Node3D
+var current_page := "home"
+var page_title := "خانه"
+var hit_targets: Array[Area3D] = []
+
+const PAGES := {
+ "home": ["خانه", "LIVE IN THE MOMENT"],
+ "games": ["بازی‌ها", "SPEED RACE  •  MYSTERY CASE"],
+ "gold": ["گلد و جوایز", "GOLD & REWARDS"],
+ "profile": ["پروفایل", "MAJID NARAGHIZADEH"],
+ "settings": ["تنظیمات", "SETTINGS"],
+ "themes": ["تم‌های برنامه", "CHOOSE YOUR THEME"]
+}
+
+func _ready() -> void:
+ _build_world()
+ _show_page("home")
+
+func _build_world() -> void:
+ var world := WorldEnvironment.new()
+ var env := Environment.new()
+ env.background_mode = Environment.BG_COLOR
+ env.background_color = BG
+ env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+ env.ambient_light_color = Color("#59452a")
+ env.ambient_light_energy = 0.7
+ world.environment = env
+ add_child(world)
+ var key := DirectionalLight3D.new()
+ key.rotation_degrees = Vector3(-35, -25, 0)
+ key.light_color = Color("#ffe1a0")
+ key.light_energy = 1.15
+ key.shadow_enabled = true
+ add_child(key)
+ var fill := OmniLight3D.new()
+ fill.position = Vector3(-3.2, 2.8, 2.2)
+ fill.light_color = Color("#9b2b55")
+ fill.light_energy = 1.1
+ fill.omni_range = 10.0
+ add_child(fill)
+ camera = Camera3D.new()
+ camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+ camera.size = 10.8
+ camera.position = Vector3(0, 0, 12)
+ add_child(camera)
+ camera.current = true
+ ui_root = Node3D.new()
+ ui_root.name = "Gapino3DInterface"
+ add_child(ui_root)
+
+func _clear_page() -> void:
+ for target in hit_targets:
+  if is_instance_valid(target):
+   target.queue_free()
+ hit_targets.clear()
+ for child in ui_root.get_children():
+  child.queue_free()
+
+func _show_page(page: String) -> void:
+ if not PAGES.has(page):
+  return
+ current_page = page
+ _clear_page()
+ _panel(Vector3(0, 0, -0.5), Vector2(7.25, 10.3), BG, 0.28)
+ _text(Vector3(0, 4.42, 0.45), "GAPINO", 0.48, GOLD, true)
+ _text(Vector3(0, 3.92, 0.45), PAGES[page][0], 0.29, WHITE)
+ _text(Vector3(0, 3.53, 0.45), "در لحظه زندگی کن  •  LIVE IN THE MOMENT", 0.14, GOLD)
+ match page:
+  "home": _home_page()
+  "games": _games_page()
+  "gold": _gold_page()
+  "profile": _profile_page()
+  "settings": _settings_page()
+  "themes": _themes_page()
+ _navigation()
+
+func _home_page() -> void:
+ _brand_emblem(Vector3(0, 2.45, 0.55), 0.95)
+ _text(Vector3(0, 1.62, 0.35), "گپینو؛ فراتر از یک اپلیکیشن", 0.19, GOLD)
+ _text(Vector3(0, 1.28, 0.35), "Gapino — Beyond an App", 0.15, WHITE)
+ _card(Vector3(0, 0.30, 0.0), Vector2(5.9, 0.82), Color("#211b20"), GOLD)
+ _text(Vector3(0, 0.39, 0.42), "Majid Naraghizadeh  •  Founder & Creator", 0.16, WHITE)
+ _text(Vector3(0, 0.12, 0.42), "سازنده و بنیان‌گذار گپینو", 0.13, GOLD)
+ var quick := [
+  ["بازی‌ها", "games", RED], ["گلد و جوایز", "gold", GOLD],
+  ["بازارچه", "market", ORANGE], ["سایر بخش‌ها", "settings", PINK]
+ ]
+ for i in range(quick.size()):
+  var x := -2.25 + float(i) * 1.5
+  _button(Vector3(x, -0.78, 0.1), Vector2(1.34, 0.9), quick[i][0], quick[i][1], quick[i][2], 0.15)
+ _text(Vector3(0, -1.72, 0.3), "پیام‌ها  •  دستاوردها  •  پشتیبانی", 0.15, WHITE)
+ _text(Vector3(0, -2.15, 0.3), "طراحی سه‌بعدی | تجربه‌ای یکپارچه", 0.13, GOLD)
+
+func _games_page() -> void:
+ _game_card(Vector3(0, 2.05, 0), "Speed Race", "مسابقه سرعت", "۴.۸", RED, "speed_race")
+ _game_card(Vector3(0, 0.18, 0), "Mystery Case", "پرونده مرموز", "۴.۹", PINK, "mystery_case")
+ _card(Vector3(0, -1.85, 0), Vector2(5.9, 0.68), Color("#2a2115"), GOLD)
+ _text(Vector3(0, -1.78, 0.4), "چالش‌ها و جوایز بیشتر در راه‌اند...", 0.17, GOLD)
+
+func _game_card(pos: Vector3, title: String, subtitle: String, rating: String, accent: Color, code: String) -> void:
+ _card(pos, Vector2(5.95, 1.48), Color("#171421"), accent)
+ _text(pos + Vector3(-1.3, 0.28, 0.48), title, 0.34, accent, true)
+ _text(pos + Vector3(-1.3, -0.12, 0.48), subtitle + "   ★ " + rating, 0.17, WHITE)
+ _button(pos + Vector3(1.75, -0.35, 0.55), Vector2(1.45, 0.52), "شروع بازی", "game:" + code, RED, 0.15)
+
+func _gold_page() -> void:
+ _card(Vector3(0, 2.25, 0), Vector2(5.95, 1.25), Color("#241a0b"), GOLD)
+ _text(Vector3(0, 2.48, 0.5), "♛  گنجینهٔ گپینو  ♛", 0.33, GOLD, true)
+ _text(Vector3(0, 2.05, 0.5), "موجودی شما: برای مشاهده به کیف پول متصل شوید", 0.16, WHITE)
+ _button(Vector3(0, 1.18, 0.5), Vector2(3.2, 0.62), "کیف پول و افزایش سکه", "wallet", GOLD, 0.18)
+ var offers := [["Golden Premium", GOLD], ["Ruby Premium", RED], ["Pink Premium", PINK]]
+ for i in range(3):
+  var x := -1.95 + float(i) * 1.95
+  _card(Vector3(x, -0.15, 0), Vector2(1.72, 1.55), Color("#17121a"), offers[i][1])
+  _text(Vector3(x, 0.22, 0.45), offers[i][0], 0.13, offers[i][1])
+  _text(Vector3(x, -0.12, 0.45), "Premium", 0.14, WHITE)
+  _button(Vector3(x, -0.55, 0.5), Vector2(1.22, 0.38), "مشاهده", "plans", offers[i][1], 0.13)
+ _text(Vector3(0, -1.45, 0.4), "جایزه روزانه  •  پس از اتصال حساب", 0.17, PINK)
+
+func _profile_page() -> void:
+ _brand_emblem(Vector3(0, 2.25, 0.55), 0.8)
+ _text(Vector3(0, 1.25, 0.42), "Majid Naraghizadeh", 0.25, WHITE, true)
+ _text(Vector3(0, 0.87, 0.42), "پژوهشگر  •  مدرس  •  سازنده گپینو", 0.16, GOLD)
+ _card(Vector3(0, -0.05, 0), Vector2(5.7, 0.9), Color("#21151b"), RED)
+ _text(Vector3(0, 0.08, 0.45), "امتیازها و دستاوردها با حساب کاربری نمایش داده می‌شوند", 0.15, WHITE)
+ _button(Vector3(0, -0.95, 0.45), Vector2(3.3, 0.5), "اطلاعات بیشتر", "about", GOLD, 0.16)
+ _button(Vector3(0, -1.62, 0.45), Vector2(3.3, 0.5), "تنظیمات پروفایل", "settings", RED, 0.16)
+
+func _settings_page() -> void:
+ var rows := [["اعلان‌ها", "اعلان‌ها: وضعیت در تنظیمات میزبان"], ["تم‌های زیبا", "themes"], ["تنظیمات صدا", "صدا: تنظیمات میزبان"], ["زبان برنامه", "فارسی / English"], ["حریم خصوصی", "حریم خصوصی"], ["درباره گپینو", "about"]]
+ for i in range(rows.size()):
+  var y := 2.65 - float(i) * 0.66
+  var action := str(rows[i][1])
+  if action == "themes":
+   _button(Vector3(0, y, 0.4), Vector2(5.8, 0.52), str(rows[i][0]), action, PINK, 0.17)
+  else:
+   _card(Vector3(0, y, 0), Vector2(5.8, 0.52), Color("#191421"), PINK)
+   _text(Vector3(0, y, 0.43), str(rows[i][0]) + "  •  " + action, 0.15, WHITE)
+
+func _themes_page() -> void:
+ var themes := [["طلایی", GOLD], ["صورتی", PINK], ["قرمز روشن", RED], ["نارنجی", ORANGE]]
+ for i in range(4):
+  var x := -1.45 + float(i % 2) * 2.9
+  var y := 1.65 - float(i / 2) * 1.55
+  _button(Vector3(x, y, 0.45), Vector2(2.55, 1.15), str(themes[i][0]), "theme:" + str(i), themes[i][1], 0.2)
+ _text(Vector3(0, -0.45, 0.4), "انتخاب تم در این پیش‌نمایش بصری است.", 0.14, WHITE)
+
+func _navigation() -> void:
+ var nav := [["خانه", "home"], ["بازی‌ها", "games"], ["گلد", "gold"], ["پروفایل", "profile"], ["تنظیمات", "settings"], ["تم‌ها", "themes"]]
+ for i in range(nav.size()):
+  var x := -2.75 + float(i) * 1.1
+  var color := GOLD if nav[i][1] == current_page else Color("#b9b2a8")
+  _button(Vector3(x, -4.25, 0.6), Vector2(0.98, 0.55), nav[i][0], "page:" + str(nav[i][1]), color, 0.13)
+
+func _brand_emblem(pos: Vector3, scale_value: float) -> void:
+ _text(pos, "G", 1.05 * scale_value, RED, true)
+ _text(pos + Vector3(0, 0.52 * scale_value, 0.08), "♛", 0.35 * scale_value, GOLD, true)
+ _panel(pos + Vector3(0, -0.58 * scale_value, -0.05), Vector2(1.6 * scale_value, 0.055), GOLD, 0.04)
+
+func _card(pos: Vector3, size: Vector2, color: Color, edge: Color) -> void:
+ _panel(pos, size, color, 0.16)
+ var outline := MeshInstance3D.new()
+ var mesh := BoxMesh.new()
+ mesh.size = Vector3(size.x + 0.035, size.y + 0.035, 0.10)
+ outline.mesh = mesh
+ outline.position = pos + Vector3(0, 0, -0.12)
+ outline.material_override = _material(edge, 0.5, 0.45)
+ ui_root.add_child(outline)
+
+func _panel(pos: Vector3, size: Vector2, color: Color, depth: float) -> void:
+ var node := MeshInstance3D.new()
+ var mesh := BoxMesh.new()
+ mesh.size = Vector3(size.x, size.y, depth)
+ node.mesh = mesh
+ node.position = pos
+ node.material_override = _material(color, 0.18, 0.3)
+ ui_root.add_child(node)
+
+func _button(pos: Vector3, size: Vector2, label: String, action: String, accent: Color, font_size: float) -> void:
+ _card(pos, size, Color("#18141b"), accent)
+ _text(pos + Vector3(0, -0.015, 0.42), label, font_size, WHITE, true)
+ var area := Area3D.new()
+ area.position = pos + Vector3(0, 0, 0.45)
+ area.set_meta("action", action)
+ var shape := CollisionShape3D.new()
+ var box := BoxShape3D.new()
+ box.size = Vector3(size.x, size.y, 0.5)
+ shape.shape = box
+ area.add_child(shape)
+ ui_root.add_child(area)
+ hit_targets.append(area)
+
+func _text(pos: Vector3, value: String, font_size: float, color: Color, extruded := false) -> void:
+ if extruded:
+  var shadow := Label3D.new()
+  shadow.text = value
+  shadow.font_size = int(font_size * 100)
+  shadow.modulate = Color("#3a1c12")
+  shadow.position = pos + Vector3(0.045, -0.045, -0.16)
+  shadow.pixel_size = 0.001
+  ui_root.add_child(shadow)
+ var label := Label3D.new()
+ label.text = value
+ label.font_size = int(font_size * 100)
+ label.modulate = color
+ label.pixel_size = 0.001
+ label.outline_size = 10
+ label.outline_modulate = Color("#100b12")
+ label.position = pos
+ ui_root.add_child(label)
+
+func _material(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+ var mat := StandardMaterial3D.new()
+ mat.albedo_color = color
+ mat.metallic = metallic
+ mat.roughness = roughness
+ mat.emission_enabled = true
+ mat.emission = color * 0.16
+ return mat
+
+func _unhandled_input(event: InputEvent) -> void:
+ var point := Vector2.ZERO
+ var pressed := false
+ if event is InputEventScreenTouch and event.pressed:
+  point = event.position
+  pressed = true
+ elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+  point = event.position
+  pressed = true
+ if not pressed:
+  return
+ var origin := camera.project_ray_origin(point)
+ var direction := camera.project_ray_normal(point)
+ var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 30.0)
+ var hit := get_world_3d().direct_space_state.intersect_ray(query)
+ if hit.is_empty():
+  return
+ var collider: Object = hit.get("collider")
+ if collider is Area3D:
+  _activate(str(collider.get_meta("action", "")))
+
+func _activate(action: String) -> void:
+ if action.begins_with("page:"):
+  _show_page(action.trim_prefix("page:"))
+ elif action.begins_with("theme:"):
+  _text(Vector3(0, -1.2, 0.8), "تم انتخاب شد؛ اتصال پایدارسازی تم در میزبان باقی است.", 0.13, GOLD)
+ elif action.begins_with("game:"):
+  _text(Vector3(0, -2.0, 0.8), "اجرای بازی از پل میزبان اندروید انجام می‌شود.", 0.13, GOLD)
+ elif action == "wallet" or action == "plans":
+  _text(Vector3(0, -2.0, 0.8), "عملیات کیف پول و خرید نیازمند تأیید میزبان و سرور است.", 0.12, GOLD)
+ elif action == "about":
+  _text(Vector3(0, -2.0, 0.8), "Majid Naraghizadeh  •  Founder & Creator", 0.14, GOLD)
+ elif action == "settings":
+  _show_page("settings")
+ elif action == "market":
+  _text(Vector3(0, -2.0, 0.8), "بازارچه در انتظار اتصال سرویس است.", 0.13, GOLD)
