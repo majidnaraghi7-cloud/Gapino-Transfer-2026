@@ -232,18 +232,24 @@ class GameScore {
     return true;
   }
 
-  static Future<bool> _recordGoldTransaction(String description, int amount) async {
-    try {
-      final entry = '${DateTime.now().millisecondsSinceEpoch}|$amount|$description';
-      final next = <String>[entry, ...goldHistory.value].take(100).toList();
-      final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_gold_history', next);
-      if (!saved) return false;
-      goldHistory.value = next;
-      return true;
-    } catch (_) {
-      return false;
-    }
+  static Future<void> _goldHistoryQueue = Future<void>.value();
+
+  static Future<bool> _recordGoldTransaction(String description, int amount) {
+    final operation = _goldHistoryQueue.then((_) async {
+      try {
+        final entry = '${DateTime.now().millisecondsSinceEpoch}|$amount|$description';
+        final next = <String>[entry, ...goldHistory.value].take(100).toList();
+        final prefs = await SharedPreferences.getInstance();
+        final saved = await prefs.setStringList('gapino_gold_history', next);
+        if (!saved) return false;
+        goldHistory.value = next;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    });
+    _goldHistoryQueue = operation.then<void>((_) {}, onError: (_) {});
+    return operation;
   }
 
   static Future<String> purchaseCosmetic(String id, int price) async {
