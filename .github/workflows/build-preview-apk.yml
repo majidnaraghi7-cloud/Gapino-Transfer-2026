@@ -62,11 +62,7 @@ jobs:
           s = p.read_text()
           marker = 'io.flutter.embedding.android.EnableFlutterGPU'
           metadata = '<meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />'
-          pattern = re.compile(
-              r'<meta-data\\b(?=[^>]*android:name=["\\']'
-              + re.escape(marker)
-              + r'["\\'])[^>]*/>'
-          )
+          pattern = re.compile(r'<meta-data[^>]*' + re.escape(marker) + r'[^>]*/>')
           if pattern.search(s):
               s = pattern.sub(metadata, s, count=1)
           else:
@@ -76,7 +72,7 @@ jobs:
               end = s.find('>', start)
               if end < 0:
                   raise SystemExit('Malformed <application> opening tag')
-              s = s[:end + 1] + '\\n        ' + metadata + s[end + 1:]
+              s = s[:end + 1] + '\n        ' + metadata + s[end + 1:]
           p.write_text(s)
           PY
 
