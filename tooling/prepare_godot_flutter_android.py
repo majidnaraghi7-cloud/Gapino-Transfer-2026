@@ -108,6 +108,7 @@ for item in required_imports:
 if "gapino/godot" not in source:
     body = """
     private var godotFragment: GodotFragment? = null
+    private var homeGodotFragment: GodotFragment? = null
     private var gapinoPlugin: GapinoHostPlugin? = null
     private var gapinoChannel: MethodChannel? = null
     private var pendingLaunchConfig: String? = null
@@ -129,10 +130,10 @@ if "gapino/godot" not in source:
                         result.error("INVALID_GAME_LAUNCH", "Invalid game, stage, or launch ID.", null)
                     } else {
                         try {
-                            if (supportFragmentManager.backStackEntryCount > 0) {
+                            if (supportFragmentManager.findFragmentByTag("gapino_godot_game") != null) {
                                 supportFragmentManager.popBackStackImmediate()
                             }
-                            supportFragmentManager.findFragmentByTag("gapino_godot")?.let {
+                            supportFragmentManager.findFragmentByTag("gapino_godot_game")?.let {
                                 supportFragmentManager.beginTransaction().remove(it).commitNow()
                             }
                             pendingLaunchConfig = JSONObject()
@@ -147,8 +148,8 @@ if "gapino/godot" not in source:
                             godotFragment = fragment
                             supportFragmentManager.beginTransaction()
                                 .setReorderingAllowed(true)
-                                .add(android.R.id.content, fragment, "gapino_godot")
-                                .addToBackStack("gapino_godot")
+                                .add(android.R.id.content, fragment, "gapino_godot_game")
+                                .addToBackStack("gapino_godot_game")
                                 .commit()
                             result.success(true)
                         } catch (error: Exception) {
@@ -166,18 +167,33 @@ if "gapino/godot" not in source:
                 else -> result.notImplemented()
             }
         }
+        // Attach the persistent Godot app surface after the host view is ready.
+        window.decorView.post { ensureHomeSurface() }
+    }
+
+    private fun ensureHomeSurface() {
+        if (homeGodotFragment != null && homeGodotFragment?.isAdded == true) return
+        if (supportFragmentManager.findFragmentByTag("gapino_godot_home") != null) return
+        pendingLaunchConfig = "{}"
+        val fragment = GodotFragment()
+        homeGodotFragment = fragment
+        godotFragment = fragment
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .add(android.R.id.content, fragment, "gapino_godot_home")
+            .commit()
     }
 
     private fun resetGapinoGame() {
-        godotFragment = null
+        godotFragment = homeGodotFragment
         gapinoPlugin = null
-        pendingLaunchConfig = null
+        pendingLaunchConfig = "{}"
         gameResultDelivered = false
     }
 
     override fun onBackPressed() {
-        val active = supportFragmentManager.findFragmentByTag("gapino_godot")
-        if (active != null) {
+        val activeGame = supportFragmentManager.findFragmentByTag("gapino_godot_game")
+        if (activeGame != null) {
             gapinoChannel?.invokeMethod("gameExited", null)
             if (supportFragmentManager.backStackEntryCount > 0) {
                 supportFragmentManager.popBackStack()
