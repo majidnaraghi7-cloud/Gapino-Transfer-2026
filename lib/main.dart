@@ -1638,8 +1638,44 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
   final descriptions = List.generate(5, (_) => TextEditingController());
   final contacts = List.generate(5, (_) => TextEditingController());
   final statuses = List<String>.filled(5, 'پیش‌نویس');
-  int durationHours = 24;
+  final durations = List<int>.filled(5, 24);
+  bool _loaded = false;
   static const slots = ['خانه', 'کشف', 'گلد و جوایز', 'پیام‌رسانی', 'YOU & ME'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDrafts();
+  }
+
+  Future<void> _loadDrafts() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      for (var i = 0; i < 5; i++) {
+        titles[i].text = prefs.getString('gapino_ad_${i}_title') ?? '';
+        descriptions[i].text = prefs.getString('gapino_ad_${i}_description') ?? '';
+        contacts[i].text = prefs.getString('gapino_ad_${i}_contact') ?? '';
+        statuses[i] = prefs.getString('gapino_ad_${i}_status') ?? 'پیش‌نویس';
+        durations[i] = prefs.getInt('gapino_ad_${i}_duration') ?? 24;
+      }
+      _loaded = true;
+    });
+  }
+
+  Future<void> _saveDraft(int index) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('gapino_ad_${index}_title', titles[index].text.trim());
+    await prefs.setString('gapino_ad_${index}_description', descriptions[index].text.trim());
+    await prefs.setString('gapino_ad_${index}_contact', contacts[index].text.trim());
+    await prefs.setString('gapino_ad_${index}_status', 'آمادهٔ بازبینی');
+    await prefs.setInt('gapino_ad_${index}_duration', durations[index]);
+    if (!mounted) return;
+    setState(() => statuses[index] = 'آمادهٔ بازبینی');
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('پیش‌نویس این جایگاه روی دستگاه ذخیره شد؛ هنوز برای انتشار ارسال نشده است.'),
+    ));
+  }
 
   @override
   void dispose() {
@@ -1651,10 +1687,19 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.only(bottom: 20), children: [
     const PageTitle('مرکز تبلیغات', 'ساخت و پیگیری حداکثر پنج آگهی مستقل'),
-    PremiumCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-      Icon(Icons.info_outline, color: gold), SizedBox(width: 10),
-      Expanded(child: Text('هر جایگاه آگهی فرم و وضعیت مستقل دارد. اطلاعات فعلاً فقط در همین صفحه نگهداری می‌شوند؛ ثبت، زمان‌بندی و انتشار واقعی به سرویس تبلیغات و پنل مدیریت متصل نیاز دارد.',
-        style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12))),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: const [
+        Icon(Icons.info_outline, color: gold), SizedBox(width: 10),
+        Expanded(child: Text('هر جایگاه آگهی فرم و وضعیت مستقل دارد. پیش‌نویس‌ها روی همین دستگاه ذخیره می‌شوند؛ ثبت، زمان‌بندی و انتشار واقعی به سرویس تبلیغات و پنل مدیریت نیاز دارد.',
+          style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12))),
+      ]),
+      const SizedBox(height: 12),
+      Row(children: [
+        const Icon(Icons.dashboard_customize_outlined, color: gold, size: 18),
+        const SizedBox(width: 7),
+        Text('${statuses.where((s) => s != 'پیش‌نویس').length} از ۵ جایگاه آمادهٔ بازبینی',
+          style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 12)),
+      ]),
     ])),
     Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TabBar(
       controller: _tabs, isScrollable: true, indicatorColor: gold, labelColor: gold,
@@ -1676,22 +1721,21 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
           TextField(controller: contacts[i], decoration: const InputDecoration(labelText: 'راه ارتباطی')),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
-            value: durationHours,
+            value: durations[i],
             decoration: const InputDecoration(labelText: 'مدت پیشنهادی نمایش'),
             items: [6, 12, 24, 48, 72].map((h) => DropdownMenuItem(value: h, child: Text('$h ساعت'))).toList(),
-            onChanged: (v) => setState(() => durationHours = v ?? 24),
+            onChanged: (v) { if (v != null) setState(() => durations[i] = v); },
           ),
           const SizedBox(height: 14),
           SizedBox(width: double.infinity, child: FilledButton.icon(
-            onPressed: () {
+            onPressed: !_loaded ? null : () {
               if (titles[i].text.trim().isEmpty || descriptions[i].text.trim().isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و شرح آگهی را وارد کنید.')));
                 return;
               }
-              setState(() => statuses[i] = 'آمادهٔ بازبینی');
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پیش‌نویس این جایگاه ذخیره شد؛ هنوز به سرور ارسال نشده است.')));
+              _saveDraft(i);
             },
-            icon: const Icon(Icons.save_outlined), label: const Text('ذخیره پیش‌نویس'),
+            icon: const Icon(Icons.save_outlined), label: Text(_loaded ? 'ذخیره پیش‌نویس' : 'در حال بارگذاری پیش‌نویس‌ها'),
           )),
         ],
       )));
