@@ -41,7 +41,7 @@ class ApiService {
     unawaited(flushOutbox());
   }
 
-  Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false}) async {
+  Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false, String? authToken}) async {
     if (!configured) {
       throw Exception('نشانی امن سرور با HTTPS هنوز تنظیم نشده است.');
     }
@@ -51,8 +51,9 @@ class ApiService {
     }
     final headers = <String, String>{'Content-Type': 'application/json', 'Accept': 'application/json'};
     if (auth) {
-      if (!isLoggedIn) throw Exception('برای این درخواست ابتدا وارد حساب شوید.');
-      headers['Authorization'] = 'Bearer $_token';
+      final requestToken = authToken ?? _token;
+      if (requestToken == null || requestToken.isEmpty) throw Exception('برای این درخواست ابتدا وارد حساب شوید.');
+      headers['Authorization'] = 'Bearer $requestToken';
     }
     late http.Response response;
     if (method == 'GET') {
@@ -112,7 +113,8 @@ class ApiService {
     return (result['rooms'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  String _cacheKey(String kind, String id) => 'gapino_cache_${kind}_$id';
+  String? get _activeOwnerId => currentUser?['id']?.toString();
+  String _cacheKey(String kind, String id) => 'gapino_cache_${_activeOwnerId ?? 'anonymous'}_${kind}_$id';
   Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_cacheKey(kind, id));
@@ -128,7 +130,8 @@ class ApiService {
   Future<List<Map<String, dynamic>>> _withPending(String kind, String id, List<Map<String, dynamic>> serverItems) async {
     final prefs = await SharedPreferences.getInstance();
     final queue = _readQueue(prefs);
-    final pending = queue.where((m) => m['kind'] == kind && m['destination_id'].toString() == id).map((m) => <String, dynamic>{
+    final ownerId = _activeOwnerId;
+    final pending = queue.where((m) => ownerId != null && m['owner_id']?.toString() == ownerId && m['kind'] == kind && m['destination_id'].toString() == id).map((m) => <String, dynamic>{
       'id': m['client_message_id'], 'client_message_id': m['client_message_id'],
       'body': m['body'], 'created_at': m['created_at'], 'status': 'pending',
       'sender_id': currentUser?['id'],
@@ -144,12 +147,18 @@ class ApiService {
 
   Future<void> _refreshRemoteMessages(String kind, String id) async {
     final path = kind == 'room' ? '/v1/rooms/$id/messages' : '/v1/conversations/$id/messages';
+    final ownerId = _activeOwnerId;
+    final requestToken = _token;
+    if (ownerId == null || requestToken == null || requestToken.isEmpty) return;
     try {
-      final result = await _request('GET', path, auth: true);
+      final result = await _request('GET', path, auth: true, authToken: requestToken);
+      if (_activeOwnerId != ownerId || _token != requestToken) return;
       final server = (result['messages'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
       await _saveMessages(kind, id, server);
-      unawaited(flushOutbox());
-    } catch (_) { unawaited(flushOutbox()); }
+      if (_activeOwnerId == ownerId && _token == requestToken) unawaited(flushOutbox());
+    } catch (_) {
+      if (_activeOwnerId == ownerId && _token == requestToken) unawaited(flushOutbox());
+    }
   }
 
   Future<List<Map<String, dynamic>>> messages(String roomId) async {
@@ -208,6 +217,9 @@ class ApiService {
 
   Future<void> flushOutbox() async {
     if (_flushingOutbox || !isLoggedIn || !configured) return;
+    final flushOwner = _activeOwnerId;
+    final flushToken = _token;
+    if (flushOwner == null || flushToken == null || flushToken.isEmpty) return;
     _flushingOutbox = true;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -218,7 +230,7 @@ class ApiService {
         final item = queue[i];
         // Never send another account's queued messages after an account switch.
         // Legacy entries without owner_id are retained locally and are not auto-sent.
-        if (activeOwner == null || item['owner_id']?.toString() != activeOwner) {
+        if (activeOwner == null || activeOwner != flushOwner || _token != flushToken || item['owner_id']?.toString() != flushOwner) {
           remaining.add(item);
           continue;
         }
@@ -237,7 +249,15 @@ class ApiService {
           }
           final payload = <String, dynamic>{'body': messageBody, 'client_message_id': clientId};
           payload[kind == 'room' ? 'room_id' : 'conversation_id'] = destination;
-          await _request('POST', '/v1/messages', auth: true, data: payload);
+          if (_activeOwnerId != flushOwner || _token != flushToken) {
+            remaining.addAll(queue.skip(i));
+            break;
+          }
+          await _request('POST', '/v1/messages', auth: true, authToken: flushToken, data: payload);
+          if (_activeOwnerId != flushOwner || _token != flushToken) {
+            remaining.addAll(queue.skip(i + 1));
+            break;
+          }
         } catch (_) {
           remaining.addAll(queue.skip(i));
           break;
