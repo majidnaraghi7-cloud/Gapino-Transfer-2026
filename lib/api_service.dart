@@ -114,17 +114,19 @@ class ApiService {
   }
 
   String? get _activeOwnerId => currentUser?['id']?.toString();
-  String _cacheKey(String kind, String id) => 'gapino_cache_${_activeOwnerId ?? 'anonymous'}_${kind}_$id';
+  String _cacheKey(String kind, String id, String? ownerId) => 'gapino_cache_${ownerId ?? 'anonymous'}_${kind}_$id';
   Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
+    final ownerId = _activeOwnerId;
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_cacheKey(kind, id));
+    final raw = prefs.getString(_cacheKey(kind, id, ownerId));
     if (raw == null) return [];
     try { return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList(); }
     catch (_) { return []; }
   }
-  Future<void> _saveMessages(String kind, String id, List<Map<String, dynamic>> items) async {
+  Future<void> _saveMessages(String kind, String id, List<Map<String, dynamic>> items, {String? ownerId}) async {
+    final cacheOwner = ownerId ?? _activeOwnerId;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cacheKey(kind, id), jsonEncode(items));
+    await prefs.setString(_cacheKey(kind, id, cacheOwner), jsonEncode(items));
   }
 
   Future<List<Map<String, dynamic>>> _withPending(String kind, String id, List<Map<String, dynamic>> serverItems) async {
@@ -154,7 +156,7 @@ class ApiService {
       final result = await _request('GET', path, auth: true, authToken: requestToken);
       if (_activeOwnerId != ownerId || _token != requestToken) return;
       final server = (result['messages'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
-      await _saveMessages(kind, id, server);
+      await _saveMessages(kind, id, server, ownerId: ownerId);
       if (_activeOwnerId == ownerId && _token == requestToken) unawaited(flushOutbox());
     } catch (_) {
       if (_activeOwnerId == ownerId && _token == requestToken) unawaited(flushOutbox());
