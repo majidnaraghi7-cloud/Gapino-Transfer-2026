@@ -4,7 +4,7 @@ This is a source and product readiness checklist, not a declaration that the app
 
 ## 1. Games and progression
 - [x] Two separate question banks exist: Mind Room and Brain Arena.
-- [x] Source-level content audit: 30 questions per bank, six questions in each of five stages, four options per question, answer index within option bounds, no duplicate prompt within either bank.
+- [x] Source-level content audit: 40 questions per bank, eight questions in each of five stages, four options per question, answer index within option bounds, no duplicate prompt within either bank.
 - [x] Mind Room has a visual sequence-memory mode; Brain Arena has a local practice opponent and a timed speed duel.
 - [ ] Expand both banks substantially while maintaining quality, age-appropriate language, clear explanations, and answer review.
 - [ ] Review all timer, restart, scoring, progress, and achievement behavior on supported devices.

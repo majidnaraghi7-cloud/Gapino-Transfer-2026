@@ -855,7 +855,7 @@ class GamesPage extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('اتاق ذهن | Mind Room', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('معماهای منطق، الگو، استدلال و توجه؛ با توضیح پاسخ‌ها.', style: TextStyle(color: Colors.white70, height: 1.5)),
-          SizedBox(height: 5), Text('تک‌نفره • ۶ پرسش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          SizedBox(height: 5), Text('تک‌نفره • ۸ پرسش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
     PremiumCard(onTap: () => _open(context, BrainArenaPage(stage: _gameStage(GameScore.gameProgress.value['brain_arena']?.played ?? 0) + 1, onScore: (score, perfect, streak) => GameScore.recordGame('brain_arena', score, perfectRounds: perfect, bestStreak: streak)), 'نبرد نخبگان'),
@@ -864,7 +864,7 @@ class GamesPage extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('نبرد نخبگان | Brain Arena', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('چالش امتیازی با حریف تمرینی رایانه‌ای؛ دقت مهم‌تر از سرعت است.', style: TextStyle(color: Colors.white70, height: 1.5)),
-          SizedBox(height: 5), Text('تمرین رقابتی محلی • ۶ پرسش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          SizedBox(height: 5), Text('تمرین رقابتی محلی • ۸ پرسش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
   ]);
@@ -1656,6 +1656,10 @@ const _gapinoCosmetics = <_GapinoCosmetic>[
   _GapinoCosmetic('title_dynamic_mind', 'ذهن پویا', 'عنوان ویژهٔ پروفایل', 145, Icons.bolt),
   _GapinoCosmetic('title_logic_master', 'استاد منطق', 'عنوان ویژهٔ پروفایل', 155, Icons.account_tree),
   _GapinoCosmetic('title_innovator', 'نوآور', 'عنوان ویژهٔ پروفایل', 170, Icons.tips_and_updates),
+  _GapinoCosmetic('title_pathfinder', 'راه‌یاب', 'عنوان ویژهٔ پروفایل', 165, Icons.explore_outlined),
+  _GapinoCosmetic('title_idea_smith', 'پردازشگر ایده', 'عنوان ویژهٔ پروفایل', 175, Icons.auto_awesome),
+  _GapinoCosmetic('title_focus_keeper', 'نگهبان تمرکز', 'عنوان ویژهٔ پروفایل', 180, Icons.center_focus_strong),
+  _GapinoCosmetic('title_mastermind', 'ذهن برتر', 'عنوان ویژهٔ پروفایل', 190, Icons.psychology_alt),
 ];
 
 const _gapinoProfileStyles = <_GapinoCosmetic>[
