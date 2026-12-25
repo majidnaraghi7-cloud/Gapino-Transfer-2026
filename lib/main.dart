@@ -1668,6 +1668,69 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
+    PremiumCard(child: ValueListenableBuilder<String?>(
+      valueListenable: GameScore.equippedFrame,
+      builder: (context, frame, _) => ValueListenableBuilder<String?>(
+        valueListenable: GameScore.equippedBadge,
+        builder: (context, badge, _) => ValueListenableBuilder<String?>(
+          valueListenable: GameScore.equippedCosmetic,
+          builder: (context, titleId, _) {
+            final frameColors = <String, Color>{
+              'frame_ruby': const Color(0xFFE34D68),
+              'frame_gold': const Color(0xFFD6AD55),
+              'frame_royal': const Color(0xFF9AADE0),
+              'frame_aurora': const Color(0xFFC19BEA),
+            };
+            final frameColor = frameColors[frame] ?? Theme.of(context).colorScheme.primary;
+            final title = _gapinoCosmetics.where((item) => item.id == titleId).map((item) => item.title).firstOrNull;
+            final badgeItem = _gapinoProfileStyles.where((item) => item.id == badge).firstOrNull;
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  colors: [Color(0xCC282126), Color(0xCC151619)],
+                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                ),
+                border: Border.all(color: frame == null ? Colors.white24 : frameColor, width: frame == null ? 1 : 3),
+                boxShadow: [BoxShadow(color: frameColor.withOpacity(frame == null ? 0.08 : 0.28), blurRadius: 18)],
+              ),
+              child: Column(children: [
+                Stack(clipBehavior: Clip.none, children: [
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: frameColor, width: frame == null ? 1.5 : 3)),
+                    child: const CircleAvatar(
+                      radius: 38,
+                      backgroundColor: Color(0xFF343238),
+                      child: Icon(Icons.person, size: 42, color: Colors.white70),
+                    ),
+                  ),
+                  if (badgeItem != null)
+                    Positioned(right: -5, bottom: -3, child: CircleAvatar(
+                      radius: 15, backgroundColor: const Color(0xFF211B20),
+                      child: Icon(badgeItem.icon, size: 17, color: gold),
+                    )),
+                ]),
+                const SizedBox(height: 12),
+                const Text('پروفایل گپینو', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                const SizedBox(height: 4),
+                Text(title ?? 'عضو گپینو', style: TextStyle(color: frameColor, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(
+                  [if (frame != null) 'قاب: ${_gapinoProfileStyles.where((item) => item.id == frame).map((item) => item.title).firstOrNull ?? 'ویژه'}', if (badgeItem != null) 'نشان: ${badgeItem.title}'].join('  •  ').isEmpty
+                    ? 'قاب و نشان دلخواهت را از فروشگاه انتخاب کن'
+                    : [if (frame != null) 'قاب: ${_gapinoProfileStyles.where((item) => item.id == frame).map((item) => item.title).firstOrNull ?? 'ویژه'}', if (badgeItem != null) 'نشان: ${badgeItem.title}'].join('  •  '),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white60, fontSize: 11),
+                ),
+              ]),
+            );
+          },
+        ),
+      ),
+    )),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('ظاهر پروفایل', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
