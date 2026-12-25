@@ -1867,6 +1867,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
   final controller = TextEditingController();
   final messages = <String>[];
   bool _messagesLoaded = false;
+  bool _messageLoadFailed = false;
   bool _savingMessage = false;
 
   @override
@@ -1876,17 +1877,36 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
   }
 
   Future<void> _loadMessages() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    final saved = prefs.getStringList('gapino_local_messages');
-    setState(() {
-      messages
-        ..clear()
-        ..addAll(saved == null
-          ? ['به گپینو خوش آمدید! این گفت‌وگو فعلاً محلی است.']
-          : saved);
-      _messagesLoaded = true;
-    });
+    if (mounted) {
+      setState(() {
+        _messagesLoaded = false;
+        _messageLoadFailed = false;
+      });
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      final saved = prefs.getStringList('gapino_local_messages');
+      setState(() {
+        messages
+          ..clear()
+          ..addAll(saved == null
+            ? ['به گپینو خوش آمدید! این گفت‌وگو فعلاً محلی است.']
+            : saved);
+        _messagesLoaded = true;
+        _messageLoadFailed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        messages.clear();
+        _messagesLoaded = true;
+        _messageLoadFailed = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('بارگذاری پیام‌های ذخیره‌شده انجام نشد؛ می‌توانید دوباره تلاش کنید.'),
+      ));
+    }
   }
 
   Future<void> send() async {
@@ -1964,9 +1984,20 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
       child: Row(children: [
         Expanded(child: Text(
-          _messagesLoaded ? '${messages.length} پیام محلی ذخیره‌شده' : 'در حال بارگذاری پیام‌ها…',
-          style: const TextStyle(color: Colors.white54, fontSize: 10),
+          !_messagesLoaded ? 'در حال بارگذاری پیام‌ها…'
+              : (_messageLoadFailed ? 'بارگذاری پیام‌ها ناموفق بود'
+                  : '${messages.length} پیام محلی ذخیره‌شده'),
+          style: TextStyle(
+            color: _messageLoadFailed ? Colors.orangeAccent : Colors.white54,
+            fontSize: 10,
+          ),
         )),
+        if (_messageLoadFailed)
+          IconButton(
+            tooltip: 'تلاش دوباره برای بارگذاری',
+            onPressed: _savingMessage ? null : _loadMessages,
+            icon: const Icon(Icons.refresh_rounded, color: gold, size: 19),
+          ),
         TextButton.icon(
           onPressed: _messagesLoaded && !_savingMessage && messages.isNotEmpty
               ? _clearLocalMessages : null,
