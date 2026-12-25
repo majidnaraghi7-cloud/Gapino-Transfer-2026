@@ -59,3 +59,10 @@ The Kotlin and Dart allowlists agree on the cross-runtime destinations plus `abo
 
 - Follow-up HUD polish: Speed Race now places the creator credit below the score panel and moves the live race status beneath it, avoiding the previous overlap between the top-right creator label and the top-left HUD card on narrow portrait screens. Mystery Case dialog headings were restored as local labels so responsive layout references remain reserved for the main HUD title.
 - Static source review caught and corrected a heading-variable regression introduced during the responsive panel refactor before any build was attempted. This correction was source-reviewed only; runtime behavior remains unverified.
+
+## Follow-up visual polish — mobile HUD and 3D materials
+
+- Mystery Case HUD now uses a viewport-sized top and bottom bar. The creator credit and live status occupy separate rows at the upper-right, while the case title and evidence count reserve the left area; this removes the previous overlap and keeps the lower detail strip aligned to the viewport.
+- Mystery Case interview, case-board, and verdict panels now clamp both dimensions to positive viewport-safe bounds before centering, avoiding negative panel sizes on unusually small windows.
+- Gapino's 3D shell adds a restrained cool rim light to balance the existing warm key light and red fill. Shared card materials now use a controlled clear coat/specular response and lower emission, aiming for more legible metal/glass surfaces without excessive glow.
+- Changes remain source-level. Godot parser/runtime, Persian glyph shaping, touch behavior, frame rate, Android build, and physical-device appearance are not verified in this pass.
