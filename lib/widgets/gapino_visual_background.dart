@@ -127,6 +127,7 @@ class _GapinoParticleLayer extends StatefulWidget {
 class _GapinoParticleLayerState extends State<_GapinoParticleLayer>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  bool _motionAllowed = true;
   @override
   void initState() {
     super.initState();
@@ -134,8 +135,14 @@ class _GapinoParticleLayerState extends State<_GapinoParticleLayer>
     GapinoMotion.enabled.addListener(_syncMotion);
     _syncMotion();
   }
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _motionAllowed = !MediaQuery.of(context).disableAnimations && TickerMode.of(context);
+    _syncMotion();
+  }
   void _syncMotion() {
-    if (GapinoMotion.enabled.value) {
+    if (GapinoMotion.enabled.value && _motionAllowed) {
       if (!_controller.isAnimating) _controller.repeat();
     } else {
       _controller.stop();
@@ -151,7 +158,7 @@ class _GapinoParticleLayerState extends State<_GapinoParticleLayer>
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: GapinoMotion.enabled,
     builder: (context, enabled, _) {
-      if (!enabled) return CustomPaint(painter: _GapinoParticlePainter(progress: 0.12, color: widget.color));
+      if (!enabled || !_motionAllowed) return CustomPaint(painter: _GapinoParticlePainter(progress: 0.12, color: widget.color));
       return AnimatedBuilder(
         animation: _controller,
         builder: (context, _) => CustomPaint(
