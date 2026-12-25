@@ -220,6 +220,10 @@ class GameScore {
       if (best >= 100) 'badge_logic',
       if (played >= 5) 'badge_streak',
       if (total >= 500) 'badge_star',
+      if ((gameProgress.value['mind_room']?.perfectRounds ?? 0) >= 3) 'badge_mind_perfect',
+      if ((gameProgress.value['brain_arena']?.perfectRounds ?? 0) >= 3) 'badge_brain_perfect',
+      if ((gameProgress.value['mind_room']?.bestStreak ?? 0) >= 4) 'badge_mind_streak',
+      if ((gameProgress.value['brain_arena']?.bestStreak ?? 0) >= 4) 'badge_brain_streak',
     };
     final newlyOwned = {...ownedCosmetics.value, ...unlocked};
     unlockedAchievementBadges.value = unlocked;
@@ -697,6 +701,20 @@ Widget _gameProgressRow(String title, GameProgress progress) {
   ]);
 }
 
+class _GameAchievement {
+  const _GameAchievement(this.id, this.title, this.description, this.gameId, this.target, this.usePerfectRounds, this.icon);
+  final String id, title, description, gameId;
+  final int target;
+  final bool usePerfectRounds;
+  final IconData icon;
+}
+const _gameAchievements = <_GameAchievement>[
+  _GameAchievement('badge_mind_perfect', 'استاد اتاق ذهن', 'سه دور بی‌نقص در اتاق ذهن', 'mind_room', 3, true, Icons.psychology),
+  _GameAchievement('badge_brain_perfect', 'قهرمان نبرد', 'سه دور بی‌نقص در نبرد نخبگان', 'brain_arena', 3, true, Icons.emoji_events),
+  _GameAchievement('badge_mind_streak', 'زنجیرهٔ ذهن', 'چهار پاسخ صحیح پیاپی در اتاق ذهن', 'mind_room', 4, false, Icons.bolt),
+  _GameAchievement('badge_brain_streak', 'زنجیرهٔ نخبگان', 'چهار پاسخ صحیح پیاپی در نبرد نخبگان', 'brain_arena', 4, false, Icons.flash_on),
+];
+
 class AchievementsPage extends StatelessWidget {
   const AchievementsPage({super.key});
   @override
@@ -736,6 +754,34 @@ class AchievementsPage extends StatelessWidget {
                 color: earned ? gold : Theme.of(context).colorScheme.primary)),
               const SizedBox(height: 4),
               Text(earned ? 'دریافت‌شده' : progressText, style: const TextStyle(color: Colors.white45, fontSize: 10)),
+            ]),
+          );
+        }),
+        ..._gameAchievements.map((item) {
+          final progress = GameScore.gameProgress.value[item.gameId] ?? const GameProgress();
+          final current = item.usePerfectRounds ? progress.perfectRounds : progress.bestStreak;
+          final earned = unlocked.contains(item.id);
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                CircleAvatar(radius: 19, backgroundColor: earned ? gold.withValues(alpha: 0.18) : Colors.white10,
+                  child: Icon(item.icon, color: earned ? gold : Colors.white38, size: 20)),
+                const SizedBox(width: 11),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(item.title, style: TextStyle(fontWeight: FontWeight.bold, color: earned ? Colors.white : Colors.white70)),
+                  Text(item.description, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                ])),
+                Icon(earned ? Icons.verified : Icons.lock_outline, color: earned ? gold : Colors.white38),
+              ]),
+              const SizedBox(height: 8),
+              ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
+                value: earned ? 1 : (current / item.target).clamp(0.0, 1.0).toDouble(),
+                minHeight: 6, backgroundColor: Colors.white12,
+                color: earned ? gold : Theme.of(context).colorScheme.primary)),
+              const SizedBox(height: 4),
+              Text(earned ? 'دریافت‌شده' : '$current از ${item.target}',
+                style: const TextStyle(color: Colors.white45, fontSize: 10)),
             ]),
           );
         }),
@@ -1874,6 +1920,10 @@ String _achievementRequirement(String id) {
     case 'badge_logic': return 'با رسیدن امتیاز کل به ۱۰۰';
     case 'badge_streak': return 'با انجام ۵ بازی';
     case 'badge_star': return 'با رسیدن امتیاز کل به ۵۰۰';
+    case 'badge_mind_perfect': return 'سه دور بی‌نقص در اتاق ذهن';
+    case 'badge_brain_perfect': return 'سه دور بی‌نقص در نبرد نخبگان';
+    case 'badge_mind_streak': return 'چهار پاسخ صحیح پیاپی در اتاق ذهن';
+    case 'badge_brain_streak': return 'چهار پاسخ صحیح پیاپی در نبرد نخبگان';
     default: return 'با پیشرفت در بازی‌ها';
   }
 }
