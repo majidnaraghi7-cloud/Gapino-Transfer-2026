@@ -1768,7 +1768,8 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
         titles[i].text = prefs.getString('gapino_ad_${i}_title') ?? '';
         descriptions[i].text = prefs.getString('gapino_ad_${i}_description') ?? '';
         contacts[i].text = prefs.getString('gapino_ad_${i}_contact') ?? '';
-        statuses[i] = prefs.getString('gapino_ad_${i}_status') ?? 'پیش‌نویس';
+        final savedStatus = prefs.getString('gapino_ad_${i}_status') ?? 'پیش‌نویس';
+        statuses[i] = savedStatus == 'آمادهٔ بازبینی' ? 'ذخیره‌شده محلی' : savedStatus;
         durations[i] = prefs.getInt('gapino_ad_${i}_duration') ?? 24;
       }
       _loaded = true;
@@ -1780,10 +1781,10 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
     await prefs.setString('gapino_ad_${index}_title', titles[index].text.trim());
     await prefs.setString('gapino_ad_${index}_description', descriptions[index].text.trim());
     await prefs.setString('gapino_ad_${index}_contact', contacts[index].text.trim());
-    await prefs.setString('gapino_ad_${index}_status', 'آمادهٔ بازبینی');
+    await prefs.setString('gapino_ad_${index}_status', 'ذخیره‌شده محلی');
     await prefs.setInt('gapino_ad_${index}_duration', durations[index]);
     if (!mounted) return;
-    setState(() => statuses[index] = 'آمادهٔ بازبینی');
+    setState(() => statuses[index] = 'ذخیره‌شده محلی');
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
       content: Text('پیش‌نویس این جایگاه روی دستگاه ذخیره شد؛ هنوز برای انتشار ارسال نشده است.'),
     ));
@@ -1809,7 +1810,7 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
       Row(children: [
         const Icon(Icons.dashboard_customize_outlined, color: gold, size: 18),
         const SizedBox(width: 7),
-        Text('${statuses.where((s) => s != 'پیش‌نویس').length} از ۵ جایگاه آمادهٔ بازبینی',
+        Text('${statuses.where((s) => s == 'ذخیره‌شده محلی').length} از ۵ پیش‌نویس ذخیره‌شده روی دستگاه',
           style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 12)),
       ]),
     ])),
@@ -1922,14 +1923,14 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
       if (_tabs.index == 1) return ListView(padding: const EdgeInsets.all(12), children: [
         PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
           Text('گروه‌های شما', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
-          ListTile(leading: CircleAvatar(child: Icon(Icons.lock_outline)), title: Text('گروه خصوصی دوستان'), subtitle: Text('خصوصی • نمونهٔ رابط کاربری')),
+          ListTile(leading: CircleAvatar(child: Icon(Icons.lock_outline)), title: Text('گروه خصوصی دوستان'), subtitle: Text('خصوصی • نمونهٔ رابط کاربری'), onTap: () => _showManagementNotice(context, 'گروه خصوصی دوستان', 'این کارت نمونهٔ رابط است و هنوز گروه واقعی یا فهرست اعضا وجود ندارد. ایجاد و عضویت در گروه پس از اتصال سرویس آنلاین فعال می‌شود.')), 
           Divider(color: Colors.white12),
-          ListTile(leading: CircleAvatar(child: Icon(Icons.public)), title: Text('گروه عمومی گپینو'), subtitle: Text('عمومی • نمونهٔ رابط کاربری')),
+          ListTile(leading: CircleAvatar(child: Icon(Icons.public)), title: Text('گروه عمومی گپینو'), subtitle: Text('عمومی • نمونهٔ رابط کاربری'), onTap: () => _showManagementNotice(context, 'گروه عمومی گپینو', 'این کارت نمونهٔ رابط است؛ پیام‌ها و اعضای گروه هنوز از سرور دریافت نمی‌شوند.')), 
         ])),
         PremiumCard(child: Row(children: [
           const Icon(Icons.add_circle_outline, color: gold, size: 28), const SizedBox(width: 10),
           const Expanded(child: Text('ایجاد گروه خصوصی یا عمومی', style: TextStyle(fontWeight: FontWeight.bold))),
-          TextButton(onPressed: null, child: const Text('به‌زودی')),
+          TextButton(onPressed: () => _showManagementNotice(context, 'ایجاد گروه', 'برای ساخت گروه خصوصی یا عمومی، ثبت اعضا، نقش‌ها و پیام‌ها به سرویس آنلاین و ذخیره‌سازی امن نیاز است. این امکان هنوز فعال نشده است.'), child: const Text('جزئیات')), 
         ])),
       ]);
       return Column(children: [
