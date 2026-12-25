@@ -219,10 +219,12 @@ func _game_card(pos: Vector3, title: String, subtitle: String, accent: Color, co
  _card(pos, Vector2(5.95, 1.55), Color("#171421"), accent)
  _panel(pos + Vector3(-2.05, 0.0, 0.18), Vector2(1.42, 1.18), Color("#211b29"), 0.22)
  _panel(pos + Vector3(-2.05, -0.59, 0.22), Vector2(1.24, 0.045), accent.lightened(0.25), 0.025)
+ _panel(pos + Vector3(-1.28, 0.0, 0.30), Vector2(0.035, 1.12), accent.lightened(0.18), 0.025)
  _game_artwork(pos + Vector3(-2.05, 0.0, 0.42), code, accent)
  _text(pos + Vector3(-0.55, 0.30, 0.48), title, 0.34, accent, true)
  _text(pos + Vector3(-0.55, -0.10, 0.48), subtitle, 0.15, WHITE)
  _text(pos + Vector3(-0.55, -0.43, 0.48), ("RACING  •  SPEED" if code == "speed_race" else "STORY  •  DISCOVERY"), 0.105, accent.lightened(0.22), true)
+ _panel(pos + Vector3(-0.55, -0.60, 0.46), Vector2(1.72, 0.022), accent.darkened(0.05), 0.018)
  _button(pos + Vector3(1.82, -0.43, 0.55), Vector2(1.42, 0.46), "شروع بازی", "game:" + code, RED, 0.15)
 
 func _game_artwork(pos: Vector3, code: String, accent: Color) -> void:
@@ -452,6 +454,11 @@ func _card(pos: Vector3, size: Vector2, color: Color, edge: Color) -> void:
   Vector2(0.16, 0.035), edge.lightened(0.24), 0.022)
  _panel(pos + Vector3(-size.x * 0.5 + 0.16, -size.y * 0.5 + 0.045, 0.105),
   Vector2(0.22, 0.025), edge.darkened(0.05), 0.018)
+ # Jewel-like corner inlays refine the raised metallic card silhouette.
+ for corner_x in [-1.0, 1.0]:
+  for corner_y in [-1.0, 1.0]:
+   _panel(pos + Vector3(corner_x * (size.x * 0.5 - 0.13), corner_y * (size.y * 0.5 - 0.11), 0.112), Vector2(0.075, 0.075), edge.lightened(0.18), 0.035)
+ _panel(pos + Vector3(0, -size.y * 0.5 + 0.075, 0.108), Vector2(minf(size.x * 0.42, 0.72), 0.018), edge.lightened(0.08), 0.016)
 
 func _panel(pos: Vector3, size: Vector2, color: Color, depth: float) -> void:
  var node := MeshInstance3D.new()
