@@ -645,16 +645,7 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
         },
         activeColor: accent,
       ),
-      if (!_started) ...[
-        const SizedBox(height: 10),
-        const Text('وقتی آماده‌ای، دکمهٔ شروع را بزن؛ زمان‌سنج از همان لحظه آغاز می‌شود.', style: TextStyle(color: Colors.white70)),
-        const SizedBox(height: 12),
-        SizedBox(width: double.infinity, child: FilledButton.icon(
-          onPressed: _beginDuel,
-          icon: const Icon(Icons.play_arrow),
-          label: const Text('شروع دوئل'),
-        )),
-      ] else if (!_finished) ...[
+      if (!_finished) ...[
         LinearProgressIndicator(value: (_round + 1) / _roundCount, color: accent, backgroundColor: Colors.white12),
         const SizedBox(height: 10),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -943,7 +934,16 @@ class _TimedBrainDuelState extends State<_TimedBrainDuel> {
           style: TextStyle(color: Colors.white70, fontSize: 12)),
       ),
       const SizedBox(height: 16),
-      if (!_finished) ...[
+      if (!_started) ...[
+        const SizedBox(height: 10),
+        const Text('وقتی آماده‌ای، دکمهٔ شروع را بزن؛ زمان‌سنج از همان لحظه آغاز می‌شود.', style: TextStyle(color: Colors.white70)),
+        const SizedBox(height: 12),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: _beginDuel,
+          icon: const Icon(Icons.play_arrow),
+          label: const Text('شروع دوئل'),
+        )),
+      ] else if (!_finished) ...[
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('پرسش ${_index + 1} از ${_questions.length}', style: const TextStyle(color: Colors.white70)),
           Text('زمان: $_remaining ثانیه', style: TextStyle(
