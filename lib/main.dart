@@ -2438,7 +2438,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     )),
     Expanded(child: AnimatedBuilder(animation: _tabs, builder: (context, _) {
       if (_tabs.index == 1) return ListView(padding: const EdgeInsets.all(12), children: [
-        PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+        PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('گروه‌های شما', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
           ListTile(leading: CircleAvatar(child: Icon(Icons.lock_outline)), title: Text('گروه خصوصی دوستان'), subtitle: Text('خصوصی • نمونهٔ رابط کاربری'), onTap: () => _showManagementNotice(context, 'گروه خصوصی دوستان', 'این کارت نمونهٔ رابط است و هنوز گروه واقعی یا فهرست اعضا وجود ندارد. ایجاد و عضویت در گروه پس از اتصال سرویس آنلاین فعال می‌شود.')), 
           Divider(color: Colors.white12),
