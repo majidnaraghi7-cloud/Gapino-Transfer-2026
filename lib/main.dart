@@ -485,6 +485,23 @@ class _HomePageState extends State<HomePage> {
   );
 }
 
+void _showManagementNotice(BuildContext context, String title, String detail) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: panel,
+      title: Text(title, style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      content: Text(detail, style: const TextStyle(color: Colors.white70, height: 1.7)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('متوجه شدم'),
+        ),
+      ],
+    ),
+  );
+}
+
 class ManagementPage extends StatelessWidget {
   const ManagementPage({super.key});
   @override
@@ -492,12 +509,38 @@ class ManagementPage extends StatelessWidget {
     const PageTitle('مدیریت گپینو', 'مرکز یکپارچهٔ نظارت و رسیدگی'),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('ابزارهای مدیریتی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
-      ListTile(leading: const Icon(Icons.campaign, color: gold), title: const Text('بررسی تبلیغات'), subtitle: const Text('درخواست‌ها و وضعیت انتشار')),
-      ListTile(leading: const Icon(Icons.flag_outlined, color: gold), title: const Text('گزارش‌ها و تخلفات'), subtitle: const Text('رسیدگی به گزارش کاربران')),
-      ListTile(leading: const Icon(Icons.groups_outlined, color: gold), title: const Text('مدیریت گروه‌ها و کانال‌ها')),
-      ListTile(leading: const Icon(Icons.people_outline, color: gold), title: const Text('مدیریت کاربران و دسترسی‌ها')),
+      ListTile(
+        leading: const Icon(Icons.campaign, color: gold),
+        title: const Text('بررسی تبلیغات'),
+        subtitle: const Text('درخواست‌ها و وضعیت انتشار'),
+        trailing: const Icon(Icons.lock_outline, color: Colors.white38, size: 18),
+        onTap: () => _showManagementNotice(context, 'بررسی تبلیغات',
+          'فهرست درخواست‌ها و تأیید انتشار هنوز به پنل سرور متصل نیست. پیش‌نویس‌های محلی را می‌توانید از مرکز تبلیغات مدیریت کنید.'),
+      ),
+      ListTile(
+        leading: const Icon(Icons.flag_outlined, color: gold),
+        title: const Text('گزارش‌ها و تخلفات'),
+        subtitle: const Text('رسیدگی به گزارش کاربران'),
+        trailing: const Icon(Icons.lock_outline, color: Colors.white38, size: 18),
+        onTap: () => _showManagementNotice(context, 'گزارش‌ها و تخلفات',
+          'برای دریافت و رسیدگی واقعی به گزارش‌ها، حساب مدیر، ثبت امن گزارش و سرویس سمت سرور لازم است. این بخش هنوز فعال نیست.'),
+      ),
+      ListTile(
+        leading: const Icon(Icons.groups_outlined, color: gold),
+        title: const Text('مدیریت گروه‌ها و کانال‌ها'),
+        trailing: const Icon(Icons.lock_outline, color: Colors.white38, size: 18),
+        onTap: () => _showManagementNotice(context, 'مدیریت گروه‌ها و کانال‌ها',
+          'مدیریت اعضا، نقش‌ها و وضعیت کانال‌ها پس از راه‌اندازی سرویس آنلاین و احراز دسترسی مدیر فعال می‌شود.'),
+      ),
+      ListTile(
+        leading: const Icon(Icons.people_outline, color: gold),
+        title: const Text('مدیریت کاربران و دسترسی‌ها'),
+        trailing: const Icon(Icons.lock_outline, color: Colors.white38, size: 18),
+        onTap: () => _showManagementNotice(context, 'مدیریت کاربران و دسترسی‌ها',
+          'اطلاعات کاربران و تغییر سطح دسترسی نباید به‌صورت محلی یا نمایشی انجام شود؛ این ابزار تا اتصال امن به سرور غیرفعال است.'),
+      ),
     ])),
-    const Text('این صفحه فعلاً ساختار رابط مدیریتی است؛ عملیات مدیریتی واقعی به حساب مدیر و سرویس سمت سرور نیاز دارد.',
+    const Text('این ابزارها عمداً تا زمان اتصال حساب مدیر و سرویس امن سمت سرور غیرفعال‌اند؛ انتخاب هر مورد، دلیل و پیش‌نیاز آن را نشان می‌دهد.',
       textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6)),
   ]);
 }
