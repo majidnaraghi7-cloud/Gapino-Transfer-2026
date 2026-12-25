@@ -25,6 +25,7 @@ flutter:
     - assets/founder_avatar.jpg
     - assets/gapino_founder_full.jpg
     - gapino_logo_full.png
+    - assets/gapino_home_background.webp
 
 flutter_launcher_icons:
   android: true
