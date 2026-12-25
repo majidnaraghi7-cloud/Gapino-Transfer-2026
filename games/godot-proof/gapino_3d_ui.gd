@@ -102,13 +102,13 @@ func _build_world() -> void:
  fill.light_energy = 1.1
  fill.omni_range = 10.0
  add_child(fill)
-	# Restrained cool rim light separates gold/red cards from the dark city backdrop.
-	var rim := OmniLight3D.new()
-	rim.position = Vector3(3.4, 1.8, 2.8)
-	rim.light_color = Color("#6d8fc4")
-	rim.light_energy = 0.42
-	rim.omni_range = 8.0
-	add_child(rim)
+ # Restrained cool rim light separates gold/red cards from the dark city backdrop.
+ var rim := OmniLight3D.new()
+ rim.position = Vector3(3.4, 1.8, 2.8)
+ rim.light_color = Color("#6d8fc4")
+ rim.light_energy = 0.42
+ rim.omni_range = 8.0
+ add_child(rim)
  camera = Camera3D.new()
  camera.projection = Camera3D.PROJECTION_ORTHOGONAL
  camera.size = 13.0
