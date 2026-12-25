@@ -30,17 +30,17 @@ The generated background package is prepared separately as `gapino_visual_packag
 - `assets/gapino_home_background.webp` (optimized mobile background)
 - `assets/gapino_home_background_source.png` (full-resolution source)
 
-The binary assets have **not yet been committed to this repository**. Before enabling the image in the app, add the WebP path under Flutter's `assets:` section in `pubspec.yaml`.
+The optimized background WebP is now committed at `assets/gapino_home_background.webp` and registered in `pubspec.yaml`. The existing root-level `gapino_logo_full.png` is also registered and referenced by the Home header. The background file is a compact first-pass mobile asset; replace it with a higher-resolution optimized export before release if visual inspection shows softness on larger screens.
 
 ## Acceptance checklist
-- [ ] Commit the supplied official logo as a binary asset.
-- [ ] Configure the real Android launcher icon from the official logo.
-- [ ] Add the optimized background asset to the repository and `pubspec.yaml`.
-- [ ] Integrate the shared background behind all six primary pages.
-- [ ] Keep existing 3D menus/cards and interactive controls unchanged.
-- [ ] Add the slogan as live text on Home and relevant brand surfaces.
-- [ ] Add the Discovery entry on Home without creating a seventh primary tab.
+- [ ] Visually confirm that the existing `gapino_logo_full.png` exactly matches the latest user-supplied official logo; replace it if it does not.
+- [ ] Generate and verify the Android launcher icon from the official logo during the final Android build stage.
+- [x] Add the compact background asset to the repository and `pubspec.yaml`.
+- [x] Integrate the shared background behind all six primary tabs.
+- [x] Keep existing 3D menus/cards and interactive controls in place.
+- [x] Add the slogan as live text on Home and Discovery.
+- [x] Add the Discovery entry on Home without creating a seventh primary tab.
 - [ ] Verify contrast at three screen sizes and in all four themes.
 - [ ] Run final APK build and integration checks only at the end of development.
 
-No APK build or runtime test has been performed as part of this visual preparation.
+No APK build, icon generation, or runtime test has been performed as part of this visual integration.
