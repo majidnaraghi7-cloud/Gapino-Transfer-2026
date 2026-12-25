@@ -29,11 +29,28 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _toggleFollow(String handle) async {
+    final wasFollowing = _following.contains(handle);
     setState(() {
-      if (!_following.add(handle)) _following.remove(handle);
+      if (wasFollowing) {
+        _following.remove(handle);
+      } else {
+        _following.add(handle);
+      }
     });
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('gapino_you_me_following', _following.toList()..sort());
+    final saved = await prefs.setStringList('gapino_you_me_following', _following.toList()..sort());
+    if (!saved && mounted) {
+      setState(() {
+        if (wasFollowing) {
+          _following.add(handle);
+        } else {
+          _following.remove(handle);
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('ذخیرهٔ دنبال‌کردن انجام نشد؛ دوباره تلاش کنید.'),
+      ));
+    }
   }
   static const _people = [
     _SocialPerson('آوای باران', '@ava.rain', 'علاقه‌مند به کتاب، هنر و گفت‌وگوهای تازه', '۲٫۴ هزار', '۱۸۶', Icons.auto_awesome, Color(0xFFB76E79)),
