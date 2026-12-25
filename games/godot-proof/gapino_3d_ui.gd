@@ -155,15 +155,15 @@ func _home_page() -> void:
  _text(Vector3(0, -2.15, 0.3), "طراحی سه‌بعدی | تجربه‌ای یکپارچه", 0.13, GOLD)
 
 func _games_page() -> void:
- _game_card(Vector3(0, 2.05, 0), "Speed Race", "مسابقه سرعت", "۴.۸", RED, "speed_race")
- _game_card(Vector3(0, 0.18, 0), "Mystery Case", "پرونده مرموز", "۴.۹", PINK, "mystery_case")
+ _game_card(Vector3(0, 2.05, 0), "Speed Race", "مسابقه سرعت  •  تجربه سه‌بعدی", RED, "speed_race")
+ _game_card(Vector3(0, 0.18, 0), "Mystery Case", "پرونده مرموز  •  ماجراجویی", PINK, "mystery_case")
  _card(Vector3(0, -1.85, 0), Vector2(5.9, 0.68), Color("#2a2115"), GOLD)
- _text(Vector3(0, -1.78, 0.4), "چالش‌ها و جوایز بیشتر در راه‌اند...", 0.17, GOLD)
+ _text(Vector3(0, -1.78, 0.4), "چالش‌ها و جوایز پس از اتصال سرویس فعال می‌شوند", 0.15, GOLD)
 
-func _game_card(pos: Vector3, title: String, subtitle: String, rating: String, accent: Color, code: String) -> void:
+func _game_card(pos: Vector3, title: String, subtitle: String, accent: Color, code: String) -> void:
  _card(pos, Vector2(5.95, 1.48), Color("#171421"), accent)
  _text(pos + Vector3(-1.3, 0.28, 0.48), title, 0.34, accent, true)
- _text(pos + Vector3(-1.3, -0.12, 0.48), subtitle + "   ★ " + rating, 0.17, WHITE)
+ _text(pos + Vector3(-1.3, -0.12, 0.48), subtitle, 0.15, WHITE)
  _button(pos + Vector3(1.75, -0.35, 0.55), Vector2(1.45, 0.52), "شروع بازی", "game:" + code, RED, 0.15)
 
 func _gold_page() -> void:
