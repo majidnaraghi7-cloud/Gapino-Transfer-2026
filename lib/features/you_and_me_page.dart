@@ -194,6 +194,13 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _createLocalStory() async {
+    if (_savingStoryChanges) return;
+    if (_localStories.length >= 30) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('ظرفیت ۳۰ استوری محلی تکمیل شده است؛ ابتدا یکی از استوری‌های قبلی را حذف کن.'),
+      ));
+      return;
+    }
     final controller = TextEditingController();
     final story = await showDialog<String>(
       context: context,
