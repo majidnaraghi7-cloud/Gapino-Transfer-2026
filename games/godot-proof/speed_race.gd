@@ -262,23 +262,29 @@ func _layout_touch_controls() -> void:
 		hud_status.position = Vector2(16.0, 144.0)
 		hud_status.size = Vector2(maxf(180.0, viewport_size.x - 32.0), 42.0)
 	var bottom_y := maxf(16.0, viewport_size.y - 104.0)
-	var side_width := 76.0
-	var left_width := 84.0
-	var gap := 8.0
+	var layout_scale := clampf((viewport_size.x - 32.0) / 436.0, 0.55, 1.0)
+	var side_width := 76.0 * layout_scale
+	var left_width := 84.0 * layout_scale
+	var gap := 8.0 * layout_scale
+	var control_height := 68.0 * layout_scale
 	left_button.position = Vector2(16.0, bottom_y)
-	left_button.size = Vector2(left_width, 68.0)
+	left_button.size = Vector2(left_width, control_height)
 	right_button.position = Vector2(16.0 + left_width + gap, bottom_y)
-	right_button.size = Vector2(left_width, 68.0)
-	var right_group_width := side_width * 3.0 + gap * 2.0
-	var right_start := maxf(16.0 + left_width * 2.0 + gap * 3.0, viewport_size.x - right_group_width - 16.0)
+	right_button.size = Vector2(left_width, control_height)
+	var left_group_width := left_width * 2.0 + gap
+	var right_start := 16.0 + left_group_width + 16.0 * layout_scale
 	accelerate_button.position = Vector2(right_start, bottom_y)
-	accelerate_button.size = Vector2(side_width, 68.0)
+	accelerate_button.size = Vector2(side_width, control_height)
 	brake_button.position = Vector2(right_start + side_width + gap, bottom_y)
-	brake_button.size = Vector2(side_width, 68.0)
+	brake_button.size = Vector2(side_width, control_height)
 	pause_button.position = Vector2(right_start + (side_width + gap) * 2.0, bottom_y)
-	pause_button.size = Vector2(side_width, 68.0)
-	start_button.position = Vector2(maxf(16.0, (viewport_size.x - 240.0) * 0.5), maxf(150.0, bottom_y - 82.0))
-	start_button.size = Vector2(minf(240.0, viewport_size.x - 32.0), 64.0)
+	pause_button.size = Vector2(side_width, control_height)
+	for control in [left_button, right_button, accelerate_button, brake_button, pause_button]:
+		control.add_theme_font_size_override("font_size", maxi(14, int(22.0 * layout_scale)))
+	var start_width := minf(240.0, viewport_size.x - 32.0)
+	start_button.position = Vector2((viewport_size.x - start_width) * 0.5, maxf(150.0, bottom_y - 82.0 * layout_scale))
+	start_button.size = Vector2(start_width, 64.0 * layout_scale)
+	start_button.add_theme_font_size_override("font_size", maxi(14, int(22.0 * layout_scale)))
 
 func _make_button(parent: Node, caption: String, position: Vector2, size: Vector2, action: Callable) -> Button:
 	var button := Button.new()
@@ -348,7 +354,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			touch_active = true
 		elif touch_active:
 			var dx: float = event.position.x - touch_start.x
-			if absf(dx) > 36.0:
+			if absf(dx) > _swipe_threshold():
 				_change_lane(-1 if dx < 0.0 else 1)
 			touch_active = false
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -361,9 +367,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		touch_active = true
 	elif event is InputEventMouseButton and not event.pressed and touch_active:
 		var dx: float = event.position.x - touch_start.x
-		if absf(dx) > 36.0:
-			_change_lane(1 if dx < 0.0 else -1)
+		if absf(dx) > _swipe_threshold():
+			_change_lane(-1 if dx < 0.0 else 1)
 		touch_active = false
+
+func _swipe_threshold() -> float:
+	var viewport_width := get_viewport().get_visible_rect().size.x
+	return clampf(viewport_width * 0.06, 24.0, 64.0)
 
 func _spawn_hazard() -> void:
 	var hazard := Area3D.new()
