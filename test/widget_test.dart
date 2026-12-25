@@ -6,13 +6,24 @@ void main() {
   testWidgets('Gapino app loads its six main navigation sections', (WidgetTester tester) async {
     await tester.pumpWidget(const GapinoApp());
     await tester.pumpAndSettle();
+
+    final navigation = find.byType(NavigationBar);
     expect(find.byType(GapinoApp), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('خانه'), findsOneWidget);
-    expect(find.text('بازی‌ها'), findsOneWidget);
-    expect(find.text('گلد و جوایز'), findsOneWidget);
-    expect(find.text('پروفایل'), findsOneWidget);
-    expect(find.text('تنظیمات'), findsOneWidget);
-    expect(find.text('تم‌ها'), findsOneWidget);
+    expect(navigation, findsOneWidget);
+
+    for (final label in const [
+      'خانه',
+      'بازی‌ها',
+      'گلد و جوایز',
+      'پروفایل',
+      'تنظیمات',
+      'تم‌ها',
+    ]) {
+      expect(
+        find.descendant(of: navigation, matching: find.text(label)),
+        findsOneWidget,
+        reason: 'Expected the navigation bar to contain "$label".',
+      );
+    }
   });
 }
