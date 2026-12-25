@@ -126,6 +126,8 @@ func _show_page(page: String) -> void:
  _panel(Vector3(0, 0, -0.5), Vector2(7.25, 10.3), BG, 0.28)
  _text(Vector3(0, 4.42, 0.45), "GAPINO", 0.48, GOLD, true)
  _brand_emblem(Vector3(-2.82, 4.12, 0.55), 0.30)
+ _button(Vector3(2.12, 4.28, 0.45), Vector2(0.82, 0.46), ("اعلان" if notifications_enabled else "بی‌صدا"), "notifications", GOLD, 0.11)
+ _button(Vector3(3.05, 4.28, 0.45), Vector2(0.72, 0.46), "تنظیم", "settings", RED, 0.11)
  _text(Vector3(0, 3.92, 0.45), PAGES[page][0], 0.29, WHITE)
  _text(Vector3(0, 3.53, 0.45), "در لحظه زندگی کن  •  LIVE IN THE MOMENT", 0.14, GOLD)
  match page:
