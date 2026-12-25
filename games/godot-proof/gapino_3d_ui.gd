@@ -18,6 +18,8 @@ const THEME_PALETTES := [
 const WHITE := Color("#fff4df")
 const BG := Color("#08090e")
 const PANEL := Color("#19151d")
+const PERSIAN_FONT := preload("res://fonts/Vazirmatn-Regular.ttf")
+const DISPLAY_FONT := preload("res://fonts/Vazirmatn-Bold.ttf")
 
 var camera: Camera3D
 var ui_root: Node3D
@@ -486,7 +488,7 @@ func _text(pos: Vector3, value: String, font_size: float, color: Color, extruded
   # rather than simulating depth with a flat text label and a drop shadow.
   var mesh := TextMesh.new()
   mesh.text = value
-  mesh.font = ThemeDB.fallback_font
+  mesh.font = DISPLAY_FONT
   mesh.font_size = int(font_size * 100)
   mesh.depth = 0.16
   mesh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -498,6 +500,7 @@ func _text(pos: Vector3, value: String, font_size: float, color: Color, extruded
   ui_root.add_child(glyphs)
   return
  var label := Label3D.new()
+ label.font = PERSIAN_FONT
  label.text = value
  label.font_size = int(font_size * 100)
  label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
