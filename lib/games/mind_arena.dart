@@ -68,6 +68,7 @@ class _QuizExperienceState extends State<_QuizExperience> {
   int _index=0, _score=0, _opponentScore=0, _currentStreak=0, _bestStreak=0;
   int? _selected;
   bool? _opponentAnsweredCorrectly;
+  int? _opponentChoice;
   bool _finished=false, _saved=false;
   late List<_MindQuestion> _roundQuestions;
 
@@ -96,15 +97,22 @@ class _QuizExperienceState extends State<_QuizExperience> {
       if(choice==_question.answer) { _score+=10; _currentStreak++; if(_currentStreak>_bestStreak) _bestStreak=_currentStreak; }
       else { _currentStreak=0; }
       if(widget.opponentMode) {
-        _opponentAnsweredCorrectly = Random().nextInt(100) < opponentChance;
-        if (_opponentAnsweredCorrectly!) _opponentScore += 10;
+        final rivalIsCorrect = Random().nextInt(100) < opponentChance;
+        _opponentAnsweredCorrectly = rivalIsCorrect;
+        if (rivalIsCorrect) {
+          _opponentChoice = _question.answer;
+          _opponentScore += 10;
+        } else {
+          final wrongChoices = List<int>.generate(_question.options.length, (i) => i)..remove(_question.answer);
+          _opponentChoice = wrongChoices[Random().nextInt(wrongChoices.length)];
+        }
       }
     });
   }
   void _next() {
     if(_selected==null) return;
     if(_index==_roundQuestions.length-1) { setState(()=>_finished=true); if(!_saved){_saved=true;widget.onScore(_score, _score == _roundQuestions.length * 10 ? 1 : 0, _bestStreak);} }
-    else { setState((){_index++;_selected=null;_opponentAnsweredCorrectly=null;}); }
+    else { setState((){_index++;_selected=null;_opponentAnsweredCorrectly=null;_opponentChoice=null;}); }
   }
   void _restart() {
     final previousOpening = _roundQuestions.first;
@@ -122,6 +130,7 @@ class _QuizExperienceState extends State<_QuizExperience> {
       _bestStreak = 0;
       _selected = null;
       _opponentAnsweredCorrectly = null;
+      _opponentChoice = null;
       _finished = false;
       _saved = false;
     });
@@ -150,7 +159,7 @@ class _QuizExperienceState extends State<_QuizExperience> {
           Text('حریف تمرینی شبیه‌سازی‌شده • سطح ${widget.stage}: $_opponentScore',style:const TextStyle(color:Colors.lightBlueAccent)),
           if (_opponentAnsweredCorrectly != null) ...[
             const SizedBox(height:5),
-            Text(_opponentAnsweredCorrectly! ? 'حریف در این پرسش پاسخ درست داد.' : 'حریف در این پرسش پاسخ نادرست داد.',
+            Text('پاسخ حریف: ${_question.options[_opponentChoice!]} • ${_opponentAnsweredCorrectly! ? 'درست' : 'نادرست'}',
               style: TextStyle(color: _opponentAnsweredCorrectly! ? Colors.greenAccent : Colors.orangeAccent, fontSize: 12)),
           ],
         ],
