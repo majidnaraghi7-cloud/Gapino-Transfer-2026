@@ -2,10 +2,17 @@ extends Node3D
 ## Six-screen, 3D-first Gapino interface. Visual controls use real 3D meshes
 ## and ray-cast hit areas; service actions remain explicitly host-owned.
 
-const GOLD := Color("#ffc928")
-const RED := Color("#e51b32")
-const PINK := Color("#ed42b8")
-const ORANGE := Color("#ff8b24")
+var GOLD := Color("#ffc928")
+var RED := Color("#e51b32")
+var PINK := Color("#ed42b8")
+var ORANGE := Color("#ff8b24")
+var selected_theme := 0
+const THEME_PALETTES := [
+ {"gold": Color("#ffc928"), "red": Color("#e51b32"), "pink": Color("#ed42b8"), "orange": Color("#ff8b24")},
+ {"gold": Color("#ffb8df"), "red": Color("#e94b9b"), "pink": Color("#ff78c6"), "orange": Color("#ff9dbe")},
+ {"gold": Color("#ffd15a"), "red": Color("#e51b32"), "pink": Color("#bd3555"), "orange": Color("#f36b36")},
+ {"gold": Color("#ffd05a"), "red": Color("#ed4935"), "pink": Color("#f07c42"), "orange": Color("#ff8b24")}
+]
 const WHITE := Color("#fff4df")
 const BG := Color("#08090e")
 const PANEL := Color("#19151d")
@@ -140,15 +147,11 @@ func _profile_page() -> void:
  _button(Vector3(0, -1.62, 0.45), Vector2(3.3, 0.5), "تنظیمات پروفایل", "settings", RED, 0.16)
 
 func _settings_page() -> void:
- var rows := [["اعلان‌ها", "اعلان‌ها: وضعیت در تنظیمات میزبان"], ["تم‌های زیبا", "themes"], ["تنظیمات صدا", "صدا: تنظیمات میزبان"], ["زبان برنامه", "فارسی / English"], ["حریم خصوصی", "حریم خصوصی"], ["درباره گپینو", "about"]]
+ var rows := [["اعلان‌ها", "notifications"], ["تم‌های زیبا", "themes"], ["تنظیمات صدا", "sound"], ["زبان برنامه", "language"], ["حریم خصوصی", "privacy"], ["درباره گپینو", "about"]]
  for i in range(rows.size()):
   var y := 2.65 - float(i) * 0.66
   var action := str(rows[i][1])
-  if action == "themes":
-   _button(Vector3(0, y, 0.4), Vector2(5.8, 0.52), str(rows[i][0]), action, PINK, 0.17)
-  else:
-   _card(Vector3(0, y, 0), Vector2(5.8, 0.52), Color("#191421"), PINK)
-   _text(Vector3(0, y, 0.43), str(rows[i][0]) + "  •  " + action, 0.15, WHITE)
+  _button(Vector3(0, y, 0.4), Vector2(5.8, 0.52), str(rows[i][0]), action, PINK, 0.17)
 
 func _themes_page() -> void:
  var themes := [["طلایی", GOLD], ["صورتی", PINK], ["قرمز روشن", RED], ["نارنجی", ORANGE]]
@@ -156,7 +159,7 @@ func _themes_page() -> void:
   var x := -1.45 + float(i % 2) * 2.9
   var y := 1.65 - float(i / 2) * 1.55
   _button(Vector3(x, y, 0.45), Vector2(2.55, 1.15), str(themes[i][0]), "theme:" + str(i), themes[i][1], 0.2)
- _text(Vector3(0, -0.45, 0.4), "انتخاب تم در این پیش‌نمایش بصری است.", 0.14, WHITE)
+ _text(Vector3(0, -0.45, 0.4), "تم فعال: " + str(["طلایی", "صورتی", "قرمز", "نارنجی"][selected_theme]), 0.14, GOLD)
 
 func _navigation() -> void:
  var nav := [["خانه", "home"], ["بازی‌ها", "games"], ["گلد", "gold"], ["پروفایل", "profile"], ["تنظیمات", "settings"], ["تم‌ها", "themes"]]
@@ -264,7 +267,15 @@ func _activate(action: String) -> void:
  if action.begins_with("page:"):
   _show_page(action.trim_prefix("page:"))
  elif action.begins_with("theme:"):
-  _text(Vector3(0, -1.2, 0.8), "تم انتخاب شد؛ اتصال پایدارسازی تم در میزبان باقی است.", 0.13, GOLD)
+  var requested_theme := int(action.trim_prefix("theme:"))
+  if requested_theme >= 0 and requested_theme < THEME_PALETTES.size():
+   selected_theme = requested_theme
+   var palette: Dictionary = THEME_PALETTES[selected_theme]
+   GOLD = palette["gold"]
+   RED = palette["red"]
+   PINK = palette["pink"]
+   ORANGE = palette["orange"]
+   _show_page("themes")
  elif action.begins_with("game:"):
   _text(Vector3(0, -2.0, 0.8), "اجرای بازی از پل میزبان اندروید انجام می‌شود.", 0.13, GOLD)
  elif action == "wallet" or action == "plans":
@@ -273,5 +284,7 @@ func _activate(action: String) -> void:
   _text(Vector3(0, -2.0, 0.8), "Majid Naraghizadeh  •  Founder & Creator", 0.14, GOLD)
  elif action == "settings":
   _show_page("settings")
+ elif action == "notifications" or action == "sound" or action == "language" or action == "privacy":
+  _text(Vector3(0, -2.0, 0.8), "این گزینه باید از سرویس میزبان خوانده و ذخیره شود.", 0.13, GOLD)
  elif action == "market":
   _text(Vector3(0, -2.0, 0.8), "بازارچه در انتظار اتصال سرویس است.", 0.13, GOLD)
