@@ -510,8 +510,8 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
   late List<int> _sequence;
   late List<List<int>> _choices;
 
-  int get _sequenceLength => (widget.stage + 2).clamp(3, 12);
-  Duration get _revealDuration => Duration(milliseconds: (3200 - (widget.stage - 1) * 200).clamp(1200, 3200));
+  int get _sequenceLength => (widget.stage + 2).clamp(3, 12).toInt();
+  Duration get _revealDuration => Duration(milliseconds: (3200 - (widget.stage - 1) * 200).clamp(1200, 3200).toInt());
 
   @override
   void initState() {
