@@ -190,14 +190,44 @@ func _games_page() -> void:
 
 func _game_card(pos: Vector3, title: String, subtitle: String, accent: Color, code: String) -> void:
  _card(pos, Vector2(5.95, 1.48), Color("#171421"), accent)
- _text(pos + Vector3(-1.3, 0.28, 0.48), title, 0.34, accent, true)
- _text(pos + Vector3(-1.3, -0.12, 0.48), subtitle, 0.15, WHITE)
- _button(pos + Vector3(1.75, -0.35, 0.55), Vector2(1.45, 0.52), "شروع بازی", "game:" + code, RED, 0.15)
+ _game_artwork(pos + Vector3(-2.05, 0.0, 0.42), code, accent)
+ _text(pos + Vector3(-0.55, 0.28, 0.48), title, 0.34, accent, true)
+ _text(pos + Vector3(-0.55, -0.12, 0.48), subtitle, 0.15, WHITE)
+ _button(pos + Vector3(1.82, -0.42, 0.55), Vector2(1.42, 0.48), "شروع بازی", "game:" + code, RED, 0.15)
+
+func _game_artwork(pos: Vector3, code: String, accent: Color) -> void:
+ if code == "speed_race":
+  for lane in range(3):
+   _panel(pos + Vector3(-0.28 + float(lane) * 0.24, 0.0, 0.02), Vector2(0.055, 0.78), accent.lightened(0.12), 0.045)
+  var car := MeshInstance3D.new()
+  var body := BoxMesh.new()
+  body.size = Vector3(0.62, 0.25, 0.18)
+  car.mesh = body
+  car.position = pos + Vector3(0.0, -0.16, 0.2)
+  car.material_override = _material(RED, 0.72, 0.2)
+  ui_root.add_child(car)
+  for wheel_x in [-0.2, 0.2]:
+   var wheel := MeshInstance3D.new()
+   var wheel_mesh := CylinderMesh.new()
+   wheel_mesh.top_radius = 0.075
+   wheel_mesh.bottom_radius = 0.075
+   wheel_mesh.height = 0.08
+   wheel.mesh = wheel_mesh
+   wheel.position = pos + Vector3(wheel_x, -0.30, 0.25)
+   wheel.rotation_degrees.z = 90
+   wheel.material_override = _material(Color("#09090d"), 0.3, 0.6)
+   ui_root.add_child(wheel)
+ else:
+  _panel(pos + Vector3(0.0, 0.0, 0.08), Vector2(0.68, 0.72), Color("#30212b"), 0.12)
+  _panel(pos + Vector3(0.0, 0.0, 0.17), Vector2(0.48, 0.52), Color("#17121b"), 0.08)
+  _text(pos + Vector3(0.0, -0.02, 0.25), "?", 0.48, accent, true)
+
 
 func _gold_page() -> void:
  _card(Vector3(0, 2.25, 0), Vector2(5.95, 1.25), Color("#241a0b"), GOLD)
- _text(Vector3(0, 2.48, 0.5), "♛  گنجینهٔ گپینو  ♛", 0.33, GOLD, true)
- _text(Vector3(0, 2.05, 0.5), "موجودی شما: برای مشاهده به کیف پول متصل شوید", 0.16, WHITE)
+ _treasure_chest(Vector3(-2.05, 2.24, 0.55))
+ _text(Vector3(0.48, 2.48, 0.5), "گنجینهٔ گپینو", 0.31, GOLD, true)
+ _text(Vector3(0.48, 2.05, 0.5), "موجودی شما: برای مشاهده به کیف پول متصل شوید", 0.145, WHITE)
  _button(Vector3(0, 1.18, 0.5), Vector2(3.2, 0.62), "کیف پول و افزایش سکه", "wallet", GOLD, 0.18)
  var offers := [["Golden Premium", GOLD], ["Ruby Premium", RED], ["Pink Premium", PINK]]
  for i in range(3):
@@ -212,10 +242,29 @@ func _profile_page() -> void:
  _brand_emblem(Vector3(0, 2.25, 0.55), 0.8)
  _text(Vector3(0, 1.25, 0.42), "Majid Naraghizadeh", 0.25, WHITE, true)
  _text(Vector3(0, 0.87, 0.42), "پژوهشگر  •  مدرس  •  سازنده گپینو", 0.16, GOLD)
- _card(Vector3(0, -0.05, 0), Vector2(5.7, 0.9), Color("#21151b"), RED)
- _text(Vector3(0, 0.08, 0.45), "امتیازها و دستاوردها با حساب کاربری نمایش داده می‌شوند", 0.15, WHITE)
- _button(Vector3(0, -0.95, 0.45), Vector2(3.3, 0.5), "اطلاعات بیشتر", "about", GOLD, 0.16)
- _button(Vector3(0, -1.62, 0.45), Vector2(3.3, 0.5), "تنظیمات پروفایل", "settings", RED, 0.16)
+ var stat_labels := [["امتیاز", "—"], ["دستاورد", "—"], ["عضویت گلد", "—"]]
+ for i in range(3):
+  var x := -1.92 + float(i) * 1.92
+  _card(Vector3(x, 0.05, 0), Vector2(1.68, 0.82), Color("#21151b"), [RED, GOLD, PINK][i])
+  _text(Vector3(x, 0.19, 0.45), stat_labels[i][0], 0.13, WHITE)
+  _text(Vector3(x, -0.10, 0.45), stat_labels[i][1], 0.20, [RED, GOLD, PINK][i], true)
+ _card(Vector3(0, -0.92, 0), Vector2(5.7, 0.62), Color("#21151b"), RED)
+ _text(Vector3(0, -0.88, 0.45), "اطلاعات حساب پس از اتصال سرویس نمایش داده می‌شود", 0.14, WHITE)
+ _button(Vector3(0, -1.65, 0.45), Vector2(3.3, 0.48), "اطلاعات بیشتر", "about", GOLD, 0.16)
+
+func _treasure_chest(pos: Vector3) -> void:
+ _panel(pos + Vector3(0, -0.14, 0.02), Vector2(0.92, 0.42), Color("#8b4e18"), 0.28)
+ _panel(pos + Vector3(0, 0.13, 0.02), Vector2(0.98, 0.24), GOLD, 0.20)
+ _panel(pos + Vector3(0, -0.12, 0.19), Vector2(0.12, 0.35), Color("#ffd978"), 0.06)
+ _panel(pos + Vector3(0, -0.14, 0.24), Vector2(0.22, 0.12), Color("#f5d58b"), 0.06)
+ var gem := MeshInstance3D.new()
+ var gem_mesh := SphereMesh.new()
+ gem_mesh.radius = 0.12
+ gem_mesh.height = 0.16
+ gem.mesh = gem_mesh
+ gem.position = pos + Vector3(0.0, 0.43, 0.18)
+ gem.material_override = _material(Color("#e51b32"), 0.82, 0.16)
+ ui_root.add_child(gem)
 
 func _settings_page() -> void:
  var rows := [[("اعلان‌ها: روشن" if notifications_enabled else "اعلان‌ها: خاموش"), "notifications"], ["تم‌های زیبا", "themes"], [("صدا: روشن" if sound_enabled else "صدا: خاموش"), "sound"], ["زبان برنامه", "language"], ["حریم خصوصی", "privacy"], ["درباره گپینو", "about"]]
