@@ -38,6 +38,7 @@ The Kotlin and Dart allowlists agree on the cross-runtime destinations plus `abo
 - The game cards currently navigate to the Flutter Games destination; this is not a direct launch of a selected stage from the Godot card.
 - The Speed Race scene is `speed_race.tscn` → `speed_race.gd`; the Mystery Case scene is `mystery_case.tscn` → `main.gd` (the latter is intentionally the Room 13 gameplay script, despite its generic filename). Both scripts read the host launch configuration and submit the shared result contract (`gameCode`, `stage`, `score`, `status`, `durationSeconds`, `launchId`). This was checked by source inspection only.
 - The latest visual pass adds layered road markings/speed streaks to the Speed Race card art and evidence markers/case-folder detailing to the Mystery Case card art. These are source changes, not a rendered visual verification.
+- Pending-destination notices now add an invisible front-layer hit shield, preventing taps from reaching controls underneath until the notice is dismissed. This is source-verified only; touch hit ordering still needs runtime confirmation.
 - The Android host source includes a persistent home fragment and separate game fragment tags. Rotation, process recreation, repeated navigation, Back behavior, and service-page return still need device validation.
 - The prior CI proof artifact was built from an earlier commit. The adaptive-camera, card-detail, and latest notice-dialog source changes are not contained in that old APK.
 
