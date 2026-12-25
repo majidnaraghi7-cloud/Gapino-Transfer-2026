@@ -2097,7 +2097,20 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
             icon: const Icon(Icons.mic_none, color: Colors.white30)),
           IconButton(onPressed: null, tooltip: 'ارسال تصویر پس از اتصال سرویس فعال می‌شود',
             icon: const Icon(Icons.image_outlined, color: Colors.white30)),
-          Expanded(child: TextField(controller: controller, decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'))),
+          Expanded(child: TextField(
+            controller: controller,
+            enabled: _messagesLoaded && !_savingMessage && !_messageLoadFailed,
+            maxLength: 1000,
+            maxLengthEnforcement: MaxLengthEnforcement.enforced,
+            buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => send(),
+            decoration: const InputDecoration(
+              hintText: 'پیام خود را بنویسید',
+              counterText: '',
+              isDense: true,
+            ),
+          )),
           IconButton(
             onPressed: _messagesLoaded && !_savingMessage ? send : null,
             tooltip: !_messagesLoaded ? 'در حال بارگذاری پیام‌های ذخیره‌شده' : (_savingMessage ? 'در حال ذخیرهٔ پیام' : 'ارسال پیام محلی'),
