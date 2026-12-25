@@ -106,9 +106,22 @@ func _build_world() -> void:
  camera.position = Vector3(0, 0, 12)
  add_child(camera)
  camera.current = true
+ get_viewport().size_changed.connect(_fit_camera_to_viewport)
+ _fit_camera_to_viewport()
  ui_root = Node3D.new()
  ui_root.name = "Gapino3DInterface"
  add_child(ui_root)
+
+func _fit_camera_to_viewport() -> void:
+ # Keep the full 7.25-unit interface width visible on narrow portrait phones.
+ # Orthographic framing expands vertically rather than cropping the side cards.
+ if camera == null:
+  return
+ var viewport_size := get_viewport().get_visible_rect().size
+ if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+  return
+ var aspect := viewport_size.x / viewport_size.y
+ camera.size = maxf(13.0, 7.25 / aspect)
 
 func _clear_page() -> void:
  for target in hit_targets:
