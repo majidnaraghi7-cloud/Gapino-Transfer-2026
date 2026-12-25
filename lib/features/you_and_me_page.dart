@@ -554,6 +554,54 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             border: Border.all(color: _gold.withValues(alpha: .28)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Expanded(child: Text('فهرست دنبال‌شده‌های من',
+                style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 14))),
+              Text('${_following.length} مورد',
+                style: const TextStyle(color: Colors.white54, fontSize: 10)),
+            ]),
+            const SizedBox(height: 7),
+            if (_following.isEmpty)
+              const Text('هنوز کسی را دنبال نکرده‌ای. با انتخاب «دنبال‌کردن» در پیج‌ها یا کانال‌ها، فهرستت اینجا نمایش داده می‌شود.',
+                style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.6))
+            else
+              ...(_following.toList()..sort()).map((handle) {
+                final matches = [..._people, ..._channels]
+                    .where((person) => person.handle == handle).toList();
+                final person = matches.isEmpty ? null : matches.first;
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    radius: 17,
+                    backgroundColor: (person?.color ?? _gold).withValues(alpha: .2),
+                    child: Icon(person?.icon ?? Icons.person_outline,
+                      size: 17, color: person?.color ?? _gold),
+                  ),
+                  title: Text(person?.name ?? handle,
+                    style: const TextStyle(color: Colors.white, fontSize: 12)),
+                  subtitle: Text(handle, textDirection: TextDirection.ltr,
+                    style: const TextStyle(color: Colors.white38, fontSize: 10)),
+                  trailing: TextButton(
+                    onPressed: _savingFollowChanges ? null : () => _toggleFollow(handle),
+                    child: const Text('لغو دنبال‌کردن',
+                      style: TextStyle(color: Colors.white60, fontSize: 10)),
+                  ),
+                );
+              }),
+            const Text('این فهرست فقط روی همین دستگاه نگهداری می‌شود.',
+              style: TextStyle(color: Colors.white38, fontSize: 9)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _surface.withValues(alpha: .94),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _gold.withValues(alpha: .28)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [
               Icon(Icons.wifi_tethering_rounded, color: _gold, size: 20),
               SizedBox(width: 8),
