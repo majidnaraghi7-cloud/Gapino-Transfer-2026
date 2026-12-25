@@ -250,9 +250,11 @@ func _profile_page() -> void:
   _card(Vector3(x, 0.05, 0), Vector2(1.68, 0.82), Color("#21151b"), [RED, GOLD, PINK][i])
   _text(Vector3(x, 0.19, 0.45), stat_labels[i][0], 0.13, WHITE)
   _text(Vector3(x, -0.10, 0.45), stat_labels[i][1], 0.20, [RED, GOLD, PINK][i], true)
- _card(Vector3(0, -0.92, 0), Vector2(5.7, 0.62), Color("#21151b"), RED)
- _text(Vector3(0, -0.88, 0.45), "اطلاعات حساب پس از اتصال سرویس نمایش داده می‌شود", 0.14, WHITE)
- _button(Vector3(0, -1.65, 0.45), Vector2(3.3, 0.48), "اطلاعات بیشتر", "about", GOLD, 0.16)
+ _card(Vector3(0, -0.88, 0), Vector2(5.7, 0.78), Color("#21151b"), RED)
+ _text(Vector3(0, -0.68, 0.45), "معرفی سازنده", 0.17, GOLD, true)
+ _text(Vector3(0, -0.98, 0.45), "پژوهشگر روان‌شناسی بالینی و علوم اعصاب", 0.13, WHITE)
+ _text(Vector3(0, -1.22, 0.45), "مدرس زبان انگلیسی  •  علاقه‌مند به فناوری و برنامه‌نویسی", 0.115, WHITE)
+ _button(Vector3(0, -1.92, 0.45), Vector2(3.3, 0.46), "دربارهٔ گپینو", "about", GOLD, 0.16)
 
 func _treasure_chest(pos: Vector3) -> void:
  _panel(pos + Vector3(0, -0.14, 0.02), Vector2(0.92, 0.42), Color("#8b4e18"), 0.28)
@@ -286,6 +288,7 @@ func _themes_page() -> void:
   _panel(Vector3(x + 0.62, y + 0.25, 0.68), Vector2(0.42, 0.16), Color("#e51b32"), 0.035)
   _button(Vector3(x, y - 0.16, 0.72), Vector2(2.15, 0.48), str(themes[i][0]), "theme:" + str(i), themes[i][1], 0.2)
   if i == selected_theme:
+   _panel(Vector3(x, y + 0.47, 0.70), Vector2(0.52, 0.055), GOLD.lightened(0.15), 0.045)
    _text(Vector3(x, y - 0.34, 0.58), "✓ فعال", 0.15, GOLD, true)
  _text(Vector3(0, -0.45, 0.4), "تم فعال: " + str(["طلایی", "صورتی", "قرمز", "نارنجی"][selected_theme]), 0.14, GOLD)
 
