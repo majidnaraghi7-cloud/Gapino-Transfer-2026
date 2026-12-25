@@ -15,6 +15,7 @@ class YouAndMePage extends StatefulWidget {
 class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final Set<String> _following = {};
+  bool _savingFollowChanges = false;
   String _myDisplayName = 'عضو گپینو';
   String _myBio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
   bool _profileDetailsLoaded = false;
@@ -47,29 +48,41 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _toggleFollow(String handle) async {
+    if (_savingFollowChanges) return;
     final wasFollowing = _following.contains(handle);
     setState(() {
+      _savingFollowChanges = true;
       if (wasFollowing) {
         _following.remove(handle);
       } else {
         _following.add(handle);
       }
     });
-    final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setStringList('gapino_you_me_following', _following.toList()..sort());
-    if (!saved && mounted) {
-      setState(() {
-        if (wasFollowing) {
-          _following.add(handle);
-        } else {
-          _following.remove(handle);
-        }
-      });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('ذخیرهٔ دنبال‌کردن انجام نشد؛ دوباره تلاش کنید.'),
-      ));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setStringList(
+        'gapino_you_me_following',
+        _following.toList()..sort(),
+      );
+      if (!saved) throw Exception('following preference was not saved');
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          if (wasFollowing) {
+            _following.add(handle);
+          } else {
+            _following.remove(handle);
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('تغییر دنبال‌کردن ذخیره نشد و به حالت قبلی برگشت.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _savingFollowChanges = false);
     }
   }
+
   static const _people = [
     _SocialPerson('آوای باران', '@ava.rain', 'علاقه‌مند به کتاب، هنر و گفت‌وگوهای تازه', '۲٫۴ هزار', '۱۸۶', Icons.auto_awesome, Color(0xFFB76E79)),
     _SocialPerson('آرمان‌نگر', '@arman.view', 'ایده‌ها را به تجربه‌های تازه تبدیل می‌کنم.', '۱٫۸ هزار', '۲۴۱', Icons.visibility, Color(0xFF547C9A)),
@@ -182,8 +195,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 visualDensity: VisualDensity.compact,
               ),
-              onPressed: () => _toggleFollow(person.handle),
-              child: Text(followed ? 'دنبال‌شده' : 'دنبال‌کردن'),
+              onPressed: _savingFollowChanges ? null : () => _toggleFollow(person.handle),
+              child: Text(_savingFollowChanges ? 'در حال ذخیره…' : (followed ? 'دنبال‌شده' : 'دنبال‌کردن')),
             ),
             const SizedBox(width: 8),
             const Icon(Icons.photo_library_outlined, color: Colors.white30, size: 16),
