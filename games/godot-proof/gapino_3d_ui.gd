@@ -185,17 +185,21 @@ func _home_city_backdrop() -> void:
  _panel(Vector3(0, -2.81, -0.30), Vector2(5.75, 0.035), GOLD, 0.035)
 
 func _games_page() -> void:
- _game_card(Vector3(0, 2.05, 0), "Speed Race", "مسابقه سرعت  •  تجربه سه‌بعدی", RED, "speed_race")
- _game_card(Vector3(0, 0.18, 0), "Mystery Case", "پرونده مرموز  •  ماجراجویی", PINK, "mystery_case")
- _card(Vector3(0, -1.85, 0), Vector2(5.9, 0.68), Color("#2a2115"), GOLD)
- _text(Vector3(0, -1.78, 0.4), "چالش‌ها و جوایز پس از اتصال سرویس فعال می‌شوند", 0.15, GOLD)
+ _text(Vector3(0, 3.08, 0.38), "دو تجربهٔ مستقل؛ هرکدام با دنیای مخصوص خود", 0.14, WHITE)
+ _game_card(Vector3(0, 1.78, 0), "Speed Race", "مسابقه سرعت  •  تجربه سه‌بعدی", RED, "speed_race")
+ _game_card(Vector3(0, -0.12, 0), "Mystery Case", "پرونده مرموز  •  ماجراجویی", PINK, "mystery_case")
+ _card(Vector3(0, -1.92, 0), Vector2(5.9, 0.68), Color("#2a2115"), GOLD)
+ _text(Vector3(0, -1.85, 0.4), "چالش‌ها و جوایز پس از اتصال سرویس فعال می‌شوند", 0.15, GOLD)
 
 func _game_card(pos: Vector3, title: String, subtitle: String, accent: Color, code: String) -> void:
- _card(pos, Vector2(5.95, 1.48), Color("#171421"), accent)
+ _card(pos, Vector2(5.95, 1.55), Color("#171421"), accent)
+ _panel(pos + Vector3(-2.05, 0.0, 0.18), Vector2(1.42, 1.18), Color("#211b29"), 0.22)
+ _panel(pos + Vector3(-2.05, -0.59, 0.22), Vector2(1.24, 0.045), accent.lightened(0.25), 0.025)
  _game_artwork(pos + Vector3(-2.05, 0.0, 0.42), code, accent)
- _text(pos + Vector3(-0.55, 0.28, 0.48), title, 0.34, accent, true)
- _text(pos + Vector3(-0.55, -0.12, 0.48), subtitle, 0.15, WHITE)
- _button(pos + Vector3(1.82, -0.42, 0.55), Vector2(1.42, 0.48), "شروع بازی", "game:" + code, RED, 0.15)
+ _text(pos + Vector3(-0.55, 0.30, 0.48), title, 0.34, accent, true)
+ _text(pos + Vector3(-0.55, -0.10, 0.48), subtitle, 0.15, WHITE)
+ _text(pos + Vector3(-0.55, -0.43, 0.48), ("RACING  •  SPEED" if code == "speed_race" else "STORY  •  DISCOVERY"), 0.105, accent.lightened(0.22), true)
+ _button(pos + Vector3(1.82, -0.43, 0.55), Vector2(1.42, 0.46), "شروع بازی", "game:" + code, RED, 0.15)
 
 func _game_artwork(pos: Vector3, code: String, accent: Color) -> void:
  if code == "speed_race":
@@ -208,6 +212,13 @@ func _game_artwork(pos: Vector3, code: String, accent: Color) -> void:
   car.position = pos + Vector3(0.0, -0.16, 0.2)
   car.material_override = _material(RED, 0.72, 0.2)
   ui_root.add_child(car)
+  var cabin := MeshInstance3D.new()
+  var cabin_mesh := BoxMesh.new()
+  cabin_mesh.size = Vector3(0.34, 0.17, 0.16)
+  cabin.mesh = cabin_mesh
+  cabin.position = pos + Vector3(0.0, 0.015, 0.22)
+  cabin.material_override = _material(Color("#f4d7b0"), 0.48, 0.24)
+  ui_root.add_child(cabin)
   for wheel_x in [-0.2, 0.2]:
    var wheel := MeshInstance3D.new()
    var wheel_mesh := CylinderMesh.new()
@@ -219,9 +230,12 @@ func _game_artwork(pos: Vector3, code: String, accent: Color) -> void:
    wheel.rotation_degrees.z = 90
    wheel.material_override = _material(Color("#09090d"), 0.3, 0.6)
    ui_root.add_child(wheel)
+  for lamp_x in [-0.23, 0.23]:
+   _panel(pos + Vector3(lamp_x, -0.15, 0.31), Vector2(0.09, 0.055), Color("#fff0b0"), 0.025)
  else:
   _panel(pos + Vector3(0.0, 0.0, 0.08), Vector2(0.68, 0.72), Color("#30212b"), 0.12)
   _panel(pos + Vector3(0.0, 0.0, 0.17), Vector2(0.48, 0.52), Color("#17121b"), 0.08)
+  _panel(pos + Vector3(0.0, 0.39, 0.18), Vector2(0.42, 0.07), accent, 0.035)
   _text(pos + Vector3(0.0, -0.02, 0.25), "?", 0.48, accent, true)
 
 
@@ -235,10 +249,24 @@ func _gold_page() -> void:
  for i in range(3):
   var x := -1.95 + float(i) * 1.95
   _card(Vector3(x, -0.15, 0), Vector2(1.72, 1.55), Color("#17121a"), offers[i][1])
-  _text(Vector3(x, 0.22, 0.45), offers[i][0], 0.13, offers[i][1])
-  _text(Vector3(x, -0.12, 0.45), "Premium", 0.14, WHITE)
-  _button(Vector3(x, -0.55, 0.5), Vector2(1.22, 0.38), "مشاهده", "plans", offers[i][1], 0.13)
- _text(Vector3(0, -1.45, 0.4), "جایزه روزانه  •  پس از اتصال حساب", 0.17, PINK)
+  _panel(Vector3(x, 0.43, 0.46), Vector2(1.30, 0.055), offers[i][1].lightened(0.25), 0.03)
+  _gem_icon(Vector3(x, 0.13, 0.48), offers[i][1])
+  _text(Vector3(x, -0.17, 0.45), offers[i][0], 0.12, offers[i][1], true)
+  _text(Vector3(x, -0.39, 0.45), "Premium", 0.12, WHITE)
+  _button(Vector3(x, -0.62, 0.5), Vector2(1.22, 0.34), "مشاهده", "plans", offers[i][1], 0.13)
+ _card(Vector3(0, -1.55, 0), Vector2(5.85, 0.58), Color("#201522"), PINK)
+ _text(Vector3(0, -1.49, 0.4), "جایزه روزانه  •  پس از اتصال حساب", 0.16, PINK)
+
+func _gem_icon(pos: Vector3, tint: Color) -> void:
+ var gem := MeshInstance3D.new()
+ var mesh := SphereMesh.new()
+ mesh.radius = 0.13
+ mesh.height = 0.20
+ gem.mesh = mesh
+ gem.position = pos
+ gem.scale = Vector3(1.0, 1.25, 0.65)
+ gem.material_override = _material(tint.lightened(0.18), 0.86, 0.12)
+ ui_root.add_child(gem)
 
 func _profile_page() -> void:
  _brand_emblem(Vector3(0, 2.25, 0.55), 0.8)
