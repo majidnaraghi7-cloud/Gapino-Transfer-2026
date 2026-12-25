@@ -254,7 +254,8 @@ func _profile_page() -> void:
  _text(Vector3(0, -0.68, 0.45), "معرفی سازنده", 0.17, GOLD, true)
  _text(Vector3(0, -0.98, 0.45), "پژوهشگر روان‌شناسی بالینی و علوم اعصاب", 0.13, WHITE)
  _text(Vector3(0, -1.22, 0.45), "مدرس زبان انگلیسی  •  علاقه‌مند به فناوری و برنامه‌نویسی", 0.115, WHITE)
- _button(Vector3(0, -1.92, 0.45), Vector2(3.3, 0.46), "دربارهٔ گپینو", "about", GOLD, 0.16)
+ _text(Vector3(0, -1.45, 0.45), "سازنده گپینو و پروژهٔ انقلاب بردگان  •  مبتکر", 0.105, GOLD)
+ _button(Vector3(0, -1.98, 0.45), Vector2(3.3, 0.42), "دربارهٔ گپینو", "about", GOLD, 0.16)
 
 func _treasure_chest(pos: Vector3) -> void:
  _panel(pos + Vector3(0, -0.14, 0.02), Vector2(0.92, 0.42), Color("#8b4e18"), 0.28)
