@@ -355,6 +355,7 @@ func _unhandled_input(event: InputEvent) -> void:
  var origin := camera.project_ray_origin(point)
  var direction := camera.project_ray_normal(point)
  var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 30.0)
+ query.collide_with_areas = true
  var hit := get_world_3d().direct_space_state.intersect_ray(query)
  if hit.is_empty():
   return
