@@ -446,10 +446,10 @@ func _build_case_board() -> void:
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 12)
 	case_board_panel.add_child(layout)
-	heading_label = Label.new()
-	heading_label.text = "تخته پرونده — اتاق شماره ۱۳"
-	heading_label.add_theme_font_size_override("font_size", 24)
-	heading_label.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
+	var heading := Label.new()
+	heading.text = "تخته پرونده — اتاق شماره ۱۳"
+	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
 	layout.add_child(heading)
 	case_board_label = Label.new()
 	case_board_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -603,10 +603,10 @@ func _build_verdict_panel() -> void:
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 12)
 	verdict_panel.add_child(layout)
-	heading_label = Label.new()
-	heading_label.text = "جمع‌بندی پرونده و صدور حکم"
-	heading_label.add_theme_font_size_override("font_size", 23)
-	heading_label.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
+	var heading := Label.new()
+	heading.text = "جمع‌بندی پرونده و صدور حکم"
+	heading.add_theme_font_size_override("font_size", 23)
+	heading.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
 	layout.add_child(heading)
 	verdict_result = Label.new()
 	verdict_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
