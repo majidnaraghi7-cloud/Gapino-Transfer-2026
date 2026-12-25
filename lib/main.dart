@@ -2077,7 +2077,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
               )),
               const SizedBox(height: 4),
               const Text(
-                'تماس صوتی و تصویری برای ارتباط زنده در نظر گرفته شده‌اند؛ فعال‌سازی آن‌ها به سرویس امن تماس، مجوزهای دستگاه و اتصال کاربران نیاز دارد.',
+                'تماس صوتی، تماس تصویری و پخش زنده در نقشهٔ راه گپینو هستند. ارسال فایل ویدئویی جداگانه غیرفعال می‌ماند؛ پخش زنده فقط پس از راه‌اندازی سرویس امن و ابزارهای نظارت فعال می‌شود.',
                 style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.5),
               ),
               const SizedBox(height: 8),
@@ -2097,6 +2097,22 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
                   ),
                   icon: const Icon(Icons.video_call_outlined, size: 18),
                   label: const Text('تماس تصویری'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _showManagementNotice(
+                    context, 'شروع پخش زنده',
+                    'پخش زندهٔ تصویری برای ارتباط هم‌زمان با مخاطبان در نقشهٔ راه گپینو قرار دارد. راه‌اندازی آن به سرویس پخش زنده، مجوز دوربین و میکروفون، کنترل دسترسی، گزارش تخلف و ابزار توقف پخش نیاز دارد؛ این قابلیت هنوز فعال نیست.',
+                  ),
+                  icon: const Icon(Icons.wifi_tethering_rounded, size: 18),
+                  label: const Text('شروع پخش زنده'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _showManagementNotice(
+                    context, 'تماشای پخش زنده',
+                    'فهرست و تماشای پخش‌های زنده پس از راه‌اندازی سرویس پخش و ابزارهای مدیریت و گزارش محتوا فعال می‌شود.',
+                  ),
+                  icon: const Icon(Icons.live_tv_outlined, size: 18),
+                  label: const Text('تماشای زنده'),
                 ),
               ]),
             ],
