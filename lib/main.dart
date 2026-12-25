@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'board_games_hub.dart';
 import 'presentation/gapino_hub.dart';
@@ -11,10 +12,61 @@ import 'chat_hub.dart';
 import 'admin_center.dart';
 import 'gold_hub.dart';
 import 'api_service.dart';
+import 'godot_game_bridge.dart';
 import 'wallet_state.dart';
 import 'theme/gapino_visual_system.dart';
 
-void main() => runApp(const GapinoApp());
+final GlobalKey<NavigatorState> gapinoNavigatorKey =
+    GlobalKey<NavigatorState>();
+const MethodChannel _gapinoHostChannel = MethodChannel('gapino/godot');
+
+void main() {
+  GodotGameBridge.configureUiActions(_handleGodotUiAction);
+  runApp(const GapinoApp());
+}
+
+Future<void> _handleGodotUiAction(String action) async {
+  final navigator = gapinoNavigatorKey.currentState;
+  Widget? destination;
+  switch (action) {
+    case 'messages':
+      destination = const ChatHubPage();
+      break;
+    case 'games':
+      destination = const GamesPage();
+      break;
+    case 'gold':
+      destination = const GoldHubPage();
+      break;
+    case 'profile':
+    case 'about':
+      destination = const ProfilePage();
+      break;
+    case 'revenue':
+      destination = const RevenueHubPage();
+      break;
+    case 'dashboard':
+      destination = const Dashboard();
+      break;
+    case 'daily_challenge':
+      destination = const DiscoverHubPage(initialIndex: 0);
+      break;
+    case 'knowledge':
+      destination = const DiscoverHubPage(initialIndex: 2);
+      break;
+  }
+  if (navigator == null || destination == null) {
+    await _gapinoHostChannel.invokeMethod<void>('showHome');
+    return;
+  }
+  try {
+    await navigator.push<void>(
+      MaterialPageRoute<void>(builder: (_) => destination!),
+    );
+  } finally {
+    await _gapinoHostChannel.invokeMethod<void>('showHome');
+  }
+}
 
 const gold = Color(0xFFFFD66B);
 const purple = Color(0xFFE31E36);
@@ -27,6 +79,7 @@ class GapinoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: gapinoNavigatorKey,
       title: 'GAPINO',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
