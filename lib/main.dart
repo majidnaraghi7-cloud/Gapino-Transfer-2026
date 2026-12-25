@@ -137,6 +137,17 @@ class GapinoApp extends StatelessWidget {
           linearTrackColor: Colors.white12,
         ),
       ),
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
+        children: [
+          if (child != null) child,
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: GapinoLightShowOverlay(),
+            ),
+          ),
+        ],
+      ),
       home: const HomePage(),
       ),
     );
