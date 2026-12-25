@@ -2938,7 +2938,7 @@ class _ProfilePageState extends State<ProfilePage> {
       const Text('درباره گپینو',
         style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
-      const Text('گپینو؛ فضایی برای بازی، یادگیری و رشد ذهنی.',
+      const Text('گپینو؛ یک هویت تازه',
         textAlign: TextAlign.center, style: TextStyle(height: 1.8)),
       const SizedBox(height: 12),
       const Text('PLAY • LEARN • GROW',
