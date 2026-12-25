@@ -54,23 +54,34 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     }
   }
 
-  Future<void> _saveLivePreference(String key, Object value) async {
+  final Set<String> _savingLivePreferences = {};
+
+  Future<void> _saveLivePreference(
+    String key,
+    Object value,
+    Object previous,
+    void Function(Object) update,
+  ) async {
+    if (_savingLivePreferences.contains(key)) return;
+    setState(() {
+      _savingLivePreferences.add(key);
+      update(value);
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = value is bool
           ? await prefs.setBool(key, value)
           : await prefs.setString(key, value.toString());
-      if (!saved && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('تنظیم حریم خصوصی ذخیره نشد.'),
-        ));
-      }
+      if (!saved) throw Exception('live preference was not saved');
     } catch (_) {
       if (mounted) {
+        setState(() => update(previous));
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('ذخیرهٔ تنظیم حریم خصوصی با خطا روبه‌رو شد.'),
+          content: Text('ذخیرهٔ تنظیم حریم خصوصی انجام نشد؛ مقدار قبلی بازگردانده شد.'),
         ));
       }
+    } finally {
+      if (mounted) setState(() => _savingLivePreferences.remove(key));
     }
   }
 
@@ -351,9 +362,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 DropdownMenuItem(value: 'فقط من', child: Text('فقط من')),
               ],
               onChanged: (value) {
-                if (value == null) return;
-                setState(() => _liveAudience = value);
-                _saveLivePreference('gapino_live_audience', value);
+                if (value == null || _savingLivePreferences.contains('gapino_live_audience')) return;
+                _saveLivePreference(
+                  'gapino_live_audience', value, _liveAudience,
+                  (next) => _liveAudience = next.toString(),
+                );
               },
             ),
             SwitchListTile(
@@ -366,10 +379,12 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               )),
               subtitle: const Text('پیش‌فرض خاموش؛ تا راه‌اندازی ابزار نظارت فعال نمی‌شود.',
                 style: TextStyle(color: Colors.white38, fontSize: 9)),
-              onChanged: (value) {
-                setState(() => _liveCommentsEnabled = value);
-                _saveLivePreference('gapino_live_comments', value);
-              },
+              onChanged: _savingLivePreferences.contains('gapino_live_comments')
+                  ? null
+                  : (value) => _saveLivePreference(
+                      'gapino_live_comments', value, _liveCommentsEnabled,
+                      (next) => _liveCommentsEnabled = next as bool,
+                    ),
             ),
             const Text(
               'این انتخاب‌ها فعلاً فقط روی دستگاه ذخیره می‌شوند و تا اتصال سرویس پخش، محدودیت واقعی دسترسی ایجاد نمی‌کنند.',
