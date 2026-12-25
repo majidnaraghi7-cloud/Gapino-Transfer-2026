@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'board_games_hub.dart';
 import 'presentation/gapino_hub.dart';
@@ -11,10 +12,62 @@ import 'chat_hub.dart';
 import 'admin_center.dart';
 import 'gold_hub.dart';
 import 'api_service.dart';
+import 'godot_game_bridge.dart';
 import 'wallet_state.dart';
 import 'theme/gapino_visual_system.dart';
 
-void main() => runApp(const GapinoApp());
+final GlobalKey<NavigatorState> gapinoNavigatorKey =
+    GlobalKey<NavigatorState>();
+const MethodChannel _gapinoHostChannel = MethodChannel('gapino/godot');
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  GodotGameBridge.configureUiActions(_handleGodotUiAction);
+  runApp(const GapinoApp());
+}
+
+Future<void> _handleGodotUiAction(String action) async {
+  final navigator = gapinoNavigatorKey.currentState;
+  Widget? destination;
+  switch (action) {
+    case 'messages':
+      destination = const ChatHubPage();
+      break;
+    case 'games':
+      destination = const GamesPage();
+      break;
+    case 'gold':
+      destination = const GoldHubPage();
+      break;
+    case 'profile':
+    case 'about':
+      destination = const ProfilePage();
+      break;
+    case 'revenue':
+      destination = const RevenueHubPage();
+      break;
+    case 'dashboard':
+      destination = const Dashboard();
+      break;
+    case 'daily_challenge':
+      destination = const DiscoverHubPage(initialIndex: 0);
+      break;
+    case 'knowledge':
+      destination = const DiscoverHubPage(initialIndex: 2);
+      break;
+  }
+  if (navigator == null || destination == null) {
+    await _gapinoHostChannel.invokeMethod<void>('showHome');
+    return;
+  }
+  try {
+    await navigator.push<void>(
+      MaterialPageRoute<void>(builder: (_) => destination!),
+    );
+  } finally {
+    await _gapinoHostChannel.invokeMethod<void>('showHome');
+  }
+}
 
 const gold = Color(0xFFFFD66B);
 const purple = Color(0xFFE31E36);
@@ -27,6 +80,7 @@ class GapinoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: gapinoNavigatorKey,
       title: 'GAPINO',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -319,7 +373,9 @@ class _HomePageState extends State<HomePage> {
           onSelected: (index) => setState(() => tab = index),
         ),
         body: SafeArea(
-          child: AnimatedSwitcher(
+          child: Column(
+            children: [
+              Expanded(child: AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 520),
@@ -377,7 +433,9 @@ class _HomePageState extends State<HomePage> {
                           ? DiscoverHubPage(initialIndex: discoverIndex)
                           : pages[tab],
                     ),
-            ),
+              ))),
+              const GapinoBrandFooter(),
+            ],
           ),
         ),
         bottomNavigationBar: _PremiumNavigationBar(
@@ -592,6 +650,38 @@ class _PremiumNavigationBar extends StatelessWidget {
   }
 }
 
+
+class GapinoBrandFooter extends StatelessWidget {
+  const GapinoBrandFooter({super.key});
+
+  TextStyle _raised(Color color, {double size = 10, double spacing = .6}) =>
+      TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w900,
+        letterSpacing: spacing, height: 1.15,
+        shadows: const [
+          Shadow(color: Color(0xCC000000), offset: Offset(1.5, 2.5), blurRadius: 1),
+          Shadow(color: Color(0x99FFD66B), offset: Offset(-.6, -.6), blurRadius: 3),
+          Shadow(color: Color(0x88000000), offset: Offset(0, 3), blurRadius: 3),
+        ]);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(8, 5, 8, 7),
+    decoration: BoxDecoration(color: const Color(0xE90D0D12),
+      border: Border(top: BorderSide(color: gold.withValues(alpha: .24))),
+      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, -3))]),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Text('در لحظه زندگی کن', textAlign: TextAlign.center, style: _raised(gold, size: 10)),
+      const SizedBox(height: 2),
+      Text('LIVE IN THE MOMENT', textAlign: TextAlign.center,
+        style: _raised(const Color(0xFFFFE6A0), size: 9, spacing: 1.15)),
+      const SizedBox(height: 2),
+      Text('Majid Naraghizadeh', textAlign: TextAlign.center,
+        style: _raised(const Color(0xFFFFD66B), size: 9, spacing: .9)),
+    ]),
+  );
+}
+
 class PageTitle extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -613,6 +703,7 @@ class PageTitle extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: Text(title, style: TextStyle(
             fontSize: 25, fontWeight: FontWeight.w900, color: accent ?? gold, height: 1.35,
+            shadows: const [Shadow(color: Color(0xAA000000), offset: Offset(2, 3), blurRadius: 1), Shadow(color: Color(0x88FFD66B), offset: Offset(-1, -1), blurRadius: 5), Shadow(color: Color(0x66000000), offset: Offset(0, 5), blurRadius: 3)],
           ))),
         ]),
         const SizedBox(height: 7),

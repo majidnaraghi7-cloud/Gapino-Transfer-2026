@@ -74,15 +74,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
 
-    await tester.dragFrom(const Offset(429, 420), const Offset(-260, 0));
-    await tester.pump(const Duration(milliseconds: 450));
+    // Complete the RTL edge swipe so the drawer reaches its final open position.
+    await tester.dragFrom(const Offset(429, 420), const Offset(-420, 0));
+    await tester.pump(const Duration(milliseconds: 650));
     expect(find.text('دسترسی سریع'), findsOneWidget);
     expect(find.text('حساب من'), findsWidgets);
+
+    // Verify the drawer while it is still open; after selecting a route
+    // the drawer animates off-screen and its closed position is not a valid
+    // measure of the RTL opening edge.
+    final drawerFinder = find.byType(Drawer);
+    final drawerRect = tester.getRect(drawerFinder);
+    // Use the Scaffold that actually owns this Drawer; the first Scaffold in
+    // the widget tree can belong to a nested destination and have a different
+    // width from the root navigation shell.
+    final ownerScaffold = find.ancestor(
+      of: drawerFinder,
+      matching: find.byType(Scaffold),
+    ).first;
+    final scaffoldRect = tester.getRect(ownerScaffold);
+    expect(drawerRect.right, closeTo(scaffoldRect.right, 1));
+    expect(drawerRect.left, greaterThanOrEqualTo(scaffoldRect.left));
 
     await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.text('کشف')));
     await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('دنیای کشف گپینو'), findsOneWidget);
-    expect(tester.getRect(find.byType(Drawer)).left, greaterThanOrEqualTo(430));
     expect(tester.takeException(), isNull);
 
     addTearDown(tester.view.resetPhysicalSize);
@@ -202,7 +218,7 @@ void main() {
 
   testWidgets('Ads destination stays focused on ads and services, not duplicate Gold sales', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: RevenueHubPage()));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('مرکز تبلیغات گپینو'), findsOneWidget);
     expect(find.text('اشتراک Gold'), findsNothing);
@@ -343,6 +359,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   });
 
+  // Regression: the ad draft must remain bound to the account that opened it, even after an account switch.
   testWidgets('Ad draft remains owned by the account that opened the draft form', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
@@ -355,12 +372,12 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: AdvertisingOfflineHub(reason: 'آزمون جداسازی حساب'),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     final newAdButton = find.text('ثبت آگهی جدید');
     await tester.ensureVisible(newAdButton);
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(newAdButton);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
 
     await tester.enterText(find.byType(TextField).at(0), 'آگهی حساب الف');
     await tester.enterText(find.byType(TextField).at(1), 'شرح پیش‌نویس حساب الف');
@@ -373,8 +390,20 @@ void main() {
     );
     await ApiService.instance.restore();
 
-    await tester.tap(find.text('ذخیره پیش‌نویس'));
-    await tester.pumpAndSettle();
+    // The scroll-controlled modal owns a nested scrollable. Scroll that
+    // modal until its submit action is actually inside the viewport.
+    final saveDraftButton = find.text('ذخیره پیش‌نویس');
+    // ensureVisible walks the actual ancestor scrollables of the modal
+    // action. Selecting the last Scrollable globally can target an unrelated
+    // route and leave the bottom-sheet button outside the test viewport.
+    await tester.ensureVisible(saveDraftButton);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.getRect(saveDraftButton).overlaps(Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio), isTrue);
+    await tester.tap(saveDraftButton);
+    // GapinoAtmosphere includes a repeating visual animation, so
+    // pumpAndSettle() can wait forever even after the modal has closed.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
 
     final accountADrafts = jsonDecode(prefs.getString('gapino_ad_drafts_account-a')!) as List;
     expect(accountADrafts, hasLength(1));

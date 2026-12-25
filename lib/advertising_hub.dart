@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
+import 'theme/gapino_visual_system.dart';
 
 /// Offline-first advertising entry point. Drafts stay on this device until
 /// the account and API are connected; no payment or publication is implied.
@@ -170,7 +171,9 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       backgroundColor: const Color(0xFF100D16),
-      body: SafeArea(
+      body: GapinoAtmosphere(
+        palette: GapinoPalette.home,
+        child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
           children: [
@@ -225,6 +228,7 @@ class _AdvertisingOfflineHubState extends State<AdvertisingOfflineHub> {
             )),
           ],
         ),
+      ),
       ),
     ),
   );

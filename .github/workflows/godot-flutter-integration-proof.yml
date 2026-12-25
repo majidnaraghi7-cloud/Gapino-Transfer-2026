@@ -1,0 +1,163 @@
+name: Gapino Flutter + Godot Android integration proof
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'games/godot-proof/**'
+      - 'lib/games/real_3d_games.dart'
+      - 'lib/godot_game_bridge.dart'
+      - 'lib/board_games_hub.dart'
+      - 'test/**'
+      - 'tooling/prepare_godot_flutter_android.py'
+      - 'tooling/verify_godot_flutter_bridge.py'
+      - '.github/workflows/godot-flutter-integration-proof.yml'
+  push:
+    branches:
+      - work/gapino-godot-android-spike
+      - work/gapino-godot-games-2026-12-25
+      - work/gapino-godot-bridge-integration-2026-12-25
+    paths:
+      - 'games/godot-proof/**'
+      - 'lib/games/real_3d_games.dart'
+      - 'lib/godot_game_bridge.dart'
+      - 'lib/board_games_hub.dart'
+      - 'test/**'
+      - 'tooling/verify_godot_flutter_bridge.py'
+      - 'tooling/prepare_godot_flutter_android.py'
+      - '.github/workflows/godot-flutter-integration-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-integrated-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0" "cmdline-tools;latest" "ndk;28.2.13676358" "cmake;3.22.1"
+          yes | sdkmanager --licenses >/dev/null
+      - name: Download Godot 4.8 and export templates
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot" "$HOME/.local/share/godot/export_templates/4.8.stable"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot/editor.zip"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o "$RUNNER_TEMP/godot/templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot/editor.zip" -d "$RUNNER_TEMP/godot/editor"
+          unzip -q "$RUNNER_TEMP/godot/templates.tpz" -d "$RUNNER_TEMP/godot/templates"
+          cp -a "$RUNNER_TEMP/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          chmod +x "$RUNNER_TEMP/godot/editor/Godot_v4.8-stable_linux.x86_64"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/editor/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Configure Godot Android SDK paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+      - name: Validate and export Godot AAR
+        run: |
+          "$GODOT_BIN" --headless --editor --path games/godot-proof --import --quit
+          "$GODOT_BIN" --headless --path games/godot-proof --quit
+          mkdir -p games/godot-proof/build
+          export_ok=0
+          for attempt in 1 2 3; do
+            rm -f games/godot-proof/build/gapino-godot-proof.aar
+            if "$GODOT_BIN" --headless --path games/godot-proof --export-release "Android AAR" build/gapino-godot-proof.aar \
+              && test -s games/godot-proof/build/gapino-godot-proof.aar; then
+              export_ok=1
+              break
+            fi
+            echo "Godot AAR export attempt $attempt failed; retrying after dependency/network backoff."
+            sleep $((attempt * 15))
+          done
+          test "$export_ok" -eq 1
+          cp games/godot-proof/build/gapino-godot-proof.aar gapino-godot-proof.aar
+      - name: Generate Flutter + Godot Fragment host
+        run: |
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            flutter create --platforms=android --project-name gapino .
+          fi
+          python3 -m py_compile tooling/prepare_godot_flutter_android.py
+          python3 tooling/prepare_godot_flutter_android.py
+          grep -q 'FlutterFragmentActivity(), GodotHost' android/app/src/main/kotlin/*/*/*/MainActivity.kt || grep -R -q 'FlutterFragmentActivity(), GodotHost' android/app/src/main/kotlin
+          grep -R -q 'GodotFragment()' android/app/src/main/kotlin
+          grep -q '@UsedByGodot' tooling/prepare_godot_flutter_android.py
+          grep -q 'getLaunchConfig' tooling/prepare_godot_flutter_android.py
+          grep -q 'submitGameResult' tooling/prepare_godot_flutter_android.py
+          grep -q 'gameResult' tooling/prepare_godot_flutter_android.py
+          grep -q 'JSONObject(pendingLaunchConfig' tooling/prepare_godot_flutter_android.py
+          grep -q 'Engine.get_singleton("GapinoHostPlugin")' games/godot-proof/main.gd
+          grep -q 'func _read_launch_config' games/godot-proof/game_router.gd
+          grep -q 'res://speed_race.tscn' games/godot-proof/game_router.gd
+          grep -q 'res://mystery_case.tscn' games/godot-proof/game_router.gd
+          grep -q 'submitGameResult' games/godot-proof/main.gd
+          grep -q 'submitGameResult' games/godot-proof/speed_race.gd
+          grep -q 'GodotGameBridge.launchGame' lib/board_games_hub.dart
+          grep -q 'launchGame' lib/godot_game_bridge.dart
+          grep -q 'gameCode' lib/godot_game_bridge.dart
+          grep -q 'unlockGameStage' lib/game_stages_page.dart
+          python3 -m py_compile tooling/verify_godot_flutter_bridge.py
+          python3 tooling/verify_godot_flutter_bridge.py
+          grep -q 'ریز تماس هتل، تماس ورودی' games/godot-proof/main.gd
+          grep -q 'اثر انگشت لیلا را روی سطح داخلی لیوان' games/godot-proof/main.gd
+          grep -q 'Photo presence and a tampered case' games/godot-proof/main.gd
+          grep -q '_send_game_result(score if completed else 0' games/godot-proof/speed_race.gd
+          grep -q 'func _send_game_result(final_score: int, result_status: String)' games/godot-proof/speed_race.gd
+          if grep -R -q 'GodotApp::class.java' android/app/src/main/kotlin; then echo 'Separate Godot Activity launch is forbidden'; exit 1; fi
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+      - name: Run Flutter tests
+        run: flutter test
+      - name: Build integrated release APK
+        run: flutter build apk --release
+      - name: Verify APK contains Flutter host and Godot runtime/project
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          test -s "$APK"
+          CONTENTS="$(unzip -Z1 "$APK")"
+          printf '%s\n' "$CONTENTS" | grep -q '^lib/arm64-v8a/libflutter.so$'
+          printf '%s\n' "$CONTENTS" | grep -q 'libgodot_android.so'
+          printf '%s\n' "$CONTENTS" | grep -q 'assets.sparsepck'
+          printf '%s\n' "$CONTENTS" | grep -q 'assets/main.gdc'
+          printf '%s\n' "$CONTENTS" | grep -q 'AndroidManifest.xml'
+          echo "Flutter runtime, Godot native runtime, and Godot project assets are present."
+          sha256sum "$APK"
+      - name: Collect Android build diagnostics on failure
+        if: failure()
+        run: |
+          echo "=== Gradle and Kotlin diagnostics ==="
+          if [ -d android ]; then
+            find android -type f \( -name '*.log' -o -name '*.txt' \) -print
+            find android -type f \( -name '*.log' -o -name '*.txt' \) -exec tail -n 120 {} \; || true
+            if [ -f android/gradlew ]; then
+              (cd android && ./gradlew :app:tasks --stacktrace --no-daemon) || true
+            fi
+          else
+            echo "Android project was not generated; inspect the earlier setup step."
+          fi
+          echo "=== Flutter doctor ==="
+          flutter doctor -v || true
+      - name: Upload integrated proof APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-flutter-godot-integration-proof
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
