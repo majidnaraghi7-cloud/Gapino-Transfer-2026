@@ -393,12 +393,12 @@ void main() {
     // The scroll-controlled modal owns a nested scrollable. Scroll that
     // modal until its submit action is actually inside the viewport.
     final saveDraftButton = find.text('ذخیره پیش‌نویس');
-    await tester.scrollUntilVisible(
-      saveDraftButton,
-      240,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pump();
+    // ensureVisible walks the actual ancestor scrollables of the modal
+    // action. Selecting the last Scrollable globally can target an unrelated
+    // route and leave the bottom-sheet button outside the test viewport.
+    await tester.ensureVisible(saveDraftButton);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.getRect(saveDraftButton).overlaps(Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio), isTrue);
     await tester.tap(saveDraftButton);
     // GapinoAtmosphere includes a repeating visual animation, so
     // pumpAndSettle() can wait forever even after the modal has closed.
