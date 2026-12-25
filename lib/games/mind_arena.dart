@@ -1,7 +1,8 @@
 import 'dart:math';
+import 'dart:math';
 import 'package:flutter/material.dart';
 const _mindGold = Color(0xFFD6AD55);
-const _mindPanel = Color(0xFF1A1416);
+const _mindPanel = Color(0xCC1A1416);
 class _MindQuestion {
   const _MindQuestion(this.prompt, this.options, this.answer, this.explanation);
   final String prompt; final List<String> options; final int answer; final String explanation;
@@ -15,6 +16,18 @@ const _mindQuestions = <_MindQuestion>[
   _MindQuestion('در جعبه ۴ توپ قرمز و ۴ توپ آبی است. حداقل چند توپ برداری تا حتماً دو توپ هم‌رنگ داشته باشی؟', ['۲','۳','۴','۵'], 1, 'با دو توپ ممکن است یکی از هر رنگ باشد؛ توپ سوم حتماً با یکی از آن دو هم‌رنگ است.'),
   _MindQuestion('کتاب به خواندن، همان‌طور که چنگال به ...', ['نوشتن','خوردن','نقاشی','اندازه‌گیری'], 1, 'کاربرد معمول کتاب خواندن و کاربرد معمول چنگال خوردن است.'),
   _MindQuestion('یک ساعت ۱۵ دقیقه جلوتر از ساعت ۱۰:۰۰ است. زمان واقعی چیست؟', ['۹:۳۰','۹:۴۵','۱۰:۱۵','۱۰:۳۰'], 1, 'اگر ساعت ۱۵ دقیقه جلو باشد، از زمان نمایش‌داده‌شده ۱۵ دقیقه کم می‌کنیم: ۹:۴۵.'),
+  _MindQuestion('اگر ۴ کارگر با سرعت یکسان کاری را در ۶ ساعت انجام دهند، ۸ کارگر همان کار را در چند ساعت انجام می‌دهند؟', ['۲ ساعت','۳ ساعت','۴ ساعت','۱۲ ساعت'], 1, 'با دو برابر شدن تعداد کارگران، زمان لازم نصف می‌شود؛ ۶ تقسیم بر ۲ برابر با ۳ ساعت است.'),
+  _MindQuestion('دنبالهٔ ۱، ۸، ۲۷، ۶۴، ۱۲۵، ؟ را کامل کن.', ['۱۸۰','۱۹۶','۲۱۶','۲۲۵'], 2, 'این اعداد مکعب اعداد طبیعی ۱ تا ۵ هستند؛ عدد بعدی ۶ به توان ۳، یعنی ۲۱۶ است.'),
+  _MindQuestion('در یک مسابقه، سارا جلوتر از مینا و مینا جلوتر از ندا قرار دارد. چه کسی نفر اول است؟', ['سارا','مینا','ندا','اطلاعات کافی نیست'], 0, 'ترتیب داده‌شده سارا، سپس مینا و بعد نداست؛ بنابراین سارا جلوتر از هر دو است.'),
+  _MindQuestion('مستطیلی با طول ۹ و عرض ۶ واحد، چه محیطی دارد؟', ['۱۵','۳۰','۴۸','۵۴'], 1, 'محیط مستطیل دو برابر مجموع طول و عرض است: ۲ × (۹ + ۶) = ۳۰ واحد.'),
+  _MindQuestion('در کیسه‌ای ۳ مهرهٔ قرمز و ۲ مهرهٔ آبی وجود دارد. احتمال انتخاب مهرهٔ آبی در یک برداشت تصادفی چقدر است؟', ['۱/۵','۲/۵','۳/۵','۲/۳'], 1, 'دو مهره از مجموع پنج مهره آبی‌اند؛ احتمال برابر با ۲/۵ است.'),
+  _MindQuestion('همهٔ پرندگان بال دارند و پنگوئن یک پرنده است. کدام نتیجه از این دو گزاره به‌طور منطقی به دست می‌آید؟', ['پنگوئن بال دارد','پنگوئن پرواز می‌کند','همهٔ پرندگان پرواز می‌کنند','پنگوئن پستاندار است'], 0, 'چون پنگوئن در گروه پرندگان قرار دارد و همهٔ پرندگانِ گزاره بال دارند، پنگوئن نیز بال دارد؛ پرواز کردن نتیجه نمی‌شود.'),
+  _MindQuestion('چهار نفر هر کدام فقط یک‌بار با هر یک از سه نفر دیگر دست می‌دهند. در مجموع چند دست‌دادن رخ می‌دهد؟', ['۴','۵','۶','۸'], 2, 'هر دست‌دادن یک جفت متفاوت می‌سازد؛ تعداد جفت‌های چهار نفر برابر ۴×۳÷۲، یعنی ۶ است.'),
+  _MindQuestion('کدام عدد با سه عدد دیگر هم‌الگو نیست؟', ['۸','۲۷','۶۴','۱۰۰'], 3, '۸، ۲۷ و ۶۴ به‌ترتیب مکعب ۲، ۳ و ۴ هستند؛ ۱۰۰ مکعب یک عدد صحیح نیست.'),
+  _MindQuestion('در یک رمزگذاری، هر حرف انگلیسی با حرف بعدی الفبا جایگزین می‌شود؛ اگر CAT به DBU تبدیل شود، DOG به چه تبدیل می‌شود؟', ['EPH','EOG','DPH','FQI'], 0, 'هر حرف یک جایگاه جلو می‌رود: D به E، O به P و G به H؛ پس حاصل EPH است.'),
+  _MindQuestion('در ساعت دقیقاً ۳:۰۰، زاویهٔ کوچک‌تر میان عقربهٔ ساعت‌شمار و دقیقه‌شمار چند درجه است؟', ['۴۵','۶۰','۹۰','۱۸۰'], 2, 'دقیقه‌شمار روی ۱۲ و ساعت‌شمار روی ۳ است؛ فاصلهٔ آن‌ها یک‌چهارم دایره، یعنی ۹۰ درجه است.'),
+  _MindQuestion('اگر قیمت ۵ دفتر برابر ۲۰۰ هزار تومان باشد و قیمت هر دفتر یکسان باشد، قیمت ۳ دفتر چقدر است؟', ['۸۰ هزار','۱۰۰ هزار','۱۲۰ هزار','۱۵۰ هزار'], 2, 'قیمت هر دفتر ۴۰ هزار تومان است؛ سه دفتر ۱۲۰ هزار تومان می‌شود.'),
+  _MindQuestion('در یک تاس استاندارد، مجموع شماره‌های دو وجه روبه‌رو ۷ است. وجه روبه‌روی عدد ۲ کدام است؟', ['۳','۴','۵','۶'], 2, 'در تاس استاندارد، دو وجه مقابل مکمل ۷ هستند؛ ۷ منهای ۲ برابر ۵ است.'),
 ];
 class MindRoomPage extends StatelessWidget {
   const MindRoomPage({super.key, required this.onScore}); final void Function(int) onScore;
@@ -22,7 +35,7 @@ class MindRoomPage extends StatelessWidget {
 }
 class BrainArenaPage extends StatelessWidget {
   const BrainArenaPage({super.key, required this.onScore}); final void Function(int) onScore;
-  @override Widget build(BuildContext context) => _QuizExperience(title:'نبرد نخبگان', subtitle:'رقابت تمرینی محلی؛ امتیاز خودت را با حریف رایانه‌ای مقایسه کن.', opponentMode:true, onScore:onScore);
+  @override Widget build(BuildContext context) => _QuizExperience(title:'نبرد نخبگان', subtitle:'رقابت تمرینی محلی و شبیه‌سازی‌شده؛ امتیاز خودت را با حریف رایانه‌ای مقایسه کن.', opponentMode:true, onScore:onScore);
 }
 class _QuizExperience extends StatefulWidget {
   const _QuizExperience({required this.title, required this.subtitle, required this.opponentMode, required this.onScore});
@@ -34,7 +47,7 @@ class _QuizExperienceState extends State<_QuizExperience> {
   _MindQuestion get _question=>_mindQuestions[_index];
   void _answer(int choice) {
     if (_selected!=null || _finished) return;
-    setState(() { _selected=choice; if(choice==_question.answer) _score+=10; if(widget.opponentMode && _index%3!=1) _opponentScore+=10; });
+    setState(() { _selected=choice; if(choice==_question.answer) _score+=10; if(widget.opponentMode && Random().nextInt(100)<68) _opponentScore+=10; });
   }
   void _next() {
     if(_selected==null) return;
@@ -44,7 +57,7 @@ class _QuizExperienceState extends State<_QuizExperience> {
   void _restart()=>setState((){_index=0;_score=0;_opponentScore=0;_selected=null;_finished=false;_saved=false;});
   @override Widget build(BuildContext context) {
     final total=_mindQuestions.length*10;
-    return Container(color:const Color(0xFF101012),child:ListView(padding:const EdgeInsets.all(16),children:[
+    return Container(color:Colors.transparent,child:ListView(padding:const EdgeInsets.all(16),children:[
       Text(widget.title,style:const TextStyle(color:_mindGold,fontSize:24,fontWeight:FontWeight.w900)),
       const SizedBox(height:6),Text(widget.subtitle,style:const TextStyle(color:Colors.white70,height:1.6)),
       const SizedBox(height:18),
