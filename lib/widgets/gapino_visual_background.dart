@@ -80,7 +80,7 @@ class GapinoBrandSlogan extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'در لحظه زندگی کن',
+          'گپینو؛ یک هویت تازه',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: const Color(0xFFFFD978),
@@ -93,7 +93,7 @@ class GapinoBrandSlogan extends StatelessWidget {
         ),
         const SizedBox(height: 3),
         Text(
-          'Live in the Moment',
+          'GAPINO — A New Identity',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.88),
