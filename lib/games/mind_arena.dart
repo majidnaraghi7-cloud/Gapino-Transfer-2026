@@ -172,6 +172,7 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
   static const _roundCount = 5;
   int _round = 0, _score = 0, _streak = 0, _bestStreak = 0;
   int? _selected;
+  Timer? _revealTimer;
   bool _showingSequence = true, _finished = false, _saved = false;
   late List<int> _sequence;
   late List<List<int>> _choices;
@@ -193,6 +194,7 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
       sequence.map((value) => _symbols[value]).join('   ');
 
   void _prepareRound() {
+    _revealTimer?.cancel();
     _sequence = _randomSequence();
     _choices = <List<int>>[_sequence];
     while (_choices.length < 4) {
@@ -204,8 +206,9 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
     _choices.shuffle(Random());
     _selected = null;
     _showingSequence = true;
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted && !_finished && _selected == null) {
+    _revealTimer = Timer(const Duration(seconds: 3), () {
+      _revealTimer = null;
+      if (mounted && !_finished && _selected == null && _showingSequence) {
         setState(() => _showingSequence = false);
       }
     });
@@ -259,6 +262,12 @@ class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
       _saved = false;
       _prepareRound();
     });
+  }
+
+  @override
+  void dispose() {
+    _revealTimer?.cancel();
+    super.dispose();
   }
 
   @override
