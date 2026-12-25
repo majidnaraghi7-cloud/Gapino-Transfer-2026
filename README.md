@@ -142,8 +142,10 @@ The intended workflow:
 - [x] Establish Flutter project structure.
 - [x] Create core application resources.
 - [x] Develop initial game modules.
-- [ ] Expand knowledge database to 500 questions.
-- [x] Integrate 10 stages and 80 questions per game, with an endless question path after stage 10.
+- [x] Build the knowledge challenge bank with 526 entries: 46 fixed topic questions and 480 generated mental-arithmetic questions.
+- [ ] Expand the curated topic-question collection; the current 526-entry total should not be mistaken for 500 diverse general-knowledge questions.
+- [x] Add 160 logic-and-reasoning questions across 10 stages (16 per stage), shared by the Mind Room and Elite Battle round modes; each round selects 8 questions.
+- [x] Add an endless generated-question path after stage 10.
 - [ ] Complete anti-repeat history, stage-specific checkpoint summaries and remaining advanced-round mechanics.
 - [ ] Complete messaging integration.
 - [ ] Verify offline functionality.
