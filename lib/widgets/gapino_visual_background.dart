@@ -47,7 +47,20 @@ class GapinoVisualBackground extends StatelessWidget {
           ),
         ),
         Positioned.fill(
-          child: ColoredBox(color: tint.withValues(alpha: 0.20)),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0x3309090B),
+                  tint.withValues(alpha: 0.16),
+                  const Color(0x8809090B),
+                ],
+                stops: const [0.0, 0.56, 1.0],
+              ),
+            ),
+          ),
         ),
         child,
       ],

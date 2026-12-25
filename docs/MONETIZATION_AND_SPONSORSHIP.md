@@ -45,4 +45,9 @@ Keep monetization provider-neutral until a provider and business account are sel
 6. Launch sponsor campaign management after an approval workflow and reporting are available.
 
 ## Current implementation status
-This document is the product and engineering plan. It does not mean an ad network, publisher account, sponsor, backend verification service, or live campaign is connected or active.
+- The in-app Ad Center is currently a local preview/request-form demonstration. Submitting its preview does not send an order to a server.
+- The displayed time-slot multiplier is illustrative only; no approved base tariff, payment flow, or live inventory is configured.
+- No ad network, publisher account, sponsor, backend verification service, or live campaign is connected or active.
+- Gold balance and cosmetic ownership are currently stored locally in app preferences; they are not yet a server-authoritative wallet.
+
+This document is the product and engineering plan, not evidence of an active commercial integration.

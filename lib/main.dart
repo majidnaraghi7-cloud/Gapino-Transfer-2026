@@ -855,7 +855,7 @@ class GamesPage extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('اتاق ذهن | Mind Room', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('معماهای منطق، الگو، استدلال و توجه؛ با توضیح پاسخ‌ها.', style: TextStyle(color: Colors.white70, height: 1.5)),
-          SizedBox(height: 5), Text('تک‌نفره • ۴ چالش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          SizedBox(height: 5), Text('تک‌نفره • ۶ پرسش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
     PremiumCard(onTap: () => _open(context, BrainArenaPage(stage: _gameStage(GameScore.gameProgress.value['brain_arena']?.played ?? 0) + 1, onScore: (score, perfect, streak) => GameScore.recordGame('brain_arena', score, perfectRounds: perfect, bestStreak: streak)), 'نبرد نخبگان'),
@@ -864,7 +864,7 @@ class GamesPage extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('نبرد نخبگان | Brain Arena', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('چالش امتیازی با حریف تمرینی رایانه‌ای؛ دقت مهم‌تر از سرعت است.', style: TextStyle(color: Colors.white70, height: 1.5)),
-          SizedBox(height: 5), Text('تمرین رقابتی محلی • ۴ چالش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          SizedBox(height: 5), Text('تمرین رقابتی محلی • ۶ پرسش اختصاصی در هر مرحله', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
   ]);
@@ -1508,6 +1508,11 @@ class _AdCenterPageState extends State<AdCenterPage> {
     final multiplier = slots[selectedSlot]!;
     return ListView(children: [
       const PageTitle('تبلیغات گپینو', 'معرفی کسب‌وکار، خدمات، محصولات و ایده‌ها'),
+      PremiumCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.info_outline, color: gold),
+        const SizedBox(width: 10),
+        const Expanded(child: Text('این صفحه فعلاً ابزار پیش‌نمایش و محاسبهٔ نمونه است. هیچ آگهی یا سفارشی به سرور ارسال نمی‌شود و تعرفهٔ واقعی یا شبکهٔ تبلیغاتی متصل نیست.', style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12))),
+      ])),
       PremiumCard(child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1670,6 +1675,11 @@ class GoldRewardsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('گلد و جوایز', 'موجودی، امتیازها و فعالیت‌های تشویقی گپینو'),
+    PremiumCard(child: Row(children: [
+      const Icon(Icons.info_outline, color: gold),
+      const SizedBox(width: 10),
+      const Expanded(child: Text('موجودی گلد و خریدهای این نسخه روی همین دستگاه ذخیره می‌شوند؛ همگام‌سازی حساب و کیف پول سروری هنوز فعال نیست.', style: TextStyle(color: Colors.white70, height: 1.5, fontSize: 12))),
+    ])),
     PremiumCard(child: ValueListenableBuilder<int>(
       valueListenable: GameScore.coinBalance,
       builder: (_, coins, __) => Row(children: [
@@ -1823,6 +1833,11 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('تنظیمات', 'مدیریت ترجیحات برنامه'),
+    PremiumCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Icon(Icons.storage_outlined, color: gold),
+      const SizedBox(width: 10),
+      const Expanded(child: Text('تنظیمات اعلان و صدا در این نسخه فقط به‌صورت ترجیح محلی ذخیره می‌شوند؛ سرویس اعلان پوش و همگام‌سازی ابری هنوز راه‌اندازی نشده است.', style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 12))),
+    ])),
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero,
       value: notifications,
@@ -1950,6 +1965,11 @@ class ProfilePage extends StatelessWidget {
     ]),
   );
 
+  String _profileStyleTitle(String? id, {required String fallback}) {
+    final matches = _gapinoProfileStyles.where((item) => item.id == id);
+    return matches.isEmpty ? fallback : matches.first.title;
+  }
+
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
@@ -2031,7 +2051,7 @@ class ProfilePage extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.crop_square, color: Theme.of(context).colorScheme.primary),
           title: const Text('قاب فعال'),
-          subtitle: Text(frame == null ? 'بدون قاب ویژه' : _gapinoProfileStyles.firstWhere((item) => item.id == frame).title),
+          subtitle: Text(_profileStyleTitle(frame, fallback: 'بدون قاب ویژه')),
           trailing: frame == null ? null : TextButton(
             onPressed: () => GameScore.equipProfileStyle('frame', null),
             child: const Text('برداشتن'),
@@ -2044,7 +2064,7 @@ class ProfilePage extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.military_tech, color: Theme.of(context).colorScheme.primary),
           title: const Text('نشان فعال'),
-          subtitle: Text(badge == null ? 'بدون نشان ویژه' : _gapinoProfileStyles.firstWhere((item) => item.id == badge).title),
+          subtitle: Text(_profileStyleTitle(badge, fallback: 'بدون نشان ویژه')),
           trailing: badge == null ? null : TextButton(
             onPressed: () => GameScore.equipProfileStyle('badge', null),
             child: const Text('برداشتن'),
