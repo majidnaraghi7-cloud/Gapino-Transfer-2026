@@ -647,9 +647,10 @@ class DiscoveryPage extends StatelessWidget {
   );
 }
 
-const _gameMilestones = <int>[0, 1, 3, 5, 10];
+const _gameMilestones = <int>[0, 1, 3, 5, 10, 15, 20, 25, 30, 35];
 const _gameMilestoneNames = <String>[
   'تازه‌وارد', 'آغازگر', 'پیگیر', 'ماهر', 'استاد',
+  'راهبردگر', 'تحلیلگر', 'استاد بزرگ', 'فرمانده ذهن', 'اسطوره',
 ];
 
 int _gameStage(int completedRounds) {
