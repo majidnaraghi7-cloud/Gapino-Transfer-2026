@@ -88,6 +88,7 @@ class GameScore {
   static int best = 0;
   static int played = 0;
   static int coins = 120;
+  static bool coinsLoaded = false;
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final ValueNotifier<Set<String>> ownedCosmetics = ValueNotifier<Set<String>>({});
   static final ValueNotifier<String?> equippedCosmetic = ValueNotifier<String?>(null);
@@ -97,6 +98,7 @@ class GameScore {
   static Future<void> loadCoins() async {
     final prefs = await SharedPreferences.getInstance();
     coins = prefs.getInt('gapino_coins') ?? 120;
+    coinsLoaded = true;
     coinBalance.value = coins;
     unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
     ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
@@ -117,8 +119,9 @@ class GameScore {
   }
 
   static Future<String> purchaseCosmetic(String id, int price) async {
+    if (!coinsLoaded) return 'loading';
     if (ownedCosmetics.value.contains(id)) return 'owned';
-    if (_purchasingCosmetics.contains(id)) return 'pending';
+    if (_purchasingCosmetics.isNotEmpty) return 'pending';
     if (coins < price) return 'insufficient';
     _purchasingCosmetics.add(id);
     try {
@@ -1401,7 +1404,9 @@ class GoldRewardsPage extends StatelessWidget {
                     if (!context.mounted) return;
                     final message = result == 'success' ? 'آیتم به مجموعه‌ات اضافه شد.' :
                       result == 'insufficient' ? 'گلد کافی نیست؛ با فعالیت و بازی رایگان گلد جمع کن.' :
-                      result == 'owned' ? 'این آیتم قبلاً باز شده است.' : 'ذخیره‌سازی خرید انجام نشد؛ دوباره تلاش کن.';
+                      result == 'owned' ? 'این آیتم قبلاً باز شده است.' :
+                      result == 'loading' ? 'موجودی در حال بارگذاری است؛ کمی بعد دوباره تلاش کن.' :
+                      result == 'pending' ? 'یک خرید دیگر در حال ثبت است؛ کمی صبر کن.' : 'ذخیره‌سازی خرید انجام نشد؛ دوباره تلاش کن.';
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
                   },
                   child: Text('${item.price} گلد'),
