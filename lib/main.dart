@@ -2098,22 +2098,23 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
           throw Exception('duration save failed');
         }
       } catch (_) {
-        var restored = true;
-        restored = (oldTitle == null
+        final titleRestored = oldTitle == null
             ? await prefs.remove('gapino_ad_${index}_title')
-            : await prefs.setString('gapino_ad_${index}_title', oldTitle)) && restored;
-        restored = (oldDescription == null
+            : await prefs.setString('gapino_ad_${index}_title', oldTitle);
+        final descriptionRestored = oldDescription == null
             ? await prefs.remove('gapino_ad_${index}_description')
-            : await prefs.setString('gapino_ad_${index}_description', oldDescription)) && restored;
-        restored = (oldContact == null
+            : await prefs.setString('gapino_ad_${index}_description', oldDescription);
+        final contactRestored = oldContact == null
             ? await prefs.remove('gapino_ad_${index}_contact')
-            : await prefs.setString('gapino_ad_${index}_contact', oldContact)) && restored;
-        restored = (oldStatus == null
+            : await prefs.setString('gapino_ad_${index}_contact', oldContact);
+        final statusRestored = oldStatus == null
             ? await prefs.remove('gapino_ad_${index}_status')
-            : await prefs.setString('gapino_ad_${index}_status', oldStatus)) && restored;
-        restored = (oldDuration == null
+            : await prefs.setString('gapino_ad_${index}_status', oldStatus);
+        final durationRestored = oldDuration == null
             ? await prefs.remove('gapino_ad_${index}_duration')
-            : await prefs.setInt('gapino_ad_${index}_duration', oldDuration)) && restored;
+            : await prefs.setInt('gapino_ad_${index}_duration', oldDuration);
+        final restored = titleRestored && descriptionRestored &&
+            contactRestored && statusRestored && durationRestored;
         if (!restored) throw Exception('draft rollback failed');
         rethrow;
       }
