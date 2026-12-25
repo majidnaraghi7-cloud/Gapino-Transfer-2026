@@ -2308,8 +2308,93 @@ String _achievementRequirement(String id) {
   }
 }
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  String _displayName = 'عضو گپینو';
+  String _bio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
+  bool _profileLoaded = false;
+  bool _profileSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLocalProfile();
+  }
+
+  Future<void> _loadLocalProfile() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _displayName = prefs.getString('gapino_profile_display_name') ?? 'عضو گپینو';
+        _bio = prefs.getString('gapino_profile_bio') ?? 'هنوز توضیحی برای پروفایل ثبت نشده است.';
+        _profileLoaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _profileLoaded = true);
+    }
+  }
+
+  Future<void> _editLocalProfile() async {
+    final nameController = TextEditingController(text: _displayName == 'عضو گپینو' ? '' : _displayName);
+    final bioController = TextEditingController(text: _bio == 'هنوز توضیحی برای پروفایل ثبت نشده است.' ? '' : _bio);
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: panel,
+        title: const Text('ویرایش اطلاعات پروفایل', style: TextStyle(color: gold)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: nameController, maxLength: 30,
+            decoration: const InputDecoration(labelText: 'نام نمایشی', hintText: 'نامی که دیگران می‌بینند')),
+          const SizedBox(height: 8),
+          TextField(controller: bioController, maxLength: 120, maxLines: 3,
+            decoration: const InputDecoration(labelText: 'درباره من', hintText: 'چند کلمه درباره خودت')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, [
+            nameController.text.trim(), bioController.text.trim(),
+          ]), child: const Text('ذخیره')),
+        ],
+      ),
+    );
+    nameController.dispose();
+    bioController.dispose();
+    if (result == null || !mounted) return;
+    final nextName = result[0].isEmpty ? 'عضو گپینو' : result[0];
+    final nextBio = result[1].isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : result[1];
+    setState(() => _profileSaving = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final nameSaved = await prefs.setString('gapino_profile_display_name', nextName);
+      final bioSaved = await prefs.setString('gapino_profile_bio', nextBio);
+      if (!mounted) return;
+      if (!nameSaved || !bioSaved) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('ذخیرهٔ اطلاعات پروفایل کامل نشد؛ دوباره تلاش کنید.'),
+        ));
+        return;
+      }
+      setState(() {
+        _displayName = nextName;
+        _bio = nextBio;
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('ذخیرهٔ پروفایل با خطا روبه‌رو شد.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _profileSaving = false);
+    }
+  }
 
   Widget _profileItem(IconData icon, String text) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 9),
@@ -2338,6 +2423,22 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('اطلاعات پایه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+      const SizedBox(height: 6),
+      Text(_profileLoaded ? _displayName : 'در حال بارگذاری پروفایل…',
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+      const SizedBox(height: 4),
+      Text(_bio, style: const TextStyle(color: Colors.white60, fontSize: 12, height: 1.5)),
+      const SizedBox(height: 10),
+      Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
+        onPressed: !_profileLoaded || _profileSaving ? null : _editLocalProfile,
+        icon: const Icon(Icons.edit_outlined, size: 17),
+        label: Text(_profileSaving ? 'در حال ذخیره…' : 'ویرایش نام و معرفی'),
+      )),
+      const Text('این اطلاعات فعلاً فقط روی همین دستگاه ذخیره می‌شوند.',
+        style: TextStyle(color: Colors.white38, fontSize: 10)),
+    ])),
     PremiumCard(child: ValueListenableBuilder<String?>(
       valueListenable: GameScore.equippedFrame,
       builder: (context, frame, _) => ValueListenableBuilder<String?>(
@@ -2392,9 +2493,12 @@ class ProfilePage extends StatelessWidget {
                     )),
                 ]),
                 const SizedBox(height: 12),
-                const Text('پروفایل گپینو', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                Text(_displayName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
                 const SizedBox(height: 4),
                 Text(title ?? 'عضو گپینو', style: TextStyle(color: frameColor, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text(_bio, textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white60, fontSize: 11, height: 1.5)),
                 const SizedBox(height: 8),
                 Text(
                   styleLabels.isEmpty ? 'قاب و نشان دلخواهت را از فروشگاه انتخاب کن' : styleLabels,
