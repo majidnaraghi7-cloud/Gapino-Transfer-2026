@@ -94,19 +94,25 @@ class GameScore {
   static final ValueNotifier<String?> equippedCosmetic = ValueNotifier<String?>(null);
   static final ValueNotifier<String?> equippedFrame = ValueNotifier<String?>(null);
   static final ValueNotifier<String?> equippedBadge = ValueNotifier<String?>(null);
+  static final ValueNotifier<Set<String>> unlockedAchievementBadges = ValueNotifier<Set<String>>({});
   static final Set<String> _purchasingCosmetics = {};
   static final Set<String> unlockedStages = {'all|1'};
 
   static Future<void> loadCoins() async {
     final prefs = await SharedPreferences.getInstance();
     coins = prefs.getInt('gapino_coins') ?? 120;
+    total = prefs.getInt('gapino_total_score') ?? 0;
+    best = prefs.getInt('gapino_best_score') ?? 0;
+    played = prefs.getInt('gapino_games_played') ?? 0;
     coinsLoaded = true;
     coinBalance.value = coins;
     unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
     ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
+    unlockedAchievementBadges.value = (prefs.getStringList('gapino_achievement_badges') ?? const []).toSet();
     equippedCosmetic.value = prefs.getString('gapino_equipped_cosmetic');
     equippedFrame.value = prefs.getString('gapino_equipped_frame');
     equippedBadge.value = prefs.getString('gapino_equipped_badge');
+    _refreshAchievementBadges();
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
@@ -178,13 +184,38 @@ class GameScore {
     }
   }
 
+  static void _refreshAchievementBadges() {
+    final unlocked = <String>{
+      if (played >= 1) 'badge_focus',
+      if (best >= 100) 'badge_logic',
+      if (played >= 5) 'badge_streak',
+      if (total >= 500) 'badge_star',
+    };
+    final newlyOwned = {...ownedCosmetics.value, ...unlocked};
+    unlockedAchievementBadges.value = unlocked;
+    if (newlyOwned.length != ownedCosmetics.value.length) {
+      ownedCosmetics.value = newlyOwned;
+    }
+  }
+
+  static Future<void> _saveProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('gapino_coins', coins);
+    await prefs.setInt('gapino_total_score', total);
+    await prefs.setInt('gapino_best_score', best);
+    await prefs.setInt('gapino_games_played', played);
+    await prefs.setStringList('gapino_owned_cosmetics', ownedCosmetics.value.toList());
+    await prefs.setStringList('gapino_achievement_badges', unlockedAchievementBadges.value.toList());
+  }
+
   static void add(int points) {
     total += points;
     played++;
     if (total > best) best = total;
     coins += max(1, points ~/ 10);
     coinBalance.value = coins;
-    SharedPreferences.getInstance().then((prefs) => prefs.setInt('gapino_coins', coins));
+    _refreshAchievementBadges();
+    _saveProgress();
   }
 }
 
@@ -1643,6 +1674,16 @@ class _ThemesPageState extends State<ThemesPage> {
   ]);
 }
 
+String _achievementRequirement(String id) {
+  switch (id) {
+    case 'badge_focus': return 'با پایان اولین بازی';
+    case 'badge_logic': return 'با ثبت رکورد ۱۰۰ امتیاز';
+    case 'badge_streak': return 'با انجام ۵ بازی';
+    case 'badge_star': return 'با رسیدن امتیاز کل به ۵۰۰';
+    default: return 'با پیشرفت در بازی‌ها';
+  }
+}
+
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
@@ -1783,6 +1824,37 @@ class ProfilePage extends StatelessWidget {
             onPressed: () => GameScore.equipCosmetic(null),
             child: const Text('برداشتن'),
           ),
+        ]);
+      },
+    )),
+    PremiumCard(child: ValueListenableBuilder<Set<String>>(
+      valueListenable: GameScore.unlockedAchievementBadges,
+      builder: (context, unlocked, _) {
+        final achievementItems = _gapinoProfileStyles.where((item) => item.id.startsWith('badge_')).toList();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('نشان‌های دستاورد', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+          const SizedBox(height: 5),
+          const Text('این نشان‌ها با پیشرفت واقعی در بازی‌ها آزاد می‌شوند و خریدنی نیستند.', style: TextStyle(color: Colors.white60, height: 1.5, fontSize: 12)),
+          const SizedBox(height: 10),
+          ...achievementItems.map((item) {
+            final earned = unlocked.contains(item.id);
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: earned ? gold.withValues(alpha: 0.18) : Colors.white10,
+                  child: Icon(item.icon, size: 18, color: earned ? gold : Colors.white30),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(item.title, style: TextStyle(color: earned ? Colors.white : Colors.white60, fontWeight: FontWeight.w600)),
+                  Text(_achievementRequirement(item.id), style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                ])),
+                Icon(earned ? Icons.verified : Icons.lock_outline, color: earned ? gold : Colors.white30, size: 19),
+              ]),
+            );
+          }),
         ]);
       },
     )),
