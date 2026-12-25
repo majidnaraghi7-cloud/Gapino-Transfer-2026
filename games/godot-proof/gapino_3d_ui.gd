@@ -214,8 +214,38 @@ func _navigation() -> void:
   _button(Vector3(x, -4.25, 0.6), Vector2(0.98, 0.55), nav[i][0], "page:" + str(nav[i][1]), color, 0.13)
 
 func _brand_emblem(pos: Vector3, scale_value: float) -> void:
- _text(pos, "G", 1.05 * scale_value, RED, true)
- _text(pos + Vector3(0, 0.52 * scale_value, 0.08), "♛", 0.35 * scale_value, GOLD, true)
+ # The mark is built from actual meshes so the crown does not depend on
+ # platform-specific text glyph coverage.
+ _text(pos + Vector3(0, -0.02 * scale_value, 0), "G", 1.05 * scale_value, RED, true)
+ var crown_y := pos.y + 0.53 * scale_value
+ var crown_z := pos.z + 0.13 * scale_value
+ var crown_base := MeshInstance3D.new()
+ var base_mesh := BoxMesh.new()
+ base_mesh.size = Vector3(0.82 * scale_value, 0.13 * scale_value, 0.16 * scale_value)
+ crown_base.mesh = base_mesh
+ crown_base.position = Vector3(pos.x, crown_y, crown_z)
+ crown_base.material_override = _material(GOLD, 0.88, 0.18)
+ ui_root.add_child(crown_base)
+ for i in range(5):
+  var spike := MeshInstance3D.new()
+  var spike_mesh := CylinderMesh.new()
+  spike_mesh.top_radius = 0.015 * scale_value
+  spike_mesh.bottom_radius = 0.105 * scale_value
+  spike_mesh.height = 0.34 * scale_value
+  spike_mesh.radial_segments = 5
+  spike.mesh = spike_mesh
+  spike.position = Vector3(pos.x + (-0.34 + float(i) * 0.17) * scale_value,
+   crown_y + 0.19 * scale_value, crown_z)
+  spike.material_override = _material(GOLD.lightened(0.08), 0.9, 0.16)
+  ui_root.add_child(spike)
+ var jewel := MeshInstance3D.new()
+ var jewel_mesh := SphereMesh.new()
+ jewel_mesh.radius = 0.075 * scale_value
+ jewel_mesh.height = 0.12 * scale_value
+ jewel.mesh = jewel_mesh
+ jewel.position = Vector3(pos.x, crown_y - 0.01 * scale_value, crown_z + 0.095 * scale_value)
+ jewel.material_override = _material(RED, 0.72, 0.16)
+ ui_root.add_child(jewel)
  _panel(pos + Vector3(0, -0.58 * scale_value, -0.05), Vector2(1.6 * scale_value, 0.055), GOLD, 0.04)
 
 func _card(pos: Vector3, size: Vector2, color: Color, edge: Color) -> void:
