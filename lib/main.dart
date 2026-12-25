@@ -2011,6 +2011,8 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
   final statuses = List<String>.filled(5, 'پیش‌نویس');
   final durations = List<int>.filled(5, 24);
   bool _loaded = false;
+  bool _loadingDrafts = false;
+  bool _loadDraftFailed = false;
   bool _savingDraft = false;
   static const slots = ['خانه', 'کشف', 'گلد و جوایز', 'پیام‌رسانی', 'YOU & ME'];
 
@@ -2021,43 +2023,99 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
   }
 
   Future<void> _loadDrafts() async {
+    if (_loadingDrafts || _savingDraft) return;
+    setState(() {
+      _loadingDrafts = true;
+      _loaded = false;
+      _loadDraftFailed = false;
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
+      final loadedTitles = <String>[];
+      final loadedDescriptions = <String>[];
+      final loadedContacts = <String>[];
+      final loadedStatuses = <String>[];
+      final loadedDurations = <int>[];
+      for (var i = 0; i < 5; i++) {
+        loadedTitles.add(prefs.getString('gapino_ad_${i}_title') ?? '');
+        loadedDescriptions.add(prefs.getString('gapino_ad_${i}_description') ?? '');
+        loadedContacts.add(prefs.getString('gapino_ad_${i}_contact') ?? '');
+        final savedStatus = prefs.getString('gapino_ad_${i}_status') ?? 'پیش‌نویس';
+        loadedStatuses.add(savedStatus == 'آمادهٔ بازبینی' ? 'ذخیره‌شده محلی' : savedStatus);
+        final duration = prefs.getInt('gapino_ad_${i}_duration') ?? 24;
+        loadedDurations.add([6, 12, 24, 48, 72].contains(duration) ? duration : 24);
+      }
       if (!mounted) return;
       setState(() {
         for (var i = 0; i < 5; i++) {
-          titles[i].text = prefs.getString('gapino_ad_${i}_title') ?? '';
-          descriptions[i].text = prefs.getString('gapino_ad_${i}_description') ?? '';
-          contacts[i].text = prefs.getString('gapino_ad_${i}_contact') ?? '';
-          final savedStatus = prefs.getString('gapino_ad_${i}_status') ?? 'پیش‌نویس';
-          statuses[i] = savedStatus == 'آمادهٔ بازبینی' ? 'ذخیره‌شده محلی' : savedStatus;
-          durations[i] = prefs.getInt('gapino_ad_${i}_duration') ?? 24;
+          titles[i].text = loadedTitles[i];
+          descriptions[i].text = loadedDescriptions[i];
+          contacts[i].text = loadedContacts[i];
+          statuses[i] = loadedStatuses[i];
+          durations[i] = loadedDurations[i];
         }
         _loaded = true;
+        _loadDraftFailed = false;
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loaded = true);
+      setState(() {
+        _loaded = false;
+        _loadDraftFailed = true;
+      });
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('بارگذاری پیش‌نویس‌های تبلیغات انجام نشد؛ دوباره صفحه را بازبینی کنید.'),
+        content: Text('بارگذاری پیش‌نویس‌های تبلیغات انجام نشد؛ ذخیره تا تلاش دوباره غیرفعال است.'),
       ));
+    } finally {
+      if (mounted) setState(() => _loadingDrafts = false);
     }
   }
 
   Future<void> _saveDraft(int index) async {
-    if (_savingDraft || !_loaded) return;
+    if (_savingDraft || !_loaded || index < 0 || index >= 5) return;
     setState(() => _savingDraft = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final results = await Future.wait([
-        prefs.setString('gapino_ad_${index}_title', titles[index].text.trim()),
-        prefs.setString('gapino_ad_${index}_description', descriptions[index].text.trim()),
-        prefs.setString('gapino_ad_${index}_contact', contacts[index].text.trim()),
-        prefs.setString('gapino_ad_${index}_status', 'ذخیره‌شده محلی'),
-        prefs.setInt('gapino_ad_${index}_duration', durations[index]),
-      ]);
-      if (results.any((saved) => !saved)) {
-        throw Exception('draft preferences were not saved');
+      final oldTitle = prefs.getString('gapino_ad_${index}_title');
+      final oldDescription = prefs.getString('gapino_ad_${index}_description');
+      final oldContact = prefs.getString('gapino_ad_${index}_contact');
+      final oldStatus = prefs.getString('gapino_ad_${index}_status');
+      final oldDuration = prefs.getInt('gapino_ad_${index}_duration');
+      try {
+        if (!await prefs.setString('gapino_ad_${index}_title', titles[index].text.trim())) {
+          throw Exception('title save failed');
+        }
+        if (!await prefs.setString('gapino_ad_${index}_description', descriptions[index].text.trim())) {
+          throw Exception('description save failed');
+        }
+        if (!await prefs.setString('gapino_ad_${index}_contact', contacts[index].text.trim())) {
+          throw Exception('contact save failed');
+        }
+        if (!await prefs.setString('gapino_ad_${index}_status', 'ذخیره‌شده محلی')) {
+          throw Exception('status save failed');
+        }
+        if (!await prefs.setInt('gapino_ad_${index}_duration', durations[index])) {
+          throw Exception('duration save failed');
+        }
+      } catch (_) {
+        var restored = true;
+        restored = (oldTitle == null
+            ? await prefs.remove('gapino_ad_${index}_title')
+            : await prefs.setString('gapino_ad_${index}_title', oldTitle)) && restored;
+        restored = (oldDescription == null
+            ? await prefs.remove('gapino_ad_${index}_description')
+            : await prefs.setString('gapino_ad_${index}_description', oldDescription)) && restored;
+        restored = (oldContact == null
+            ? await prefs.remove('gapino_ad_${index}_contact')
+            : await prefs.setString('gapino_ad_${index}_contact', oldContact)) && restored;
+        restored = (oldStatus == null
+            ? await prefs.remove('gapino_ad_${index}_status')
+            : await prefs.setString('gapino_ad_${index}_status', oldStatus)) && restored;
+        restored = (oldDuration == null
+            ? await prefs.remove('gapino_ad_${index}_duration')
+            : await prefs.setInt('gapino_ad_${index}_duration', oldDuration)) && restored;
+        if (!restored) throw Exception('draft rollback failed');
+        rethrow;
       }
       if (!mounted) return;
       setState(() => statuses[index] = 'ذخیره‌شده محلی');
@@ -2067,7 +2125,7 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('ذخیرهٔ پیش‌نویس انجام نشد؛ اطلاعات قبلی وضعیت ذخیره را حفظ می‌کنند.'),
+          content: Text('ذخیرهٔ پیش‌نویس کامل نشد؛ مقادیر قبلی حفظ یا برای بازیابی گزارش شدند.'),
         ));
       }
     } finally {
@@ -2099,6 +2157,20 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
           style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 12)),
       ]),
     ])),
+    if (_loadDraftFailed)
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: PremiumCard(child: Row(children: [
+          const Expanded(child: Text(
+            'پیش‌نویس‌ها بارگذاری نشدند؛ برای جلوگیری از بازنویسی اطلاعات قبلی، ذخیره غیرفعال است.',
+            style: TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.5),
+          )),
+          TextButton(
+            onPressed: _loadingDrafts ? null : _loadDrafts,
+            child: Text(_loadingDrafts ? 'در حال بارگذاری…' : 'تلاش دوباره'),
+          ),
+        ])),
+      ),
     Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TabBar(
       controller: _tabs, isScrollable: true, indicatorColor: gold, labelColor: gold,
       unselectedLabelColor: Colors.white60,
@@ -2126,14 +2198,19 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
           ),
           const SizedBox(height: 14),
           SizedBox(width: double.infinity, child: FilledButton.icon(
-            onPressed: !_loaded || _savingDraft ? null : () {
+            onPressed: !_loaded || _loadingDrafts || _loadDraftFailed || _savingDraft ? null : () {
               if (titles[i].text.trim().isEmpty || descriptions[i].text.trim().isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و شرح آگهی را وارد کنید.')));
                 return;
               }
               _saveDraft(i);
             },
-            icon: Icon(_savingDraft ? Icons.hourglass_top : Icons.save_outlined), label: Text(!_loaded ? 'در حال بارگذاری پیش‌نویس‌ها' : _savingDraft ? 'در حال ذخیره…' : 'ذخیره پیش‌نویس'),
+            icon: Icon(_savingDraft || _loadingDrafts ? Icons.hourglass_top : Icons.save_outlined),
+            label: Text(
+              _loadingDrafts ? 'در حال بارگذاری پیش‌نویس‌ها'
+                  : _loadDraftFailed ? 'بارگذاری ناموفق'
+                      : _savingDraft ? 'در حال ذخیره…' : 'ذخیره پیش‌نویس',
+            ),
           )),
         ],
       )));
