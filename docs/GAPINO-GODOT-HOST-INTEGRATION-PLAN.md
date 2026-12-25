@@ -37,3 +37,27 @@ The existing bridge is game-specific and the Flutter app still boots into `HomeP
 The native `onBackPressed()` handler also treats every fragment tagged `gapino_godot` as a game session and reports `gameExited`. Reusing that fragment tag for a persistent home surface would incorrectly complete the game-exit flow. A correct integration must first separate app-shell lifecycle from game-session lifecycle, define how Flutter-owned service pages temporarily take focus, and preserve the Godot scene/theme state when returning. Do not paper over this with a broad channel or by routing the marketplace to an unrelated page.
 
 The next implementation step is a dedicated app-shell host state machine (distinct from the existing game launch/result state machine), followed by a typed, allowlisted UI-action bridge and a verified return path. The current repository inspection does not establish a safe implementation of that state machine yet; no bridge should be claimed until Kotlin, Dart, and GDScript agree and are validated together.
+
+## Current Godot UI source review — 2026-12-25
+
+The six page builders and four palette definitions are present in `games/godot-proof/gapino_3d_ui.gd`. The current implementation is a meaningful 3D UI shell, but it is not yet a complete match to the binding reference.
+
+| Reference requirement | Current source evidence | Remaining gap |
+|---|---|---|
+| Home night-city scene and founder identity | Procedural building silhouettes, gold platform, crowned G, creator card | No verified founder portrait asset; gold light trails are not yet represented as a rich scene element; quick actions still lead to pending service notices for some destinations |
+| Games | Two dedicated cards and simple 3D car / mystery-case artwork | Cards are still geometric illustrations rather than rich finished game art; launch action is explicitly pending from this Godot UI |
+| Gold & Rewards | Treasure chest, wallet entry, three offer cards | Wallet balance, coin top-up, offers, and daily reward are not connected to the real account/API flow |
+| Profile | Creator identity, three stat tiles, maker biography | Stats are placeholders; user/account profile and portrait are not bound to the authenticated account |
+| Settings | Notifications, theme, sound, language, privacy, About rows | Theme and two local preferences persist in Godot config; language and privacy remain pending; settings are not yet synchronized with Flutter preferences |
+| Themes | Four preview cards and selected-state indicator | Selection persists locally in Godot; cross-runtime synchronization with Flutter has not been implemented |
+
+### Visual constraints to preserve
+
+- The Persian UI continues to use `Label3D`; do not switch Persian labels to `TextMesh` extrusion without verifying correct shaping and glyph order.
+- The current raised-card helper builds multiple physical mesh layers. Retain this actual geometry when refining the cards; do not replace it with a flat panel and shadow.
+- The English crowned GAPINO identity uses extruded `TextMesh` geometry in the page header; keep the exact Latin creator name unchanged.
+- No ratings, wallet values, profile statistics, purchase status, or rewards should be invented to fill visual gaps.
+
+### Next safe visual work
+
+Refine each page against its own reference composition using existing 3D primitives and truthful empty/pending states. Prioritize richer Games card composition and a clearer Gold wallet/reward hierarchy, then verify the Persian text path and portrait-safe layout in a real runtime when build authorization is available. These are source-review findings only; no visual runtime comparison has been performed.
