@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// Shared visual layer for Gapino pages.
-/// The image is optional until the binary asset is committed and declared
-/// in pubspec.yaml. A branded gradient remains as a safe fallback.
+/// The optimized image is registered in pubspec.yaml. A branded gradient
+/// remains as a safe fallback if the asset cannot be loaded.
 class GapinoVisualBackground extends StatelessWidget {
   const GapinoVisualBackground({
     super.key,
