@@ -305,7 +305,7 @@ List<_MindQuestion> _generateEndlessQuestions({
        'بعضی اعضای آلفا حتماً در گاما هستند', 'رابطهٔ آلفا و گاما مشخص نیست'],
       0,
       'اعضای آلفا زیرمجموعهٔ بتا هستند و بتا با گاما اشتراک ندارد؛ بنابراین آلفا نیز با گاما اشتراک ندارد.',
-      stage));
+      stage: stage));
   } else {
     final wins = 3 + random.nextInt(5) + level;
     final draws = 1 + random.nextInt(4);
