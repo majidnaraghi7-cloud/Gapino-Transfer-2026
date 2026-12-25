@@ -390,11 +390,14 @@ void main() {
     );
     await ApiService.instance.restore();
 
-    // The form is a scroll-controlled bottom sheet; after entering text
-    // and changing the active account, its submit action may be below the
-    // visible viewport. Bring it into view before tapping.
+    // The scroll-controlled modal owns a nested scrollable. Scroll that
+    // modal until its submit action is actually inside the viewport.
     final saveDraftButton = find.text('ذخیره پیش‌نویس');
-    await tester.ensureVisible(saveDraftButton);
+    await tester.scrollUntilVisible(
+      saveDraftButton,
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pump();
     await tester.tap(saveDraftButton);
     // GapinoAtmosphere includes a repeating visual animation, so
