@@ -80,3 +80,11 @@ The Kotlin and Dart allowlists agree on the cross-runtime destinations plus `abo
 - Normalized the recently added rim-light block indentation in the six-screen shell to match the surrounding GDScript file style. This is a source consistency correction only; no parser or runtime result is inferred from it.
 - Static follow-up re-fetch confirmed both game scripts and the shell still reference the bundled font paths, and all targeted Speed Race labels/buttons have font overrides.
 - Persian shaping, bidirectional ordering, line wrapping, touch-target fit, Android rendering, and runtime stability remain pending Godot/physical-device validation. No APK, CI, emulator, or device test was run in this pass.
+
+## Speed Race interaction and touch-layout review
+
+- Corrected swipe direction parity: horizontal swipes now map to the same lane direction for Android screen-touch and desktop mouse drag input.
+- Replaced the fixed 36 px gesture threshold with a viewport-relative threshold clamped to 24–64 px, so gesture recognition scales more consistently across phone widths.
+- Reworked the bottom control row using a shared responsive scale. The left steering pair and right accelerate/brake/pause group are laid out as a single measured row; button dimensions and font sizes scale together, and the start button is centered using the current viewport width.
+- Source review of Mystery Case confirmed that interview prompts remain evidence-gated, repeated answers are disabled, the verdict remains blocked until all six clues and six interview prompts are recorded, and a submitted verdict cannot be submitted again. No change was required in that flow during this pass.
+- These are source-level corrections/reviews only. No Godot parser, runtime, emulator, Android device, APK build, or CI execution was performed. Actual safe-area fit, gesture feel, Persian rendering, and collision behavior still require device validation.
