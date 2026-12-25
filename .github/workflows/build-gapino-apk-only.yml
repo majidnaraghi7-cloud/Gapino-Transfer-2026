@@ -34,8 +34,8 @@ jobs:
           fi
       - name: Install dependencies
         run: flutter pub get
-      - name: Generate launcher icons
-        run: dart run flutter_launcher_icons
+      # Launcher icon generation is deferred: the current PNG is not decodable
+      # by flutter_launcher_icons. Keep the build path independent of that asset.
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
