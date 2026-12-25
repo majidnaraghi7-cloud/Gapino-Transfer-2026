@@ -135,6 +135,8 @@ class _QuizExperienceState extends State<_QuizExperience> {
       Text('مرحله ${widget.stage}: ${_stageNames[widget.stage-1]}',style:TextStyle(color:accent,fontWeight:FontWeight.bold)),
       const SizedBox(height:5),Text(_stageDescriptions[widget.stage-1],style:const TextStyle(color:Colors.white70,height:1.6)),
       const SizedBox(height:4),Text(widget.subtitle,style:const TextStyle(color:Colors.white54,height:1.5,fontSize:12)),
+      const SizedBox(height:8),
+      Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:Colors.green.withValues(alpha:.10),borderRadius:BorderRadius.circular(10),border:Border.all(color:Colors.greenAccent.withValues(alpha:.25))),child:const Row(children:[Icon(Icons.check_circle_outline,color:Colors.greenAccent,size:17),SizedBox(width:8),Expanded(child:Text('ورود و پاسخ‌گویی رایگان است؛ هیچ سکه‌ای برای این دور کسر نمی‌شود.',style:TextStyle(color:Colors.white70,fontSize:12,height:1.5))) ])),
       const SizedBox(height:18),
       if(!_finished)...[
         LinearProgressIndicator(value:(_index+1)/_roundQuestions.length,color:accent,backgroundColor:Colors.white12),
