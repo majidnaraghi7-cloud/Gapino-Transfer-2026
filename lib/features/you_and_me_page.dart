@@ -111,11 +111,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           Row(children: [
             const Icon(Icons.people_alt_outlined, color: _gold, size: 14),
             const SizedBox(width: 4),
-            Text('${person.followers} دنبال‌کننده', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+            Text('نمونه: ${person.followers} دنبال‌کننده', style: const TextStyle(color: Colors.white60, fontSize: 10)),
             const SizedBox(width: 10),
             const Icon(Icons.person_add_alt_1, color: _gold, size: 13),
             const SizedBox(width: 3),
-            Text('${person.following} دنبال‌شونده', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+            Text('نمونه: ${person.following} دنبال‌شونده', style: const TextStyle(color: Colors.white60, fontSize: 10)),
           ]),
           const SizedBox(height: 8),
           Row(children: [
