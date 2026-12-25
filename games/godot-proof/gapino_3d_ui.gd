@@ -202,7 +202,11 @@ func _themes_page() -> void:
  for i in range(4):
   var x := -1.45 + float(i % 2) * 2.9
   var y := 1.65 - float(i / 2) * 1.55
-  _button(Vector3(x, y, 0.45), Vector2(2.55, 1.15), str(themes[i][0]), "theme:" + str(i), themes[i][1], 0.2)
+  _card(Vector3(x, y, 0.45), Vector2(2.65, 1.22), Color("#17131a"), themes[i][1])
+  _panel(Vector3(x, y + 0.25, 0.62), Vector2(2.05, 0.16), themes[i][1], 0.06)
+  _panel(Vector3(x - 0.62, y + 0.25, 0.68), Vector2(0.42, 0.16), Color("#fff4df"), 0.035)
+  _panel(Vector3(x + 0.62, y + 0.25, 0.68), Vector2(0.42, 0.16), Color("#e51b32"), 0.035)
+  _button(Vector3(x, y - 0.16, 0.72), Vector2(2.15, 0.48), str(themes[i][0]), "theme:" + str(i), themes[i][1], 0.2)
   if i == selected_theme:
    _text(Vector3(x, y - 0.34, 0.58), "✓ فعال", 0.15, GOLD, true)
  _text(Vector3(0, -0.45, 0.4), "تم فعال: " + str(["طلایی", "صورتی", "قرمز", "نارنجی"][selected_theme]), 0.14, GOLD)
