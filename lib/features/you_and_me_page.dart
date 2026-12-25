@@ -15,6 +15,7 @@ class YouAndMePage extends StatefulWidget {
 class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final Set<String> _following = {};
+  final List<String> _localStories = [];
   bool _savingFollowChanges = false;
   String _myDisplayName = 'عضو گپینو';
   String _myBio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
@@ -36,6 +37,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         _following
           ..clear()
           ..addAll(prefs.getStringList('gapino_you_me_following') ?? const []);
+        _localStories
+          ..clear()
+          ..addAll(prefs.getStringList('gapino_local_stories') ?? const []);
         final savedName = prefs.getString('gapino_profile_display_name') ?? '';
         final savedBio = prefs.getString('gapino_profile_bio') ?? '';
         _myDisplayName = savedName.trim().isEmpty || savedName == 'عضو گپینو'
@@ -82,6 +86,44 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       }
     } finally {
       if (mounted) setState(() => _savingLivePreferences.remove(key));
+    }
+  }
+
+  Future<void> _createLocalStory() async {
+    final controller = TextEditingController();
+    final story = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF21191E),
+        title: const Text('استوری متنی تازه', style: TextStyle(color: _gold)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 240,
+          maxLines: 4,
+          decoration: const InputDecoration(hintText: 'چه چیزی می‌خواهی با خودت ثبت کنی؟'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('ذخیرهٔ محلی')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || story == null || story.trim().isEmpty) return;
+    final next = <String>[story.trim(), ..._localStories].take(30).toList();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setStringList('gapino_local_stories', next);
+      if (!saved) throw Exception('local story was not saved');
+      if (mounted) setState(() { _localStories..clear()..addAll(next); });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('استوری متنی فقط روی همین دستگاه ذخیره شد؛ هنوز منتشر نشده است.'),
+      ));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('ذخیرهٔ استوری انجام نشد؛ دوباره تلاش کن.'),
+      ));
     }
   }
 
@@ -142,6 +184,10 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     child: InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () {
+        if (add) {
+          _createLocalStory();
+          return;
+        }
         showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -165,6 +211,10 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 Text(add ? 'ایجاد استوری' : 'پیش‌نمایش استوری',
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
+                if (!add && _localStories.contains(label))
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Text(label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.6))),
                 const Padding(padding: EdgeInsets.symmetric(horizontal: 18),
                   child: Text('نمایش و انتشار استوری پس از اتصال سرویس اجتماعی فعال می‌شود. ارسال و انتشار فیلم در گپینو غیرفعال است.',
                     textAlign: TextAlign.center,
@@ -323,6 +373,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           _story('آرمان‌نگر', const Color(0xFF5BA9D1)),
           _story('ماه‌چهر', const Color(0xFFB28AE8)),
           _story('باشگاه دانایی', const Color(0xFFD6AD55)),
+          ..._localStories.map((story) => _story(story, _gold)),
         ])),
         const SizedBox(height: 12),
         Container(
