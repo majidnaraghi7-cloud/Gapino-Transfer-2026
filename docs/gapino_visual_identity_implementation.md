@@ -30,11 +30,12 @@ The generated background package is prepared separately as `gapino_visual_packag
 - `assets/gapino_home_background.webp` (optimized mobile background)
 - `assets/gapino_home_background_source.png` (full-resolution source)
 
-The optimized background WebP is now committed at `assets/gapino_home_background.webp` and registered in `pubspec.yaml`. The existing root-level `gapino_logo_full.png` is also registered and referenced by the Home header. The background file is a compact first-pass mobile asset; replace it with a higher-resolution optimized export before release if visual inspection shows softness on larger screens.
+The optimized background WebP is now committed at `assets/gapino_home_background.webp` and registered in `pubspec.yaml`. The user-approved logo image is committed as `gapino_logo_official.jpg`; the Home header and Flutter launcher-icon generator both use this exact same asset. The previous mismatched `gapino_logo_full.png` asset is retired. The background file is a compact first-pass mobile asset; replace it with a higher-resolution optimized export before release if visual inspection shows softness on larger screens.
 
 ## Acceptance checklist
-- [ ] Visually confirm that the existing `gapino_logo_full.png` exactly matches the latest user-supplied official logo; replace it if it does not.
-- [ ] Generate and verify the Android launcher icon from the official logo during the final Android build stage.
+- [x] Replace the mismatched legacy logo with the exact user-provided crown, ruby G, GAPINO wordmark, and maker-name artwork.
+- [x] Point the Home header and launcher-icon generator to the same official logo source.
+- [ ] Generate and visually verify Android launcher mipmap icons during the final Android build stage.
 - [x] Add the compact background asset to the repository and `pubspec.yaml`.
 - [x] Integrate the shared background behind all six primary tabs.
 - [x] Keep existing 3D menus/cards and interactive controls in place.
@@ -43,4 +44,4 @@ The optimized background WebP is now committed at `assets/gapino_home_background
 - [ ] Verify contrast at three screen sizes and in all four themes.
 - [ ] Run final APK build and integration checks only at the end of development.
 
-No APK build, icon generation, or runtime test has been performed as part of this visual integration.
+The official logo asset and launcher-icon generation configuration are committed. The generated Android mipmap icons will be produced by the existing build workflow; no APK build or runtime test has been run in this development step.
