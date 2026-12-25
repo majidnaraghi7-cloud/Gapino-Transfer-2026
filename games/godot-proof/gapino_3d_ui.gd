@@ -519,8 +519,11 @@ func _unhandled_input(event: InputEvent) -> void:
   _activate(str(collider.get_meta("action", "")))
 
 func _show_notice(heading: String, message: String) -> void:
- _text(Vector3(0, -2.0, 0.8), heading, 0.18, GOLD)
- _text(Vector3(0, -2.35, 0.8), message, 0.11, WHITE)
+ # Focus pending destinations in a 3D dialog instead of stacking loose text.
+ _card(Vector3(0, -0.05, 1.15), Vector2(5.8, 1.85), Color("#211b20"), GOLD)
+ _text(Vector3(0, 0.38, 1.52), heading, 0.22, GOLD, true)
+ _text(Vector3(0, -0.08, 1.52), message, 0.125, WHITE)
+ _button(Vector3(0, -0.62, 1.55), Vector2(1.75, 0.42), "متوجه شدم", "notice_dismiss", GOLD, 0.15)
 
 func _dispatch_ui_action(action: String) -> void:
  if not Engine.has_singleton("GapinoHostPlugin"):
@@ -533,7 +536,9 @@ func _dispatch_ui_action(action: String) -> void:
  bridge.dispatchUiAction(action)
 
 func _activate(action: String) -> void:
- if action.begins_with("page:"):
+ if action == "notice_dismiss":
+  _show_page(current_page)
+ elif action.begins_with("page:"):
   _show_page(action.trim_prefix("page:"))
  elif action.begins_with("theme:"):
   var requested_theme := int(action.trim_prefix("theme:"))
