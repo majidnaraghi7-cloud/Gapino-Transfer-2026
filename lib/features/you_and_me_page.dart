@@ -244,6 +244,12 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('متن استوری نمی‌تواند خالی باشد.')));
         return;
       }
+      if (edited != story && next.contains(edited)) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('این متن در استوری‌های محلی دیگر وجود دارد.'),
+        ));
+        return;
+      }
       next[index] = edited;
     }
     try {
