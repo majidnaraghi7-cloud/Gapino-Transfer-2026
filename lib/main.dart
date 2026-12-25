@@ -414,7 +414,14 @@ class _HomePageState extends State<HomePage> {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('GAPINO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('GAPINO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, height: 1.05)),
+            Text('Majid Naraghizadeh', style: TextStyle(color: gold, fontSize: 9, height: 1.2, letterSpacing: 0.2)),
+          ],
+        ),
         backgroundColor: panel.withValues(alpha: .92),
         actions: [Builder(builder: (context) => IconButton(
           tooltip: 'منوی بیشتر',
@@ -428,7 +435,7 @@ class _HomePageState extends State<HomePage> {
           const ListTile(
             leading: Icon(Icons.diamond, color: gold, size: 30),
             title: Text('GAPINO', style: TextStyle(color: gold, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-            subtitle: Text('منوی خدمات و مدیریت', style: TextStyle(color: Colors.white60)),
+            subtitle: Text('منوی خدمات و مدیریت  •  Majid Naraghizadeh', style: TextStyle(color: Colors.white60, fontSize: 10)),
           ),
           const Divider(color: Colors.white12),
           ListTile(leading: const Icon(Icons.favorite, color: gold), title: const Text('YOU & ME'),
@@ -531,6 +538,9 @@ class PageTitle extends StatelessWidget {
             color: Colors.white.withValues(alpha: 0.55),
           )),
         ]),
+        const SizedBox(height: 4),
+        const Text('Majid Naraghizadeh  •  Founder & Creator',
+          style: TextStyle(color: Colors.white54, fontSize: 9, letterSpacing: 0.25)),
         const SizedBox(height: 7),
         Text(title, style: TextStyle(
           fontSize: 25, height: 1.2, fontWeight: FontWeight.w900,
@@ -542,7 +552,9 @@ class PageTitle extends StatelessWidget {
           color: Colors.white.withValues(alpha: 0.68), height: 1.55, fontSize: 12,
         )),
         const SizedBox(height: 9),
-        const Center(child: GapinoBrandSlogan(compact: true)),
+        const Center(child: Text('گپینو؛ جایی برای گفتگو، یادگیری و رشد',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: gold, fontSize: 11, fontWeight: FontWeight.w700))),
       ],
     ),
   );
