@@ -269,21 +269,24 @@ func _gem_icon(pos: Vector3, tint: Color) -> void:
  ui_root.add_child(gem)
 
 func _profile_page() -> void:
- _brand_emblem(Vector3(0, 2.25, 0.55), 0.8)
- _text(Vector3(0, 1.25, 0.42), "Majid Naraghizadeh", 0.25, WHITE, true)
- _text(Vector3(0, 0.87, 0.42), "پژوهشگر  •  مدرس  •  سازنده گپینو", 0.16, GOLD)
+ _card(Vector3(0, 1.35, 0), Vector2(5.85, 1.55), Color("#21151b"), GOLD)
+ _brand_emblem(Vector3(-2.05, 1.42, 0.62), 0.66)
+ _text(Vector3(0.55, 1.62, 0.52), "Majid Naraghizadeh", 0.22, WHITE, true)
+ _text(Vector3(0.55, 1.20, 0.52), "پژوهشگر  •  مدرس  •  سازنده گپینو", 0.14, GOLD)
  var stat_labels := [["امتیاز", "—"], ["دستاورد", "—"], ["عضویت گلد", "—"]]
  for i in range(3):
   var x := -1.92 + float(i) * 1.92
-  _card(Vector3(x, 0.05, 0), Vector2(1.68, 0.82), Color("#21151b"), [RED, GOLD, PINK][i])
-  _text(Vector3(x, 0.19, 0.45), stat_labels[i][0], 0.13, WHITE)
-  _text(Vector3(x, -0.10, 0.45), stat_labels[i][1], 0.20, [RED, GOLD, PINK][i], true)
- _card(Vector3(0, -0.88, 0), Vector2(5.7, 0.78), Color("#21151b"), RED)
- _text(Vector3(0, -0.68, 0.45), "معرفی سازنده", 0.17, GOLD, true)
- _text(Vector3(0, -0.98, 0.45), "پژوهشگر روان‌شناسی بالینی و علوم اعصاب", 0.13, WHITE)
- _text(Vector3(0, -1.22, 0.45), "مدرس زبان انگلیسی  •  علاقه‌مند به فناوری و برنامه‌نویسی", 0.115, WHITE)
- _text(Vector3(0, -1.45, 0.45), "سازنده گپینو و پروژهٔ انقلاب بردگان  •  مبتکر", 0.105, GOLD)
- _button(Vector3(0, -1.98, 0.45), Vector2(3.3, 0.42), "دربارهٔ گپینو", "about", GOLD, 0.16)
+  var tint: Color = [RED, GOLD, PINK][i]
+  _card(Vector3(x, -0.02, 0), Vector2(1.68, 0.82), Color("#21151b"), tint)
+  _panel(Vector3(x, 0.34, 0.45), Vector2(1.20, 0.035), tint.lightened(0.22), 0.025)
+  _text(Vector3(x, 0.10, 0.45), stat_labels[i][0], 0.13, WHITE)
+  _text(Vector3(x, -0.19, 0.45), stat_labels[i][1], 0.20, tint, true)
+ _card(Vector3(0, -1.12, 0), Vector2(5.7, 1.05), Color("#21151b"), RED)
+ _text(Vector3(0, -0.77, 0.45), "معرفی سازنده", 0.17, GOLD, true)
+ _text(Vector3(0, -1.08, 0.45), "پژوهشگر روان‌شناسی بالینی و علوم اعصاب", 0.13, WHITE)
+ _text(Vector3(0, -1.32, 0.45), "مدرس زبان انگلیسی  •  علاقه‌مند به فناوری و برنامه‌نویسی", 0.115, WHITE)
+ _text(Vector3(0, -1.55, 0.45), "سازنده گپینو و پروژهٔ انقلاب بردگان  •  مبتکر", 0.105, GOLD)
+ _button(Vector3(0, -2.18, 0.45), Vector2(3.3, 0.42), "دربارهٔ گپینو", "about", GOLD, 0.16)
 
 func _treasure_chest(pos: Vector3) -> void:
  _panel(pos + Vector3(0, -0.14, 0.02), Vector2(0.92, 0.42), Color("#8b4e18"), 0.28)
@@ -300,11 +303,25 @@ func _treasure_chest(pos: Vector3) -> void:
  ui_root.add_child(gem)
 
 func _settings_page() -> void:
+ _text(Vector3(0, 3.08, 0.4), "شخصی‌سازی تجربهٔ گپینو", 0.14, WHITE)
  var rows := [[("اعلان‌ها: روشن" if notifications_enabled else "اعلان‌ها: خاموش"), "notifications"], ["تم‌های زیبا", "themes"], [("صدا: روشن" if sound_enabled else "صدا: خاموش"), "sound"], ["زبان برنامه", "language"], ["حریم خصوصی", "privacy"], ["درباره گپینو", "about"]]
+ var accents: Array[Color] = [GOLD, PINK, RED, ORANGE, GOLD, PINK]
  for i in range(rows.size()):
-  var y := 2.65 - float(i) * 0.66
+  var y := 2.48 - float(i) * 0.68
   var action := str(rows[i][1])
-  _button(Vector3(0, y, 0.4), Vector2(5.8, 0.52), str(rows[i][0]), action, PINK, 0.17)
+  _card(Vector3(0, y, 0.35), Vector2(5.8, 0.54), Color("#19151e"), accents[i])
+  _panel(Vector3(-2.70, y, 0.58), Vector2(0.07, 0.34), accents[i], 0.04)
+  _text(Vector3(0, y - 0.015, 0.62), str(rows[i][0]), 0.17, WHITE)
+  var area := Area3D.new()
+  area.position = Vector3(0, y, 0.68)
+  area.set_meta("action", action)
+  var shape := CollisionShape3D.new()
+  var box := BoxShape3D.new()
+  box.size = Vector3(5.8, 0.54, 0.5)
+  shape.shape = box
+  area.add_child(shape)
+  ui_root.add_child(area)
+  hit_targets.append(area)
 
 func _themes_page() -> void:
  var themes := [["طلایی", GOLD], ["صورتی", PINK], ["قرمز", RED], ["نارنجی", ORANGE]]
@@ -315,10 +332,11 @@ func _themes_page() -> void:
   _panel(Vector3(x, y + 0.25, 0.62), Vector2(2.05, 0.16), themes[i][1], 0.06)
   _panel(Vector3(x - 0.62, y + 0.25, 0.68), Vector2(0.42, 0.16), Color("#fff4df"), 0.035)
   _panel(Vector3(x + 0.62, y + 0.25, 0.68), Vector2(0.42, 0.16), Color("#e51b32"), 0.035)
-  _button(Vector3(x, y - 0.16, 0.72), Vector2(2.15, 0.48), str(themes[i][0]), "theme:" + str(i), themes[i][1], 0.2)
+  _panel(Vector3(x, y + 0.02, 0.70), Vector2(1.75, 0.045), GOLD.lightened(0.16), 0.025)
+  _button(Vector3(x, y - 0.20, 0.72), Vector2(2.15, 0.44), str(themes[i][0]), "theme:" + str(i), themes[i][1], 0.2)
   if i == selected_theme:
    _panel(Vector3(x, y + 0.47, 0.70), Vector2(0.52, 0.055), GOLD.lightened(0.15), 0.045)
-   _text(Vector3(x, y - 0.34, 0.58), "✓ فعال", 0.15, GOLD, true)
+   _text(Vector3(x, y - 0.48, 0.58), "✓ فعال", 0.15, GOLD, true)
  _text(Vector3(0, -0.45, 0.4), "تم فعال: " + str(["طلایی", "صورتی", "قرمز", "نارنجی"][selected_theme]), 0.14, GOLD)
 
 func _navigation() -> void:
