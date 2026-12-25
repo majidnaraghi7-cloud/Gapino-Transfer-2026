@@ -972,6 +972,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         const SizedBox(height: 8),
         AnimatedBuilder(animation: _tabs, builder: (context, _) {
           final items = _tabs.index == 0 ? _people : _channels;
+          final followedInCurrentTab = items
+              .where((person) => _following.contains(person.handle))
+              .length;
           final filtered = items.where((person) {
             if (_showFollowingOnly && !_following.contains(person.handle)) return false;
             if (_searchQuery.isEmpty) return true;
@@ -998,7 +1001,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 const SizedBox(height: 8),
                 Text(
                   _showFollowingOnly && _searchQuery.isEmpty
-                      ? 'هنوز موردی در فهرست دنبال‌شده‌ها نیست.'
+                      ? (_following.isNotEmpty && followedInCurrentTab == 0
+                          ? 'در این زبانه مورد دنبال‌شده‌ای نداری؛ فهرستت را در زبانهٔ دیگر ببین.'
+                          : 'هنوز موردی در فهرست دنبال‌شده‌ها نیست.')
                       : 'موردی با این عبارت پیدا نشد.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white60, fontSize: 12),
