@@ -107,10 +107,14 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     final previousName = _myDisplayName;
     final previousBio = _myBio;
     setState(() => _savingProfileChanges = true);
+    String? oldName;
+    String? oldBio;
+    var profileSnapshotCaptured = false;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final oldName = prefs.getString('gapino_profile_display_name');
-      final oldBio = prefs.getString('gapino_profile_bio');
+      oldName = prefs.getString('gapino_profile_display_name');
+      oldBio = prefs.getString('gapino_profile_bio');
+      profileSnapshotCaptured = true;
       final nameSaved = await prefs.setString('gapino_profile_display_name', nextName);
       if (!nameSaved) throw Exception('profile name was not saved');
       final bioSaved = await prefs.setString('gapino_profile_bio', nextBio);
@@ -131,14 +135,16 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     } catch (_) {
       var rollbackSucceeded = false;
       try {
-        final prefs = await SharedPreferences.getInstance();
-        final nameRestored = previousName == 'عضو گپینو'
-            ? await prefs.remove('gapino_profile_display_name')
-            : await prefs.setString('gapino_profile_display_name', previousName);
-        final bioRestored = previousBio == 'هنوز توضیحی برای پروفایل ثبت نشده است.'
-            ? await prefs.remove('gapino_profile_bio')
-            : await prefs.setString('gapino_profile_bio', previousBio);
-        rollbackSucceeded = nameRestored && bioRestored;
+        if (profileSnapshotCaptured) {
+          final prefs = await SharedPreferences.getInstance();
+          final nameRestored = oldName == null
+              ? await prefs.remove('gapino_profile_display_name')
+              : await prefs.setString('gapino_profile_display_name', oldName);
+          final bioRestored = oldBio == null
+              ? await prefs.remove('gapino_profile_bio')
+              : await prefs.setString('gapino_profile_bio', oldBio);
+          rollbackSucceeded = nameRestored && bioRestored;
+        }
       } catch (_) {
         rollbackSucceeded = false;
       }
