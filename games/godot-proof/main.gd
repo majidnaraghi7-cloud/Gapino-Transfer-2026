@@ -39,6 +39,12 @@ var progress_file_path := "user://room13_progress_guest_stage_1.json"
 var started_at_msec := 0
 
 const DIAGNOSTIC_PREFIX := "[GAPINO][ROOM13]"
+const PERSIAN_FONT := preload("res://fonts/Vazirmatn-Regular.ttf")
+const PERSIAN_DISPLAY_FONT := preload("res://fonts/Vazirmatn-Bold.ttf")
+
+func _apply_persian_font(control: Control, bold := false) -> void:
+	control.add_theme_font_override("font", PERSIAN_DISPLAY_FONT if bold else PERSIAN_FONT)
+
 
 func _report_diagnostic(code: String, stage: String, message: String, fatal := false) -> void:
 	var entry := "%s[%s][%s] %s" % [DIAGNOSTIC_PREFIX, code, stage, message]
@@ -172,6 +178,7 @@ func _build_hud() -> void:
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(top_bar)
 	heading_label = Label.new()
+	_apply_persian_font(heading_label, true)
 	heading_label.text = "پرونده مرموز  /  اتاق شماره ۱۳  •  مرحله %d" % stage_number
 	heading_label.position = Vector2(20,12)
 	heading_label.add_theme_font_size_override("font_size",24)
@@ -182,6 +189,7 @@ func _build_hud() -> void:
 	heading_label.size = Vector2(250,34)
 	hud.add_child(heading_label)
 	creator_label = Label.new()
+	_apply_persian_font(creator_label)
 	creator_label.text = "Majid Naraghizadeh"
 	creator_label.position = Vector2(285,10)
 	creator_label.size = Vector2(235,24)
@@ -190,12 +198,14 @@ func _build_hud() -> void:
 	creator_label.add_theme_color_override("font_color",Color(0.88,0.72,0.46))
 	hud.add_child(creator_label)
 	count_label = Label.new()
+	_apply_persian_font(count_label)
 	count_label.position = Vector2(20,43)
 	count_label.add_theme_font_size_override("font_size",16)
 	count_label.add_theme_color_override("font_color",Color(0.82,0.86,0.92))
 	count_label.size = Vector2(500,26)
 	hud.add_child(count_label)
 	var reticle := Label.new()
+	_apply_persian_font(reticle)
 	reticle.text = "+"
 	reticle.set_anchors_preset(Control.PRESET_CENTER)
 	reticle.position = Vector2(-12,-22)
@@ -212,6 +222,7 @@ func _build_hud() -> void:
 	bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(bottom_bar)
 	detail_label = Label.new()
+	_apply_persian_font(detail_label)
 	detail_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	detail_label.position = Vector2(22,-100)
 	detail_label.size = Vector2(-44,82)
@@ -221,6 +232,7 @@ func _build_hud() -> void:
 	detail_label.text = "برای چرخاندن دید، صفحه را بکشید؛ نشانه را روی مدرک قرار دهید و لمس کنید."
 	hud.add_child(detail_label)
 	status_label = Label.new()
+	_apply_persian_font(status_label)
 	status_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	status_label.position = Vector2(-250,18)
 	status_label.size = Vector2(230,34)
@@ -270,26 +282,32 @@ func _layout_responsive_hud() -> void:
 
 func _build_interview_panel() -> void:
 	interview_panel = PanelContainer.new()
+	_apply_persian_font(interview_panel)
 	interview_panel.set_anchors_preset(Control.PRESET_CENTER)
 	interview_panel.position = Vector2(-330, -175)
 	interview_panel.size = Vector2(660, 350)
 	interview_panel.visible = false
 	hud.add_child(interview_panel)
 	var layout := VBoxContainer.new()
+	_apply_persian_font(layout)
 	layout.add_theme_constant_override("separation", 10)
 	interview_panel.add_child(layout)
 	interview_title = Label.new()
+	_apply_persian_font(interview_title, true)
 	interview_title.add_theme_font_size_override("font_size", 23)
 	interview_title.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
 	layout.add_child(interview_title)
 	interview_detail = Label.new()
+	_apply_persian_font(interview_detail)
 	interview_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	interview_detail.custom_minimum_size = Vector2(0, 76)
 	interview_detail.add_theme_font_size_override("font_size", 17)
 	layout.add_child(interview_detail)
 	interview_choices = VBoxContainer.new()
+	_apply_persian_font(interview_choices)
 	layout.add_child(interview_choices)
 	var close_button := Button.new()
+	_apply_persian_font(close_button)
 	close_button.text = "بازگشت به بررسی اتاق"
 	close_button.pressed.connect(func(): interview_panel.hide())
 	layout.add_child(close_button)
@@ -414,6 +432,7 @@ func _open_interview(suspect_id: String) -> void:
 		]
 	for option in options:
 		var button := Button.new()
+		_apply_persian_font(button)
 		var unlocked: bool = collected.has(str(option.evidence))
 		var progress_key := suspect_id + "_" + str(option.id)
 		var already_answered: bool = interview_progress.has(progress_key)
@@ -438,6 +457,7 @@ func _open_interview(suspect_id: String) -> void:
 
 func _build_case_board() -> void:
 	case_board_button = Button.new()
+	_apply_persian_font(case_board_button)
 	case_board_button.text = "تخته پرونده"
 	case_board_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	case_board_button.position = Vector2(-238, 58)
@@ -445,30 +465,36 @@ func _build_case_board() -> void:
 	case_board_button.pressed.connect(_show_case_board)
 	hud.add_child(case_board_button)
 	case_board_panel = PanelContainer.new()
+	_apply_persian_font(case_board_panel)
 	case_board_panel.set_anchors_preset(Control.PRESET_CENTER)
 	case_board_panel.position = Vector2(-340, -220)
 	case_board_panel.size = Vector2(680, 440)
 	case_board_panel.visible = false
 	hud.add_child(case_board_panel)
 	var layout := VBoxContainer.new()
+	_apply_persian_font(layout)
 	layout.add_theme_constant_override("separation", 12)
 	case_board_panel.add_child(layout)
 	var heading := Label.new()
+	_apply_persian_font(heading, true)
 	heading.text = "تخته پرونده — اتاق شماره ۱۳"
 	heading.add_theme_font_size_override("font_size", 24)
 	heading.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
 	layout.add_child(heading)
 	case_board_label = Label.new()
+	_apply_persian_font(case_board_label, true)
 	case_board_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	case_board_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	case_board_label.add_theme_font_size_override("font_size", 17)
 	layout.add_child(case_board_label)
 
 	var verdict_button := Button.new()
+	_apply_persian_font(verdict_button)
 	verdict_button.text = "صدور حکم نهایی"
 	verdict_button.pressed.connect(_open_verdict)
 	layout.add_child(verdict_button)
 	var close_button := Button.new()
+	_apply_persian_font(close_button)
 	close_button.text = "بازگشت به صحنه"
 	close_button.pressed.connect(func(): case_board_panel.hide())
 	layout.add_child(close_button)
@@ -602,20 +628,24 @@ func _load_case_progress() -> void:
 
 func _build_verdict_panel() -> void:
 	verdict_panel = PanelContainer.new()
+	_apply_persian_font(verdict_panel)
 	verdict_panel.set_anchors_preset(Control.PRESET_CENTER)
 	verdict_panel.position = Vector2(-310, -190)
 	verdict_panel.size = Vector2(620, 380)
 	verdict_panel.visible = false
 	hud.add_child(verdict_panel)
 	var layout := VBoxContainer.new()
+	_apply_persian_font(layout)
 	layout.add_theme_constant_override("separation", 12)
 	verdict_panel.add_child(layout)
 	var heading := Label.new()
+	_apply_persian_font(heading, true)
 	heading.text = "جمع‌بندی پرونده و صدور حکم"
 	heading.add_theme_font_size_override("font_size", 23)
 	heading.add_theme_color_override("font_color", Color(0.94, 0.78, 0.48))
 	layout.add_child(heading)
 	verdict_result = Label.new()
+	_apply_persian_font(verdict_result, true)
 	verdict_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	verdict_result.custom_minimum_size = Vector2(0, 100)
 	layout.add_child(verdict_result)
@@ -625,11 +655,13 @@ func _build_verdict_panel() -> void:
 		{"id":"staff", "label":"متهم کردن لیلا، مسئول خدمات"}
 	]:
 		var button := Button.new()
+		_apply_persian_font(button)
 		button.text = str(suspect.label)
 		var suspect_id := str(suspect.id)
 		button.pressed.connect(func(): _submit_verdict(suspect_id))
 		layout.add_child(button)
 	var close_button := Button.new()
+	_apply_persian_font(close_button)
 	close_button.text = "بازگشت به تخته پرونده"
 	close_button.pressed.connect(func(): verdict_panel.hide())
 	layout.add_child(close_button)
