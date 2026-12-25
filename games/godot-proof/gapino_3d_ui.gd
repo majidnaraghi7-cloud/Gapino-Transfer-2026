@@ -205,13 +205,21 @@ func _button(pos: Vector3, size: Vector2, label: String, action: String, accent:
 
 func _text(pos: Vector3, value: String, font_size: float, color: Color, extruded := false) -> void:
  if extruded:
-  var shadow := Label3D.new()
-  shadow.text = value
-  shadow.font_size = int(font_size * 100)
-  shadow.modulate = Color("#3a1c12")
-  shadow.position = pos + Vector3(0.045, -0.045, -0.16)
-  shadow.pixel_size = 0.001
-  ui_root.add_child(shadow)
+  # TextMesh creates actual extruded glyph geometry (the RETRO reference treatment),
+  # rather than simulating depth with a flat text label and a drop shadow.
+  var mesh := TextMesh.new()
+  mesh.text = value
+  mesh.font = ThemeDB.fallback_font
+  mesh.font_size = int(font_size * 100)
+  mesh.depth = 0.16
+  mesh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  mesh.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+  var glyphs := MeshInstance3D.new()
+  glyphs.mesh = mesh
+  glyphs.material_override = _material(color, 0.62, 0.24)
+  glyphs.position = pos
+  ui_root.add_child(glyphs)
+  return
  var label := Label3D.new()
  label.text = value
  label.font_size = int(font_size * 100)
