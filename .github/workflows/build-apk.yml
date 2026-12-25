@@ -9,6 +9,7 @@ on:
       - feature/premium-gapino-redesign
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'assets/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
