@@ -6,7 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'games/mind_arena.dart';
 import 'widgets/gapino_visual_background.dart';
 
-void main() => runApp(const GapinoApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  final savedTheme = prefs.getString('gapino_theme') ?? 'طلایی';
+  GapinoTheme.accent.value = GapinoTheme.choices[savedTheme] ?? gold;
+  runApp(const GapinoApp());
+}
 
 const gold = Color(0xFFD6AD55);
 const purple = Color(0xFFC8102E);
@@ -22,6 +28,12 @@ Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
 );
 
 class GapinoTheme {
+  static const choices = <String, Color>{
+    'طلایی': Color(0xFFD6AD55),
+    'قرمز': Color(0xFFC8102E),
+    'صورتی': Color(0xFFE7A0BC),
+    'نارنجی': Color(0xFFE87924),
+  };
   static final ValueNotifier<Color> accent = ValueNotifier<Color>(gold);
 }
 
@@ -505,7 +517,7 @@ class GamesPage extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('اتاق ذهن | Mind Room', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('معماهای منطق، الگو، استدلال و توجه؛ با توضیح پاسخ‌ها.', style: TextStyle(color: Colors.white70, height: 1.5)),
-          SizedBox(height: 5), Text('تک‌نفره • ۸ پرسش', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          SizedBox(height: 5), Text('تک‌نفره • ۲۰ پرسش', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
     PremiumCard(onTap: () => _open(context, BrainArenaPage(onScore: GameScore.add), 'نبرد نخبگان'),
@@ -514,7 +526,7 @@ class GamesPage extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('نبرد نخبگان | Brain Arena', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('چالش امتیازی با حریف تمرینی رایانه‌ای؛ دقت مهم‌تر از سرعت است.', style: TextStyle(color: Colors.white70, height: 1.5)),
-          SizedBox(height: 5), Text('تمرین رقابتی محلی • ۸ دور', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          SizedBox(height: 5), Text('تمرین رقابتی محلی • ۲۰ دور', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
   ]);
@@ -1389,12 +1401,6 @@ class ThemesPage extends StatefulWidget {
 }
 
 class _ThemesPageState extends State<ThemesPage> {
-  static const choices = <String, Color>{
-    'طلایی': Color(0xFFD6AD55),
-    'قرمز': Color(0xFFC8102E),
-    'صورتی': Color(0xFFE7A0BC),
-    'نارنجی': Color(0xFFE87924),
-  };
   String selected = 'طلایی';
 
   @override
@@ -1408,14 +1414,14 @@ class _ThemesPageState extends State<ThemesPage> {
     final saved = prefs.getString('gapino_theme') ?? 'طلایی';
     if (!mounted) return;
     setState(() {
-      selected = choices.containsKey(saved) ? saved : 'طلایی';
-      GapinoTheme.accent.value = choices[selected]!;
+      selected = GapinoTheme.choices.containsKey(saved) ? saved : 'طلایی';
+      GapinoTheme.accent.value = GapinoTheme.choices[selected]!;
     });
   }
 
   Future<void> _selectTheme(String name) async {
     setState(() => selected = name);
-    GapinoTheme.accent.value = choices[name]!;
+    GapinoTheme.accent.value = GapinoTheme.choices[name]!;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('gapino_theme', name);
   }
@@ -1426,7 +1432,7 @@ class _ThemesPageState extends State<ThemesPage> {
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('تم فعال', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
       const SizedBox(height: 12),
-      Wrap(spacing: 10, runSpacing: 10, children: choices.entries.map((entry) => ChoiceChip(
+      Wrap(spacing: 10, runSpacing: 10, children: GapinoTheme.choices.entries.map((entry) => ChoiceChip(
         label: Text(entry.key),
         selected: selected == entry.key,
         selectedColor: entry.value.withValues(alpha: 0.35),
