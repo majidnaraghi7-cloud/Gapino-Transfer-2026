@@ -230,6 +230,8 @@ class GameScore {
     if (validGoldHistory.length != storedGoldHistory.length) {
       final cleaned = await prefs.setStringList('gapino_gold_history', validGoldHistory);
       goldHistoryWarning.value = !cleaned;
+    } else {
+      goldHistoryWarning.value = false;
     }
     unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
     ownedCosmetics.value = (prefs.getStringList('gapino_owned_cosmetics') ?? const []).toSet();
