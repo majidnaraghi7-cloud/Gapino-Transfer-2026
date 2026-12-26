@@ -32,3 +32,14 @@ backup/restore, HTTPS, secrets management, security review and load testing rema
 OTP requests are limited to three per phone number and ten per source IP in a rolling 15-minute window. The request source IP is stored with the OTP record for this purpose. Review these thresholds and trusted-proxy configuration before deployment. The local OTP response exposes a debug code only when `APP_ENV=local`; never use local mode in production. Failed OTP verification attempts are additionally limited by the rolling aggregate of recorded attempts: ten per phone number and thirty per source IP in 15 minutes. These controls are application-level safeguards and still require deployment review, monitoring, and trusted-proxy configuration. The messaging endpoint currently accepts text only and rejects requests containing `attachment_url`; media upload is not implemented. Text messages are limited to 1,000 characters, matching the mobile composer. Conversation creation serializes requests for the same user pair to avoid duplicate direct conversations. Private conversation history is restricted to its members, and room message history is returned only for rooms marked public.
 The authenticated user lookup endpoint is limited to 20 searches per account and 60 per source IP in a rolling 15-minute window. Apply the updated schema before enabling this endpoint. Account and IP advisory transaction locks serialize concurrent lookup checks so simultaneous requests cannot simply pass the same pre-check.
 The checkout endpoint deliberately returns HTTP 501 until a real gateway is configured.
+
+## Authentication migration documents
+
+The current PHP API still accepts only its own HS256 bearer token; it does not yet verify Supabase access tokens. The two token types must remain separate.
+
+- `../../docs/AUTH_BRIDGE_DECISION.md` — architecture decision and staged migration direction.
+- `../../docs/PHP_SUPABASE_JWT_VERIFICATION.md` — server-side token-verification contract.
+- `../../docs/LEGACY_ACCOUNT_LINKING_PLAN.md` — legacy-account mapping and recovery plan.
+- `../../docs/AUTH_API_LINKING_ENDPOINT_CONTRACT.md` — proposed dual-session account-linking endpoints and challenge flow.
+
+These documents are design specifications only. No PHP route, database migration, Supabase Auth setting, SMS provider, account mapping, or Flutter authentication integration has been enabled by them. Do not treat the proposed endpoints as implemented.
