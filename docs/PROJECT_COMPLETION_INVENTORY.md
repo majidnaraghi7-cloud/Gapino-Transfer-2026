@@ -1054,3 +1054,31 @@ WP-19 defines:
 The contract rejects loot boxes, chance-based paid rewards, XP-to-cash conversion, peer transfer, spending-based mission completion, contact-upload requirements and client-authoritative reward balances. Existing navigation, Messaging and YOU & ME placement remain unchanged.
 
 Documentation-only. No source, schema, user/account/game data, XP, Gold balance, reward, mission, badge, leaderboard, notification, provider, staff role, workflow or production setting was modified. No reward or transaction was issued. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-20 support center, help, tickets, appeals and account recovery — 2026-12-26
+
+Added `docs/WP20_SUPPORT_CENTER_TICKETS_APPEALS_AND_ACCOUNT_RECOVERY_CONTRACT.md` after read-only reconciliation of the administration/support/moderation blueprint, security/privacy contract, WP-01 secure session/bootstrap, WP-03 profile/privacy, WP-16 notification lifecycle, WP-19 loyalty contract and current PHP/Flutter source snapshots.
+
+Fresh source baseline:
+- `backend/public/index.php` SHA `07c88fa54e5c1a02b8d73065a57ccab73f00d6ad` (138 lines).
+- `lib/api_service.dart` SHA `1fd34cf1bf53495d2a2ec219c4ff7646662469b5` (314 lines).
+- `lib/main.dart` SHA `b6c1fdc7c77aa4d29f4c82dfc4b240d786eed109` (3,736 lines).
+
+The inspected PHP router snapshot includes OTP authentication and messaging routes but does not establish a complete support-ticket, case-management, appeal or account-recovery workflow. Flutter Management and local draft/contact fields are not evidence of a staffed helpdesk or secure recovery system. The existing OTP/JWT foundation does not itself solve lost-number, compromised-account, identity-conflict or independent appeal cases. These are static repository observations only.
+
+WP-20 defines:
+- localized searchable help center and reviewed knowledge-base lifecycle;
+- support taxonomy, minimal intake and ticket states/timeline;
+- severity model without invented SLA commitments;
+- user-visible replies separated from internal notes;
+- private attachment quarantine, scanning, scoped access and retention;
+- dedicated account-recovery and compromised-account specialist workflow;
+- independent appeals for moderation, account, marketplace, financial and recovery decisions;
+- granular staff RBAC, least privilege, audit and separation of duties;
+- privacy, legal requests, retention/deletion and notification safety;
+- conceptual data model, proposed APIs, delivery sequence, verification matrix and H0–H12 stop/go gates.
+
+The contract forbids collecting passwords, OTPs, tokens or payment secrets through tickets; it does not claim recovery or support operations are live. Existing navigation, Messaging and YOU & ME placement remain unchanged.
+
+Documentation-only. No source, schema, user/account/support evidence, ticket, attachment, recovery case, appeal, staff role, provider, workflow or production setting was modified. No user/private message data was read. No ticket, recovery action or external communication was initiated. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
