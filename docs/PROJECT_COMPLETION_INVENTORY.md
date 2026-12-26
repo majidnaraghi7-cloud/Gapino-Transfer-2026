@@ -550,3 +550,13 @@ Added `docs/MESSAGING_OFFLINE_MEDIA_AND_MULTI_DEVICE_SYNC_CONTRACT.md` based on 
 The contract distinguishes local queueing, server acceptance, device delivery and read receipts; defines stable idempotency IDs, deterministic ordering, retry classes, encrypted/account-scoped offline outbox, multi-device synchronization, cursor pagination, private attachment upload/retrieval, real-time transport, push-token lifecycle, conversation controls, and integration with block/report/moderation rules. It records the current text-only API, fixed latest-100 history response, existing sender/client-message idempotency foundation, SharedPreferences queue/cache limitations, and unresolved PHP/Supabase Storage identity boundary. Proposed routes and feature behavior are design targets, not existing functionality. Approved Messaging and YOU & ME navigation placement is preserved.
 
 Design-only. No source, database, migration, RLS/policy, grant, trigger, function, Storage bucket, credential, push provider, user/message data, external service, test, execution, analysis, deployment, workflow dispatch or build was changed or created. The no-test/no-execution/no-build/no-database-write hold remains active; main remains untouched. No percentage estimate is reported.
+
+
+### 6A. Gold, wallet, purchases, rewards and monetization — contract recorded
+
+- The design-only contract is recorded in `docs/GOLD_WALLET_PURCHASES_REWARDS_ADVERTISING_AND_MONETIZATION_CONTRACT.md`.
+- It defines an append-only ledger, integer monetary units, balanced journal entries, payload-bound idempotency, wallet locking/rechecks, reconciliation, order and refund state machines, marketplace receipt verification, entitlement restoration, and subscription lifecycle.
+- It separates game progress, score, XP, spendable Gold and entitlements; defines server-validated reward events, replay protection, reward caps and pending offline submissions.
+- It specifies age/privacy-aware ad placements, voluntary rewarded ads with trusted server-side verification, advertiser moderation and billing, campaign lifecycle, frequency caps and no-fill behavior.
+- The contract records existing cross-domain boundaries and known ledger/RPC correctness gaps; it does not claim that PHP, Supabase and Flutter currently share one financial identity or wallet.
+- Design only: no source, database, provider, payment, campaign, order or wallet state was changed. Implementation requires identity and financial-source-of-truth decisions plus separate authorization.
