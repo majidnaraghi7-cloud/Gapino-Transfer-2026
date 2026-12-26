@@ -1,0 +1,120 @@
+# Gapino — Project Completion Inventory and Progress Estimate
+
+## Purpose and evidence boundary
+
+This inventory summarizes the active branch `design/no-ci-completion` using repository files and static source inspection. It is not a runtime verification, production audit, or claim that every screen works on a device.
+
+The default branch `main` is not changed. The current hold remains active: no app execution, Flutter analysis, tests, PHP/Composer execution, database migration, or APK/build workflow.
+
+## Executive estimate
+
+**Estimated overall source/product completion: approximately 42%**  
+**Estimated remaining work: approximately 58%**
+
+This is a planning estimate, not a measured engineering metric. It uses the weighted work areas below and gives no release-readiness credit for unverified runtime behavior or services that are not connected. The estimate should be recalculated after the final source inventory and, later, the authorized QA phase.
+
+| Work area | Weight | Estimated completion | Weighted contribution |
+|---|---:|---:|---:|
+| Two approved games and progression | 20% | 90% | 18.0 |
+| Visual identity, shared background and themes | 15% | 65% | 9.75 |
+| Core app pages and local profile/preferences | 15% | 55% | 8.25 |
+| Backend, messaging and social integration | 20% | 20% | 4.0 |
+| Authentication, identity mapping and sessions | 10% | 15% | 1.5 |
+| Gold, rewards, advertising and monetization | 10% | 10% | 1.0 |
+| Release engineering, QA and publication | 10% | 0% | 0 |
+| **Total** | **100%** |  | **42.5%** |
+
+Rounded planning estimate: **about 42% complete / 58% remaining**. The weights reflect the intended commercial Android product, not the number of files or commits.
+
+## Evidence by work area
+
+### 1. Games — mostly implemented in source; runtime verification remains
+
+- The approved scope is exactly two games: Mind Room and Brain Arena.
+- Each game has 80 fixed questions across 10 stages, plus a parameterized endless path.
+- Source/design records describe local progress, checkpoint snapshots, anti-repeat history, untimed memory practice, and stage-specific scoring adjustments.
+- Brain Arena's opponent is a local simulation, not a real online player or multiplayer service.
+- Source content and question-bank references exist.
+- Remaining: static consistency review, confirm no stale/legacy game entry points are exposed, and later verify timing, scoring, persistence, restart and device behavior during the authorized QA phase.
+
+### 2. Visual identity and navigation — substantial groundwork, final validation outstanding
+
+- The app source includes the shared animated background, ambient effects, theme accent selection, page transitions, and a setting to reduce/disable motion.
+- The shared background is intended to appear across the app's primary and nested routes.
+- The visual identity documents record the red/gold/dark palette, logo source, creator credit and four theme choices.
+- The repository includes launcher/logo and background assets.
+- Remaining: confirm actual launcher mipmap output during an authorized build, verify the exact logo asset visually, review all page-specific contrast and RTL layouts, inspect smaller screens, and verify accessibility behavior.
+- The existence of assets or configuration does not prove the final Android launcher icon is correct.
+
+### 3. Core app pages and local features — partial
+
+- Main source contains home/dashboard, messages, discovery, Gold/rewards, profile, settings, themes and additional management/help surfaces.
+- Profile editing and selected preferences are locally persisted.
+- The shared motion setting is persisted and respects a user toggle.
+- Some social and messaging surfaces explicitly identify placeholder/sample content.
+- The README's knowledge section reports 526 entries, but only 46 are fixed topic questions and 480 are generated arithmetic questions. This must not be represented as 500 diverse curated general-knowledge questions.
+- Remaining: reconcile navigation against the final six-tab requirement, review all empty/loading/error states, complete support/report/block/moderation paths, review accessibility and confirm every feature's local-versus-online status.
+
+### 4. Backend, messaging and social — foundation only
+
+- A PHP REST API and PostgreSQL schema exist in the repository.
+- The API source includes OTP, rooms, conversations, messages and subscription-related routes.
+- The Flutter API service contains HTTPS-only request handling, local message caching and an owner-bound offline outbox.
+- The backend README explicitly says it is a development foundation and that the Flutter client is not yet connected as a production service.
+- Text messaging has a server route, but attachments are not implemented; message pagination, push notifications, media storage and production deployment remain outstanding.
+- Group cards and some social surfaces are explicitly sample/local UI, not live group services.
+- No production server deployment, real SMS provider, push provider, or end-to-end live messaging verification is established by the repository evidence.
+
+### 5. Authentication and sessions — design advanced, implementation transition not complete
+
+- The current Flutter client uses the PHP API's own bearer token flow.
+- Static source inspection shows the token is persisted under `gapino_token` using SharedPreferences. This is not a secure token vault; secure-storage migration and review are outstanding.
+- The PHP API's seven-day HS256 token is distinct from a Supabase Auth access token. The two must never be interchanged.
+- Supabase JWT verification, legacy-account linking, challenge/recovery, audit, privileges, and session lifecycle are documented as design contracts.
+- The Supabase mapping migration is a repository file only; it has not been applied to the database.
+- SMS provider setup, deployed PHP database inventory, Supabase Auth integration, account linking, server-side session revocation and Flutter migration remain outstanding.
+
+### 6. Gold, rewards, advertising and monetization — local demonstrations
+
+- Gold balance, cosmetic ownership, and some reward history are local app state.
+- The ad center is a preview/demo; it does not submit live campaigns to a server.
+- No ad network, publisher account, sponsor campaign, payment gateway, verified callback, or server-authoritative wallet is connected.
+- The PHP checkout route intentionally returns HTTP 501 until a real payment provider is configured.
+- Remaining: server-authoritative ledger, idempotent reward claims, verified payment callbacks, provider selection, campaign review/management, privacy/consent and age-appropriate ad settings.
+
+### 7. Release engineering and QA — not yet started by design
+
+- The active branch has a manual-only APK workflow safeguard documented in project history.
+- The project owner has explicitly deferred tests, app execution, Flutter analysis, PHP execution, and APK generation until the design and implementation work is complete.
+- No release-ready claim can be made before the authorized final QA/build/device review.
+- Remaining: dependency and platform review, authorized automated/static checks, integration/security testing, Android build, physical-device checks, store/privacy preparation, signing and release process.
+
+## Critical risks and dependencies
+
+1. **Token storage:** the legacy PHP bearer token is currently stored through SharedPreferences. Plan a secure-storage migration before production use.
+2. **Backend not production-approved:** repository code is not evidence of a deployed, monitored production backend.
+3. **Authentication split:** PHP HS256 and Supabase sessions are separate trust domains; Supabase Auth setup and migration remain unfinished.
+4. **Messaging scope:** no production push, attachment upload, media authorization, or full group service is established.
+5. **Commercial features:** payments, live advertising, sponsored campaigns and server-authoritative Gold are not active.
+6. **QA hold:** no runtime/build evidence is available until the owner authorizes the final phase.
+7. **Scope reconciliation:** verify the exact six primary destinations and ensure old/placeholder game or feature routes do not conflict with the approved product scope.
+
+## Next work sequence
+
+1. Complete a static source inventory of navigation, games, profile, Gold, settings, discovery, messages and management surfaces.
+2. Review token persistence and design a secure-storage migration plan without changing runtime code yet.
+3. Resolve the final six-tab/navigation map and identify every placeholder or local-only feature.
+4. Continue backend/auth design and identify the deployment/provider facts required before implementation.
+5. Reconcile the release-readiness matrix and this estimate after the inventory is complete.
+6. Keep tests, execution, PHP/Composer, Flutter analysis, database migrations and APK builds paused until explicit approval.
+
+## Reporting rule
+
+In progress reports, distinguish:
+- source code present;
+- design documented;
+- external service configured;
+- integration verified;
+- runtime/device verified.
+
+Do not mark a feature complete for release merely because its UI or design document exists.
