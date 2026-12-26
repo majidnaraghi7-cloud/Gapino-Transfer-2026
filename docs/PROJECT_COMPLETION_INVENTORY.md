@@ -643,3 +643,14 @@ The document specifies a reusable state model for initial loading, empty, offlin
 It explicitly preserves the approved navigation positions of Messaging and YOU & ME, distinguishes local/sample/queued content from server-confirmed data, and forbids false success claims for messages, payments, rewards and moderation. The existing visual static review remains the evidence source for duplicated ambient-light rendering and the absence of measured runtime performance data.
 
 Design-only. No source, asset, dependency, navigation, backend, database, Auth, RLS, Storage, provider, configuration or workflow was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, performance profiling or deployment was run. Main remains untouched; the execution hold remains active.
+
+
+## Release candidate evidence register and Go/No-Go governance — 2026-12-26
+
+Added `docs/RELEASE_CANDIDATE_EVIDENCE_REGISTER_AND_GO_NO_GO_GOVERNANCE.md`.
+
+This document establishes a shared E0–E5 evidence scale (specified, source-implemented, environment-configured, integrated, verified, operationally accepted) and mandatory release gates for scope/legal readiness, identity/session safety, data/privacy integrity, messaging/social/media, Gold/payments/ads, games, UX/accessibility, infrastructure/operations and Android store artifact integrity. It also defines a signed release decision record, staged rollout model, stop/rollback triggers, dependency order and evidence-register template.
+
+The gate model prevents a successful build, a UI screen, or a configured service from being treated as proof of end-to-end production readiness. It records unresolved external operational facts as unknown until supported by authorized evidence; it does not mark any gate as passed.
+
+Design-only. No source, asset, dependency, database, Auth, RLS, Storage, provider, production configuration or workflow was changed. No tests, analysis, app execution, PHP/Composer command, SQL operation, profiling, restore drill, workflow dispatch, APK/AAB build, deployment, store submission or rollout was performed. Main remains untouched; the execution hold remains active.
