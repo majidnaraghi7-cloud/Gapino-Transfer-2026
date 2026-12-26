@@ -411,3 +411,17 @@ Key findings:
 - The YOU & ME profile editor allows 40-character names and 160-character bios, while the separate profile editor was previously recorded with 30/120 limits; both use the same local keys, so the validation rules conflict.
 
 The report specifies safe product/API prerequisites and makes clear that local UI preferences do not enforce privacy on a server. Documentation-only work was committed to `design/no-ci-completion`. No source, database, test, execution, workflow, migration, RPC, or build was changed or run; `main` remains untouched and all owner holds remain active.
+
+
+## Support, help and moderation entry-point audit — 2026-12-26
+
+Added `docs/SUPPORT_HELP_AND_MODERATION_ENTRYPOINT_AUDIT.md` after read-only review of the active Flutter page catalogue, management/rules surfaces, API client and prior moderation findings.
+
+Key findings:
+- No dedicated customer-support/ticket/contact workflow was found in the active page catalogue.
+- The help/rules page is informational and asks users to report violations, but does not expose an operational report action or server submission.
+- Management entries for ad review, reports, groups/channels and user/access management are locked notices, not working queues or controls.
+- No operational account export/deletion or privacy-request workflow was found in the reviewed client pages.
+- Existing backend audit evidence still shows missing report intake/moderator endpoints, no admin-only moderation route, no user-to-user block API, and no bilateral block enforcement in message/conversation paths.
+
+The audit records acceptance criteria and the safe dependency order: identity/session → block enforcement → report intake/private queue → centralized moderator authorization/audit → appeals and support workflows. It also rechecked the current workflow filters before this docs-only update: the APK push workflow targets `main` and `feature/premium-gapino-redesign`, and docs-only paths are not included; the APK-only and ZIP extraction workflows require manual dispatch. No workflow was dispatched. No source, database, account data, app, test, analysis, PHP/Composer, migration, RPC, deployment or build was changed/run. The no-test/no-execution/no-build/no-database-write hold remains active; `main` remains untouched.
