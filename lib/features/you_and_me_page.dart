@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api_service.dart';
+import 'real_conversation_page.dart';
 
 const _red = Color(0xFFC8102E);
 const _gold = Color(0xFFD6AD55);
@@ -34,6 +35,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   Map<String, dynamic>? _foundRemoteUser;
   bool _lookingUpRemoteUser = false;
   bool _submittingUserReport = false;
+  bool _openingConversation = false;
 
   @override
   void initState() {
@@ -210,6 +212,32 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       }
     } finally {
       if (mounted) setState(() => _lookingUpRemoteUser = false);
+    }
+  }
+
+  Future<void> _openConversationWithFoundUser() async {
+    final user = _foundRemoteUser;
+    final userId = user?['id']?.toString().trim() ?? '';
+    if (userId.isEmpty || _openingConversation) return;
+    setState(() => _openingConversation = true);
+    try {
+      final conversationId = await ApiService.instance.createConversation(userId);
+      if (!mounted) return;
+      final name = user?['display_name']?.toString().trim();
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => RealConversationPage(
+          conversationId: conversationId,
+          peerName: name == null || name.isEmpty ? 'گفت‌وگوی خصوصی' : name,
+        ),
+      ));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _openingConversation = false);
     }
   }
 
@@ -880,14 +908,24 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                   const Text('شناسهٔ حساب از سرور دریافت شده است',
                     style: TextStyle(color: Colors.white54, fontSize: 10)),
                 ])),
-                OutlinedButton.icon(
-                  onPressed: _submittingUserReport ? null : _reportFoundRemoteUser,
-                  icon: _submittingUserReport
-                      ? const SizedBox(width: 14, height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.flag_outlined, size: 16),
-                  label: Text(_submittingUserReport ? 'در حال ارسال' : 'گزارش'),
-                ),
+                Wrap(spacing: 6, children: [
+                  OutlinedButton.icon(
+                    onPressed: _openingConversation ? null : _openConversationWithFoundUser,
+                    icon: _openingConversation
+                        ? const SizedBox(width: 14, height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.chat_bubble_outline, size: 16),
+                    label: const Text('گفت‌وگو'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _submittingUserReport ? null : _reportFoundRemoteUser,
+                    icon: _submittingUserReport
+                        ? const SizedBox(width: 14, height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.flag_outlined, size: 16),
+                    label: Text(_submittingUserReport ? 'در حال ارسال' : 'گزارش'),
+                  ),
+                ]),
               ]),
             ],
           ]),
