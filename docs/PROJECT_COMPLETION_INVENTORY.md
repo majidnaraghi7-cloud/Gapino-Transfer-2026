@@ -808,3 +808,16 @@ It sequences identity/session gates, owner approval of privacy defaults, PHP pro
 The existing YOU & ME and Messaging navigation placements are explicitly preserved. No gate is marked passed and no implementation is claimed.
 
 Documentation-only. No Flutter/PHP source, dependency, Android configuration, database schema/data, migration, Auth, RLS, Storage, Realtime, provider, secret, account, profile, privacy preference, contact data, social relationship, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
+
+
+## WP-04 groups, channels, communities and public pages delivery sequence — 2026-12-26
+
+Added `docs/WP04_GROUPS_CHANNELS_COMMUNITIES_AND_PUBLIC_PAGES_DELIVERY_SEQUENCE.md` as a file-aware, dependency-gated plan based on the existing social-spaces contract and moderation/integration blueprints.
+
+The plan records the current evidence boundary: the inspected PHP model has only a basic public/private `rooms` primitive and limited room-message routes; it does not establish private membership, invitations, scoped roles, ownership transfer, channel publishing or social feed entities. YOU & ME cards/follows/stories remain local/sample in the inspected source. The plan explicitly prohibits treating a public room as a private group or broadcast channel.
+
+It defines distinct group/channel/community/page semantics; visibility and lifecycle states; scoped owner/admin/moderator/editor/member/subscriber capabilities; invitation and membership lifecycle; publication states; report/moderation/appeal controls; ownership transfer/orphan handling; media and notification authorization; conceptual data model; proposed (not implemented) API surface; and later acceptance evidence.
+
+The sequence depends on WP-01 session identity, WP-02 messaging and WP-03 profile/privacy/block gates. Existing Messaging and YOU & ME navigation placements remain unchanged. No gate is marked passed and no implementation is claimed.
+
+Documentation-only. No Flutter/PHP source, dependency, Android configuration, database schema/data, migration, Auth, RLS, Storage, Realtime, provider, secret, account, room, group, membership, invitation, post, report, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
