@@ -860,3 +860,16 @@ The sequence defines separate OS/app/category/object/quiet-hour/lock-screen pref
 Proposed routes and conceptual data entities are explicitly design-only, not claimed to exist or be deployed. The plan depends on WP-00/WP-01 identity/session, WP-02 messaging, WP-03 privacy/block and WP-04 group authorization gates. Existing Messaging and YOU & ME navigation placements remain unchanged. No gate is marked passed and no implementation is claimed.
 
 Documentation-only. No Flutter/PHP source, dependency, Android permission, device registration, provider token, push provider, media object, storage bucket, upload, notification preference, notification, realtime connection, presence record, database schema/data, migration, Auth, RLS, Storage, Realtime, secret, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
+
+
+## WP-08 UX integration, visual system, accessibility, RTL and release experience sequence — 2026-12-26
+
+Added `docs/WP08_UX_VISUAL_ACCESSIBILITY_RTL_AND_RELEASE_EXPERIENCE_SEQUENCE.md` as a consolidated, source-grounded delivery plan based on the complete UX-state/accessibility blueprint, visual-animation static review, final execution blueprint and release-governance register.
+
+The plan preserves the approved red/white/gold Gapino identity, approved logo and exact creator credit **Majid Naraghizadeh**. It explicitly preserves all approved navigation roles and the existing Messaging and YOU & ME placements.
+
+It records the current evidence boundary: shared animated backgrounds, ambient effects, transitions and reduced-motion behavior exist in source, but route-wide visual correctness, contrast, RTL, small-screen layout, accessibility, launcher output and device performance remain unverified. The static review identifies independently repeating background controllers, 24 particle positions, six blurred ambient lights per particle layer and a separate global six-light overlay; this is an optimization candidate, not a measured performance result.
+
+The sequence defines shared semantic design tokens, page-to-state coverage, honest loading/empty/offline/stale/error/permission/success states, animation lifecycle and reduced-motion rules, accessibility and TalkBack semantics, Persian/Latin mixed-script and RTL handling, page-by-page polish order, proposed source map, and E0–E5 release evidence requirements. It explicitly distinguishes local-only, preview, disconnected and server-confirmed features and does not claim release readiness.
+
+No gate is marked passed. Documentation-only. No Flutter/PHP source, widget, route, theme, asset, logo, dependency, Android configuration, database schema/data, migration, Auth, RLS, Storage, Realtime, provider, secret, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
