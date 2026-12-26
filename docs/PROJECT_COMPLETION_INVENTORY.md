@@ -1161,3 +1161,18 @@ Documentation-only. No source, schema, user/profile/contact/message/export/conse
 - Docs-only. No application/backend source, schema, database, user/device data, secrets, providers, workflows, production settings or store assets changed.
 - No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB, deployment or store submission.
 - Release gates remain not approved; no implementation or production-readiness claim is made.
+
+
+## WP-24 — Identity/session architecture decisions and A0 preflight
+
+- Document: `docs/WP24_IDENTITY_SESSION_ARCHITECTURE_DECISIONS_AND_A0_PREFLIGHT.md`
+- Document creation commit: `f35362544110fefbdca04b3941679d70a6ac3e3b`
+- Reconciles WP-00 identity authority and canonical ownership, WP-01 secure session/bootstrap, WP-21 personal security/session management, and the PHP/Supabase/Flutter integration contract.
+- Re-confirms static source anchors for `lib/api_service.dart`, `lib/main.dart`, `backend/public/index.php`, `backend/README.md` and `pubspec.yaml`.
+- Records accepted PHP-first Phase 1 and strict PHP JWT/Supabase JWT separation; Supabase bridge remains separately gated.
+- Adds explicit owner/environment decision register for identity authority, deployed PHP DB status, API domain/TLS, SMS provider, secret management, session revocation, secure storage, recovery, identity mapping, proxy trust and retention.
+- Defines A0.1 configuration, A0.2 PHP session authority/revocation, A0.3 Flutter secure credential/bootstrap, and A0.4 future acceptance evidence.
+- Lists proposed paths as targets only; no source files or dependencies were changed.
+- A0 remains preflight documented; implementation is not authorized pending owner/environment decisions and separate implementation approval.
+- Docs-only. No schema/database/user/device/session/secret/provider/workflow/production changes.
+- No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB, deployment or store submission.
