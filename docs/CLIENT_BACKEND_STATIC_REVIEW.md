@@ -151,3 +151,7 @@ No workflow was run. Do not manually dispatch any workflow. Continue to avoid cr
 - No test, Flutter analysis, app execution, PHP execution, Composer validation, APK build, or GitHub Actions workflow was run.
 - Findings are static and must not be represented as runtime validation or a penetration test.
 - Keep `main` untouched and continue on `design/no-ci-completion`.
+
+
+## Additional static review — game progress and Gold economy
+A focused follow-up review is recorded in `docs/GAMES_GOLD_PROGRESS_STATIC_REVIEW.md`. It confirms that game progress, Gold, cosmetic ownership, achievements, and transaction history are currently device-local; mini-games award Gold through a shared local scoring path; endless difficulty scaling reaches a fixed cap; and the current five bottom-navigation destinations do not match the requested six-section structure. These remain OPEN and require server-authoritative design and an information-architecture decision. No runtime validation was performed.
