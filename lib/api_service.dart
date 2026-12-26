@@ -10,7 +10,6 @@ class ApiService {
 
   SupabaseClient get _client => Supabase.instance.client;
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
-  String? _activeOwnerId;
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
   Future<void> _outboxWriteLock = Future<void>.value();
@@ -29,7 +28,6 @@ class ApiService {
   Future<void> restore() async {
     if (!isLoggedIn) {
       currentUser = null;
-      _activeOwnerId = null;
       return;
     }
     await me();
@@ -106,7 +104,6 @@ class ApiService {
       'avatar_url': row['avatar_path'],
       'is_admin': metadata['role'] == 'admin' || metadata['role'] == 'moderator',
     };
-    _activeOwnerId = user.id;
     return currentUser!;
   }
 
@@ -289,7 +286,9 @@ class ApiService {
         'peer_name': isGroup
             ? (group?['name']?.toString() ?? 'گروه گپینو')
             : (profile?['display_name']?.toString() ?? 'گفت‌وگوی خصوصی'),
-        'peer_avatar_url': isGroup ? group?['avatar_path'] : profile?['avatar_path'],
+        'peer_avatar_url': isGroup
+            ? (group == null ? null : group['avatar_path'])
+            : (profile == null ? null : profile['avatar_path']),
         'last_message': latest?['body'] ?? '',
         'last_message_at': latest?['created_at'] ?? row['created_at'],
         'created_at': row['created_at'],
