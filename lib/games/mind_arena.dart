@@ -595,7 +595,6 @@ class _MemorySequenceChallenge extends StatefulWidget {
 
 class _MemorySequenceChallengeState extends State<_MemorySequenceChallenge> {
   static const _symbols = ['●', '◆', '▲', '■'];
-  static const _digitLabels = ['۱', '۲', '۳', '۴'];
   static const _roundCount = 5;
   int _round = 0, _score = 0, _streak = 0, _bestStreak = 0;
   int? _selected;
