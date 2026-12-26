@@ -773,7 +773,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('YOU & ME', textDirection: TextDirection.ltr,
               style: TextStyle(color: _gold, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-            Text('استوری • کانال • پیج • دنبال‌کردن', style: TextStyle(color: Colors.white60, fontSize: 11)),
+            Text('استوری محلی • فهرست دنبال‌کردن محلی', style: TextStyle(color: Colors.white60, fontSize: 11)),
           ])),
           const Icon(Icons.notifications_none_rounded, color: _gold, size: 25),
         ]),
@@ -837,8 +837,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             border: Border.all(color: _gold.withValues(alpha: .16)),
           ),
           child: Wrap(spacing: 18, runSpacing: 7, children: [
-            _profileMetric(Icons.people_alt_outlined, '${_following.length}', 'دنبال‌شده'),
-            _profileMetric(Icons.auto_awesome_outlined, '${_localStories.length}/۳۰', 'استوری محلی'),
+            _profileMetric(Icons.people_alt_outlined, '${_following.length}', 'دنبال‌شدهٔ محلی'),
+            _profileMetric(Icons.auto_awesome_outlined, '${_localStories.length}/۳۰', 'استوری ذخیره‌شده روی دستگاه'),
           ]),
         ),
         if (_profileLoadFailed)
@@ -1014,7 +1014,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             Row(children: [
               const Expanded(child: Text('فهرست دنبال‌شده‌های من',
                 style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 14))),
-              Text('${_following.length} مورد',
+              Text('${_following.length} مورد محلی',
                 style: const TextStyle(color: Colors.white54, fontSize: 10)),
               if (_following.isNotEmpty) ...[
                 const SizedBox(width: 4),
@@ -1225,8 +1225,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               color: _showFollowingOnly ? _surface : _gold,
             ),
             label: Text(_showFollowingOnly
-                ? 'دنبال‌شده‌ها (${_following.length})'
-                : 'فقط دنبال‌شده‌ها (${_following.length})'),
+                ? 'دنبال‌شده‌های محلی (${_following.length})'
+                : 'فقط دنبال‌شده‌های محلی (${_following.length})'),
             selectedColor: _gold.withValues(alpha: .22),
             checkmarkColor: _gold,
             side: BorderSide(color: _gold.withValues(alpha: .35)),
