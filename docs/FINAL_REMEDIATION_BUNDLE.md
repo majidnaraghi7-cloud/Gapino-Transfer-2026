@@ -157,3 +157,14 @@ Detailed evidence and remediation sequence: `docs/GAMES_GOLD_PROGRESS_STATIC_REV
 
 ### QBANK-01 — Authored question bank structural audit
 A source-level structural parse of `lib/games/mind_arena.dart` found 80 authored questions in each bank, eight per stage across stages 1–10; all 160 declarations parsed, with no duplicate prompts within either bank, invalid answer indices, non-four-option entries, or duplicate options detected. This does not certify answer correctness, explanation quality, ambiguity, or difficulty; independent editorial review remains OPEN. Endless generated questions are a separate review item. See `docs/GAME_QUESTION_BANK_STATIC_AUDIT.md`.
+
+### CONTENT-01 — Contradictory explanation in Mind Room
+The stage 7 sequence question 3, 8, 18, 38, 78, ? has the correct keyed answer 158, but its explanation says subtract 2 while the worked steps use +2. Correct the wording to add 2. Status: CONFIRMED DEFECT; code change deferred.
+
+### GENERATOR-01 — Endless percentage arithmetic truncation
+Mind Room endless generation computes percentage increase with integer division amount * percent ~/ 100; some generated amounts/percentages yield fractional increases (e.g. 125 at 10% gives 12.5 but truncates to 12). Restrict combinations to integral results or use decimal-safe arithmetic and consistent formatting. Status: CONFIRMED DEFECT; code change deferred.
+
+### UI-01 — Duplicate comeback bonus label
+The _QuizExperience result card renders the comeback bonus condition twice. Remove one duplicate label. Status: CONFIRMED DEFECT; code change deferred.
+
+Detailed evidence: docs/GAME_QUESTION_CONTENT_AND_GENERATOR_REVIEW.md.
