@@ -80,3 +80,11 @@ Status: planning document only. This file does not apply database changes, deplo
 - Stories and follows remain local-only.
 - Personal blocking is not implemented.
 - Message attachments, realtime delivery, push notifications, and production payments are not active.
+
+
+## Social API design contracts
+
+- `docs/CONTACT_DISCOVERY_PRIVACY_CONTRACT.md` defines privacy-safe contact discovery; it is design-only and does not enable address-book processing.
+- `docs/STORIES_AND_FOLLOWS_API_CONTRACT.md` defines proposed follow/story endpoints, authorization, privacy, retention, and rollout gates; none of these endpoints are implemented by that document.
+- The YOU & ME client currently stores follows and text stories locally. The UI must label these as local and must not imply remote publication or a server-backed social graph.
+- Profile name and bio are server-backed, but local stories/follows, sample people, and remote profile data must remain clearly distinguished.
