@@ -484,3 +484,10 @@ No percentages are reported. No source code, dependencies, database schema/data,
 Added docs/PHP_DEPLOYMENT_AND_OTP_READINESS_GATE.md after read-only inspection of the PHP README, environment example, Composer requirements, Dockerfile, Compose file, schema, OTP/session contract and PHP entry point. It separates repository evidence from deployment facts that remain unknown and records a NO-GO gate for real-user authentication until deployment ownership, HTTPS/reverse-proxy, secrets, database/backup, SMS delivery, OTP consistency, revocable sessions and operational monitoring are evidenced.
 
 Specific source-level blockers recorded include OTP rows remaining after SMS delivery failure and OTP consumption committing before user provisioning/token issuance. No production host, database, SMS provider, secret, deployment, source code, tests, app execution, PHP/Composer command, migration, or build was touched. No percentage estimate is reported; implementation hold remains active; main remains untouched.
+
+
+## OTP challenge delivery state-machine contract — 2026-12-26
+
+Added docs/OTP_CHALLENGE_DELIVERY_STATE_MACHINE.md. It specifies explicit pending, sent, failed, unknown, consumed, expired and superseded states; prevents verification before confirmed delivery; defines safe handling for provider timeouts/crash windows; and requires atomic rate limiting and deterministic challenge supersession. It records the current source gap: OTP rows are created before provider delivery and verification does not require a confirmed delivery state. It also notes that current phone/IP limits are code constants, not approved product policy.
+
+This remains design-only. No source, schema, migration, provider, secrets, database, tests, app execution, PHP/Composer commands, Flutter analysis, deployment or build was changed or run. The implementation hold remains active and main remains untouched.
