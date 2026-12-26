@@ -118,3 +118,18 @@ In progress reports, distinguish:
 - runtime/device verified.
 
 Do not mark a feature complete for release merely because its UI or design document exists.
+
+## Progress update — 2026-12-26 static review
+
+The current weighted product-completion estimate remains **42.5% (about 42%; 57.5% remaining)**. This is unchanged because the recent work has added audit evidence and remediation planning, not production implementation or runtime verification.
+
+### Newly reviewed game data boundaries
+- Added static review of reward input validation, per-game metric consistency, bonus-aware scoring, and global session-counter semantics: `docs/GAME_SCORE_INPUT_AND_METRIC_VALIDATION_REVIEW.md`.
+- `recordGame()` accepts unvalidated numeric metrics; `add()` can award one Gold for non-positive points; these are defensive-boundary gaps, not demonstrated exploits in the current visible UI.
+- Brain Arena bonus points mean a naive `score <= questions * 10` validation rule would be incorrect; score validation must account for mode and stage.
+- Global `played` remains semantically mixed because `add()` is called at different granularities by legacy and knowledge game paths.
+
+### Progress reporting distinction
+- Product completion estimate: 42.5%, unchanged.
+- Static review coverage: the Gold ledger/purchase path, unlock/checkpoint recovery, and game score/metric boundary have now been documented; this is audit coverage, not implementation completion.
+- Runtime/device verification and release engineering remain 0% under the owner's explicit hold.
