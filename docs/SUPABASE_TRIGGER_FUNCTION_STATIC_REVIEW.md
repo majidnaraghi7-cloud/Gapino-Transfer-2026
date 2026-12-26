@@ -10,7 +10,7 @@
 
 The reviewed database has a reasonably consistent separation between public RPC wrappers and internal functions in the non-exposed `private` schema. The inspected functions are owned by `postgres`; the SECURITY DEFINER functions in `private` use a restricted `search_path` of `pg_catalog, pg_temp`; and the inspected function ACLs do not grant EXECUTE to `PUBLIC` or `anon`. Authenticated execution is granted only to the intended membership helpers and the reward/purchase entry points.
 
-However, the static review identified a high-priority function-resolution concern: multiple private functions call `auth.uid()` without schema qualification while their function-level `search_path` excludes the `auth` schema. The source definitions therefore do not provide a reliable path to resolve that function at runtime. This must be corrected and verified before production use. No database change was made during this review.
+However, the static review identified a high-priority function-resolution concern: multiple private functions call `auth.uid()` without schema qualification while their function-level `search_path` excludes the `auth` schema. This earlier interpretation has been withdrawn after re-reading the live definitions: the calls are schema-qualified, so the restricted search path does not cause this resolution problem.
 
 A second issue is a concurrency/idempotency weakness in the gold grant and store purchase flows: both check for an existing idempotency key before acquiring the wallet row lock, and neither repeats that check after obtaining the lock. Concurrent retries with the same key can therefore reach the unique constraint and fail with a uniqueness error rather than returning the prior result.
 
@@ -26,25 +26,15 @@ A second issue is a concurrency/idempotency weakness in the gold grant and store
 - Profile creation provisions a wallet through an AFTER INSERT trigger. Group and channel creation provision an owner membership through AFTER INSERT triggers. Conversation creation provisions the creator membership through an AFTER INSERT trigger.
 - The inspected row triggers are enabled.
 
-## High-priority finding: unqualified auth.uid() with restricted search_path
+## Correction to the earlier search_path concern — not substantiated
 
-The following private functions contain unqualified calls to `auth.uid()` while their configured search path is only `pg_catalog, pg_temp`:
+A fresh read of the live definitions for the affected functions shows that the calls are schema-qualified as `auth.uid()` (for example, `(select auth.uid())` or `auth.uid()`). PostgreSQL resolves this through the explicitly named `auth` schema; the function-level `search_path=pg_catalog, pg_temp` does not prevent resolution of a schema-qualified call.
 
-- `private.can_manage_channel(uuid)`
-- `private.can_manage_group(uuid)`
-- `private.can_manage_page(uuid)`
-- `private.claim_reward(text, uuid)`
-- `private.guard_channel_roles()`
-- `private.guard_group_roles()`
-- `private.is_channel_member(uuid)`
-- `private.is_conversation_member(uuid)`
-- `private.is_group_member(uuid)`
-- `private.is_page_member(uuid)`
-- `private.purchase_store_item(uuid, uuid)`
+Accordingly, the earlier statement that these functions may fail because `auth` is absent from `search_path` was incorrect and is withdrawn. This is not a confirmed defect and should not be used as a reason to alter function search paths or rewrite these calls.
 
-The `auth` schema is not included in the function-level search path shown by the catalog. Since the source calls `auth.uid()` without qualification, function resolution may fail when these statements are executed. This affects important paths, including role guards, membership checks, rewards, and store purchases. The AFTER INSERT owner-membership triggers can also invoke the role guard on the newly inserted membership row, so group/channel creation may be affected.
+The restricted search path remains a positive SECURITY DEFINER hardening measure. Continue to review every object reference and dynamic SQL statement for explicit qualification, but do not change the current path merely to include `auth`.
 
-**Recommended design correction (not applied):** schema-qualify every call as `auth.uid()` in the function source, retaining the restricted search path. Then validate through a controlled staging test using authenticated and unauthenticated contexts before production rollout. Do not add the entire `auth` schema to a broad search path merely to mask unqualified references.
+The inspected public RPC wrappers `public.claim_reward(text, uuid)` and `public.purchase_store_item(uuid, uuid)` are SECURITY INVOKER SQL wrappers and call their corresponding `private` functions with schema-qualified names. The private implementation functions are SECURITY DEFINER and retain the restricted search path.
 
 ## Concurrency finding: idempotency check occurs before wallet lock
 
