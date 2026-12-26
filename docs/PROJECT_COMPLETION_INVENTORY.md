@@ -477,3 +477,10 @@ Recorded the accepted lower-change sequencing decision in docs/AUTH_PHASE1_PHP_F
 Updated Package A in docs/EXECUTABLE_WORK_PACKAGES_AND_FILE_MAP.md to follow this PHP-first sequence without prematurely declaring PHP the permanent identity authority.
 
 No percentages are reported. No source code, dependencies, database schema/data, Supabase Auth, SMS provider, secrets, deployment, tests, app execution, Flutter analysis, PHP/Composer commands, migration, RPC or build were changed or run. The implementation hold remains active; main remains untouched.
+
+
+## PHP deployment and OTP readiness gate — 2026-12-26
+
+Added docs/PHP_DEPLOYMENT_AND_OTP_READINESS_GATE.md after read-only inspection of the PHP README, environment example, Composer requirements, Dockerfile, Compose file, schema, OTP/session contract and PHP entry point. It separates repository evidence from deployment facts that remain unknown and records a NO-GO gate for real-user authentication until deployment ownership, HTTPS/reverse-proxy, secrets, database/backup, SMS delivery, OTP consistency, revocable sessions and operational monitoring are evidenced.
+
+Specific source-level blockers recorded include OTP rows remaining after SMS delivery failure and OTP consumption committing before user provisioning/token issuance. No production host, database, SMS provider, secret, deployment, source code, tests, app execution, PHP/Composer command, migration, or build was touched. No percentage estimate is reported; implementation hold remains active; main remains untouched.
