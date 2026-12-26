@@ -91,7 +91,9 @@ class GapinoPageTransitionsBuilder extends PageTransitionsBuilder {
 }
 
 class GapinoApp extends StatelessWidget {
-  const GapinoApp({super.key});
+  const GapinoApp({super.key, this.requireAuthentication = true});
+
+  final bool requireAuthentication;
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +171,9 @@ class GapinoApp extends StatelessWidget {
           ),
         ],
       ),
-      home: const AuthGate(child: HomePage()),
+      home: requireAuthentication
+          ? const AuthGate(child: HomePage())
+          : const HomePage(),
       ),
     );
   }
