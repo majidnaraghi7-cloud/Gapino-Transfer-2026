@@ -165,3 +165,18 @@ Static review recorded in `docs/REPORTING_BLOCKING_AND_MODERATION_STATIC_REVIEW.
 Recommended remediation: implement server-enforced block relationships first, then report intake and moderator queue behind centralized admin authorization, with immutable audit history and later authorization/abuse tests.
 
 No source code, database object, workflow, app, test, PHP/Composer command or APK was changed/run for this review. Overall weighted product completion remains 42.5%; this audit adds evidence and does not count as implementation or runtime verification.
+
+
+## Profile privacy and discoverability review — 2026-12-26
+
+Static review recorded in `docs/PROFILE_PRIVACY_AND_DISCOVERABILITY_REVIEW.md`:
+- Profile name and bio are edited and stored locally through SharedPreferences; no server profile update route was found.
+- Exact phone lookup returns user id/display name and is rate-limited per account/IP, but no discoverability consent/opt-out is represented in the inspected schema/query.
+- `/v1/me` and OTP response expose phone and administrative/enforcement flags in the user object; client DTO should be minimized and server roles must remain authoritative.
+- Database profile field limits differ from local editor limits; no server-side profile edit validation exists because no edit endpoint was found.
+- No profile/avatar/bio visibility model or account export/deletion workflow was surfaced in the inspected routes.
+- Positive safeguards: HTTPS-only client API, rate-limited lookup with transaction advisory locks, local profile save-result checks, and limited lookup response fields.
+
+Recommended order: define privacy defaults, separate public profile from private account data, add server-backed profile contracts, enforce discoverability consent, then specify export/deletion/retention and local-data cleanup.
+
+No source or database object changed. No app, test, Flutter analysis, PHP/Composer command, workflow or APK ran. Overall weighted product completion remains 42.5%; static documentation is not implementation.
