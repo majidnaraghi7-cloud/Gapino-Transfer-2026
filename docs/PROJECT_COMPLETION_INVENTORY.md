@@ -338,3 +338,17 @@ Added the governing execution plan `docs/GAPINO_FINAL_EXECUTION_BLUEPRINT.md`. I
 The planned sequence is: close read-only audits; establish identity/session trust; implement privacy/profile/block enforcement; complete messaging/media/offline synchronization; implement groups/channels/moderation; harden Gold/rewards/purchases/payments/advertising; finish game/UX/performance work; then conduct separately authorized QA, operations and controlled release.
 
 This is a planning artifact only. It does not authorize tests, app/service execution, PHP/Composer commands, database writes or migrations, workflow runs, APK/AAB builds, deployment or changes to `main`. The existing hold and the rule against percentage progress reporting remain in force.
+
+
+## Live Gold ledger, constraints and RPC ACL audit — 2026-12-26
+
+Added `docs/LIVE_GOLD_LEDGER_CONSTRAINT_AND_RPC_ACL_AUDIT.md` after read-only inspection of wallet, ledger, reward, store and ownership constraints/indexes; RLS policies; effective table privileges; function owners/security modes/EXECUTE ACLs; and financial trigger/function definitions.
+
+Key findings:
+- `wallet_accounts` is the actual balance table; it is created by a profile-insert trigger and is client-readable only for the owning user. Authenticated has SELECT only on wallet, ledger, claims, reward catalogue, store catalogue and owned items; no direct client DML was observed on these tables.
+- Internal `ensure_wallet` and `grant_gold` helpers are postgres-only EXECUTE. Authenticated can execute the actor-bound reward and purchase RPC implementations; reviewed functions showed no PUBLIC/anon EXECUTE grant.
+- The ledger has a unique (user_id, idempotency_key) index and an UPDATE/DELETE immutability trigger. Reward claims are unique per user/reward/period; user item ownership is unique per user/item.
+- High-priority correctness issues: zero-priced items are allowed by the catalogue but the purchase function attempts a zero-amount ledger insert while the ledger CHECK rejects zero; credit idempotency keys are not bound to canonical payload; reward claims and credit request identity can diverge on key reuse; purchase replay does not validate the item payload or return the original result; and pre-lock idempotency checks are not repeated after wallet serialization, leaving a concurrency race that can surface as a unique-constraint error.
+- The reward_id FK lacks a leading-key index; the existing composite unique index starts with user_id. Workload/query-plan review is required before adding an index.
+
+These are catalog/source-based findings; no RPC was invoked and no financial data was read or modified. No migration, DDL/DML, grant, policy, trigger, function, test, app execution, workflow or APK build occurred. The no-write/no-test/no-build hold and no-percentage reporting rule remain active.
