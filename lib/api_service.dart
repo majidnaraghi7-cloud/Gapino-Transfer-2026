@@ -37,6 +37,7 @@ class ApiService {
       await prefs.remove('gapino_user');
       _token = null;
       currentUser = null;
+      _sessionValidated = false;
       return;
     }
     _token = token;
