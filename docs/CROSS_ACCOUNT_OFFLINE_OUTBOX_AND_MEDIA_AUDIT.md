@@ -36,9 +36,13 @@ Unlike text, image bytes and retry metadata are not placed in the offline outbox
 - This is not OS push delivery. Device token registration, notification permission lifecycle, provider delivery worker, retries and invalid-token cleanup remain separate implementation work.
 - Realtime subscriptions are removed when the page is disposed. Account-switch behavior while a page remains mounted should be covered in the eventual test plan.
 
+## 5. Older-message pagination cursor mismatch — fixed in this branch
+
+The shared API page loader returns its continuation cursor with keys `before_created_at` and `before_id`. Both conversation and room pages previously read `created_at` and `id`, so their older-message loaders treated a valid cursor as empty and disabled pagination. Both UI readers now consume the exact returned keys. This is a source-level correction only; runtime behavior remains untested under the owner's hold.
+
 ## 5. Priority remediation sequence
 
-1. Preserve the profile update stale-session guard added in this branch.
+1. Preserve the profile update stale-session guard and the older-message cursor-key fix added in this branch.
 2. Design a per-account outbox namespace and safe legacy-key migration; preserve existing pending items and never reassign one account's items to another.
 3. Make flush session-aware between each network operation and serialize queue reconciliation against concurrent enqueues.
 4. Implement image retry with app-private durable files, bounded storage, stable idempotency IDs, upload reconciliation and orphan cleanup.
