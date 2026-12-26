@@ -122,8 +122,8 @@ class ApiService {
     if (name.isEmpty || name.length > 40 || description.length > 160) {
       throw Exception('نام نمایشی باید ۱ تا ۴۰ و معرفی حداکثر ۱۶۰ نویسه باشد.');
     }
-    if (handle != null && handle.isNotEmpty &&
-        (handle.length < 3 || handle.length > 24 ||
+    if (handle == null || handle.isEmpty || handle.length < 3 || handle.length > 24 ||
+        (
          !RegExp(r'^[a-zA-Z0-9_]+
     final user = _client.auth.currentUser;
     currentUser = {
