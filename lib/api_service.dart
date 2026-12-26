@@ -75,7 +75,6 @@ class ApiService {
   Future<void> logout() async {
     await _client.auth.signOut();
     currentUser = null;
-    _activeOwnerId = null;
   }
 
   String? get _ownerId => _client.auth.currentUser?.id;
