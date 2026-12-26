@@ -183,3 +183,15 @@ GameScore.add uses max(1, points ~/ 10), so a direct zero/negative call still ad
 GameScore.unlockStage persists gapino_unlocked_stages but no call site was found in the inspected main.dart; active stage selection derives from completed rounds. Retire the unused path or integrate it intentionally without Gold costs.
 
 Detailed evidence: docs/GAME_PROGRESS_AND_REWARD_STATIC_REVIEW.md.
+## Score semantics and legacy game route review
+
+### SCORE-01 — Global best is cumulative, not a best round
+GameScore.add increments total and then sets best = total when larger. Thus the global best field tracks cumulative points, while UI calls it “بهترین رکورد” and badge_logic uses it as a single 100-point threshold. Per-game GameProgress.best correctly uses max(previous, current round). Rename the global metric or add a distinct best-session field.
+
+### SCORE-02 — Global played count counts award events
+GameScore.add increments played per award call. The exposed KnowledgePage calls it at quiz completion; legacy WordForge calls it for every correct word, MindMatrix per completed level, and CodeBreaker on success. This does not consistently count completed sessions. Separate reward grants from session completion and count each session once.
+
+### ROUTE-01 — Legacy mini-game source remains
+CodeBreaker, MindMatrix and WordForge classes remain in lib/main.dart. No constructor/call site for these classes was found in the inspected file; their current route reachability is not established. KnowledgePage is reachable and also awards via GameScore.add. Confirm scope before removal or re-exposure.
+
+Detailed evidence: docs/GAME_SCORE_SEMANTICS_AND_LEGACY_ROUTES_REVIEW.md.
