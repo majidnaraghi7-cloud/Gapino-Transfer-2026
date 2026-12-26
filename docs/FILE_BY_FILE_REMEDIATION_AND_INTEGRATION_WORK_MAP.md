@@ -93,6 +93,7 @@ Dependencies: WP-00; approved identity/session contract; separate package approv
 - `lib/api_service.dart` — rooms, conversations, history, send and outbox methods
 - `backend/public/index.php` — conversation/message routes
 - `backend/database/schema.sql` — conversation/message tables
+- `docs/MESSAGING_V1_API_AND_OFFLINE_OUTBOX_CONTRACT.md` — proposed endpoint, pagination, idempotency, authorization, error and offline queue contract
 
 **Proposed new files:**
 - `lib/features/messaging/data/message_repository.dart`
