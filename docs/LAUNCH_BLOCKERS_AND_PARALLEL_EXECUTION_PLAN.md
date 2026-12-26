@@ -1,0 +1,90 @@
+# Gapino launch blockers and parallel execution plan
+
+Status: active planning baseline; source/documentation work only. This plan does not authorize database changes, provider activation, deployment, tests, app execution, or release builds.
+
+## Executive release assessment
+
+Gapino has useful source-level foundations (authenticated sessions, profile sync, private conversation list and paginated messages, public-room text chat, report pathways, and an owner-bound offline outbox). It is not launch-ready. Source presence is not evidence of deployment, provider configuration, operational readiness, or successful production verification.
+
+## P0 — launch blockers (must close before public release)
+
+| Blocker | Current evidence / gap | Required closure evidence | Dependency |
+|---|---|---|---|
+| Production backend and environment | Production deployment, domain/TLS, environment isolation, secrets, backup/restore and monitoring are not confirmed | Staging and production deployment records, TLS/security configuration, secret inventory, restore drill, alerts and runbooks | Infrastructure owner |
+| Authentication and OTP | Production SMS/OTP provider, delivery callbacks, anti-abuse and recovery flow are not confirmed | Provider integration, verified delivery, throttling, abuse monitoring, account recovery and security review | Provider credentials and backend deployment |
+| Personal blocking and privacy enforcement | No personal block relation; private conversation create/send/read and lookup need server-side bilateral policy | Approved schema/API, enforcement on every endpoint, migration rollback plan, security review | Explicit DB approval |
+| Contact discovery | Current UI supports consented manual one-number lookup only; no address-book matching or discoverability preference | Privacy threat model, opt-in discoverability, reviewed PSI/OPRF or approved protocol, server-side matching, revocation and rate controls | Block/privacy model and DB approval |
+| Stories and follow graph | Stories and follows are local-only; no authoritative server records/feed | Approved schema/API, audience authorization, expiry, moderation, reporting and remote UI state | DB approval, block enforcement |
+| Media attachments | API rejects arbitrary attachment_url; no secure upload lifecycle | Private upload intent, quarantine/scanning, object authorization, signed access, deletion and abuse controls | Storage provider and DB/API approval |
+| Realtime and push | No production realtime or push provider confirmed | Device lifecycle, privacy-safe push, transactional event outbox, reconnect/cursor recovery, dedupe and operational metrics | Provider choice and backend deployment |
+| Payments/subscriptions | Checkout returns 501; no payment provider or authoritative ledger | Provider integration, verified webhooks, idempotent ledger, refunds/reconciliation and store compliance | Merchant/provider credentials |
+| Room security and management | Rooms are public; no room_members, private rooms, invites, moderators or owner transfer | Membership/role schema, server authorization for all operations, moderation and abuse policy | DB approval and product decisions |
+| Release assurance | No authorized final QA, security/load/accessibility review, signed artifact or store verification | Explicit freeze lift, staged test evidence, signing, privacy disclosures and store checklist | All P0 blockers above |
+
+## P1 — important before broad growth
+
+- Encrypted local storage for unsent message bodies; queue expiry, limits, cancellation and clear pending/failed states.
+- Message delivery/read semantics; server-authoritative deduplication and robust retry after uncertain network outcomes.
+- Account export/deletion, retention schedules, privacy request workflow and audit coverage.
+- Moderator tooling, report SLAs, appeals, abuse throttles and incident response.
+- Accessibility review, reduced-motion behavior, localization, low-bandwidth performance and crash/health telemetry.
+- Operational capacity planning, database indexes, backup retention and cost controls.
+
+## P2 — post-launch expansion
+
+- Advanced group features, richer story interactions, live streaming, expanded games, recommendations and monetization experiments.
+- These must not delay P0 security, privacy, reliability, and operational gates.
+
+## Parallel workstreams
+
+### Track A — social discovery and contacts
+1. Preserve current explicit manual lookup consent; never silently read or upload the address book.
+2. Define discoverability defaults, opt-out, revocation, abuse controls and bilateral block filtering.
+3. Choose a reviewed contact-matching protocol; do not invent cryptography.
+4. After separate DB approval, implement schema/API and integrate a native Android permission flow with a non-blocking denial path.
+5. Only call it “contacts on Gapino” after matching and server authorization are deployed and verified.
+
+### Track B — messages, blocks and offline reliability
+1. Keep existing authenticated conversation and cursor pagination behavior.
+2. Approve the personal-block policy and enforce it server-side on create, send, list, read, lookup and notification paths.
+3. Move the outbox to encrypted local storage and specify retention, account-switch, expiry and user-visible failure behavior.
+4. Add realtime as an optimization; cursor-based API fetch remains the source of truth.
+
+### Track C — stories and follows
+1. Keep local-only state visibly labelled as local.
+2. Implement server follow graph, private-profile approval, story audiences, expiry and moderation only after schema approval.
+3. Replace sample counts/people with server-backed values or remove sample presentation.
+4. Integrate reporting and block enforcement before enabling public posting.
+
+### Track D — rooms and moderation
+1. Keep current rooms clearly described as public rooms.
+2. Design room membership, roles, invites, owner succession and authorization matrix.
+3. Reconcile report handling, room moderation and member blocking.
+4. Do not expose private-room UI before server authorization exists.
+
+### Track E — media, push and realtime
+1. Keep attachments disabled and arbitrary attachment_url rejection intact.
+2. Select storage and push/realtime providers; keep secrets outside source control.
+3. Implement private media quarantine and access lifecycle.
+4. Implement transactional notification events, device revocation, deduplication and recovery.
+
+### Track F — release operations and compliance
+1. Confirm backend hosting, domain/TLS, environment separation and managed secrets.
+2. Configure OTP and payment providers only with approved credentials and compliance review.
+3. Establish monitoring, alerts, backups, restore drills, incident response and deletion operations.
+4. After explicit authorization only: run QA/security/load/accessibility checks, sign builds and prepare store submissions.
+
+## Hard sequencing and approval gates
+
+- Source/documentation work can proceed in parallel while the freeze remains active.
+- Database migrations and live data changes require separate explicit authorization; no schema or migration work is applied by this plan.
+- Provider activation, production deployment, tests, app execution and APK/AAB builds remain paused until explicitly authorized.
+- No public launch claim until every P0 row has concrete, independently verifiable evidence.
+- Keep `main` unchanged; work only on `design/no-ci-completion`.
+
+## Immediate next actions
+
+1. Continue source-only audits of API authorization, registration/session lifecycle, report moderation and social UI accuracy.
+2. Convert each P0 blocker into a separately reviewable implementation packet with schema/API/UI/operations acceptance criteria.
+3. Prepare a dependency-aware migration proposal for later approval, without applying it.
+4. Keep a change log with exact commit IDs and verification scope; never report a test, deployment or build that did not occur.
