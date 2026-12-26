@@ -928,3 +928,14 @@ The document separates observed symbols from proposed abstractions; defines modu
 Important caveats are preserved: current local YOU & ME state is not treated as server-backed social graph; local game logic is not treated as server-authoritative competition; wallet ownership remains unresolved; PHP and Supabase credentials remain distinct. Existing Messaging and YOU & ME placement is preserved.
 
 Documentation-only: no source, asset, dependency, Android configuration, database, provider, secret, workflow or production setting was changed; no tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-14 local data inventory, account isolation and migration plan — 2026-12-26
+
+Added `docs/WP14_LOCAL_DATA_ACCOUNT_ISOLATION_AND_MIGRATION_PLAN.md` following fresh read-only source inspection of local persistence usage in `lib/main.dart`, `lib/api_service.dart` and `lib/features/you_and_me_page.dart`.
+
+The document inventories observed keys for theme/settings, PHP session cache, owner-scoped API cache, local messages/outbox, profile, YOU & ME stories/following/live preferences, game progress/scores/coins/cosmetics, and local advertising drafts. It highlights shared profile name/bio keys used by both main.dart and YOU & ME; distinguishes device preferences, account-owned data, local-only drafts and server-authoritative domains; and defines account/session isolation, versioned envelopes, additive reversible migration, reconciliation, backup/recovery risks and owner decisions.
+
+Important evidence boundary: only source key names and read/write call sites were inspected. No actual device preferences, user tokens, messages, profiles, stories, scores, balances or ad draft values were read. No live database or production data was queried or changed. Local Gold, social and practice state are not treated as canonical server records.
+
+Documentation-only: no source, asset, dependency, Android configuration, database, provider, secret, workflow or production setting was changed; no tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
