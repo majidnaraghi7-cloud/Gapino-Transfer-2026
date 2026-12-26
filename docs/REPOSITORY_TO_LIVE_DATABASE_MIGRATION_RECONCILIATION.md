@@ -126,3 +126,15 @@ Do not merge these histories or assume a column/table in one database exists in 
 4. Separately inventory the deployed PHP database and migration mechanism when connection metadata is available; repository files alone cannot establish deployed PHP state.
 
 The user's hold remains active. All database writes, migrations, code execution, tests, and builds remain deferred until explicit approval.
+
+
+## Revalidation addendum — 2026-12-27
+
+The historical snapshot above is superseded in the following respects:
+
+- The active review branch now contains `supabase/migrations/README.md`; the repository does have a `supabase/` directory, but it contains only the migration-history inventory, not the executable SQL bodies.
+- The active Supabase project is healthy and its read-only migration inventory returned **26 remote migration records**, not zero. Exact version/name pairs are recorded in the README.
+- The key conclusion remains: there is still no reproducible Supabase migration stream. The 26 remote names are metadata only; exact SQL bodies and a verified pre-existing base schema are missing. Do not generate substitute SQL from names, replay guessed migrations, or treat the PHP SQL files as the Supabase baseline.
+- The PHP schema and `001_add_supabase_identity_mapping.sql` remain a separate PHP database domain and are not Supabase migrations.
+
+Current inventory source: `supabase/migrations/README.md`. Current launch implications are tracked in `docs/LAUNCH_BLOCKERS_AND_PARALLEL_EXECUTION_PLAN.md`. All observations remain read-only; no migration, DDL, DML, grant, or deployment was performed.

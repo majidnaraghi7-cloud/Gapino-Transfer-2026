@@ -2,6 +2,22 @@
 
 Status: active planning baseline; source/documentation work only. This plan does not authorize database changes, provider activation, deployment, tests, app execution, or release builds.
 
+## Live-state and branch-status correction — 2026-12-27
+
+This dated correction supersedes older snapshots below wherever they conflict:
+
+- The active Flutter client now uses Supabase Auth and Supabase-backed social/profile/conversation/group/story/follow/block/report/notification paths in the inspected source. PHP authentication remains a separate trust domain; the earlier PHP-first statements are historical, not the current Flutter sign-in path.
+- The connected Supabase project currently reports 26 remote migration-history records, not seven. The exact SQL bodies are not all mirrored and verified in the repository; the remote inventory is therefore not a replayable migration set.
+- The current project issue inventory at warning severity reports one warning: **Leaked Password Protection Disabled**. Security, performance and health check categories report complete. This does not establish that the overall application is secure or launch-ready; password protection relevance depends on the enabled/planned Auth methods.
+- The custom `private.gold_plan_price_history` table has RLS disabled, but the prior privilege audit found no direct anon/authenticated SELECT or DML grants. This remains a defense-in-depth review item; no RLS change has been applied.
+- The active review change is PR #8 on `fix/gapino-update-story-duplicate-2026-12-27`, targeting `design/no-ci-completion`. It is draft and unmerged. Do not treat the PR branch as the authoritative baseline.
+- Owner-binding review confirms one-time binding to the verified owner email and a restricted SECURITY DEFINER predicate, but first binding does not require MFA/AAL2. See `docs/OWNER_BINDING_AND_PRIVILEGED_AUTHORIZATION_READINESS_AUDIT.md`; privileged RPC step-up and recovery remain launch gates.
+- Gold review now also records a reward request-ID reuse path that can create a second claim without a corresponding credit. See `docs/GOLD_LEDGER_AND_PURCHASE_CONSISTENCY_REVIEW.md`.
+- The source review has identified and corrected profile/session cache and older-message pagination defects on that review branch. Image sending still has no offline retry queue; the shared text outbox remains a separate implementation concern.
+- A fresh PHP API audit found the legacy HS256 token path has no demonstrated session revocation/step-up, OTP request throttling is not serialized across concurrent requests, and its conversation endpoints do not enforce bilateral blocks. The PHP API is a separate trust domain and is not the active Flutter auth path; see `docs/PHP_BACKEND_API_AND_TRUST_BOUNDARY_AUDIT.md`.
+- The notifications page now clears/rebinds its realtime channel on account changes and discards stale asynchronous loads. This is not OS push: device registration and a server-side push outbox/worker remain absent; see `docs/NOTIFICATION_ACCOUNT_SWITCH_AND_PUSH_GAP_AUDIT.md`.
+- No tests, Flutter analysis, app execution, PHP/Composer commands, CI workflows, live SQL changes, provider activation, deployment or APK/AAB builds have been performed under the current hold.
+
 ## Executive release assessment
 
 Gapino has useful source-level foundations (authenticated sessions, profile sync, private conversation list and paginated messages, public-room text chat, report pathways, and an owner-bound offline outbox). It is not launch-ready. Source presence is not evidence of deployment, provider configuration, operational readiness, or successful production verification.
@@ -109,3 +125,12 @@ Gapino has useful source-level foundations (authenticated sessions, profile sync
 - The Flutter client now initializes Supabase, stores sessions securely, and routes the social API adapter through Supabase for profile, conversation, group, story, follow, block, report and notification operations.
 - Realtime is wired for message and social feed updates. The in-app notification center is connected to the notifications table.
 - See `docs/SUPABASE_SOCIAL_CUTOVER_STATUS.md` for migration versions and remaining blockers. The initial Supabase base schema still needs a repository baseline before a fresh environment can be recreated reliably.
+
+
+## Revalidation and incremental source work — 2026-12-27 (continued)
+
+- Hardened `ApiService.flushOutbox()` on this review branch: processed queue identity now combines account owner ID and client message ID; a flush stops processing the original account's remaining messages after detecting an account switch; confirmed upserts remove only the matching owner's item; ambiguous failures remain queued for idempotent retry. This is static source work only and still requires runtime tests after the hold is lifted.
+- Added `docs/MESSAGING_BLOCK_ENFORCEMENT_AND_PRIVILEGED_RPC_AUDIT.md`. Fresh read-only live catalog review confirms bilateral block enforcement for direct-message creation and message access/insertion; shared-group block semantics remain a product decision. Moderator/owner RPC boundaries and service-role-only checkout are documented.
+- Reconciled stale historical status in `docs/PRODUCTION_GAPS_AND_MIGRATIONS.md` and `docs/REPOSITORY_TO_LIVE_DATABASE_MIGRATION_RECONCILIATION.md`: the current project has 26 remote migration metadata entries, but the repository still lacks their exact SQL bodies and a replayable baseline.
+- Checkout order creation currently requires service_role and is not executable by anon/authenticated; do not grant client execute. The PHP checkout route remains a placeholder, so provider checkout/settlement is not operational.
+- No tests, analysis, app execution, PHP/Composer commands, CI workflows, builds, live SQL writes, RPC calls, Auth changes, Storage changes, or deployments were performed.

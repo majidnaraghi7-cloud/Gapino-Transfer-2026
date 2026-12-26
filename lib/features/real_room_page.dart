@@ -121,8 +121,8 @@ class _RealRoomPageState extends State<RealRoomPage> {
   Future<void> _loadOlderMessages() async {
     if (_loadingOlderMessages || !_hasMoreMessages || _offlineFallback) return;
     final cursor = _nextCursor;
-    final beforeCreatedAt = cursor?['created_at']?.toString() ?? '';
-    final beforeId = cursor?['id']?.toString() ?? '';
+    final beforeCreatedAt = cursor?['before_created_at']?.toString() ?? '';
+    final beforeId = cursor?['before_id']?.toString() ?? '';
     if (beforeCreatedAt.isEmpty || beforeId.isEmpty) {
       setState(() => _hasMoreMessages = false);
       return;

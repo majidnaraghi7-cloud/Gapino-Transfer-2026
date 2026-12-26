@@ -80,29 +80,38 @@ class ApiService {
 
   String? get _ownerId => _client.auth.currentUser?.id;
 
+  void _ensureSameAuthUser(String expectedUserId) {
+    if (_client.auth.currentUser?.id != expectedUserId) {
+      throw StateError('نشست حساب هنگام دریافت پروفایل تغییر کرد؛ دوباره تلاش کنید.');
+    }
+  }
+
   Future<Map<String, dynamic>> me() async {
     final user = _client.auth.currentUser;
     if (user == null) throw Exception('برای دریافت پروفایل ابتدا وارد حساب شوید.');
+    final userId = user.id;
     final profile = await _client
         .from('profiles')
         .select('id,username,display_name,bio,avatar_path,visibility,discoverable_by_username,created_at,updated_at')
-        .eq('id', user.id)
+        .eq('id', userId)
         .maybeSingle();
+    _ensureSameAuthUser(userId);
     Map<String, dynamic> row;
     if (profile == null) {
       row = await _client.from('profiles').upsert({
-        'id': user.id,
+        'id': userId,
         'display_name': 'کاربر گپینو',
       }, onConflict: 'id').select().single();
+      _ensureSameAuthUser(userId);
     } else {
       row = Map<String, dynamic>.from(profile);
     }
-    final metadata = user.appMetadata;
     currentUser = {
       ...row,
       'phone': user.phone,
       'avatar_url': row['avatar_path'],
-      'is_admin': metadata['role'] == 'admin' || metadata['role'] == 'moderator',
+      'is_admin': user.appMetadata['role'] == 'admin' ||
+          user.appMetadata['role'] == 'moderator',
     };
     return currentUser!;
   }
@@ -131,6 +140,10 @@ class ApiService {
     if (!const {'public', 'private'}.contains(visibility)) {
       throw Exception('سطح حریم خصوصی معتبر نیست.');
     }
+    final user = _client.auth.currentUser;
+    if (user == null || user.id != userId) {
+      throw StateError('نشست حساب هنگام ویرایش پروفایل تغییر کرد؛ دوباره تلاش کنید.');
+    }
     final row = await _client.from('profiles').update({
       'display_name': name,
       'bio': description,
@@ -138,7 +151,7 @@ class ApiService {
       'visibility': visibility,
       'discoverable_by_username': discoverableByUsername,
     }).eq('id', userId).select().single();
-    final user = _client.auth.currentUser;
+    _ensureSameAuthUser(userId);
     currentUser = {
       ...Map<String, dynamic>.from(row),
       'phone': user?.phone,
@@ -422,11 +435,21 @@ class ApiService {
       final queue = await _readQueue();
       final remaining = <Map<String, dynamic>>[];
       final processedIds = <String>{};
+      String identity(Map<String, dynamic> item) =>
+          (item['owner_id']?.toString() ?? '') +
+          '::' +
+          (item['client_message_id']?.toString() ?? '');
+
       for (var i = 0; i < queue.length; i++) {
         final item = queue[i];
         if (item['owner_id']?.toString() != flushOwner) {
           remaining.add(item);
           continue;
+        }
+        // Never continue processing one account's queue after a session switch.
+        if (_ownerId != flushOwner) {
+          remaining.addAll(queue.skip(i));
+          break;
         }
         final kind = item['kind']?.toString() ?? '';
         final destination = item['destination_id']?.toString() ?? '';
@@ -441,6 +464,10 @@ class ApiService {
           final conversationId = kind == 'room'
               ? await _groupConversationId(destination)
               : destination;
+          if (_ownerId != flushOwner) {
+            remaining.addAll(queue.skip(i));
+            break;
+          }
           await _client.from('messages').upsert({
             'conversation_id': conversationId,
             'sender_id': flushOwner,
@@ -448,23 +475,24 @@ class ApiService {
             'message_type': 'text',
             'client_message_id': clientId,
           }, onConflict: 'sender_id,client_message_id', ignoreDuplicates: true);
-          processedIds.add(clientId);
+          // The upsert is confirmed. Remove only this owner's exact queue item,
+          // even if the session changed immediately after the server committed it.
+          processedIds.add(identity(item));
         } catch (_) {
+          // A transport error can be an uncertain commit; keep the item so the
+          // server-enforced idempotency key can safely reconcile it on retry.
           remaining.addAll(queue.skip(i));
           break;
         }
       }
       await _withOutboxWriteLock(() async {
         final latest = await _readQueue();
-        final remainingIds = remaining
-            .map((item) => item['client_message_id']?.toString())
-            .whereType<String>()
-            .toSet();
+        final remainingIds = remaining.map(identity).toSet();
         final merged = <Map<String, dynamic>>[
           ...remaining,
           ...latest.where((item) {
-            final id = item['client_message_id']?.toString();
-            return id == null ||
+            final id = identity(item);
+            return id == '::' ||
                 (!processedIds.contains(id) && !remainingIds.contains(id));
           }),
         ];
@@ -926,20 +954,6 @@ class ApiService {
           .add(Duration(hours: safeLifetime))
           .toIso8601String(),
     }).select().single();
-    return Map<String, dynamic>.from(row);
-  }
-
-  Future<Map<String, dynamic>> updateStory(
-    String storyId,
-    String body,
-  ) async {
-    final text = body.trim();
-    if (text.isEmpty || text.length > 1000) {
-      throw Exception('متن استوری باید بین ۱ تا ۱۰۰۰ نویسه باشد.');
-    }
-    final row = await _client.from('stories').update({
-      'body': text,
-    }).eq('id', storyId).select().single();
     return Map<String, dynamic>.from(row);
   }
 
