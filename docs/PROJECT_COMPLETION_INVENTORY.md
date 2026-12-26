@@ -397,3 +397,17 @@ Key findings:
 - Attachments are explicitly rejected by the PHP message endpoint. Supabase Storage remains private and cannot be accessed using the custom PHP bearer token without a verified identity bridge.
 
 The review defines dependency order for authenticated UI wiring, block enforcement, inbox/pagination, encrypted outbox hardening, groups, media and realtime delivery. The documentation-only commit was made on `design/no-ci-completion`; the inspected build triggers do not match this docs-only branch commit. No source code, database, Supabase settings, account data, workflow, test, app execution, analysis, PHP/Composer command, migration, RPC, or APK/AAB build was changed or run. The no-test/no-execution/no-build/no-database-write hold remains active; `main` remains untouched.
+
+
+## Social discovery, follows, stories and live privacy audit — 2026-12-26
+
+Added `docs/SOCIAL_DISCOVERY_FOLLOW_STORIES_AND_LIVE_PRIVACY_AUDIT.md` after read-only inspection of `lib/features/you_and_me_page.dart` and cross-reference with the profile/privacy and navigation audits.
+
+Key findings:
+- Discovery people, handles and follower/following counts are hard-coded sample data; search/filtering is local.
+- Follow/unfollow state is stored in SharedPreferences, not a server-side relationship graph.
+- Stories are text-only local entries (maximum 30, 240 characters each); they are not published or shared with other users.
+- Live audience and comments controls save local preferences only; no streaming service or server-side audience enforcement is established.
+- The YOU & ME profile editor allows 40-character names and 160-character bios, while the separate profile editor was previously recorded with 30/120 limits; both use the same local keys, so the validation rules conflict.
+
+The report specifies safe product/API prerequisites and makes clear that local UI preferences do not enforce privacy on a server. Documentation-only work was committed to `design/no-ci-completion`. No source, database, test, execution, workflow, migration, RPC, or build was changed or run; `main` remains untouched and all owner holds remain active.
