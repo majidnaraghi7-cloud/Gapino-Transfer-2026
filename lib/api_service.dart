@@ -17,7 +17,7 @@ class ApiService {
   bool get configured {
     try {
       final authClient = _client.auth;
-      return authClient.currentSession != null || authClient.currentUser != null || true;
+      return authClient.currentSession != null || authClient.currentUser != null;
     } catch (_) {
       return false;
     }
@@ -650,12 +650,15 @@ class ApiService {
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
-  Future<Map<String, dynamic>> findUserByPhone(String value) async {
+  Future<Map<String, dynamic>> findUserByUsername(String value) async {
     final results = await searchProfiles(value);
     if (results.isEmpty) throw Exception('عضوی با این نام کاربری پیدا نشد.');
     if (results.length > 1) throw Exception('چند عضو پیدا شد؛ نام کاربری دقیق‌تری وارد کنید.');
     return results.single;
   }
+
+  Future<Map<String, dynamic>> findUserByPhone(String value) =>
+      findUserByUsername(value);
 
   Future<List<String>> fetchFollowingIds() async {
     final userId = _ownerId;
