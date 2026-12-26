@@ -305,8 +305,28 @@ class ApiService {
     if (requestToken == null || requestOwner == null || !_sessionValidated) {
       throw Exception('برای جست‌وجوی کاربر، نشست معتبر حساب لازم است.');
     }
-    final normalized = phone.replaceAll(RegExp(r'\\s+'), '').replaceFirst(RegExp(r'^0'), '+98');
-    if (!RegExp(r'^\\+?[0-9]{10,15}
+    final normalized = phone.replaceAll(RegExp(r'\s+'), '').replaceFirst(RegExp(r'^0'), '+98');
+    if (!RegExp(r'^\+?[0-9]{10,15}$').hasMatch(normalized)) {
+      throw Exception('شمارهٔ واردشده معتبر نیست.');
+    }
+    final result = await _request(
+      'GET',
+      '/v1/users/lookup?phone=' + Uri.encodeQueryComponent(normalized),
+      auth: true,
+      authToken: requestToken,
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام جست‌وجوی کاربر تغییر کرده است.');
+    }
+    final rawUser = result['user'];
+    if (rawUser is! Map) throw Exception('پروفایل دریافتی معتبر نیست.');
+    final user = Map<String, dynamic>.from(rawUser);
+    final userId = user['id']?.toString().trim() ?? '';
+    if (userId.isEmpty || userId == requestOwner) {
+      throw Exception('کاربر دیگری با شناسهٔ معتبر پیدا نشد.');
+    }
+    return user;
+  }
 
   Future<String> createConversation(String userId) async {
     final result = await _request('POST', '/v1/conversations', auth: true, data: {'user_id': userId});
