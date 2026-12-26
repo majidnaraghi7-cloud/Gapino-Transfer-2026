@@ -180,3 +180,16 @@ Static review recorded in `docs/PROFILE_PRIVACY_AND_DISCOVERABILITY_REVIEW.md`:
 Recommended order: define privacy defaults, separate public profile from private account data, add server-backed profile contracts, enforce discoverability consent, then specify export/deletion/retention and local-data cleanup.
 
 No source or database object changed. No app, test, Flutter analysis, PHP/Composer command, workflow or APK ran. Overall weighted product completion remains 42.5%; static documentation is not implementation.
+
+
+## Settings, notifications and advertising drafts review — 2026-12-26
+
+Static review recorded in `docs/SETTINGS_NOTIFICATIONS_AND_AD_DRAFTS_REVIEW.md`:
+- Notification and sound switches are local SharedPreferences preferences; no push-token/device registration or server notification preference endpoint was found.
+- Motion preference is device-local and updates the app motion notifier; this is appropriate as a device/accessibility setting if labeled accordingly.
+- Notification preference defaults to enabled locally; this must not be interpreted as consent for future push categories.
+- Ad center holds up to five local drafts and explicitly states that real submission, scheduling and publication are not connected.
+- Ad drafts are stored in unscoped local keys; account-switch/shared-device lifecycle behavior needs a defined policy.
+- Campaign review, advertiser verification, moderation, billing reconciliation, reporting and appeals are not implemented in the inspected API.
+
+No source or database object changed. No app, test, PHP/Composer, SQL, migration, workflow or APK ran. Product completion remains 42.5%; this is documentation/audit coverage, not implementation.
