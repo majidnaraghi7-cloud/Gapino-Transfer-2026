@@ -740,3 +740,14 @@ Added `docs/MESSAGING_V1_API_AND_OFFLINE_OUTBOX_CONTRACT.md` as a proposed, docu
 The contract distinguishes existing repository capabilities from proposed endpoints. It records that the current message history is fixed latest-100, the current send route rejects attachments, the app shell is not yet wired to ApiService, and the backend is not production-approved. It does not claim that any proposed endpoint is implemented.
 
 The Messaging navigation destination and YOU & ME placement are preserved. Attachments, push, read receipts, typing and realtime remain separately gated. No source, dependency, schema, database, provider, Auth, RLS, Storage, workflow or production setting was changed. No tests, analysis, execution, PHP/Composer, SQL, dispatch, APK/AAB build, deployment or store submission occurred. The execution hold remains active; `main` remains untouched.
+
+
+## WP-01 client foundation and session integration contract — 2026-12-26
+
+Added `docs/WP01_CLIENT_FOUNDATION_AND_SESSION_INTEGRATION_CONTRACT.md` as the next design gate after WP-00. It translates the accepted PHP-first Phase 1 direction into a shared Flutter client architecture and explicit configuration, transport, typed error, auth state, PHP OTP/session, secure credential storage, session-generation and account-isolation contracts.
+
+The document records source-grounded current limitations: the main app shell is not wired to ApiService; API base URL defaults empty; restore trusts local SharedPreferences values; logout is local-only; PHP does not yet have a proven server-side session revocation registry; OTP consumption and account/session issuance have a failure boundary; backend deployment and SMS readiness remain unverified.
+
+It defines A0 environment evidence, A1 server OTP/session hardening and A2 Flutter integration gates. It does not mark any gate passed, select a production hostname or secure-storage package, or authorize source implementation. Messaging and YOU & ME navigation placements remain unchanged.
+
+Documentation-only. No source, dependency, Android platform configuration, database, provider, workflow or production setting changed. No tests, Flutter analysis, app execution, PHP/Composer, SQL, migration, workflow dispatch, APK/AAB build, deployment or store submission occurred. The execution hold remains active; `main` remains untouched.
