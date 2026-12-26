@@ -1,15 +1,9 @@
 name: Build Gapino APK Only
 
+# Automatic builds are intentionally paused during development.
+# Run manually only after the project owner explicitly lifts the build hold.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - design/no-ci-completion
-    paths:
-      - '.github/workflows/build-gapino-apk-only.yml'
-      - 'lib/**'
-      - 'assets/**'
-      - 'pubspec.yaml'
 
 permissions:
   contents: read
