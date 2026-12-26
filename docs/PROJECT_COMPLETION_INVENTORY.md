@@ -223,3 +223,10 @@ Static review recorded in `docs/VISUAL_ANIMATION_PERFORMANCE_STATIC_REVIEW.md`:
 Recommended order: avoid duplicate ambient-light rendering, ensure inactive routes do not keep ticking, retain reduced-motion behavior and repaint isolation, and profile representative Android devices only after the owner lifts the hold.
 
 No source code, setting or workflow changed. No app, test, analysis, profiling or APK ran. Weighted product completion remains 42.5%; this review is static audit coverage only.
+
+
+## Infrastructure remediation roadmap — 2026-12-26
+
+A dependency-aware implementation sequence is recorded in `docs/INFRASTRUCTURE_REMEDIATION_ROADMAP.md`. It orders work as: P0 identity/session foundation; P1 profile/privacy and block enforcement; P2 media/messaging; P3 groups/channels/reporting; P4 server-authoritative Gold/rewards/payments/advertising; P5 notifications, operations, performance and controlled release verification.
+
+The roadmap preserves the current execution hold and separates read-only planning from any production database mutation. It does not represent implemented functionality. Overall weighted product completion remains 42.5%.
