@@ -500,3 +500,12 @@ This remains design-only. No source, schema, migration, provider, secrets, datab
 Added docs/FLUTTER_AUTH_SCREENS_AND_SESSION_BOOTSTRAP_CONTRACT.md after static inspection of lib/main.dart and lib/api_service.dart. The contract records that startup currently opens HomePage directly, API_BASE_URL defaults empty, OTP request/verify methods exist but are not wired into app startup, restore trusts a local SharedPreferences token/user pair, and logout clears local state without remote revocation. It defines the target bootstrap/auth states, screen flow, API contracts for request/verify/current-session/logout, secure-storage migration, race protections, offline behavior and acceptance criteria.
 
 This is design-only; no Flutter/PHP source, API, dependency, database, provider, secret, deployment, tests, app execution, analysis, PHP/Composer command, migration, RPC or build was changed or run. Existing approved Messaging and YOU & ME placement is explicitly preserved. No percentage estimate is reported; implementation hold remains active; main remains untouched.
+
+
+## Multi-device session lifecycle and account recovery contract — 2026-12-26
+
+Added `docs/MULTI_DEVICE_SESSION_LIFECYCLE_AND_ACCOUNT_RECOVERY_CONTRACT.md` after read-only inspection of the PHP auth router/schema and existing session, API, secure-storage, and account-link recovery contracts.
+
+The contract separates current implementation from the target design. Current PHP tokens are seven-day HS256 JWTs without a `jti`, issuer/audience claims, or server-side session registry; `GET /v1/me` exists, but session listing, per-device revoke, current-session logout, and logout-all are not implemented. The target defines a PHP session registry, request-time revocation checks, proposed session endpoints, safe device metadata, step-up authentication for logout-all, legacy-token cutover, and recovery safeguards for lost phones and suspected compromise. It preserves the strict separation between PHP and Supabase identities and forbids account transfer based only on matching phone values.
+
+This is design-only. No source, schema, database, account, provider, deployment, test, execution, analysis, migration, RPC, workflow dispatch, or build was changed or run. The existing no-test/no-execution/no-build/no-database-write hold remains active; the approved newer Messaging and YOU & ME placements remain untouched; main remains untouched. No percentage estimate is reported.
