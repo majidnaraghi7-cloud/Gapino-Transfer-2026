@@ -273,3 +273,14 @@ Read-only live catalog snapshot recorded in `docs/LIVE_DATABASE_SNAPSHOT_AND_REM
 - Remaining database work: migration provenance/drift and rollback, 69-policy semantic review, 28-function/17-trigger security/concurrency review, constraints/indexes, Storage access model, PHP/Supabase identity and session integration, product workflow coverage, and controlled verification after the hold is lifted.
 
 No live DB, schema, data, RLS, function, trigger, grant, extension, storage, auth, or migration changes were made. No tests or builds ran. Overall weighted product estimate remains 42.5%; database readiness is not represented by that overall percentage.
+
+
+## Live RLS policy-by-policy review — 2026-12-26
+
+Read-only policy inventory and static review recorded in `docs/LIVE_RLS_POLICY_BY_POLICY_AUDIT.md`:
+- Queried the live `pg_policies` catalog; 69 public policies were returned. All returned policies target `authenticated`.
+- Positive patterns: ownership/participant checks are common; many UPDATE policies preserve owner identifiers with `WITH CHECK`; message read/insert requires conversation membership; follow INSERT and profile SELECT explicitly consider bilateral blocks; wallet/Gold/reward records are client-read-only in this policy inventory.
+- Priority follow-ups: `post_likes` SELECT/INSERT checks parent-post existence but does not visibly inherit effective post visibility or bilateral-block checks; direct conversation creation/participant insertion does not visibly check bilateral blocks; block checks are not consistently present across posts, stories, messages, groups and channels; report INSERT binds reporter identity but does not visibly constrain initial status or exactly-one-target shape; several UPDATE policies need column/state-transition review.
+- These are static policy-expression findings, not confirmed exploits. Helper-function bodies, table/column grants, triggers, PHP server credentials, Storage policies and actual client access paths can change effective behavior and must be reviewed before remediation.
+
+No policy, grant, function, trigger, schema, data, app, test, analysis, migration, workflow or APK was changed/run. The overall weighted product completion estimate remains 42.5%; this audit increases review coverage only and is not implementation or runtime verification.
