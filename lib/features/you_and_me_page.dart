@@ -127,6 +127,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   Future<void> _editLocalProfile() async {
     if (!_profileDetailsLoaded || _savingProfileChanges) return;
     final nameController = TextEditingController(text: _myDisplayName == 'عضو گپینو' ? '' : _myDisplayName);
+    final usernameController = TextEditingController(text: ApiService.instance.currentUser?['username']?.toString() ?? '');
     final bioController = TextEditingController(text: _myBio == 'هنوز توضیحی برای پروفایل ثبت نشده است.' ? '' : _myBio);
     final result = await showDialog<List<String>>(
       context: context,
@@ -136,19 +137,23 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: nameController, maxLength: 40, decoration: const InputDecoration(labelText: 'نام نمایشی')),
           const SizedBox(height: 8),
+          TextField(controller: usernameController, maxLength: 24, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'نام کاربری', hintText: 'majid_n')),
+          const SizedBox(height: 8),
           TextField(controller: bioController, maxLength: 160, maxLines: 3, decoration: const InputDecoration(labelText: 'معرفی کوتاه')),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, [nameController.text.trim(), bioController.text.trim()]), child: const Text('ذخیره')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, [nameController.text.trim(), bioController.text.trim(), usernameController.text.trim()]), child: const Text('ذخیره')),
         ],
       ),
     );
     nameController.dispose();
+    usernameController.dispose();
     bioController.dispose();
     if (!mounted || result == null) return;
     final nextName = result[0].isEmpty ? 'عضو گپینو' : result[0];
     final nextBio = result[1].isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : result[1];
+    final nextUsername = result[2];
     final previousName = _myDisplayName;
     final previousBio = _myBio;
     setState(() => _savingProfileChanges = true);
@@ -170,7 +175,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         if (!nameRestored) throw Exception('profile name rollback failed');
         throw Exception('profile bio was not saved');
       }
-      await ApiService.instance.updateProfile(displayName: nextName, bio: nextBio);
+      await ApiService.instance.updateProfile(displayName: nextName, bio: nextBio, username: nextUsername);
       if (mounted) setState(() {
         _myDisplayName = nextName;
         _myBio = nextBio;
