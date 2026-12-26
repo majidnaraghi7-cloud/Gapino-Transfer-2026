@@ -21,6 +21,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   bool _showFollowingOnly = false;
   final Set<String> _following = {};
   final List<String> _localStories = [];
+  final List<Map<String, dynamic>> _remoteStories = [];
+  final Map<String, String> _storyIdsByBody = {};
+  List<Map<String, dynamic>> _followingProfiles = [];
   bool _savingFollowChanges = false;
   bool _savingStoryChanges = false;
   bool _savingProfileChanges = false;
@@ -50,21 +53,10 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     _loadingProfileData = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedStories = prefs.getStringList('gapino_local_stories') ?? const <String>[];
-      final uniqueStories = savedStories.toSet().toList();
-      if (uniqueStories.length != savedStories.length) {
-        await prefs.setStringList('gapino_local_stories', uniqueStories);
-      }
+      final savedName = prefs.getString('gapino_profile_display_name') ?? '';
+      final savedBio = prefs.getString('gapino_profile_bio') ?? '';
       if (!mounted) return;
       setState(() {
-        _following
-          ..clear()
-          ..addAll(prefs.getStringList('gapino_you_me_following') ?? const []);
-        _localStories
-          ..clear()
-          ..addAll(uniqueStories);
-        final savedName = prefs.getString('gapino_profile_display_name') ?? '';
-        final savedBio = prefs.getString('gapino_profile_bio') ?? '';
         _myDisplayName = savedName.trim().isEmpty || savedName == 'عضو گپینو'
             ? 'عضو گپینو' : savedName;
         _myBio = savedBio.trim().isEmpty || savedBio == 'هنوز توضیحی برای پروفایل ثبت نشده است.'
@@ -78,23 +70,49 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         _profileLoadFailed = false;
       });
       final api = ApiService.instance;
-      if (api.isLoggedIn && api.configured) {
-        try {
-          final remote = await api.me();
-          final remoteName = remote['display_name']?.toString().trim() ?? '';
-          final remoteBio = remote['bio']?.toString().trim() ?? '';
-          if (!mounted) return;
-          setState(() {
-            _myDisplayName = remoteName.isEmpty ? 'عضو گپینو' : remoteName;
-            _myBio = remoteBio.isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : remoteBio;
-            _profileLoadedFromServer = true;
-          });
-          await prefs.setString('gapino_profile_display_name', _myDisplayName);
-          await prefs.setString('gapino_profile_bio', _myBio);
-        } catch (_) {
-          // Preserve the last local snapshot when the account server is unavailable.
-        }
+      if (!api.isLoggedIn || !api.configured) {
+        throw Exception('نشست آنلاین در دسترس نیست.');
       }
+      final remote = await api.me();
+      final followingIds = await api.fetchFollowingIds();
+      final followingProfiles = await api.fetchFollowingProfiles();
+      final stories = await api.fetchStories();
+      final ownId = remote['id']?.toString() ?? '';
+      final ownStories = stories
+          .where((story) => story['author_id']?.toString() == ownId)
+          .toList(growable: false);
+      final storyBodies = ownStories
+          .map((story) => story['body']?.toString() ?? '')
+          .where((body) => body.isNotEmpty)
+          .toList(growable: false);
+      if (!mounted) return;
+      setState(() {
+        _myDisplayName = remote['display_name']?.toString().trim().isNotEmpty == true
+            ? remote['display_name'].toString()
+            : 'عضو گپینو';
+        _myBio = remote['bio']?.toString().trim().isNotEmpty == true
+            ? remote['bio'].toString()
+            : 'هنوز توضیحی برای پروفایل ثبت نشده است.';
+        _profileLoadedFromServer = true;
+        _following
+          ..clear()
+          ..addAll(followingIds);
+        _followingProfiles = followingProfiles;
+        _remoteStories
+          ..clear()
+          ..addAll(stories);
+        _localStories
+          ..clear()
+          ..addAll(storyBodies);
+        _storyIdsByBody
+          ..clear()
+          ..addEntries(ownStories.map((story) => MapEntry(
+            story['body'].toString(),
+            story['id'].toString(),
+          )));
+      });
+      await prefs.setString('gapino_profile_display_name', _myDisplayName);
+      await prefs.setString('gapino_profile_bio', _myBio);
     } catch (_) {
       if (mounted) setState(() {
         _profileDetailsLoaded = true;
@@ -191,7 +209,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _lookupRemoteUser() async {
-    final phone = _lookupPhoneController.text.trim();
+    final username = _lookupPhoneController.text.trim();
     if (_lookingUpRemoteUser) return;
     if (!_consentToManualLookup) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -210,7 +228,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       _foundRemoteUser = null;
     });
     try {
-      final user = await ApiService.instance.findUserByPhone(phone);
+      final user = await ApiService.instance.findUserByUsername(username);
       if (!mounted) return;
       setState(() => _foundRemoteUser = user);
     } catch (error) {
@@ -347,7 +365,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     if (_savingStoryChanges) return;
     if (_localStories.length >= 30) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('ظرفیت ۳۰ استوری محلی تکمیل شده است؛ ابتدا یکی از استوری‌های قبلی را حذف کن.'),
+        content: Text('ظرفیت ۳۰ استوری فعال تکمیل شده است؛ ابتدا یکی را حذف کن.'),
       ));
       return;
     }
@@ -356,49 +374,32 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF21191E),
-        title: const Text('استوری متنی تازه', style: TextStyle(color: _gold)),
+        title: const Text('استوری آنلاین تازه', style: TextStyle(color: _gold)),
         content: TextField(
           controller: controller,
           autofocus: true,
-          maxLength: 240,
+          maxLength: 1000,
           maxLines: 4,
-          decoration: const InputDecoration(hintText: 'چه چیزی می‌خواهی با خودت ثبت کنی؟'),
+          decoration: const InputDecoration(hintText: 'چه چیزی می‌خواهی با دنبال‌کننده‌هایت به اشتراک بگذاری؟'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('ذخیرهٔ محلی')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('انتشار')),
         ],
       ),
     );
     controller.dispose();
     if (!mounted || story == null || story.trim().isEmpty) return;
-    final normalizedStory = story.trim();
-    if (_localStories.contains(normalizedStory)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('این متن قبلاً در استوری‌های محلی ثبت شده است.'),
-      ));
-      return;
-    }
-    if (_savingStoryChanges) return;
-    if (_localStories.length >= 30) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('ظرفیت ۳۰ استوری محلی تکمیل شده است؛ ابتدا یکی از استوری‌های قبلی را حذف کن.'),
-      ));
-      return;
-    }
-    final next = <String>[normalizedStory, ..._localStories];
     setState(() => _savingStoryChanges = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_local_stories', next);
-      if (!saved) throw Exception('local story was not saved');
-      if (mounted) setState(() { _localStories..clear()..addAll(next); });
+      await ApiService.instance.createStory(story);
+      await _loadFollowing();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('استوری متنی فقط روی همین دستگاه ذخیره شد؛ هنوز منتشر نشده است.'),
+        content: Text('استوری در حساب آنلاین منتشر شد.'),
       ));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('ذخیرهٔ استوری انجام نشد؛ دوباره تلاش کن.'),
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
       ));
     } finally {
       if (mounted) setState(() => _savingStoryChanges = false);
@@ -406,15 +407,17 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _editOrDeleteLocalStory(String story) async {
+    final storyId = _storyIdsByBody[story];
+    if (storyId == null) return;
     final controller = TextEditingController(text: story);
     final action = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF21191E),
-        title: const Text('مدیریت استوری محلی', style: TextStyle(color: _gold)),
+        title: const Text('مدیریت استوری آنلاین', style: TextStyle(color: _gold)),
         content: TextField(
           controller: controller,
-          maxLength: 240,
+          maxLength: 1000,
           maxLines: 4,
           decoration: const InputDecoration(labelText: 'متن استوری'),
         ),
@@ -429,37 +432,25 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     final edited = controller.text.trim();
     controller.dispose();
     if (!mounted || action == null || action == 'cancel') return;
-    final next = List<String>.from(_localStories);
-    final index = next.indexOf(story);
-    if (index < 0) return;
-    if (action == 'delete') {
-      next.removeAt(index);
-    } else {
-      if (edited.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('متن استوری نمی‌تواند خالی باشد.')));
-        return;
-      }
-      if (edited != story && next.contains(edited)) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('این متن در استوری‌های محلی دیگر وجود دارد.'),
-        ));
-        return;
-      }
-      next[index] = edited;
+    if (action == 'save' && edited.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('متن استوری نمی‌تواند خالی باشد.')));
+      return;
     }
     if (_savingStoryChanges) return;
     setState(() => _savingStoryChanges = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_local_stories', next);
-      if (!saved) throw Exception('local story update failed');
-      if (mounted) setState(() { _localStories..clear()..addAll(next); });
+      if (action == 'delete') {
+        await ApiService.instance.deleteStory(storyId);
+      } else {
+        await ApiService.instance.updateStory(storyId, edited);
+      }
+      await _loadFollowing();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(action == 'delete' ? 'استوری محلی حذف شد.' : 'استوری محلی ویرایش شد.'),
+        content: Text(action == 'delete' ? 'استوری آنلاین حذف شد.' : 'استوری آنلاین ویرایش شد.'),
       ));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('ذخیرهٔ تغییرات استوری انجام نشد؛ نسخهٔ قبلی حفظ شد.'),
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
       ));
     } finally {
       if (mounted) setState(() => _savingStoryChanges = false);
@@ -467,72 +458,60 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _clearLocalStories() async {
-    if (_localStories.isEmpty) return;
+    if (_localStories.isEmpty || _savingStoryChanges) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF21191E),
-        title: const Text('حذف همهٔ استوری‌های محلی؟', style: TextStyle(color: _gold)),
-        content: const Text('این کار فقط استوری‌های متنی ذخیره‌شده روی همین دستگاه را حذف می‌کند.'),
+        title: const Text('حذف همهٔ استوری‌های من؟', style: TextStyle(color: _gold)),
+        content: const Text('این استوری‌ها از حساب آنلاین تو حذف می‌شوند.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('حذف همه'),
-          ),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف همه')),
         ],
       ),
     );
     if (confirmed != true || !mounted || _savingStoryChanges) return;
     setState(() => _savingStoryChanges = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_local_stories', const []);
-      if (!saved) throw Exception('local story clear failed');
-      if (mounted) setState(_localStories.clear);
+      for (final id in _storyIdsByBody.values.toSet()) {
+        await ApiService.instance.deleteStory(id);
+      }
+      await _loadFollowing();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('همهٔ استوری‌های محلی حذف شدند.')),
+        const SnackBar(content: Text('استوری‌های حساب آنلاین حذف شدند.')),
       );
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('حذف استوری‌ها ذخیره نشد؛ فهرست قبلی حفظ شد.')),
-      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
+      ));
     } finally {
       if (mounted) setState(() => _savingStoryChanges = false);
     }
   }
 
-  Future<void> _toggleFollow(String handle) async {
-    if (_savingFollowChanges) return;
-    final wasFollowing = _following.contains(handle);
-    setState(() {
-      _savingFollowChanges = true;
-      if (wasFollowing) {
-        _following.remove(handle);
-      } else {
-        _following.add(handle);
-      }
-    });
+  Future<void> _toggleFollow(String userId) async {
+    if (_savingFollowChanges || userId.isEmpty) return;
+    final wasFollowing = _following.contains(userId);
+    setState(() => _savingFollowChanges = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList(
-        'gapino_you_me_following',
-        _following.toList()..sort(),
-      );
-      if (!saved) throw Exception('following preference was not saved');
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          if (wasFollowing) {
-            _following.add(handle);
-          } else {
-            _following.remove(handle);
-          }
-        });
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('تغییر دنبال‌کردن ذخیره نشد و به حالت قبلی برگشت.'),
-        ));
+      if (wasFollowing) {
+        await ApiService.instance.unfollowUser(userId);
+      } else {
+        await ApiService.instance.followUser(userId);
       }
+      final ids = await ApiService.instance.fetchFollowingIds();
+      final profiles = await ApiService.instance.fetchFollowingProfiles();
+      if (mounted) setState(() {
+        _following
+          ..clear()
+          ..addAll(ids);
+        _followingProfiles = profiles;
+      });
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
+      ));
     } finally {
       if (mounted) setState(() => _savingFollowChanges = false);
     }
@@ -544,53 +523,29 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF21191E),
-        title: const Text('پاک‌کردن فهرست دنبال‌شده‌ها؟',
-          style: TextStyle(color: _gold)),
-        content: const Text(
-          'این کار فقط فهرست دنبال‌کردن ذخیره‌شده روی همین دستگاه را پاک می‌کند؛ '
-          'هیچ حساب یا ارتباط آنلاینی تغییر نمی‌کند.',
-        ),
+        title: const Text('لغو همهٔ دنبال‌کردن‌ها؟', style: TextStyle(color: _gold)),
+        content: const Text('ارتباط‌های دنبال‌کردن حساب آنلاین تو حذف می‌شوند.'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('انصراف'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('پاک‌کردن فهرست'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('لغو همه')),
         ],
       ),
     );
     if (confirmed != true || !mounted || _savingFollowChanges) return;
     final previous = Set<String>.from(_following);
-    setState(() {
-      _savingFollowChanges = true;
-      _following.clear();
-    });
+    setState(() => _savingFollowChanges = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList(
-        'gapino_you_me_following',
-        const <String>[],
-      );
-      if (!saved) throw Exception('following list clear failed');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('فهرست دنبال‌شده‌های محلی پاک شد.'),
-        ));
+      for (final id in previous) {
+        await ApiService.instance.unfollowUser(id);
       }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _following
-            ..clear()
-            ..addAll(previous);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('پاک‌سازی ذخیره نشد؛ فهرست قبلی بازیابی شد.'),
-        ));
-      }
+      await _loadFollowing();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('دنبال‌کردن‌های حساب آنلاین لغو شدند.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
+      ));
     } finally {
       if (mounted) setState(() => _savingFollowChanges = false);
     }
