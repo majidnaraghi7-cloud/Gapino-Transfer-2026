@@ -580,3 +580,13 @@ Design-only. No source, database, migration, RLS/policy, grant, trigger, functio
 - It records the current evidence boundary: the repository's PHP API is explicitly a development foundation, and hosting, domain, production database, TLS, secrets, SMS, monitoring, backup and restore operations remain unverified.
 - No hosting or provider vendor, plan, region or domain was selected.
 - Design only: no environment, DNS, server, source, workflow, database, secret, backup, provider or production setting was inspected or changed; no tests, analysis, execution, workflow dispatch, APK/AAB build or deployment was performed.
+
+
+### 6D. PHP, Supabase and Flutter integration/data ownership — contract recorded
+
+- The design-only integration contract is recorded in `docs/PHP_SUPABASE_FLUTTER_INTEGRATION_AND_DATA_OWNERSHIP_CONTRACT.md`.
+- It consolidates identity and credential separation, route-level authentication, legacy account linking/recovery, proposed source-of-truth ownership by domain, Flutter secure session/outbox boundaries, API response/error/idempotency/pagination conventions, media authorization, observability and staged cutover.
+- It explicitly distinguishes the current PHP HS256 login path from the proposed Supabase Auth canonical identity direction; owner approval is still required for the final cutover and coexistence policy.
+- It preserves Messaging and YOU & ME navigation placement and does not propose moving or removing those sections.
+- Current repository evidence still does not establish a deployed PHP database/API, configured Supabase Auth bridge, production SMS provider, account mapping, secure Flutter token migration or live Storage integration.
+- Design only: no Flutter/PHP/SQL source, database, migration, Supabase Auth/RLS/Storage configuration, provider, account or workflow was changed; no tests, analysis, execution, dispatch, build or deployment was performed.
