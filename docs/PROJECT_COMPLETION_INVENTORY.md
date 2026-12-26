@@ -133,3 +133,19 @@ The current weighted product-completion estimate remains **42.5% (about 42%; 57.
 - Product completion estimate: 42.5%, unchanged.
 - Static review coverage: the Gold ledger/purchase path, unlock/checkpoint recovery, and game score/metric boundary have now been documented; this is audit coverage, not implementation completion.
 - Runtime/device verification and release engineering remain 0% under the owner's explicit hold.
+
+## Progress update — 2026-12-26 session and offline messaging review
+
+Static review added: `docs/SESSION_TOKEN_AND_OFFLINE_OUTBOX_REVIEW.md`.
+
+- The Flutter bearer token is stored in ordinary SharedPreferences; secure-storage migration remains a production prerequisite.
+- The inspected PHP API issues seven-day HS256 tokens and checks the user/block state on requests, but the inspected paths do not provide server-side per-session revocation or logout.
+- The token claim profile has no visible issuer, audience, purpose, or session identifier.
+- The offline outbox correctly binds messages to an owner ID and checks the active account/token before automatic sending; the server schema also has a sender/client-message idempotency index.
+- Outbox persistence results are not checked, the process-wide flush flag can delay a newly active account, and logout leaves owner-scoped cached content and queued messages on-device.
+- The client queue lacks local size/retention bounds and may let a permanently invalid item block later queued items.
+- OTP records are inserted before SMS delivery; a provider failure can leave an unconsumed record until expiry.
+
+### Progress reporting distinction
+
+The weighted product-completion estimate remains **42.5% (about 42%; 57.5% remaining)**. This review increases static audit coverage only; it does not implement secure storage, server session revocation, offline queue hardening, or live messaging. Runtime/device verification and release engineering remain **0%** while the hold is active.
