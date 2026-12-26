@@ -49,6 +49,7 @@ Per the project owner's instruction, this inventory does not publish percentage-
 - Group cards and some social surfaces are explicitly sample/local UI, not live group services.
 
 - The groups/channels/community/public-page design contract is recorded in `docs/GROUPS_CHANNELS_COMMUNITIES_AND_PUBLIC_PAGES_CONTRACT.md`. It distinguishes the current public-room primitive and local/sample YOU & ME cards from the proposed server-managed object, membership, publishing and moderation model. This is design-only; no social API, schema, membership or role implementation is claimed.
+- The notification/device/realtime contract is recorded in `docs/NOTIFICATIONS_DEVICE_REGISTRATION_AND_REALTIME_PRESENCE_CONTRACT.md`. It separates Android permission, local preferences, account/category consent and server push preferences; specifies token lifecycle, durable fan-out, privacy checks, notification history, realtime synchronization, approximate presence and typing/read-receipt controls. It is design-only; no provider, device token, push API, realtime service or schema is configured or implemented.
 - No production server deployment, real SMS provider, push provider, or end-to-end live messaging verification is established by the repository evidence.
 
 ### 5. Authentication and sessions — design advanced, implementation transition not complete
@@ -92,8 +93,8 @@ Per the project owner's instruction, this inventory does not publish percentage-
 1. Complete a static source inventory of navigation, games, profile, Gold, settings, discovery, messages and management surfaces.
 2. Complete the PHP/Flutter authentication wire contract and review token persistence; design secure-storage migration without changing runtime code yet.
 3. Preserve the approved newer navigation map and identify every placeholder or local-only feature.
-4. Continue backend/auth design and identify the deployment/provider facts required before implementation.
-5. Resolve object taxonomy, privacy defaults, manager capabilities, membership policy and ownership recovery before any social implementation.
+4. Close identity/session and deployment prerequisites before activating account-bound services.
+5. Resolve social-object policies and notification/realtime provider, consent, privacy and operational decisions before implementation.
 6. Keep tests, execution, PHP/Composer, Flutter analysis, database migrations and APK builds paused until explicit approval.
 
 ## Reporting rule
