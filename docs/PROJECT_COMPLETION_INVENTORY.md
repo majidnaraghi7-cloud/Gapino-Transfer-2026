@@ -976,3 +976,30 @@ The architecture defines:
 - separate stories/live lifecycle, operational metrics/cost model, proposed API domains, dependency order, verification matrix and N0–N8 stop/go gates.
 
 The document does not claim that push, realtime, presence, calls or a production provider are connected. Existing Messaging and YOU & ME placements are preserved. No source, schema, user/device data, provider, secret, workflow or production setting was modified. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-17 marketplace, listings, seller operations and transaction safety — 2026-12-26
+
+Added `docs/WP17_MARKETPLACE_LISTINGS_SELLER_OPERATIONS_AND_TRANSACTION_SAFETY.md` after read-only reconciliation of the marketplace/Gold blueprint, WP-05 commerce sequence, administration/support/moderation blueprint, security and infrastructure contracts, WP-15 messaging lifecycle, WP-16 notification architecture, and current Flutter/PHP source snapshots.
+
+Fresh source baseline:
+- `lib/main.dart` SHA `b6c1fdc7c77aa4d29f4c82dfc4b240d786eed109` (3,736 lines).
+- `lib/api_service.dart` SHA `1fd34cf1bf53495d2a2ec219c4ff7646662469b5` (314 lines).
+- `backend/public/index.php` SHA `07c88fa54e5c1a02b8d73065a57ccab73f00d6ad` (138 lines).
+
+The document records existing local advertising drafts and local SharedPreferences Gold state; the prior PHP payment_orders/subscription foundation with checkout HTTP 501; separately audited Supabase wallet/reward/store objects; and the absence of an established complete marketplace listing/order/payment/refund API in the inspected PHP router. It explicitly treats these as static repository evidence, not live service claims.
+
+WP-17 defines:
+- distinct classified listings, platform-mediated orders, digital entitlements and promoted advertising;
+- age/jurisdiction/seller eligibility and prohibited-category safeguards;
+- seller onboarding and verification truthfulness;
+- listing lifecycle, structured listing model, private media quarantine and moderation;
+- public search, cursor pagination, sponsored labels and privacy-aware location;
+- buyer enquiry handoff to existing Messaging, preserving Messaging and YOU & ME placement;
+- optional server-authoritative order/payment/refund/dispute lifecycle;
+- integer-minor-unit money, append-only ledger, webhook verification, idempotency and reconciliation;
+- strict separation of Gold, game score, real-money payment, seller proceeds and advertising credit;
+- reviews, seller enforcement, support, appeals and dual-control financial operations;
+- canonical data ownership, proposed API domains, UX/accessibility, delivery order, verification matrix and G0–G10 stop/go gates.
+
+The document does not claim that marketplace checkout, escrow, seller payout, buyer protection, verification or payment-provider integration is operational. No source, schema, user/seller/buyer data, account, payment, provider, merchant credential, secret, workflow or production setting was modified. No external transaction was initiated. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
