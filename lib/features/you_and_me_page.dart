@@ -36,6 +36,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   bool _lookingUpRemoteUser = false;
   bool _submittingUserReport = false;
   bool _openingConversation = false;
+  bool _consentToManualLookup = false;
 
   @override
   void initState() {
@@ -190,6 +191,12 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   Future<void> _lookupRemoteUser() async {
     final phone = _lookupPhoneController.text.trim();
     if (_lookingUpRemoteUser) return;
+    if (!_consentToManualLookup) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('برای جست‌وجوی دستی، ابتدا توضیح حریم خصوصی را تأیید کنید.'),
+      ));
+      return;
+    }
     if (!ApiService.instance.isLoggedIn || !ApiService.instance.configured) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('برای جست‌وجوی آنلاین، ابتدا وارد حساب شوید و اتصال سرویس را فعال داشته باشید.'),
@@ -865,6 +872,27 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               style: TextStyle(color: Colors.white60, fontSize: 10, height: 1.6),
             ),
             const SizedBox(height: 9),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: _consentToManualLookup,
+              onChanged: _lookingUpRemoteUser
+                  ? null
+                  : (value) => setState(() {
+                      _consentToManualLookup = value ?? false;
+                      _foundRemoteUser = null;
+                    }),
+              title: const Text(
+                'می‌دانم این جست‌وجو فقط برای شماره‌ای است که خودم وارد می‌کنم.',
+                style: TextStyle(color: Colors.white70, fontSize: 11),
+              ),
+              subtitle: const Text(
+                'مخاطبان تلفن من خوانده یا بارگذاری نمی‌شوند. نتیجه فقط نشان می‌دهد شمارهٔ واردشده به حسابی در گپینو متصل است.',
+                style: TextStyle(color: Colors.white45, fontSize: 10, height: 1.5),
+              ),
+              activeColor: _gold,
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
             Row(children: [
               Expanded(child: TextField(
                 controller: _lookupPhoneController,
@@ -882,7 +910,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               const SizedBox(width: 8),
               IconButton.filled(
                 tooltip: 'جست‌وجوی حساب آنلاین',
-                onPressed: _lookingUpRemoteUser ? null : _lookupRemoteUser,
+                onPressed: (_lookingUpRemoteUser || !_consentToManualLookup) ? null : _lookupRemoteUser,
                 icon: _lookingUpRemoteUser
                     ? const SizedBox(width: 18, height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2))
