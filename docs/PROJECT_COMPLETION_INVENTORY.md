@@ -781,3 +781,17 @@ The registry explicitly separates routes observed in repository source/static co
 It preserves the PHP-vs-Supabase credential boundary, one writer per domain, server-derived actor identity, fail-closed private/financial operations, stable request IDs and idempotent retry behavior. It also notes the latest-100 message-history limitation, checkout 501, and the requirement to verify exact legacy room/conversation paths against the router before any implementation.
 
 Documentation-only. No routes, source, schema, database, provider, secrets, workflow, tests, app execution, PHP/Composer, SQL, build or deployment were changed or run. The execution hold remains active; `main` remains untouched.
+
+
+
+## WP-02 messaging implementation sequence and integration gates — 2026-12-26
+
+Added `docs/WP02_MESSAGING_IMPLEMENTATION_SEQUENCE_AND_INTEGRATION_GATES.md` as a file-by-file, dependency-aware delivery plan built on the existing Messaging v1 API/offline-outbox contract.
+
+The plan records the key integration gap: the active `MessagesPage` in `lib/main.dart` remains local and the inspected app shell is not wired to the separate `ApiService` in `lib/api_service.dart`. It also preserves the evidence that the PHP history route is latest-100 rather than cursor-paginated, the send route rejects attachments, and the PHP service is not production-approved.
+
+The new plan sequences PHP session/authorization and API compatibility before Flutter repository/outbox/controller integration; defines A0/A1/A2 entry gates, cursor and idempotency behavior, durable account-scoped outbox rules, honest message states, and later acceptance evidence. It explicitly keeps attachments, push, read receipts, typing, presence and realtime out of v1 until separately approved.
+
+The Messaging navigation destination and YOU & ME placement remain unchanged. The plan does not authorize implementation and does not mark any gate passed.
+
+Documentation-only. No Flutter/PHP source, dependency, Android configuration, schema, database, Auth, RLS, Storage, Realtime, provider, secret, account, conversation, message, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was run. The user's hold remains active; `main` remains untouched.
