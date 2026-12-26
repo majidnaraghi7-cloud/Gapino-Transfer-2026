@@ -425,3 +425,17 @@ Key findings:
 - Existing backend audit evidence still shows missing report intake/moderator endpoints, no admin-only moderation route, no user-to-user block API, and no bilateral block enforcement in message/conversation paths.
 
 The audit records acceptance criteria and the safe dependency order: identity/session → block enforcement → report intake/private queue → centralized moderator authorization/audit → appeals and support workflows. It also rechecked the current workflow filters before this docs-only update: the APK push workflow targets `main` and `feature/premium-gapino-redesign`, and docs-only paths are not included; the APK-only and ZIP extraction workflows require manual dispatch. No workflow was dispatched. No source, database, account data, app, test, analysis, PHP/Composer, migration, RPC, deployment or build was changed/run. The no-test/no-execution/no-build/no-database-write hold remains active; `main` remains untouched.
+
+
+## Advertising, Store, Gold and Payment readiness audit — 2026-12-26
+
+Added `docs/ADVERTISING_STORE_GOLD_AND_PAYMENT_READINESS_AUDIT.md` after read-only reconciliation of the five-slot local ad draft UI, active Gold/store screens, PHP API/schema, and existing live Supabase financial/RPC audits.
+
+Key findings:
+- Advertising is local drafts only: no campaign submission, review, scheduling, publication, billing or measurement API is present in the reviewed PHP/API client.
+- PHP subscription summary has a basic GET route, but checkout deliberately returns HTTP 501 pending payment-provider integration and merchant credentials; payment_orders/subscriptions schema is not a verified payment flow.
+- Flutter Gold balance, cosmetic ownership and recent history are local; the app is not connected to the Supabase financial RPCs.
+- Supabase wallet/ledger authorization has useful owner-only/read-only safeguards, but existing audit findings remain: zero-price purchase mismatch, payload-unbound idempotency, claim/credit key mismatch, wallet-lock race, unstable purchase replay and index/service-role review requirements.
+- PHP and Supabase identity/payment domains must not be conflated; the identity bridge remains unimplemented.
+
+The audit records a dependency-first remediation plan and keeps all financial, advertising and checkout operations disabled until their server-side contracts and authorization are ready. The APK workflow filters were re-read: docs-only changes do not match its push/pull-request build paths; no workflow was dispatched. No source code, database, account data, payment, RPC, migration, test, analysis, app execution or build was changed/run. The hold remains active; `main` remains untouched.
