@@ -2891,7 +2891,9 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
                                           conversationId: conversationId,
                                           peerName: name,
                                         ),
-                                      ));
+                                      )).then((_) {
+                                        if (mounted) _loadConversations();
+                                      });
                                     },
                                   );
                                 },
