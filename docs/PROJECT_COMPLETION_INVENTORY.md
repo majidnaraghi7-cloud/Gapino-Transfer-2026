@@ -560,3 +560,13 @@ Design-only. No source, database, migration, RLS/policy, grant, trigger, functio
 - It specifies age/privacy-aware ad placements, voluntary rewarded ads with trusted server-side verification, advertiser moderation and billing, campaign lifecycle, frequency caps and no-fill behavior.
 - The contract records existing cross-domain boundaries and known ledger/RPC correctness gaps; it does not claim that PHP, Supabase and Flutter currently share one financial identity or wallet.
 - Design only: no source, database, provider, payment, campaign, order or wallet state was changed. Implementation requires identity and financial-source-of-truth decisions plus separate authorization.
+
+
+### 6B. Security, privacy, trust and safety operations — contract recorded
+
+- The cross-cutting design contract is recorded in `docs/SECURITY_PRIVACY_TRUST_AND_SAFETY_OPERATIONS_CONTRACT.md`.
+- It consolidates identity/session trust boundaries, data classification, least-privilege authorization, API/database/storage security, secrets handling, threat areas, abuse prevention and age-appropriate product safeguards.
+- It defines secure handling for user-generated media, report/support/moderation workflows, data export/deletion/retention, security incident response, backup/recovery and secure release governance.
+- It references the specialized identity, privacy, moderation, recovery, messaging, notification and monetization contracts rather than treating their proposed controls as already implemented.
+- It records the current repository evidence boundary and production activation gates.
+- Design only: no application/backend source, database, policy, role, provider, user data, support channel or production service was changed; no testing, execution, workflow dispatch or build was performed.
