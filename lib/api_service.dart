@@ -127,10 +127,20 @@ class ApiService {
     if (name.isEmpty || name.length > 40 || description.length > 160) {
       throw Exception('نام نمایشی باید ۱ تا ۴۰ و معرفی حداکثر ۱۶۰ نویسه باشد.');
     }
-    if (handle == null ||
-        handle.length < 3 ||
-        handle.length > 24 ||
-        !RegExp(r'^[a-zA-Z0-9_]+
+    if (handle == null || handle.length < 3 || handle.length > 24 ||
+        !RegExp(r'^[a-zA-Z0-9_]{3,24}$').hasMatch(handle)) {
+      throw Exception('نام کاربری باید ۳ تا ۲۴ نویسه و شامل حروف، عدد یا زیرخط باشد.');
+    }
+    if (!const {'public', 'private'}.contains(visibility)) {
+      throw Exception('سطح حریم خصوصی معتبر نیست.');
+    }
+    final row = await _client.from('profiles').update({
+      'display_name': name,
+      'bio': description,
+      'username': handle.toLowerCase(),
+      'visibility': visibility,
+      'discoverable_by_username': discoverableByUsername,
+    }).eq('id', userId).select().single();
     final user = _client.auth.currentUser;
     currentUser = {
       ...Map<String, dynamic>.from(row),
@@ -141,7 +151,6 @@ class ApiService {
     };
     return currentUser!;
   }
-
   Future<List<Map<String, dynamic>>> rooms() async {
     final rows = await _client
         .from('groups')
