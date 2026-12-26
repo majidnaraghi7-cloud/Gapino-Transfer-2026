@@ -104,3 +104,21 @@ Game rewards currently update local balance and history through local game callb
 This was a read-only source/catalog-document reconciliation. No payment, subscription checkout, ad submission, campaign event, Gold RPC, Supabase mutation, SQL migration, DDL, DML, grant, policy, function, trigger, Storage or Auth change was performed. No real user data was read or changed. No PHP/Composer command, test, Flutter analysis, app execution, workflow dispatch or APK/AAB build was run.
 
 The current APK workflow was re-read before this docs-only update. Push builds target `main` and `feature/premium-gapino-redesign`; pull-request builds target `main` and filter app/test/dependency/workflow paths, not `docs/**`. The current work remains confined to `design/no-ci-completion`; `main` remains untouched.
+
+## COM-08 — Owner-controlled merchant account and payout destination (new owner requirement)
+
+**Owner requirement:** Gapino's commercial proceeds, subscription receipts, advertising revenue and any other platform revenue must be attributable to the Gapino owner, not to a developer, moderator, contractor or unrelated intermediary.
+
+**Required ownership and control model:**
+- The merchant/provider account must be registered to the legal person or entity that is lawfully entitled to operate Gapino. The owner must retain primary control of provider access, legal/KYC records, payout settings, statements, refunds and dispute handling.
+- The provider's verified settlement destination must belong to that same legal owner/entity, subject to the provider's rules and local law. Many gateways settle to a bank account/IBAN rather than a payment card; do not assume that a card number is a valid payout destination. Select the destination only in the provider's secure merchant dashboard.
+- If the owner is under the provider's minimum contracting age, or local law requires an adult/entity representative, the merchant account and settlement arrangement must be held by a lawful adult representative or registered entity with the owner's documented authorization and appropriate oversight. Do not misstate age, identity or beneficial ownership.
+- Never collect, store, log, commit or transmit full card numbers, CVV/CVC, PINs, banking passwords or one-time banking codes through Gapino, its API, analytics or GitHub. Use the provider's hosted checkout/tokenization flow; retain only provider customer/order/payment references and non-sensitive masked metadata when necessary.
+- Provider secret keys, webhook signing secrets and merchant credentials belong only in the deployed server's secret manager/environment, never in Flutter, source control, .env.example values, logs or client-visible configuration.
+- All revenue sources must reconcile to one owner-visible financial reporting view with gross receipts, provider fees, refunds, chargebacks, tax/withholding where applicable, net settlement, payout reference and reconciliation status. The server-side ledger is authoritative; a UI balance is informational only.
+- No developer or ordinary administrator may change the merchant owner, payout destination, provider credentials or refund bank details. Changes require owner-controlled provider authentication and an auditable approval trail; high-risk changes should trigger out-of-band notification and a cooling-off/review step.
+- Never route platform revenue through an employee's, developer's or unrelated person's account as a workaround. Any agency/representative arrangement must be explicit, lawful, documented and supported by the payment provider.
+
+**Release gate:** Keep checkout, Gold top-ups, paid subscriptions and advertiser billing disabled until the owner/legal-entity and settlement account have passed provider KYC, the provider contract is approved, signed webhook verification and idempotent reconciliation are implemented, and refund/chargeback handling is operational. No card or bank details are required for source-code development.
+
+**Implementation note:** The existing PAYMENT_PROVIDER, PAYMENT_MERCHANT_ID and PAYMENT_CALLBACK_URL entries in backend/.env.example are placeholders only. They do not configure a gateway or identify the owner. The current checkout route remains HTTP 501. No merchant account, card, bank account or payout destination has been connected by this change.
