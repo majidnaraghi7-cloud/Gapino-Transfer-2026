@@ -2476,11 +2476,40 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
   bool _messagesLoaded = false;
   bool _messageLoadFailed = false;
   bool _savingMessage = false;
+  final _rooms = <Map<String, dynamic>>[];
+  bool _roomsLoading = false;
+  bool _roomsLoadFailed = false;
 
   @override
   void initState() {
     super.initState();
     _loadMessages();
+    _loadRooms();
+  }
+
+  Future<void> _loadRooms() async {
+    if (!mounted) return;
+    setState(() {
+      _roomsLoading = true;
+      _roomsLoadFailed = false;
+    });
+    try {
+      final loadedRooms = await ApiService.instance.rooms();
+      if (!mounted) return;
+      setState(() {
+        _rooms
+          ..clear()
+          ..addAll(loadedRooms);
+        _roomsLoading = false;
+        _roomsLoadFailed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _roomsLoading = false;
+        _roomsLoadFailed = true;
+      });
+    }
   }
 
   Future<void> _loadMessages() async {
@@ -2660,19 +2689,67 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
       tabs: const [Tab(icon: Icon(Icons.chat_bubble_outline), text: 'خصوصی'), Tab(icon: Icon(Icons.groups_outlined), text: 'گروه‌ها')],
     )),
     Expanded(child: AnimatedBuilder(animation: _tabs, builder: (context, _) {
-      if (_tabs.index == 1) return ListView(padding: const EdgeInsets.all(12), children: [
-        PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('گروه‌های شما', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
-          ListTile(leading: CircleAvatar(child: Icon(Icons.lock_outline)), title: Text('گروه خصوصی دوستان'), subtitle: Text('خصوصی • نمونهٔ رابط کاربری'), onTap: () => _showManagementNotice(context, 'گروه خصوصی دوستان', 'این کارت نمونهٔ رابط است و هنوز گروه واقعی یا فهرست اعضا وجود ندارد. ایجاد و عضویت در گروه پس از اتصال سرویس آنلاین فعال می‌شود.')), 
-          Divider(color: Colors.white12),
-          ListTile(leading: CircleAvatar(child: Icon(Icons.public)), title: Text('گروه عمومی گپینو'), subtitle: Text('عمومی • نمونهٔ رابط کاربری'), onTap: () => _showManagementNotice(context, 'گروه عمومی گپینو', 'این کارت نمونهٔ رابط است؛ پیام‌ها و اعضای گروه هنوز از سرور دریافت نمی‌شوند.')), 
-        ])),
-        PremiumCard(child: Row(children: [
-          const Icon(Icons.add_circle_outline, color: gold, size: 28), const SizedBox(width: 10),
-          const Expanded(child: Text('ایجاد گروه خصوصی یا عمومی', style: TextStyle(fontWeight: FontWeight.bold))),
-          TextButton(onPressed: () => _showManagementNotice(context, 'ایجاد گروه', 'برای ساخت گروه خصوصی یا عمومی، ثبت اعضا، نقش‌ها و پیام‌ها به سرویس آنلاین و ذخیره‌سازی امن نیاز است. این امکان هنوز فعال نشده است.'), child: const Text('جزئیات')), 
-        ])),
-      ]);
+      if (_tabs.index == 1) return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          PremiumCard(child: Row(children: [
+            const Expanded(child: Text('اتاق‌های عمومی گپینو',
+              style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17))),
+            IconButton(
+              tooltip: 'بارگذاری دوبارهٔ اتاق‌ها',
+              onPressed: _roomsLoading ? null : _loadRooms,
+              icon: const Icon(Icons.refresh_rounded, color: gold),
+            ),
+          ])),
+          if (_roomsLoading)
+            const Padding(
+              padding: EdgeInsets.all(28),
+              child: Center(child: CircularProgressIndicator(color: gold)),
+            )
+          else if (_roomsLoadFailed)
+            PremiumCard(child: Column(children: [
+              const Icon(Icons.cloud_off_outlined, color: Colors.orangeAccent, size: 30),
+              const SizedBox(height: 8),
+              const Text('دریافت اتاق‌های عمومی از سرور انجام نشد.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70)),
+              TextButton.icon(
+                onPressed: _loadRooms,
+                icon: const Icon(Icons.refresh),
+                label: const Text('تلاش دوباره'),
+              ),
+            ]))
+          else if (_rooms.isEmpty)
+            const PremiumCard(child: Column(children: [
+              Icon(Icons.forum_outlined, color: Colors.white38, size: 32),
+              SizedBox(height: 8),
+              Text('هنوز اتاق عمومی فعالی برای نمایش وجود ندارد.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white60)),
+            ]))
+          else ..._rooms.map((room) => PremiumCard(child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.public)),
+            title: Text(room['title']?.toString() ?? 'اتاق عمومی',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(
+              (room['description']?.toString().trim().isNotEmpty ?? false)
+                  ? room['description'].toString()
+                  : 'اتاق عمومی ثبت‌شده در سرور',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            onTap: () => _showManagementNotice(
+              context,
+              room['title']?.toString() ?? 'اتاق عمومی',
+              'این اتاق از سرور دریافت شده است؛ نمایش و ارسال پیام‌های اتاق در رابط کاربری هنوز تکمیل نشده است.',
+            ),
+          ))),
+          const PremiumCard(child: Text(
+            'این فهرست از API سرور دریافت می‌شود. ایجاد گروه، عضویت، نقش‌ها و گفت‌وگوی زنده هنوز فعال نشده‌اند.',
+            style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.5),
+          )),
+        ],
+      );
       return Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
