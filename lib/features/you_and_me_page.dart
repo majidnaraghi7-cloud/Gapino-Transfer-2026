@@ -23,6 +23,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   final List<Map<String, dynamic>> _remoteStories = [];
   final Map<String, String> _storyIdsByBody = {};
   List<Map<String, dynamic>> _followingProfiles = [];
+  List<Map<String, dynamic>> _incomingFollowRequests = [];
+  Map<String, String> _followStatuses = {};
+  String _profileVisibility = 'public';
+  bool _discoverableByUsername = false;
+  bool _blockingUser = false;
   bool _savingFollowChanges = false;
   bool _savingStoryChanges = false;
   bool _savingProfileChanges = false;
@@ -75,6 +80,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       final remote = await api.me();
       final followingIds = await api.fetchFollowingIds();
       final followingProfiles = await api.fetchFollowingProfiles();
+      final followStatuses = await api.fetchFollowStatuses();
+      final incomingRequests = await api.fetchIncomingFollowRequests();
       final stories = await api.fetchStories();
       final ownId = remote['id']?.toString() ?? '';
       final ownStories = stories
@@ -97,6 +104,10 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           ..clear()
           ..addAll(followingIds);
         _followingProfiles = followingProfiles;
+        _followStatuses = followStatuses;
+        _incomingFollowRequests = incomingRequests;
+        _profileVisibility = remote['visibility']?.toString() ?? 'public';
+        _discoverableByUsername = remote['discoverable_by_username'] == true;
         _remoteStories
           ..clear()
           ..addAll(stories);
@@ -125,93 +136,90 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
 
   Future<void> _editLocalProfile() async {
     if (!_profileDetailsLoaded || _savingProfileChanges) return;
+    final current = ApiService.instance.currentUser ?? <String, dynamic>{};
     final nameController = TextEditingController(text: _myDisplayName == 'عضو گپینو' ? '' : _myDisplayName);
-    final usernameController = TextEditingController(text: ApiService.instance.currentUser?['username']?.toString() ?? '');
+    final usernameController = TextEditingController(text: current['username']?.toString() ?? '');
     final bioController = TextEditingController(text: _myBio == 'هنوز توضیحی برای پروفایل ثبت نشده است.' ? '' : _myBio);
-    final result = await showDialog<List<String>>(
+    var visibility = current['visibility']?.toString() ?? _profileVisibility;
+    var discoverable = current['discoverable_by_username'] == true || _discoverableByUsername;
+    final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF21191E),
-        title: const Text('ویرایش پروفایل آنلاین', style: TextStyle(color: _gold)),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: nameController, maxLength: 40, decoration: const InputDecoration(labelText: 'نام نمایشی')),
-          const SizedBox(height: 8),
-          TextField(controller: usernameController, maxLength: 24, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'نام کاربری', hintText: 'majid_n')),
-          const SizedBox(height: 8),
-          TextField(controller: bioController, maxLength: 160, maxLines: 3, decoration: const InputDecoration(labelText: 'معرفی کوتاه')),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, [nameController.text.trim(), bioController.text.trim(), usernameController.text.trim()]), child: const Text('ذخیره')),
-        ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF21191E),
+          title: const Text('ویرایش پروفایل آنلاین', style: TextStyle(color: _gold)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: nameController, maxLength: 40, decoration: const InputDecoration(labelText: 'نام نمایشی')),
+              const SizedBox(height: 8),
+              TextField(controller: usernameController, maxLength: 24, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'نام کاربری', hintText: 'majid_n')),
+              const SizedBox(height: 8),
+              TextField(controller: bioController, maxLength: 160, maxLines: 3, decoration: const InputDecoration(labelText: 'معرفی کوتاه')),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: visibility,
+                decoration: const InputDecoration(labelText: 'حریم خصوصی پروفایل'),
+                items: const [
+                  DropdownMenuItem(value: 'public', child: Text('عمومی')),
+                  DropdownMenuItem(value: 'private', child: Text('خصوصی؛ فقط دنبال‌کنندگان پذیرفته‌شده')),
+                ],
+                onChanged: (value) => setDialogState(() => visibility = value ?? 'public'),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('قابل جست‌وجو با نام کاربری'),
+                subtitle: const Text('فقط اطلاعات پایهٔ پروفایل در نتایج جست‌وجو نمایش داده می‌شود.'),
+                value: discoverable,
+                onChanged: (value) => setDialogState(() => discoverable = value),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'name': nameController.text.trim(),
+                'username': usernameController.text.trim(),
+                'bio': bioController.text.trim(),
+                'visibility': visibility,
+                'discoverable': discoverable,
+              }),
+              child: const Text('ذخیره'),
+            ),
+          ],
+        ),
       ),
     );
     nameController.dispose();
     usernameController.dispose();
     bioController.dispose();
     if (!mounted || result == null) return;
-    final nextName = result[0].isEmpty ? 'عضو گپینو' : result[0];
-    final nextBio = result[1].isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : result[1];
-    final nextUsername = result[2];
-    final previousName = _myDisplayName;
-    final previousBio = _myBio;
+    final nextName = (result['name']?.toString() ?? '').isEmpty ? 'عضو گپینو' : result['name'].toString();
+    final nextBio = (result['bio']?.toString() ?? '').isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : result['bio'].toString();
     setState(() => _savingProfileChanges = true);
-    String? oldName;
-    String? oldBio;
-    var profileSnapshotCaptured = false;
     try {
+      await ApiService.instance.updateProfile(
+        displayName: nextName,
+        bio: nextBio,
+        username: result['username']?.toString() ?? '',
+        visibility: result['visibility']?.toString() ?? 'public',
+        discoverableByUsername: result['discoverable'] == true,
+      );
       final prefs = await SharedPreferences.getInstance();
-      oldName = prefs.getString('gapino_profile_display_name');
-      oldBio = prefs.getString('gapino_profile_bio');
-      profileSnapshotCaptured = true;
-      final nameSaved = await prefs.setString('gapino_profile_display_name', nextName);
-      if (!nameSaved) throw Exception('profile name was not saved');
-      final bioSaved = await prefs.setString('gapino_profile_bio', nextBio);
-      if (!bioSaved) {
-        final nameRestored = oldName == null
-            ? await prefs.remove('gapino_profile_display_name')
-            : await prefs.setString('gapino_profile_display_name', oldName);
-        if (!nameRestored) throw Exception('profile name rollback failed');
-        throw Exception('profile bio was not saved');
-      }
-      await ApiService.instance.updateProfile(displayName: nextName, bio: nextBio, username: nextUsername);
-      if (mounted) setState(() {
-        _myDisplayName = nextName;
-        _myBio = nextBio;
-      });
+      await prefs.setString('gapino_profile_display_name', nextName);
+      await prefs.setString('gapino_profile_bio', nextBio);
+      await _loadFollowing();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('پروفایل در حساب آنلاین ذخیره شد.'),
+        content: Text('پروفایل، حریم خصوصی و قابلیت جست‌وجو در سرور ذخیره شد.'),
       ));
-    } catch (_) {
-      var rollbackSucceeded = false;
-      try {
-        if (profileSnapshotCaptured) {
-          final prefs = await SharedPreferences.getInstance();
-          final nameRestored = oldName == null
-              ? await prefs.remove('gapino_profile_display_name')
-              : await prefs.setString('gapino_profile_display_name', oldName);
-          final bioRestored = oldBio == null
-              ? await prefs.remove('gapino_profile_bio')
-              : await prefs.setString('gapino_profile_bio', oldBio);
-          rollbackSucceeded = nameRestored && bioRestored;
-        }
-      } catch (_) {
-        rollbackSucceeded = false;
-      }
-      if (mounted) setState(() {
-        _myDisplayName = previousName;
-        _myBio = previousBio;
-      });
+    } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(rollbackSucceeded
-            ? 'ذخیرهٔ پروفایل انجام نشد؛ اطلاعات قبلی حفظ شدند.'
-            : 'ذخیره و بازیابی کامل پروفایل تأیید نشد؛ اطلاعات محلی را بررسی کن.'),
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
       ));
     } finally {
       if (mounted) setState(() => _savingProfileChanges = false);
     }
   }
-
   Future<void> _lookupRemoteUser() async {
     final username = _lookupPhoneController.text.trim();
     if (_lookingUpRemoteUser) return;
