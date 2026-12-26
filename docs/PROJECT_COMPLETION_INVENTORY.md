@@ -509,3 +509,12 @@ Added `docs/MULTI_DEVICE_SESSION_LIFECYCLE_AND_ACCOUNT_RECOVERY_CONTRACT.md` aft
 The contract separates current implementation from the target design. Current PHP tokens are seven-day HS256 JWTs without a `jti`, issuer/audience claims, or server-side session registry; `GET /v1/me` exists, but session listing, per-device revoke, current-session logout, and logout-all are not implemented. The target defines a PHP session registry, request-time revocation checks, proposed session endpoints, safe device metadata, step-up authentication for logout-all, legacy-token cutover, and recovery safeguards for lost phones and suspected compromise. It preserves the strict separation between PHP and Supabase identities and forbids account transfer based only on matching phone values.
 
 This is design-only. No source, schema, database, account, provider, deployment, test, execution, analysis, migration, RPC, workflow dispatch, or build was changed or run. The existing no-test/no-execution/no-build/no-database-write hold remains active; the approved newer Messaging and YOU & ME placements remain untouched; main remains untouched. No percentage estimate is reported.
+
+
+## Account recovery and support operations contract — 2026-12-26
+
+Added `docs/ACCOUNT_RECOVERY_AND_SUPPORT_OPERATIONS_CONTRACT.md` after reviewing the existing recovery/conflict policy, multi-device session contract, moderation static review and backend README.
+
+The contract defines support case categories and states; minimum intake data; prohibited secret collection; triage for OTP problems, lost devices, inaccessible phone numbers, suspected compromise, blocked accounts and PHP/Supabase identity conflicts; reviewer separation of duties; neutral user communications; audit/privacy/retention requirements; and launch prerequisites. It explicitly distinguishes authentication recovery, security incident response, moderation appeals, identity linking and account merge. It does not invent a support address or claim that a staffed support service exists.
+
+Design-only update. No support channel, endpoint, role, case table, recovery provider, account, source code, database object, external setting, test, execution, analysis, migration, deployment, workflow dispatch or build was created or changed. The existing no-test/no-execution/no-build/no-database-write hold remains active; approved Messaging and YOU & ME placements remain unchanged; main remains untouched. No percentage estimate is reported.
