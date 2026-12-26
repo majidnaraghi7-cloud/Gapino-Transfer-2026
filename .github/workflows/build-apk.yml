@@ -88,12 +88,12 @@ jobs:
           if not manifest.is_file():
               raise SystemExit("Android manifest was not generated.")
           xml = manifest.read_text()
-          application = re.search(r"<application\\b[^>]*>", xml, flags=re.DOTALL)
+          application = re.search(r"<application\b[^>]*>", xml, flags=re.DOTALL)
           if application is None:
               raise SystemExit("Android application element was not found.")
           tag = application.group(0)
-          if re.search(r"android:allowBackup\\s*=", tag):
-              updated_tag = re.sub(r'android:allowBackup\\s*=\\s*"[^"]*"', 'android:allowBackup="false"', tag, count=1)
+          if re.search(r"android:allowBackup\s*=", tag):
+              updated_tag = re.sub(r'android:allowBackup\s*=\s*"[^"]*"', 'android:allowBackup="false"', tag, count=1)
           else:
               updated_tag = tag[:-1] + ' android:allowBackup="false">'
           manifest.write_text(xml[:application.start()] + updated_tag + xml[application.end():])
