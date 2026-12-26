@@ -42,9 +42,9 @@ The policy count may include policies on tables where the role lacks the table-l
 | follows | follows_update_recipient | followed user | No UPDATE | Follow-status acceptance may be intended, but current table grant prevents direct UPDATE. Confirm whether RPC/trigger is the intended mutation path. |
 | group_members | group_members_update_manager | group manager | No UPDATE | Decide whether member role/status changes are intentionally RPC/server-only. |
 | messages | messages_update_sender | sender and conversation membership | No UPDATE | Message edit behavior is not available through direct table UPDATE with current grants. Confirm whether edits are intentionally unsupported or RPC-only. |
-| notifications | notifications_update_self_read | own notification | No UPDATE | Likely intended for read/seen state; current grant blocks direct client update. Confirm whether notification state is server-managed. |
+| notifications | notifications_update_self_read | own notification | No UPDATE | Likely intended for read/seen state; current grant blocks direct client update. Confirm whether notification state is server-managed. |\n| profiles | profiles_update_self | own profile ID | No UPDATE | Profile editing may be intended through a trusted backend; confirm before granting table-wide UPDATE. |
 
-The current role has UPDATE grants on only `channels`, `groups`, `page_members`, `pages` and `posts`. Each of those five tables has a matching UPDATE policy. The seven other UPDATE policies above do not have a matching table-level UPDATE grant for `authenticated`.
+The current role has UPDATE grants on only `channels`, `groups`, `page_members`, `pages` and `posts`. Each of those five tables has a matching UPDATE policy. The eight other UPDATE policies above do not have a matching table-level UPDATE grant for `authenticated`.
 
 ## 4. Existing grants with no corresponding policy
 
