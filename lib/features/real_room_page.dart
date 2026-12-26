@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api_service.dart';
 
 class RealRoomPage extends StatefulWidget {
@@ -27,11 +30,38 @@ class _RealRoomPageState extends State<RealRoomPage> {
   bool _reporting = false;
   bool _offlineFallback = false;
   String? _loadError;
+  RealtimeChannel? _realtimeChannel;
+  String? _realtimeConversationId;
 
   @override
   void initState() {
     super.initState();
     _loadMessages();
+  }
+
+  Future<void> _subscribeToConversation(String conversationId) async {
+    if (conversationId.isEmpty || _realtimeConversationId == conversationId) return;
+    final previous = _realtimeChannel;
+    if (previous != null) {
+      await Supabase.instance.client.removeChannel(previous);
+    }
+    _realtimeConversationId = conversationId;
+    _realtimeChannel = Supabase.instance.client
+        .channel('gapino-messages-' + conversationId)
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'conversation_id',
+            value: conversationId,
+          ),
+          callback: (_) {
+            if (mounted) unawaited(_loadMessages());
+          },
+        )
+        .subscribe();
   }
 
   Future<void> _loadMessages() async {
@@ -45,6 +75,8 @@ class _RealRoomPageState extends State<RealRoomPage> {
         widget.roomId,
         limit: 50,
       );
+      final realtimeId = page['conversation_id']?.toString() ?? '';
+      await _subscribeToConversation(realtimeId);
       final remote = (page['messages'] as List? ?? const [])
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
@@ -238,6 +270,10 @@ class _RealRoomPageState extends State<RealRoomPage> {
 
   @override
   void dispose() {
+    final channel = _realtimeChannel;
+    if (channel != null) {
+      unawaited(Supabase.instance.client.removeChannel(channel));
+    }
     _messageController.dispose();
     _messagesScrollController.dispose();
     super.dispose();
