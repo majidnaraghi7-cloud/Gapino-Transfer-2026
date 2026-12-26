@@ -731,3 +731,12 @@ The matrix establishes one authoritative writer per domain and separates server 
 - Competitive scores and valuable game rewards require server validation; offline practice remains local.
 
 No source or runtime implementation was performed. No tests, Flutter analysis, app execution, PHP/Composer, SQL, database migration, provider configuration, workflow dispatch, APK/AAB build, deployment or store submission occurred. The execution hold remains active; `main` remains untouched.
+
+
+## Messaging v1 API and offline outbox contract — 2026-12-26
+
+Added `docs/MESSAGING_V1_API_AND_OFFLINE_OUTBOX_CONTRACT.md` as a proposed, documentation-only contract under WP-02. It defines target conversation listing/creation, cursor-paginated history, idempotent text send, message reconciliation, stable error semantics, account-scoped durable outbox, retry/backoff, session-generation checks, privacy/block authorization and acceptance evidence.
+
+The contract distinguishes existing repository capabilities from proposed endpoints. It records that the current message history is fixed latest-100, the current send route rejects attachments, the app shell is not yet wired to ApiService, and the backend is not production-approved. It does not claim that any proposed endpoint is implemented.
+
+The Messaging navigation destination and YOU & ME placement are preserved. Attachments, push, read receipts, typing and realtime remain separately gated. No source, dependency, schema, database, provider, Auth, RLS, Storage, workflow or production setting was changed. No tests, analysis, execution, PHP/Composer, SQL, dispatch, APK/AAB build, deployment or store submission occurred. The execution hold remains active; `main` remains untouched.
