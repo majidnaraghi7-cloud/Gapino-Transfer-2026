@@ -917,3 +917,14 @@ The plan inventories the major declarations and line locations, proposes a stage
 This is planning only. No source extraction, rename, route change, state migration, dependency change or UI redesign was performed. Approved Messaging and YOU & ME placement, visual identity and existing persistence semantics remain protected. The execution hold remains active.
 
 No tests, Flutter analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed; no release gate is marked passed; `main` remains untouched.
+
+
+## WP-13 module contracts and cross-feature interfaces — 2026-12-26
+
+Added `docs/WP13_MODULE_CONTRACTS_AND_CROSS_FEATURE_INTERFACES.md` based on fresh read-only source snapshots of the API service, YOU & ME feature, game module and main app shell, together with WP00–WP12 contracts.
+
+The document separates observed symbols from proposed abstractions; defines module ownership and dependency direction; proposes typed operation results, session, pagination and offline-write contracts; and sets feature boundaries for Messaging, YOU & ME/profile/social, games/progression, Gold/wallet, notifications and media. It also records forbidden dependency edges, compatibility rules, contract owners, unresolved decisions and a gated implementation sequence.
+
+Important caveats are preserved: current local YOU & ME state is not treated as server-backed social graph; local game logic is not treated as server-authoritative competition; wallet ownership remains unresolved; PHP and Supabase credentials remain distinct. Existing Messaging and YOU & ME placement is preserved.
+
+Documentation-only: no source, asset, dependency, Android configuration, database, provider, secret, workflow or production setting was changed; no tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
