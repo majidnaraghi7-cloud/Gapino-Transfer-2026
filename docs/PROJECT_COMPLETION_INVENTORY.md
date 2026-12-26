@@ -527,3 +527,12 @@ Added `docs/REPORTING_BLOCKING_MODERATION_AND_APPEALS_CONTRACT.md` based on the 
 The contract separates user-to-user blocks from platform restrictions and reports from moderation findings. It defines server-enforced block semantics and coverage across discovery, profiles, conversations and messages; privacy-preserving report intake; moderator least-privilege roles; report queue and decision states; scoped moderation actions; immutable decision/reversal history; independent appeals; safe notifications; abuse controls; dependencies and acceptance evidence. It preserves the approved Messaging and YOU & ME navigation placement.
 
 Design-only. No source, database, migration, RLS/policy, PHP route, Flutter UI, role, support channel, report, block, sanction, appeal, external service, test, execution, analysis, deployment, workflow dispatch or build was changed or created. The existing no-test/no-execution/no-build/no-database-write hold remains active; main remains untouched. No percentage estimate is reported.
+
+
+## Profile privacy, discoverability and personal data lifecycle — 2026-12-26
+
+Added `docs/PROFILE_PRIVACY_DISCOVERABILITY_AND_DATA_LIFECYCLE_CONTRACT.md` based on the existing profile/privacy static review, consolidated remediation map, executable work-package map and read-only inspection of the PHP API/schema and Flutter API service.
+
+The contract separates public profile fields from private account/security and restricted operational data; proposes conservative phone-discoverability and contact-sync defaults; defines profile DTO/API boundaries, audience rules, proposed field limits, presence/read-receipt and notification privacy, account-isolated caches/outbox, export/deletion/correction lifecycle, retention principles and PHP/Supabase trust boundaries. The proposed defaults and field limits remain product decisions requiring approval. The approved Messaging and YOU & ME navigation placement is preserved.
+
+Design-only. No source, database, migration, RLS/policy, grant, trigger, function, Auth/SMS setting, user preference, contact data, external service, test, execution, analysis, deployment, workflow dispatch or build was changed or created. The no-test/no-execution/no-build/no-database-write hold remains active; main remains untouched. No percentage estimate is reported.
