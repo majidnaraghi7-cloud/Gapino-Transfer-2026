@@ -1,4 +1,4 @@
-# Gapino — Project Completion Inventory and Progress Estimate
+# Gapino — Project Completion Inventory
 
 ## Purpose and evidence boundary
 
@@ -6,25 +6,9 @@ This inventory summarizes the active branch `design/no-ci-completion` using repo
 
 The default branch `main` is not changed. The current hold remains active: no app execution, Flutter analysis, tests, PHP/Composer execution, database migration, or APK/build workflow.
 
-## Executive estimate
+## Reporting boundary
 
-**Estimated overall source/product completion: approximately 42%**  
-**Estimated remaining work: approximately 58%**
-
-This is a planning estimate, not a measured engineering metric. It uses the weighted work areas below and gives no release-readiness credit for unverified runtime behavior or services that are not connected. The estimate should be recalculated after the final source inventory and, later, the authorized QA phase.
-
-| Work area | Weight | Estimated completion | Weighted contribution |
-|---|---:|---:|---:|
-| Two approved games and progression | 20% | 90% | 18.0 |
-| Visual identity, shared background and themes | 15% | 65% | 9.75 |
-| Core app pages and local profile/preferences | 15% | 55% | 8.25 |
-| Backend, messaging and social integration | 20% | 20% | 4.0 |
-| Authentication, identity mapping and sessions | 10% | 15% | 1.5 |
-| Gold, rewards, advertising and monetization | 10% | 10% | 1.0 |
-| Release engineering, QA and publication | 10% | 0% | 0 |
-| **Total** | **100%** |  | **42.5%** |
-
-Rounded planning estimate: **about 42% complete / 58% remaining**. The weights reflect the intended commercial Android product, not the number of files or commits.
+Per the project owner's instruction, this inventory does not publish percentage-based progress estimates. Track work through concrete source evidence, external-service configuration, integration evidence and authorized runtime verification instead.
 
 ## Evidence by work area
 
@@ -53,7 +37,7 @@ Rounded planning estimate: **about 42% complete / 58% remaining**. The weights r
 - The shared motion setting is persisted and respects a user toggle.
 - Some social and messaging surfaces explicitly identify placeholder/sample content.
 - The README's knowledge section reports 526 entries, but only 46 are fixed topic questions and 480 are generated arithmetic questions. This must not be represented as 500 diverse curated general-knowledge questions.
-- Remaining: reconcile navigation against the final six-tab requirement, review all empty/loading/error states, complete support/report/block/moderation paths, review accessibility and confirm every feature's local-versus-online status.
+- Remaining: preserve the approved navigation placement in the newer design; review empty/loading/error states, complete support/report/block/moderation paths, review accessibility and confirm every feature's local-versus-online status.
 
 ### 4. Backend, messaging and social — foundation only
 
@@ -103,7 +87,7 @@ Rounded planning estimate: **about 42% complete / 58% remaining**. The weights r
 
 1. Complete a static source inventory of navigation, games, profile, Gold, settings, discovery, messages and management surfaces.
 2. Review token persistence and design a secure-storage migration plan without changing runtime code yet.
-3. Resolve the final six-tab/navigation map and identify every placeholder or local-only feature.
+3. Preserve the approved newer navigation map and identify every placeholder or local-only feature.
 4. Continue backend/auth design and identify the deployment/provider facts required before implementation.
 5. Reconcile the release-readiness matrix and this estimate after the inventory is complete.
 6. Keep tests, execution, PHP/Composer, Flutter analysis, database migrations and APK builds paused until explicit approval.
@@ -121,7 +105,6 @@ Do not mark a feature complete for release merely because its UI or design docum
 
 ## Progress update — 2026-12-26 static review
 
-The current weighted product-completion estimate remains **42.5% (about 42%; 57.5% remaining)**. This is unchanged because the recent work has added audit evidence and remediation planning, not production implementation or runtime verification.
 
 ### Newly reviewed game data boundaries
 - Added static review of reward input validation, per-game metric consistency, bonus-aware scoring, and global session-counter semantics: `docs/GAME_SCORE_INPUT_AND_METRIC_VALIDATION_REVIEW.md`.
@@ -130,9 +113,7 @@ The current weighted product-completion estimate remains **42.5% (about 42%; 57.
 - Global `played` remains semantically mixed because `add()` is called at different granularities by legacy and knowledge game paths.
 
 ### Progress reporting distinction
-- Product completion estimate: 42.5%, unchanged.
 - Static review coverage: the Gold ledger/purchase path, unlock/checkpoint recovery, and game score/metric boundary have now been documented; this is audit coverage, not implementation completion.
-- Runtime/device verification and release engineering remain 0% under the owner's explicit hold.
 
 ## Progress update — 2026-12-26 session and offline messaging review
 
@@ -148,7 +129,6 @@ Static review added: `docs/SESSION_TOKEN_AND_OFFLINE_OUTBOX_REVIEW.md`.
 
 ### Progress reporting distinction
 
-The weighted product-completion estimate remains **42.5% (about 42%; 57.5% remaining)**. This review increases static audit coverage only; it does not implement secure storage, server session revocation, offline queue hardening, or live messaging. Runtime/device verification and release engineering remain **0%** while the hold is active.
 
 
 ## Reporting, blocking and moderation follow-up — 2026-12-26
@@ -164,7 +144,6 @@ Static review recorded in `docs/REPORTING_BLOCKING_AND_MODERATION_STATIC_REVIEW.
 
 Recommended remediation: implement server-enforced block relationships first, then report intake and moderator queue behind centralized admin authorization, with immutable audit history and later authorization/abuse tests.
 
-No source code, database object, workflow, app, test, PHP/Composer command or APK was changed/run for this review. Overall weighted product completion remains 42.5%; this audit adds evidence and does not count as implementation or runtime verification.
 
 
 ## Profile privacy and discoverability review — 2026-12-26
@@ -179,7 +158,6 @@ Static review recorded in `docs/PROFILE_PRIVACY_AND_DISCOVERABILITY_REVIEW.md`:
 
 Recommended order: define privacy defaults, separate public profile from private account data, add server-backed profile contracts, enforce discoverability consent, then specify export/deletion/retention and local-data cleanup.
 
-No source or database object changed. No app, test, Flutter analysis, PHP/Composer command, workflow or APK ran. Overall weighted product completion remains 42.5%; static documentation is not implementation.
 
 
 ## Settings, notifications and advertising drafts review — 2026-12-26
@@ -192,7 +170,6 @@ Static review recorded in `docs/SETTINGS_NOTIFICATIONS_AND_AD_DRAFTS_REVIEW.md`:
 - Ad drafts are stored in unscoped local keys; account-switch/shared-device lifecycle behavior needs a defined policy.
 - Campaign review, advertiser verification, moderation, billing reconciliation, reporting and appeals are not implemented in the inspected API.
 
-No source or database object changed. No app, test, PHP/Composer, SQL, migration, workflow or APK ran. Product completion remains 42.5%; this is documentation/audit coverage, not implementation.
 
 
 ## Media, attachments, groups and channels review — 2026-12-26
@@ -208,7 +185,6 @@ Static review recorded in `docs/MEDIA_ATTACHMENTS_AND_GROUPS_STATIC_REVIEW.md`:
 
 Recommended order: resolve identity mapping; design attachment metadata and authorization; implement private-bucket upload and signed retrieval; add attachment-aware offline retry; add message pagination; then implement server-backed groups/channels and replace preview data/local following.
 
-No source code, schema, RLS policy, bucket, app, test, analysis, workflow or APK changed/ran. Overall weighted product completion remains **42.5%**; this review adds static audit evidence only and is not counted as implementation or runtime verification.
 
 
 ## Visual animation and rendering cost review — 2026-12-26
@@ -222,14 +198,12 @@ Static review recorded in `docs/VISUAL_ANIMATION_PERFORMANCE_STATIC_REVIEW.md`:
 
 Recommended order: avoid duplicate ambient-light rendering, ensure inactive routes do not keep ticking, retain reduced-motion behavior and repaint isolation, and profile representative Android devices only after the owner lifts the hold.
 
-No source code, setting or workflow changed. No app, test, analysis, profiling or APK ran. Weighted product completion remains 42.5%; this review is static audit coverage only.
 
 
 ## Infrastructure remediation roadmap — 2026-12-26
 
 A dependency-aware implementation sequence is recorded in `docs/INFRASTRUCTURE_REMEDIATION_ROADMAP.md`. It orders work as: P0 identity/session foundation; P1 profile/privacy and block enforcement; P2 media/messaging; P3 groups/channels/reporting; P4 server-authoritative Gold/rewards/payments/advertising; P5 notifications, operations, performance and controlled release verification.
 
-The roadmap preserves the current execution hold and separates read-only planning from any production database mutation. It does not represent implemented functionality. Overall weighted product completion remains 42.5%.
 
 
 ## Identity and session integration readiness audit — 2026-12-26
@@ -244,7 +218,6 @@ Static review recorded in `docs/IDENTITY_AND_SESSION_INTEGRATION_READINESS_AUDIT
 - OTP consumption is committed before the subsequent PHP user upsert and token issuance, creating a reliability boundary if provisioning fails.
 - Supabase phone OTP provider, trusted issuer/JWKS/audience configuration, verifier, and mapping workflow remain prerequisites.
 
-Next dependency: confirm the deployed PHP database, schema version, account inventory, backup/rollback state, and Supabase phone verification configuration before implementing identity migration. No source code, database, Supabase settings, or account data changed. No tests, execution, analysis, profiling, or APK build ran. Weighted product completion remains 42.5%.
 
 - Additional dependency check: `pubspec.yaml` declares `shared_preferences` and `http`, but not `flutter_secure_storage` or `supabase_flutter`; the mobile-side secure session and Supabase Auth client foundations are not yet present.
 
@@ -258,7 +231,6 @@ Design contract recorded in `docs/PHP_SESSION_REVOCATION_AND_OTP_PROVISIONING_CO
 - Addresses the current OTP reliability boundary: the route commits OTP consumption before PHP user provisioning and token issuance; the target contract keeps provisioning/session issuance and OTP consumption consistent.
 - Explicitly preserves separation between PHP API tokens and Supabase Auth tokens and prohibits client-authoritative identity claims.
 
-This is design-only. No route, code, dependency, schema, session, OTP, or Supabase configuration changed. No tests, execution, analysis, profiling, or APK build ran. Weighted product completion remains 42.5%.
 
 
 ## Live Supabase database snapshot and remaining work — 2026-12-26
@@ -272,7 +244,6 @@ Read-only live catalog snapshot recorded in `docs/LIVE_DATABASE_SNAPSHOT_AND_REM
 - Supabase issue checks: security and health complete with no findings returned; performance has one unindexed FK (`reward_claims.reward_id`) and 28 unused-index informational findings. Do not drop unused indexes without representative workload evidence.
 - Remaining database work: migration provenance/drift and rollback, 69-policy semantic review, 28-function/17-trigger security/concurrency review, constraints/indexes, Storage access model, PHP/Supabase identity and session integration, product workflow coverage, and controlled verification after the hold is lifted.
 
-No live DB, schema, data, RLS, function, trigger, grant, extension, storage, auth, or migration changes were made. No tests or builds ran. Overall weighted product estimate remains 42.5%; database readiness is not represented by that overall percentage.
 
 
 ## Live RLS policy-by-policy review — 2026-12-26
@@ -283,7 +254,6 @@ Read-only policy inventory and static review recorded in `docs/LIVE_RLS_POLICY_B
 - Priority follow-ups: `post_likes` SELECT/INSERT checks parent-post existence but does not visibly inherit effective post visibility or bilateral-block checks; direct conversation creation/participant insertion does not visibly check bilateral blocks; block checks are not consistently present across posts, stories, messages, groups and channels; report INSERT binds reporter identity but does not visibly constrain initial status or exactly-one-target shape; several UPDATE policies need column/state-transition review.
 - These are static policy-expression findings, not confirmed exploits. Helper-function bodies, table/column grants, triggers, PHP server credentials, Storage policies and actual client access paths can change effective behavior and must be reviewed before remediation.
 
-No policy, grant, function, trigger, schema, data, app, test, analysis, migration, workflow or APK was changed/run. The overall weighted product completion estimate remains 42.5%; this audit increases review coverage only and is not implementation or runtime verification.
 
 
 ## Live RLS helper-function and constraint review — 2026-12-26
@@ -295,7 +265,6 @@ Read-only function/constraint review recorded in `docs/LIVE_RLS_HELPER_FUNCTION_
 - Reports have a pending default and a status CHECK allowing pending/reviewing/resolved/rejected, but the live constraints do not force initial pending status. The table also lacks an exactly-one-target consistency constraint linking target_type to target_id/target_user_id. The INSERT policy binds reporter_id only, so a direct writer may be able to submit a non-pending allowed status or inconsistent target fields if grants permit.
 - Corrected interpretation: the report status vocabulary is constrained, but moderation authorization and pending-only initial intake are not enforced by the inspected CHECK/INSERT policy alone.
 
-No live database or source implementation changed. No tests, execution, analysis, migration, workflow or APK ran. Overall weighted product completion remains 42.5%; this review is static audit coverage only.
 
 
 ## Repository-to-live migration reconciliation — 2026-12-26
@@ -359,7 +328,7 @@ These are catalog/source-based findings; no RPC was invoked and no financial dat
 Added `docs/STATIC_NAVIGATION_AND_FEATURE_COMPLETENESS_AUDIT.md` after read-only inspection of the Flutter entry point, game/social modules, API client, local persistence paths and workflow triggers.
 
 Key findings:
-- The current bottom navigation has five destinations (Home, Messaging, Discovery, Gold and Profile), while the approved product structure has six (Home, Games, Gold & Rewards, Profile, Settings and Themes). Games are nested under Discovery; Settings and Themes are nested in the drawer/settings page.
+- Navigation placement was subsequently clarified by the owner: the newer design's placement for Messaging, YOU & ME and related destinations is accepted. This earlier snapshot must not be treated as a request to move or remove those destinations.
 - Messaging, profile, follows, stories, advertisement drafts, Gold balance/purchases/history and game progression are visibly stored locally in SharedPreferences. Group cards are explicitly UI samples; social follower counts are marked as examples; photo/video publishing and live video are disabled.
 - A separate `lib/api_service.dart` contains HTTPS OTP/account/room/conversation/message/outbox methods, but `lib/main.dart` has no import or reference to `ApiService`. The reviewed visible messaging/profile/social/Gold pages therefore do not demonstrate backend wiring.
 - Gold subscription activation is a preview/disabled control; management/report handling and real ad review/publication are not connected to a server.
@@ -479,3 +448,12 @@ Added docs/CONSOLIDATED_FUNCTIONAL_REMEDIATION_MAP.md to combine the existing st
 Product-owner correction incorporated: the approved placement of Messaging, YOU & ME and related destinations in the newer design is accepted; this plan does not propose moving or deleting those destinations. Navigation placement is separated from backend/service completion.
 
 The map distinguishes local preferences and previews from server-authoritative functionality, defines evidence gates for each phase, and preserves the owner's no-test/no-execution/no-analysis/no-build/no-database-write/no-deployment hold. This is documentation and planning only; no source, asset, account data, database object, Supabase setting, Auth/SMS configuration, workflow, test, app execution, analysis, PHP/Composer command, migration, RPC, deployment or build was changed or run. The main branch remains untouched.
+
+
+## Executable work packages — 2026-12-26
+
+Added docs/EXECUTABLE_WORK_PACKAGES_AND_FILE_MAP.md. It assigns primary repository files, dependencies and acceptance evidence to eight work packages: identity/session; profile/privacy/blocking; messaging/media/offline delivery; YOU & ME/social; notifications; reporting/moderation/support; Gold/payment/advertising/games; visual accessibility and release verification.
+
+The owner's navigation correction is explicit: preserve the approved newer placement of Messaging, YOU & ME and related destinations. Earlier navigation snapshots are historical audit evidence, not a request to rearrange the newer design.
+
+No percentage-based progress figures are included in this inventory, in accordance with the owner's reporting instruction. No source code, assets, database object/data, Supabase setting, Auth/SMS configuration, workflow, test, app execution, analysis, PHP/Composer command, migration, RPC, deployment or build was changed or run for this update. The active branch remains design/no-ci-completion; main remains untouched.
