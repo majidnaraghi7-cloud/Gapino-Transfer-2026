@@ -834,3 +834,16 @@ It defines the mandatory decision to select exactly one canonical ledger authori
 The plan depends on WP-00 identity/data ownership, secure session gates, release governance and the existing administration/support blueprint. It keeps checkout disabled until provider and merchant verification are evidenced. No gate is marked passed and no implementation is claimed.
 
 Documentation-only. No Flutter/PHP source, dependency, Android configuration, database schema/data, migration, Auth, RLS, Storage, payment provider, marketplace, ad provider, merchant account, secret, wallet, balance, order, purchase, subscription, reward, campaign, advertiser, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
+
+
+## WP-06 games, progression, competitive integrity and reward delivery sequence — 2026-12-26
+
+Added `docs/WP06_GAMES_PROGRESSION_COMPETITIVE_INTEGRITY_AND_REWARD_DELIVERY_SEQUENCE.md` as a file-aware, dependency-gated plan based on the existing game unlock/checkpoint, progress/reward, score semantics and question-generator static reviews.
+
+The plan records the inspected baseline: Mind Room and Brain Arena progress/checkpoints/question history are local; no authenticated server synchronization or online competitive opponent is established. It captures the score-boundary validation gap, zero/negative Gold edge case, global best-score/session-count semantic mismatches, disconnected local unlock helper, partial checkpoint persistence risk, question explanation contradiction, percentage truncation, duplicate comeback label and late-stage generator scaling limitation. Structural question-bank checks are not misrepresented as independent fact-checking of every answer.
+
+The delivery sequence separates practice, competitive sessions, score, cumulative points, best session score, completed sessions, XP, Gold, unlocks and achievements. It defines local offline practice, server-authoritative competitive session lifecycle, bounded/idempotent result submission, question editorial/versioning and exact generator arithmetic, atomic/versioned checkpoints, privacy-aware leaderboards and WP-05 reward-ledger integration. Proposed API routes and conceptual data entities are explicitly not claimed to exist or be deployed.
+
+The plan depends on WP-00/WP-01 identity and account isolation, and WP-05 canonical ledger selection before any valuable rewards. Existing Messaging and YOU & ME navigation placements remain unchanged. No gate is marked passed and no implementation is claimed.
+
+Documentation-only. No Flutter/PHP source, game screen, question bank, asset, dependency, Android configuration, database schema/data, migration, Auth, RLS, Storage, Realtime, game session, player record, score, checkpoint, unlock, reward, leaderboard, provider, secret, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
