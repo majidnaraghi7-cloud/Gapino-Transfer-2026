@@ -795,3 +795,16 @@ The new plan sequences PHP session/authorization and API compatibility before Fl
 The Messaging navigation destination and YOU & ME placement remain unchanged. The plan does not authorize implementation and does not mark any gate passed.
 
 Documentation-only. No Flutter/PHP source, dependency, Android configuration, schema, database, Auth, RLS, Storage, Realtime, provider, secret, account, conversation, message, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was run. The user's hold remains active; `main` remains untouched.
+
+
+## WP-03 profile, privacy, discovery and YOU & ME delivery sequence — 2026-12-26
+
+Added `docs/WP03_PROFILE_PRIVACY_DISCOVERY_AND_YOU_AND_ME_DELIVERY_SEQUENCE.md` as a file-aware, dependency-gated plan based on the existing profile/privacy and social-graph blueprints.
+
+The plan records the inspected baseline: YOU & ME profile/follow state and sample counts are local; no complete server-backed public profile, privacy audience, follow graph, social search or feed is established; phone lookup lacks an inspected discoverability-consent predicate; and bilateral user-block enforcement is not established in the inspected conversation-creation path.
+
+It sequences identity/session gates, owner approval of privacy defaults, PHP profile/privacy and discovery enforcement, Flutter repository integration, account-scoped caches and later feed/story work. It separates private account/security data from public profile DTOs, requires consent-gated phone lookup and block precedence, and treats contacts as off by default. Feed, stories and live features remain separately gated.
+
+The existing YOU & ME and Messaging navigation placements are explicitly preserved. No gate is marked passed and no implementation is claimed.
+
+Documentation-only. No Flutter/PHP source, dependency, Android configuration, database schema/data, migration, Auth, RLS, Storage, Realtime, provider, secret, account, profile, privacy preference, contact data, social relationship, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
