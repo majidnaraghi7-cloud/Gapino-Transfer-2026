@@ -28,7 +28,7 @@ function auth(): array {
  $h=$_SERVER['HTTP_AUTHORIZATION']??''; if(!preg_match('/Bearer\s+(.+)/i',$h,$m)) out(['error'=>'Authentication required'],401);
  try { $c=(array)JWT::decode($m[1],new Key($_ENV['JWT_SECRET']??'invalid', 'HS256')); }
  catch(Throwable $e) { out(['error'=>'Invalid or expired token'],401); }
- $q=db()->prepare('SELECT id,phone,display_name,is_admin,is_blocked FROM users WHERE id=:id'); $q->execute(['id'=>$c['sub']??'']); $u=$q->fetch();
+ $q=db()->prepare('SELECT id,phone,display_name,avatar_url,bio,is_admin,is_blocked FROM users WHERE id=:id'); $q->execute(['id'=>$c['sub']??'']); $u=$q->fetch();
  if(!$u || $u['is_blocked']) out(['error'=>'Account unavailable'],403); return $u;
 }
 $method=$_SERVER['REQUEST_METHOD']; $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
@@ -99,6 +99,18 @@ try {
  }
  $u=auth();
  if($method==='GET' && $path==='/v1/me') out(['user'=>$u]);
+ if($method==='POST' && $path==='/v1/me/profile') {
+  $b=body();
+  $name=trim((string)($b['display_name']??''));
+  $bio=trim((string)($b['bio']??''));
+  if($name!=='' && mb_strlen($name)>80) out(['error'=>'Display name is too long (max 80 characters)'],422);
+  if(mb_strlen($bio)>300) out(['error'=>'Bio is too long (max 300 characters)'],422);
+  $q=db()->prepare('UPDATE users SET display_name=:name,bio=:bio,updated_at=NOW() WHERE id=:id AND is_blocked=FALSE RETURNING id,phone,display_name,avatar_url,bio,is_admin,is_blocked');
+  $q->execute(['name'=>$name!==''?$name:null,'bio'=>$bio!==''?$bio:null,'id'=>$u['id']]);
+  $updated=$q->fetch();
+  if(!$updated) out(['error'=>'Profile could not be updated'],404);
+  out(['user'=>$updated]);
+ }
  if($method==='POST' && $path==='/v1/rooms') { $b=body(); $title=trim((string)($b['title']??'')); if($title===''||mb_strlen($title)>100) out(['error'=>'Room title required (max 100)'],422); $q=db()->prepare('INSERT INTO rooms(title,description,created_by) VALUES(:t,:d,:u) RETURNING *'); $q->execute(['t'=>$title,'d'=>substr((string)($b['description']??''),0,500),'u'=>$u['id']]); out(['room'=>$q->fetch()],201); }
  if($method==='GET' && $path==='/v1/rooms') { $q=db()->query('SELECT id,title,description,created_at FROM rooms WHERE is_public=TRUE ORDER BY created_at DESC LIMIT 100'); out(['rooms'=>$q->fetchAll()]); }
  if($method==='GET' && $path==='/v1/users/lookup') {
