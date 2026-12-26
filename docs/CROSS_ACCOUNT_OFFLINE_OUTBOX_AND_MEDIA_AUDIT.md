@@ -59,3 +59,10 @@ The shared API page loader returns its continuation cursor with keys `before_cre
 ## 6. Non-actions
 
 No Supabase SQL, RLS, grants, Auth settings, Storage policies, buckets, Edge Functions, provider credentials, or live data were changed. No tests, Flutter analysis, app execution, PHP/Composer commands, CI workflows, or APK/AAB builds were run. This document records static source findings and proposed work only.
+
+
+## 7. Offline outbox account-switch reconciliation — hardened in this branch
+
+A further static review found that queue reconciliation tracked completed items by client_message_id alone and did not stop the flush loop when the authenticated account changed during asynchronous work. Since the outbox is device-wide, the completion identity now combines owner_id and client_message_id, and the flush loop stops processing the original account's remaining items after detecting a session switch. It preserves unprocessed items and only removes an item after its upsert is confirmed, using the composite identity during merge.
+
+A failed/ambiguous upsert still leaves the item queued so the existing server-side unique key can reconcile a retry. This is a source-level mitigation, not proof of correct runtime behavior; the queue remains device-wide and the legacy logout-retention policy is unchanged. Account-switch, concurrent enqueue, uncertain-commit and duplicate-retry tests remain required after the verification hold is lifted.
