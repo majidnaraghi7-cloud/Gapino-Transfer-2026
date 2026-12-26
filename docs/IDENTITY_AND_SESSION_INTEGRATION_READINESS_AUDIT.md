@@ -75,3 +75,25 @@ No source runtime was executed. No PHP/Composer commands, Flutter analysis, test
 - Table-name inventory found `public.notifications` but no table named for push tokens, device tokens, or FCM registration.
 
 No Auth settings, MFA factors, Edge Functions, database objects, or user records were changed.
+
+
+## 7. Full-schema RLS follow-up — 2026-12-27
+
+A second table inventory across all non-system schemas found one custom application table with RLS disabled: `private.gold_plan_price_history`. Other RLS-disabled entries returned by the inventory belong to Supabase-managed/internal schemas such as `auth`, `vault`, `realtime`, and `supabase_migrations`; they should not be changed as part of this app remediation.
+
+A separate read-only privilege check for `private.gold_plan_price_history` found:
+- `anon` does not have USAGE on the `private` schema.
+- `authenticated` has schema USAGE but does not have SELECT, INSERT, or UPDATE privileges on this table.
+- `anon` has no SELECT, INSERT, or UPDATE privileges on this table.
+
+This narrows the immediate exposure indicated by the advisor: RLS is disabled and the security advisor classifies it as critical, but the inspected direct client grants do not currently permit anon/authenticated table access. The table still needs RLS enabled before any future client grant or schema exposure, with access remaining behind the reviewed owner-only SECURITY DEFINER boundary or an explicitly designed owner policy.
+
+**Remediation SQL for owner review only — not executed:**
+
+```sql
+ALTER TABLE private.gold_plan_price_history ENABLE ROW LEVEL SECURITY;
+```
+
+Do not run this blindly. First confirm whether any legitimate client path needs direct table access. If none does, keep direct client privileges revoked and route owner operations through the server-side owner-authorized function. If direct owner reads are later required, add a narrowly scoped owner-only policy and grant only the required operation. Do not create broad authenticated policies.
+
+The Supabase security advisor also returned `Leaked Password Protection Disabled`; applicability depends on whether password-based Auth is enabled/planned. No Auth setting was changed.
