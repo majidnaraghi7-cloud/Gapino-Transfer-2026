@@ -99,3 +99,9 @@ Status: planning document only. This file does not apply database changes, deplo
 - Public room messages are readable to authenticated users because rooms are currently public. There is no room membership/role enforcement yet; do not treat public-room visibility as private group authorization.
 - The client outbox is owner-bound and uses client idempotency IDs, but is stored in SharedPreferences. Move message bodies to encrypted local storage before claiming production-grade offline privacy.
 - Keep the current rejection of client-provided `attachment_url`; do not enable media by accepting arbitrary URLs.
+
+## Launch blockers and parallel execution
+
+- `docs/LAUNCH_BLOCKERS_AND_PARALLEL_EXECUTION_PLAN.md` is the prioritized P0/P1/P2 launch register and coordinates six parallel tracks: contacts, messages/blocks/offline, stories/follows, rooms/moderation, media/push/realtime, and release operations/compliance.
+- Public launch remains blocked until every P0 item has independently verifiable evidence; source code alone does not prove deployment or provider readiness.
+- The execution plan preserves the current freeze: no database changes, provider activation, production deployment, tests, app execution, or APK/AAB builds without separate explicit authorization.
