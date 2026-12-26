@@ -296,3 +296,14 @@ Read-only function/constraint review recorded in `docs/LIVE_RLS_HELPER_FUNCTION_
 - Corrected interpretation: the report status vocabulary is constrained, but moderation authorization and pending-only initial intake are not enforced by the inspected CHECK/INSERT policy alone.
 
 No live database or source implementation changed. No tests, execution, analysis, migration, workflow or APK ran. Overall weighted product completion remains 42.5%; this review is static audit coverage only.
+
+
+## Repository-to-live migration reconciliation — 2026-12-26
+
+Static reconciliation is documented in `docs/REPOSITORY_TO_LIVE_DATABASE_MIGRATION_RECONCILIATION.md`:
+- The only checked-in SQL files found in the inspected database paths are the PHP bootstrap `backend/database/schema.sql` and one PHP migration `backend/database/migrations/001_add_supabase_identity_mapping.sql`.
+- The identity-mapping migration alters the legacy PHP `users` table; it is not a Supabase migration and must not be applied to the live Supabase project.
+- The repository branch has no root `supabase/` directory. The live Supabase migration listing previously returned zero entries, so no reproducible checked-in baseline currently represents the live Supabase schema.
+- PHP and Supabase schemas are distinct identity/data models. Keep migration streams separate until a reviewed cross-system ownership and mapping plan exists.
+- Static issue in PHP bootstrap: default-room seed rows use `ON CONFLICT DO NOTHING`, but the inspected `rooms` table has no matching unique constraint; repeated bootstrap execution may duplicate the four seed rooms.
+- No baseline was generated, no SQL was executed, and no migration/DDL/data/grant change was made. No tests, PHP/Composer, Flutter analysis, app execution, workflows or APK builds ran. 
