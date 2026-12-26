@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ApiService {
@@ -9,6 +9,7 @@ class ApiService {
   static final ApiService instance = ApiService._();
 
   SupabaseClient get _client => Supabase.instance.client;
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   String? _activeOwnerId;
   Map<String, dynamic>? currentUser;
   bool _flushingOutbox = false;
@@ -314,8 +315,7 @@ class ApiService {
   Future<List<Map<String, dynamic>>> _cachedMessages(String kind, String id) async {
     final ownerId = _ownerId;
     if (ownerId == null) return [];
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_cacheKey(kind, id, ownerId));
+    final raw = await _secureStorage.read(key: _cacheKey(kind, id, ownerId));
     if (raw == null) return [];
     try {
       return (jsonDecode(raw) as List)
@@ -334,16 +334,17 @@ class ApiService {
   }) async {
     final cacheOwner = ownerId ?? _ownerId;
     if (cacheOwner == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setString(
-      _cacheKey(kind, id, cacheOwner),
-      jsonEncode(items),
+    final bounded = items.length > 200
+        ? items.skip(items.length - 200).toList(growable: false)
+        : items;
+    await _secureStorage.write(
+      key: _cacheKey(kind, id, cacheOwner),
+      value: jsonEncode(bounded),
     );
-    if (!saved) throw Exception('ذخیرهٔ پیام‌ها روی دستگاه انجام نشد.');
   }
 
-  List<Map<String, dynamic>> _readQueue(SharedPreferences prefs) {
-    final raw = prefs.getString('gapino_outbox');
+  Future<List<Map<String, dynamic>>> _readQueue() async {
+    final raw = await _secureStorage.read(key: 'gapino_outbox');
     if (raw == null) return [];
     try {
       return (jsonDecode(raw) as List)
@@ -355,7 +356,7 @@ class ApiService {
   }
 
   Future<void> _withOutboxWriteLock(
-    Future<void> Function(SharedPreferences prefs) action,
+    Future<void> Function() action,
   ) {
     final previous = _outboxWriteLock;
     final release = Completer<void>();
@@ -363,8 +364,7 @@ class ApiService {
     return () async {
       await previous;
       try {
-        final prefs = await SharedPreferences.getInstance();
-        await action(prefs);
+        await action();
       } finally {
         release.complete();
       }
@@ -378,8 +378,11 @@ class ApiService {
     if (body.isEmpty || body.length > 5000) {
       throw Exception('متن پیام باید بین ۱ تا ۵۰۰۰ نویسه باشد.');
     }
-    await _withOutboxWriteLock((prefs) async {
-      final queue = _readQueue(prefs);
+    await _withOutboxWriteLock(() async {
+      final queue = await _readQueue();
+      if (queue.length >= 100) {
+        throw Exception('صف آفلاین پر شده است؛ پس از اتصال دوباره پیام‌ها را ارسال کن.');
+      }
       final clientId = DateTime.now().microsecondsSinceEpoch.toString() +
           '_' + queue.length.toString();
       queue.add({
@@ -390,8 +393,10 @@ class ApiService {
         'owner_id': ownerId,
         'created_at': DateTime.now().toUtc().toIso8601String(),
       });
-      final saved = await prefs.setString('gapino_outbox', jsonEncode(queue));
-      if (!saved) throw Exception('پیام در صف ارسال ذخیره نشد.');
+      await _secureStorage.write(
+        key: 'gapino_outbox',
+        value: jsonEncode(queue),
+      );
     });
   }
 
@@ -411,8 +416,7 @@ class ApiService {
     if (flushOwner == null) return;
     _flushingOutbox = true;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final queue = _readQueue(prefs);
+      final queue = await _readQueue();
       final remaining = <Map<String, dynamic>>[];
       final processedIds = <String>{};
       for (var i = 0; i < queue.length; i++) {
@@ -447,8 +451,8 @@ class ApiService {
           break;
         }
       }
-      await _withOutboxWriteLock((latestPrefs) async {
-        final latest = _readQueue(latestPrefs);
+      await _withOutboxWriteLock(() async {
+        final latest = await _readQueue();
         final remainingIds = remaining
             .map((item) => item['client_message_id']?.toString())
             .whereType<String>()
@@ -461,8 +465,10 @@ class ApiService {
                 (!processedIds.contains(id) && !remainingIds.contains(id));
           }),
         ];
-        final saved = await latestPrefs.setString('gapino_outbox', jsonEncode(merged));
-        if (!saved) throw Exception('به‌روزرسانی صف پیام‌ها انجام نشد.');
+        await _secureStorage.write(
+          key: 'gapino_outbox',
+          value: jsonEncode(merged),
+        );
       });
     } finally {
       _flushingOutbox = false;
@@ -600,9 +606,9 @@ class ApiService {
     String id,
     List<Map<String, dynamic>> serverItems,
   ) async {
-    final prefs = await SharedPreferences.getInstance();
     final ownerId = _ownerId;
-    final pending = _readQueue(prefs)
+    final queue = await _readQueue();
+    final pending = queue
         .where((item) =>
             ownerId != null &&
             item['owner_id']?.toString() == ownerId &&
