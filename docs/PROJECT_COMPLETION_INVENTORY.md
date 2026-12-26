@@ -536,3 +536,12 @@ Added `docs/PROFILE_PRIVACY_DISCOVERABILITY_AND_DATA_LIFECYCLE_CONTRACT.md` base
 The contract separates public profile fields from private account/security and restricted operational data; proposes conservative phone-discoverability and contact-sync defaults; defines profile DTO/API boundaries, audience rules, proposed field limits, presence/read-receipt and notification privacy, account-isolated caches/outbox, export/deletion/correction lifecycle, retention principles and PHP/Supabase trust boundaries. The proposed defaults and field limits remain product decisions requiring approval. The approved Messaging and YOU & ME navigation placement is preserved.
 
 Design-only. No source, database, migration, RLS/policy, grant, trigger, function, Auth/SMS setting, user preference, contact data, external service, test, execution, analysis, deployment, workflow dispatch or build was changed or created. The no-test/no-execution/no-build/no-database-write hold remains active; main remains untouched. No percentage estimate is reported.
+
+
+## Messaging, offline delivery, media and multi-device synchronization — 2026-12-26
+
+Added `docs/MESSAGING_OFFLINE_MEDIA_AND_MULTI_DEVICE_SYNC_CONTRACT.md` based on read-only inspection of the current Flutter API service, PHP message routes, database message schema and existing session/offline and media static reviews.
+
+The contract distinguishes local queueing, server acceptance, device delivery and read receipts; defines stable idempotency IDs, deterministic ordering, retry classes, encrypted/account-scoped offline outbox, multi-device synchronization, cursor pagination, private attachment upload/retrieval, real-time transport, push-token lifecycle, conversation controls, and integration with block/report/moderation rules. It records the current text-only API, fixed latest-100 history response, existing sender/client-message idempotency foundation, SharedPreferences queue/cache limitations, and unresolved PHP/Supabase Storage identity boundary. Proposed routes and feature behavior are design targets, not existing functionality. Approved Messaging and YOU & ME navigation placement is preserved.
+
+Design-only. No source, database, migration, RLS/policy, grant, trigger, function, Storage bucket, credential, push provider, user/message data, external service, test, execution, analysis, deployment, workflow dispatch or build was changed or created. The no-test/no-execution/no-build/no-database-write hold remains active; main remains untouched. No percentage estimate is reported.
