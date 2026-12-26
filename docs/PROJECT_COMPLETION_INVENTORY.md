@@ -958,3 +958,21 @@ The new contract defines:
 - file-level delivery order, verification criteria and stop/go gates.
 
 The existing Messaging and YOU & ME navigation placements remain unchanged. No source, schema, user message, account, provider, workflow or production setting was modified. No tests, analysis, app execution, PHP/Composer, SQL, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
+
+
+## WP-16 notifications, realtime, device lifecycle and call architecture — 2026-12-26
+
+Added `docs/WP16_NOTIFICATIONS_REALTIME_DEVICE_AND_CALL_ARCHITECTURE.md` after read-only reconciliation of WP-07, notification/device/presence contracts, stories/live/call contracts, infrastructure and security contracts, WP-15 messaging lifecycle, and current API service source.
+
+Fresh source baseline: `lib/api_service.dart` SHA `1fd34cf1bf53495d2a2ec219c4ff7646662469b5` (314 lines), `lib/main.dart` SHA `b6c1fdc7c77aa4d29f4c82dfc4b240d786eed109` (3,736 lines). Current API service uses the PHP session token in SharedPreferences and provides text messaging/session operations; it does not establish a push registration, realtime subscription or voice/video provider.
+
+The architecture defines:
+- distinct in-app preference, Android OS permission and server registration/consent states;
+- installation identity, token rotation/revocation and account/device association;
+- privacy-minimized notification events, transactional outbox, delivery-state truthfulness and inbox/deep-link authorization;
+- short-lived scoped realtime credentials, reconnect/cursor recovery, event deduplication and account-generation fencing;
+- privacy-controlled approximate presence, optional typing and read indicators;
+- server-authoritative call invitation/accept/join/end state machine, explicit recipient acceptance, OS media permissions, provider credential scope, network adaptation and abuse controls;
+- separate stories/live lifecycle, operational metrics/cost model, proposed API domains, dependency order, verification matrix and N0–N8 stop/go gates.
+
+The document does not claim that push, realtime, presence, calls or a production provider are connected. Existing Messaging and YOU & ME placements are preserved. No source, schema, user/device data, provider, secret, workflow or production setting was modified. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
