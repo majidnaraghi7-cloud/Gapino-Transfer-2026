@@ -119,3 +119,7 @@ These estimates represent design/source readiness, not production completion:
 - Verified production launch readiness: 0%
 
 Update estimates only when a concrete source change or independently verified operational artifact changes the evidence.
+
+## Supabase social data-plane gate
+
+- `docs/SUPABASE_SOCIAL_DATA_PLANE_REVIEW.md` records that Flutter uses direct Supabase queries for profiles/follows/stories, separate from the PHP API. Live RLS, grants, storage policies and realtime authorization remain unverified and must be inspected read-only before any social feature is called production-ready.
