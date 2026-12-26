@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../api_service.dart';
 
 const _red = Color(0xFFC8102E);
 const _gold = Color(0xFFD6AD55);
@@ -68,6 +69,23 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         _profileDetailsLoaded = true;
         _profileLoadFailed = false;
       });
+      final api = ApiService.instance;
+      if (api.isLoggedIn && api.configured) {
+        try {
+          final remote = await api.me();
+          final remoteName = remote['display_name']?.toString().trim() ?? '';
+          final remoteBio = remote['bio']?.toString().trim() ?? '';
+          if (!mounted) return;
+          setState(() {
+            _myDisplayName = remoteName.isEmpty ? 'عضو گپینو' : remoteName;
+            _myBio = remoteBio.isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : remoteBio;
+          });
+          await prefs.setString('gapino_profile_display_name', _myDisplayName);
+          await prefs.setString('gapino_profile_bio', _myBio);
+        } catch (_) {
+          // Preserve the last local snapshot when the account server is unavailable.
+        }
+      }
     } catch (_) {
       if (mounted) setState(() {
         _profileDetailsLoaded = true;
@@ -87,7 +105,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF21191E),
-        title: const Text('ویرایش پروفایل محلی', style: TextStyle(color: _gold)),
+        title: const Text('ویرایش پروفایل آنلاین', style: TextStyle(color: _gold)),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: nameController, maxLength: 40, decoration: const InputDecoration(labelText: 'نام نمایشی')),
           const SizedBox(height: 8),
@@ -125,12 +143,13 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         if (!nameRestored) throw Exception('profile name rollback failed');
         throw Exception('profile bio was not saved');
       }
+      await ApiService.instance.updateProfile(displayName: nextName, bio: nextBio);
       if (mounted) setState(() {
         _myDisplayName = nextName;
         _myBio = nextBio;
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('پروفایل روی همین دستگاه ذخیره شد؛ هنوز با حساب آنلاین همگام نیست.'),
+        content: Text('پروفایل در حساب آنلاین ذخیره شد.'),
       ));
     } catch (_) {
       var rollbackSucceeded = false;
