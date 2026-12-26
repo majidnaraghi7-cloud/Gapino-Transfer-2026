@@ -96,3 +96,8 @@ Gapino has useful source-level foundations (authenticated sessions, profile sync
 - OTP provider callbacks/status reconciliation and moderation audit/governance are not confirmed.
 - Source CORS allow-methods now includes PATCH for the existing admin report status route; this source correction is not yet staging-verified.
 - See `docs/AUTH_OTP_AND_MODERATION_PRODUCTION_REVIEW.md` for evidence and acceptance criteria.
+
+
+## Detailed implementation packets
+
+- docs/P0_IMPLEMENTATION_PACKETS.md breaks the six tracks into implementation slices, dependencies, acceptance evidence, and explicit freeze boundaries. It also records a conservative readiness snapshot; percentages are estimates, not test coverage.
