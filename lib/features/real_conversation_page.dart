@@ -272,7 +272,9 @@ class _RealConversationPageState extends State<RealConversationPage> {
   void dispose() {
     final channel = _realtimeChannel;
     if (channel != null) {
-      unawaited(Supabase.instance.client.removeChannel(channel));
+      unawaited(() async {
+        await Supabase.instance.client.removeChannel(channel);
+      }());
     }
     _messageController.dispose();
     _messagesScrollController.dispose();
