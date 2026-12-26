@@ -14,6 +14,8 @@ This dated correction supersedes older snapshots below wherever they conflict:
 - Owner-binding review confirms one-time binding to the verified owner email and a restricted SECURITY DEFINER predicate, but first binding does not require MFA/AAL2. See `docs/OWNER_BINDING_AND_PRIVILEGED_AUTHORIZATION_READINESS_AUDIT.md`; privileged RPC step-up and recovery remain launch gates.
 - Gold review now also records a reward request-ID reuse path that can create a second claim without a corresponding credit. See `docs/GOLD_LEDGER_AND_PURCHASE_CONSISTENCY_REVIEW.md`.
 - The source review has identified and corrected profile/session cache and older-message pagination defects on that review branch. Image sending still has no offline retry queue; the shared text outbox remains a separate implementation concern.
+- A fresh PHP API audit found the legacy HS256 token path has no demonstrated session revocation/step-up, OTP request throttling is not serialized across concurrent requests, and its conversation endpoints do not enforce bilateral blocks. The PHP API is a separate trust domain and is not the active Flutter auth path; see `docs/PHP_BACKEND_API_AND_TRUST_BOUNDARY_AUDIT.md`.
+- The notifications page now clears/rebinds its realtime channel on account changes and discards stale asynchronous loads. This is not OS push: device registration and a server-side push outbox/worker remain absent; see `docs/NOTIFICATION_ACCOUNT_SWITCH_AND_PUSH_GAP_AUDIT.md`.
 - No tests, Flutter analysis, app execution, PHP/Composer commands, CI workflows, live SQL changes, provider activation, deployment or APK/AAB builds have been performed under the current hold.
 
 ## Executive release assessment
