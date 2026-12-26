@@ -821,3 +821,16 @@ It defines distinct group/channel/community/page semantics; visibility and lifec
 The sequence depends on WP-01 session identity, WP-02 messaging and WP-03 profile/privacy/block gates. Existing Messaging and YOU & ME navigation placements remain unchanged. No gate is marked passed and no implementation is claimed.
 
 Documentation-only. No Flutter/PHP source, dependency, Android configuration, database schema/data, migration, Auth, RLS, Storage, Realtime, provider, secret, account, room, group, membership, invitation, post, report, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
+
+
+## WP-05 Gold, wallet, store, purchases, rewards and advertising delivery sequence — 2026-12-26
+
+Added `docs/WP05_GOLD_WALLET_STORE_PURCHASES_REWARDS_AND_ADVERTISING_DELIVERY_SEQUENCE.md` as a dependency-gated, file-aware delivery plan based on the existing Gold/monetization contract and marketplace delivery blueprint.
+
+The plan preserves the evidence boundary between three currently unintegrated areas: Flutter-local Gold/cosmetics/reward state; PHP orders/subscriptions with checkout returning HTTP 501; and the separately audited Supabase wallet/reward/store model. It explicitly does not treat local balances, repository tables, or client callbacks as proof of funds, payment, entitlement or ad completion.
+
+It defines the mandatory decision to select exactly one canonical ledger authority before financial implementation; integer/append-only ledger invariants; idempotent and atomic order/reward flows; catalogue, entitlements, receipt verification, subscription lifecycle, refunds and restore; server-validated game rewards; age-appropriate ad policy and server-side rewarded-ad verification; advertiser campaign review/billing; finance/support controls; proposed API routes and conceptual schema; and later acceptance evidence.
+
+The plan depends on WP-00 identity/data ownership, secure session gates, release governance and the existing administration/support blueprint. It keeps checkout disabled until provider and merchant verification are evidenced. No gate is marked passed and no implementation is claimed.
+
+Documentation-only. No Flutter/PHP source, dependency, Android configuration, database schema/data, migration, Auth, RLS, Storage, payment provider, marketplace, ad provider, merchant account, secret, wallet, balance, order, purchase, subscription, reward, campaign, advertiser, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
