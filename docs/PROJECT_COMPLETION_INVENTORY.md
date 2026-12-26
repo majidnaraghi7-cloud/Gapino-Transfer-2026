@@ -610,3 +610,14 @@ The blueprint records current repository evidence separately from target capabil
 The approved Messaging and YOU & ME navigation placement is preserved. Proposed routes and capabilities are design targets, not claims of existing implementation. The document explicitly retains the no-test/no-execution/no-build/no-database-write/no-deployment hold.
 
 Design-only. No source, dependency, database object/data, RLS/policy, grant, trigger, function, Storage bucket, Auth/SMS/push/realtime provider, secret, account, device token, workflow dispatch, test, Flutter analysis, app execution, PHP/Composer command, build or deployment was changed or run. Main remains untouched. No percentage estimate is reported.
+
+
+## Marketplace, Gold, payments, rewards and advertising delivery blueprint — 2026-12-26
+
+Added `docs/MARKETPLACE_GOLD_PAYMENTS_REWARDS_AND_ADVERTISING_DELIVERY_BLUEPRINT.md`, reconciling the existing Gold/commerce contract, Gold ledger consistency review and advertising/store/payment readiness audit into dependency-ordered delivery packages.
+
+The blueprint separates current local Flutter Gold/cosmetics/reward history and slot-indexed ad drafts from the PHP payment_orders/subscriptions foundation and the separately audited Supabase wallet/reward/store model. It defines canonical identity and domain ownership gates; append-only ledger, integer amounts, lock-then-recheck idempotency, payload binding, zero-price grant semantics and reconciliation; catalogue/order/fulfillment/refund lifecycle; marketplace-specific receipt verification; server-validated game rewards; advertiser ownership, campaign moderation, billing and event integrity; proposed API domains; Flutter touchpoints; work packages, acceptance scenarios, owner decisions and risk controls.
+
+It preserves the approved navigation positions and current no-execution hold. It does not claim that checkout, wallet integration, ad campaigns, merchant approval or provider configuration is operational.
+
+Design-only. No source, dependency, database object/data, RPC, RLS/policy, grant, function, trigger, Storage bucket, Auth identity, payment/provider/marketplace/advertiser configuration, secret, campaign, ad event, workflow dispatch, test, Flutter analysis, app execution, PHP/Composer command, build or deployment was changed or run. Main remains untouched. No percentage estimate is reported.
