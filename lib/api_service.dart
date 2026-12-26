@@ -329,8 +329,57 @@ class ApiService {
   }
 
   Future<String> createConversation(String userId) async {
-    final result = await _request('POST', '/v1/conversations', auth: true, data: {'user_id': userId});
-    return result['conversation_id'].toString();
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    final targetId = userId.trim();
+    if (requestToken == null || requestOwner == null || !_sessionValidated) {
+      throw Exception('برای شروع گفت‌وگو، نشست معتبر حساب لازم است.');
+    }
+    if (targetId.isEmpty || targetId == requestOwner) {
+      throw Exception('شناسهٔ کاربر مقصد معتبر نیست.');
+    }
+    final result = await _request(
+      'POST',
+      '/v1/conversations',
+      auth: true,
+      authToken: requestToken,
+      data: {'user_id': targetId},
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام ایجاد گفت‌وگو تغییر کرده است.');
+    }
+    final conversationId = result['conversation_id']?.toString().trim() ?? '';
+    if (conversationId.isEmpty) throw Exception('شناسهٔ گفت‌وگو از سرور دریافت نشد.');
+    return conversationId;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchConversationMessages(String conversationId) async {
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    final id = conversationId.trim();
+    if (requestToken == null || requestOwner == null || !_sessionValidated || id.isEmpty) {
+      throw Exception('برای دریافت پیام‌ها، نشست معتبر و شناسهٔ گفت‌وگو لازم است.');
+    }
+    final result = await _request(
+      'GET',
+      '/v1/conversations/$id/messages',
+      auth: true,
+      authToken: requestToken,
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام دریافت پیام‌ها تغییر کرده است.');
+    }
+    final rawMessages = result['messages'];
+    if (rawMessages is! List) throw Exception('فهرست پیام‌های سرور معتبر نیست.');
+    final items = rawMessages
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+    await _saveMessages('conversation', id, items, ownerId: requestOwner);
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام ذخیرهٔ پیام‌ها تغییر کرده است.');
+    }
+    return items;
   }
 
   Future<List<Map<String, dynamic>>> conversationMessages(String conversationId) async {
