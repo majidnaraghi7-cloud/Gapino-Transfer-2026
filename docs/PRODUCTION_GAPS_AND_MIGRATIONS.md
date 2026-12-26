@@ -90,3 +90,12 @@ Status: planning document only. This file does not apply database changes, deplo
 - Profile name and bio are server-backed, but local stories/follows, sample people, and remote profile data must remain clearly distinguished.
 
 - `docs/BLOCKING_AND_ROOM_AUTHORIZATION_CONTRACT.md` defines proposed personal-block enforcement and room membership/role authorization; it is design-only and does not change the database or activate these features.
+
+## Messaging, media, and delivery review
+
+- `docs/SECURE_MEDIA_LIFECYCLE_CONTRACT.md` defines a private-by-default upload, quarantine, authorization, signed-download, expiry, and deletion lifecycle. Attachments remain disabled.
+- `docs/NOTIFICATIONS_AND_OFFLINE_DELIVERY_CONTRACT.md` defines device registration, privacy-safe push payloads, transactional event delivery, realtime recovery, and encrypted offline queue requirements. Push/realtime remain inactive.
+- Source review found that private conversation create/send/read paths currently authorize conversation membership but do not yet enforce personal-block relationships; the required relation and enforcement are still blocked on an approved database migration.
+- Public room messages are readable to authenticated users because rooms are currently public. There is no room membership/role enforcement yet; do not treat public-room visibility as private group authorization.
+- The client outbox is owner-bound and uses client idempotency IDs, but is stored in SharedPreferences. Move message bodies to encrypted local storage before claiming production-grade offline privacy.
+- Keep the current rejection of client-provided `attachment_url`; do not enable media by accepting arbitrary URLs.
