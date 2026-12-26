@@ -470,3 +470,12 @@ Key findings:
 - Notification/sound controls are local preferences; the motion preference and OS reduced-motion handling are meaningful local controls.
 
 The report defines route, animation, brand asset, accessibility and acceptance criteria. No source/assets, settings, routes, DB, tests, app execution, Flutter analysis, device profiling, workflow dispatch or build was performed. The documentation-only change is outside the APK workflow's app/build path filters; `main` remains untouched.
+
+
+## Consolidated functional remediation map — 2026-12-26
+
+Added docs/CONSOLIDATED_FUNCTIONAL_REMEDIATION_MAP.md to combine the existing static audits into a dependency-ordered remediation plan covering identity/session, profile/privacy/blocking, messaging/media/offline delivery, YOU & ME/social services, notifications, support/moderation, Gold/payment/advertising, games and final accessibility/release verification.
+
+Product-owner correction incorporated: the approved placement of Messaging, YOU & ME and related destinations in the newer design is accepted; this plan does not propose moving or deleting those destinations. Navigation placement is separated from backend/service completion.
+
+The map distinguishes local preferences and previews from server-authoritative functionality, defines evidence gates for each phase, and preserves the owner's no-test/no-execution/no-analysis/no-build/no-database-write/no-deployment hold. This is documentation and planning only; no source, asset, account data, database object, Supabase setting, Auth/SMS configuration, workflow, test, app execution, analysis, PHP/Composer command, migration, RPC, deployment or build was changed or run. The main branch remains untouched.
