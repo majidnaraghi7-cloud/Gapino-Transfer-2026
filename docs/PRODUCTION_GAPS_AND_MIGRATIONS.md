@@ -116,3 +116,10 @@ Status: planning document only. This file does not apply database changes, deplo
 ## Supabase authorization review
 
 - `docs/SUPABASE_SOCIAL_DATA_PLANE_REVIEW.md` separates the active Flutter Supabase data plane from the PHP API and defines the read-only inventory required for RLS, grants, storage, Auth and Realtime. No live project inspection or mutation was performed by the source review.
+
+
+## Supabase social cutover update
+
+- See `docs/SUPABASE_SOCIAL_CUTOVER_STATUS.md` for the verified Supabase project state, seven applied migrations, current client integration, and remaining provider/media/contact blockers.
+- The app's social API adapter on `design/no-ci-completion` now targets Supabase Auth/PostgREST. The PHP API/schema remain legacy and are not the active client path for these features.
+- Phone OTP still requires an SMS provider configuration; address-book matching, media upload UI and external push delivery remain disabled.
