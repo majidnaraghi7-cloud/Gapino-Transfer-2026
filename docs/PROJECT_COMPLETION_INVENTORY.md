@@ -906,3 +906,14 @@ The map records exact source snapshot SHAs and static line/import/reference obse
 Notable evidence boundary: the retrieved `lib/main.dart` snapshot contains no literal `ApiService` reference; the document therefore does not invent an app-shell-to-API edge. It also preserves approved navigation and the existing Messaging and YOU & ME placements. Static occurrence counts are not tests or proof of behavior.
 
 Documentation-only: no source, asset, dependency, Android configuration, database, provider, secret, workflow or production setting was changed; no tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-12 incremental decomposition plan for `lib/main.dart` — 2026-12-26
+
+Added `docs/WP12_MAIN_DART_INCREMENTAL_DECOMPOSITION_PLAN.md` after a fresh read-only inspection of the current 3,736-line `lib/main.dart` snapshot.
+
+The plan inventories the major declarations and line locations, proposes a staged part-file extraction followed by optional independent feature libraries, and highlights Dart library privacy: underscore-prefixed state classes/helpers cannot simply be moved into separately imported files. It defines candidate target paths, extraction order, per-change protocol, collision/rollback rules and future acceptance criteria.
+
+This is planning only. No source extraction, rename, route change, state migration, dependency change or UI redesign was performed. Approved Messaging and YOU & ME placement, visual identity and existing persistence semantics remain protected. The execution hold remains active.
+
+No tests, Flutter analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed; no release gate is marked passed; `main` remains untouched.
