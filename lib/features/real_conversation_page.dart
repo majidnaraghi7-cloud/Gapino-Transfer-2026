@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api_service.dart';
 
@@ -206,6 +207,38 @@ class _RealConversationPageState extends State<RealConversationPage> {
     }
   }
 
+  Future<void> _pickAndSendImage() async {
+    if (_sending) return;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+      final extension = picked.name.split('.').last.toLowerCase();
+      const mimeTypes = {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'webp': 'image/webp',
+      };
+      final contentType = mimeTypes[extension];
+      if (contentType == null) throw Exception('فقط تصویر JPG، PNG یا WebP مجاز است.');
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 20 * 1024 * 1024) throw Exception('حجم تصویر باید کمتر از ۲۰ مگابایت باشد.');
+      setState(() => _sending = true);
+      await ApiService.instance.sendPrivateImage(widget.conversationId, bytes, extension: extension, contentType: contentType);
+      await _loadMessages();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
+      ));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
   Future<void> _reportMessage(Map<String, dynamic> message) async {
     final messageId = message['id']?.toString().trim() ?? '';
     final senderId = message['sender_id']?.toString() ?? '';
@@ -346,7 +379,32 @@ class _RealConversationPageState extends State<RealConversationPage> {
                                       Text(own ? 'شما' : widget.peerName,
                                         style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                                       const SizedBox(height: 4),
-                                      Text(body),
+                                      if (message['message_type'] == 'image' &&
+                                          (message['media_path']?.toString() ?? '').isNotEmpty)
+                                        FutureBuilder<String>(
+                                          future: ApiService.instance.signedChatMediaUrl(message['media_path'].toString()),
+                                          builder: (context, snapshot) {
+                                            if (!snapshot.hasData) {
+                                              return const SizedBox(
+                                                width: 220,
+                                                height: 160,
+                                                child: Center(child: CircularProgressIndicator()),
+                                              );
+                                            }
+                                            return ClipRRect(
+                                              borderRadius: BorderRadius.circular(10),
+                                              child: Image.network(
+                                                snapshot.data!,
+                                                width: 220,
+                                                height: 180,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) => const Text('تصویر در دسترس نیست.'),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      if (body.isNotEmpty && message['message_type'] != 'image')
+                                        Text(body),
                                       if (serverId.isEmpty)
                                         const Padding(
                                           padding: EdgeInsets.only(top: 5),
@@ -373,6 +431,11 @@ class _RealConversationPageState extends State<RealConversationPage> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
             child: Row(children: [
+              IconButton(
+                onPressed: _sending ? null : _pickAndSendImage,
+                tooltip: 'ارسال تصویر',
+                icon: const Icon(Icons.image_outlined),
+              ),
               Expanded(
                 child: TextField(
                   controller: _messageController,
