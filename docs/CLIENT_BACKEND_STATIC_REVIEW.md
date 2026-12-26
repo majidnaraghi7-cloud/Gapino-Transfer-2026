@@ -159,3 +159,6 @@ A focused follow-up review is recorded in `docs/GAMES_GOLD_PROGRESS_STATIC_REVIE
 
 ## Authored question bank structural audit
 A source-level structural check found 80 authored questions in each game bank (8 per stage across stages 1–10), with all 160 declarations parsed and no duplicate prompts per bank, invalid answer indices, non-four-option items, or duplicate options detected. This is not semantic answer validation. Independent editorial review and endless-generator review remain OPEN. Details: `docs/GAME_QUESTION_BANK_STATIC_AUDIT.md`.
+
+## Question-content and endless-generator follow-up
+A focused source review identified one contradictory explanation in a stage 7 Mind Room sequence item, an integer-truncation issue in some generated percentage-increase questions, and a duplicated comeback-bonus label in the result card. Evidence and remediation are in docs/GAME_QUESTION_CONTENT_AND_GENERATOR_REVIEW.md. Source changes remain deferred under the owner's hold.
