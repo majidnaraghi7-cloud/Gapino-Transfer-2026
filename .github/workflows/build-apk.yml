@@ -56,6 +56,35 @@ jobs:
             flutter create --platforms=android --project-name gapino .
           fi
 
+      - name: Set Android minimum SDK for encrypted token storage
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          candidates = [
+              Path("android/app/build.gradle.kts"),
+              Path("android/app/build.gradle"),
+          ]
+          gradle_file = next((path for path in candidates if path.is_file()), None)
+          if gradle_file is None:
+              raise SystemExit("Android app Gradle file was not generated.")
+
+          source = gradle_file.read_text()
+          patterns = [
+              (r"minSdk\\s*=\\s*flutter\\.minSdkVersion", "minSdk = 23"),
+              (r"minSdkVersion\\s+flutter\\.minSdkVersion", "minSdkVersion 23"),
+          ]
+          for pattern, replacement in patterns:
+              updated, count = re.subn(pattern, replacement, source, count=1)
+              if count:
+                  gradle_file.write_text(updated)
+                  print(f"Configured minSdk 23 in {gradle_file}")
+                  break
+          else:
+              raise SystemExit("Could not locate Flutter's generated minSdk setting; refusing an unverified build configuration.")
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
