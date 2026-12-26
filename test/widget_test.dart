@@ -4,7 +4,7 @@ import 'package:gapino/main.dart';
 
 void main() {
   testWidgets('Gapino app loads its six main navigation sections', (WidgetTester tester) async {
-    await tester.pumpWidget(const GapinoApp());
+    await tester.pumpWidget(const GapinoApp(requireAuthentication: false));
     await tester.pumpAndSettle();
 
     final navigation = find.byType(NavigationBar);
