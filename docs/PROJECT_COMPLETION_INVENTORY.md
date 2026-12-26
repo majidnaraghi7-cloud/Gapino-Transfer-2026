@@ -245,3 +245,5 @@ Static review recorded in `docs/IDENTITY_AND_SESSION_INTEGRATION_READINESS_AUDIT
 - Supabase phone OTP provider, trusted issuer/JWKS/audience configuration, verifier, and mapping workflow remain prerequisites.
 
 Next dependency: confirm the deployed PHP database, schema version, account inventory, backup/rollback state, and Supabase phone verification configuration before implementing identity migration. No source code, database, Supabase settings, or account data changed. No tests, execution, analysis, profiling, or APK build ran. Weighted product completion remains 42.5%.
+
+- Additional dependency check: `pubspec.yaml` declares `shared_preferences` and `http`, but not `flutter_secure_storage` or `supabase_flutter`; the mobile-side secure session and Supabase Auth client foundations are not yet present.
