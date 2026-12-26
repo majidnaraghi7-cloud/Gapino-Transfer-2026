@@ -16,8 +16,8 @@ class ApiService {
 
   bool get configured {
     try {
-      return Supabase.instance.client.auth.currentSession != null ||
-          Supabase.instance.client.rest.url.isNotEmpty;
+      _client.auth;
+      return true;
     } catch (_) {
       return false;
     }
@@ -438,11 +438,16 @@ class ApiService {
       }
       await _withOutboxWriteLock((latestPrefs) async {
         final latest = _readQueue(latestPrefs);
+        final remainingIds = remaining
+            .map((item) => item['client_message_id']?.toString())
+            .whereType<String>()
+            .toSet();
         final merged = <Map<String, dynamic>>[
           ...remaining,
           ...latest.where((item) {
             final id = item['client_message_id']?.toString();
-            return id == null || !processedIds.contains(id);
+            return id == null ||
+                (!processedIds.contains(id) && !remainingIds.contains(id));
           }),
         ];
         final saved = await latestPrefs.setString('gapino_outbox', jsonEncode(merged));
@@ -688,7 +693,7 @@ class ApiService {
     if (!const {'public', 'followers', 'private'}.contains(visibility)) {
       throw Exception('مخاطبان استوری معتبر نیستند.');
     }
-    final safeLifetime = lifetime.inHours.clamp(1, 168);
+    final safeLifetime = lifetime.inHours.clamp(1, 168).toInt();
     final row = await _client.from('stories').insert({
       'author_id': userId,
       'body': text,
@@ -755,7 +760,7 @@ class ApiService {
     final rows = await _client.from('notifications')
         .select('id,actor_id,kind,title,body,target_type,target_id,read_at,created_at')
         .order('created_at', ascending: false)
-        .limit(limit.clamp(1, 100));
+        .limit(limit.clamp(1, 100).toInt());
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
