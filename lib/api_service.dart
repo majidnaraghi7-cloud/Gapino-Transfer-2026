@@ -257,6 +257,33 @@ class ApiService {
         .where((room) => (room['id']?.toString().trim() ?? '').isNotEmpty)
         .toList(growable: false);
   }
+  Future<List<Map<String, dynamic>>> conversations() async {
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    if (requestToken == null || requestOwner == null || !_sessionValidated) {
+      throw Exception('برای دریافت گفت‌وگوها، ابتدا وارد حساب معتبر شوید.');
+    }
+    final result = await _request(
+      'GET',
+      '/v1/conversations',
+      auth: true,
+      authToken: requestToken,
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام دریافت گفت‌وگوها تغییر کرده است.');
+    }
+    final rawConversations = result['conversations'];
+    if (rawConversations is! List) {
+      throw Exception('فهرست گفت‌وگوهای دریافتی معتبر نیست.');
+    }
+    return rawConversations
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .where((item) =>
+            (item['id']?.toString().trim() ?? '').isNotEmpty &&
+            (item['peer_id']?.toString().trim() ?? '').isNotEmpty)
+        .toList(growable: false);
+  }
 
   String? get _activeOwnerId => currentUser?['id']?.toString();
   String _cacheKey(String kind, String id, String? ownerId) => 'gapino_cache_${ownerId ?? 'anonymous'}_${kind}_$id';
