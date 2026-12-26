@@ -54,6 +54,7 @@ Per the project owner's instruction, this inventory does not publish percentage-
 - The current Flutter client uses the PHP API's own bearer token flow.
 - Static source inspection shows the token is persisted under `gapino_token` using SharedPreferences. This is not a secure token vault; secure-storage migration and review are outstanding.
 - The PHP API's seven-day HS256 token is distinct from a Supabase Auth access token. The two must never be interchanged.
+- The proposed Flutter/PHP wire contract is documented in `docs/PHP_AUTH_API_CONTRACT_FOR_FLUTTER.md`; it distinguishes current legacy responses from target challenge-ID, stable-error, `/v1/me`, and server-revocation behavior.
 - Supabase JWT verification, legacy-account linking, challenge/recovery, audit, privileges, and session lifecycle are documented as design contracts.
 - The Supabase mapping migration is a repository file only; it has not been applied to the database.
 - SMS provider setup, deployed PHP database inventory, Supabase Auth integration, account linking, server-side session revocation and Flutter migration remain outstanding.
@@ -86,7 +87,7 @@ Per the project owner's instruction, this inventory does not publish percentage-
 ## Next work sequence
 
 1. Complete a static source inventory of navigation, games, profile, Gold, settings, discovery, messages and management surfaces.
-2. Review token persistence and design a secure-storage migration plan without changing runtime code yet.
+2. Complete the PHP/Flutter authentication wire contract and review token persistence; design secure-storage migration without changing runtime code yet.
 3. Preserve the approved newer navigation map and identify every placeholder or local-only feature.
 4. Continue backend/auth design and identify the deployment/provider facts required before implementation.
 5. Reconcile the release-readiness matrix and this estimate after the inventory is complete.
