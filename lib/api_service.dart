@@ -26,7 +26,12 @@ class ApiService {
     final secureToken = (await _secureStorage.read(key: _secureTokenKey))?.trim();
     if (secureToken != null && secureToken.isNotEmpty) {
       // Remove the old plaintext copy only after secure storage has returned a value.
-      if (prefs.containsKey('gapino_token')) await prefs.remove('gapino_token');
+      if (prefs.containsKey('gapino_token')) {
+        final removed = await prefs.remove('gapino_token');
+        if (!removed && prefs.containsKey('gapino_token')) {
+          throw Exception('حذف نسخهٔ قدیمی نشست از حافظهٔ ناامن انجام نشد.');
+        }
+      }
       return secureToken;
     }
     final legacyToken = prefs.getString('gapino_token')?.trim();
@@ -37,7 +42,12 @@ class ApiService {
       throw Exception('مهاجرت نشست به فضای ذخیره‌سازی امن تأیید نشد.');
     }
     // Preserve the legacy value until the encrypted copy is read back successfully.
-    await prefs.remove('gapino_token');
+    if (prefs.containsKey('gapino_token')) {
+      final removed = await prefs.remove('gapino_token');
+      if (!removed && prefs.containsKey('gapino_token')) {
+        throw Exception('حذف نسخهٔ قدیمی نشست از حافظهٔ ناامن انجام نشد.');
+      }
+    }
     return migratedToken;
   }
 
@@ -59,8 +69,16 @@ class ApiService {
     } catch (_) {
       user = null;
     }
-    if (user == null || user['id'] == null) {
-      await _clearPersistedSession(prefs);
+    if (user == null || user['id'] == null || user['id'].toString().trim().isEmpty) {
+      // A malformed local profile must never keep a restorable credential alive.
+      try {
+        await _clearPersistedSession(prefs);
+      } catch (_) {
+        // Secure-storage failures must not prevent removal of the local identity
+        // snapshot or legacy plaintext token. No session is restored in this path.
+        await prefs.remove('gapino_token');
+        await prefs.remove('gapino_user');
+      }
       _token = null;
       currentUser = null;
       _sessionValidated = false;
@@ -174,6 +192,10 @@ class ApiService {
       throw Exception('پاسخ احراز هویت کامل نیست؛ ورود انجام نشد.');
     }
     final user = Map<String, dynamic>.from(userData);
+    final userId = user['id']?.toString().trim() ?? '';
+    if (userId.isEmpty) {
+      throw Exception('شناسهٔ حساب در پاسخ سرور معتبر نیست؛ ورود انجام نشد.');
+    }
     final prefs = await SharedPreferences.getInstance();
     try {
       await _secureStorage.write(key: _secureTokenKey, value: token);
@@ -187,7 +209,12 @@ class ApiService {
       }
       // Remove any legacy plaintext token only after the secure token and user
       // snapshot have both been persisted successfully.
-      await prefs.remove('gapino_token');
+      if (prefs.containsKey('gapino_token')) {
+        final legacyRemoved = await prefs.remove('gapino_token');
+        if (!legacyRemoved && prefs.containsKey('gapino_token')) {
+          throw Exception('حذف نشست قدیمی از حافظهٔ ناامن انجام نشد.');
+        }
+      }
     } catch (_) {
       await _secureStorage.delete(key: _secureTokenKey);
       await prefs.remove('gapino_user');
