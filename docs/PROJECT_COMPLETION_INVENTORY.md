@@ -1176,3 +1176,25 @@ Documentation-only. No source, schema, user/profile/contact/message/export/conse
 - A0 remains preflight documented; implementation is not authorized pending owner/environment decisions and separate implementation approval.
 - Docs-only. No schema/database/user/device/session/secret/provider/workflow/production changes.
 - No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB, deployment or store submission.
+
+
+## WP-25 — Phase 1 Auth API contract and client migration sequence
+
+- Document: `docs/WP25_PHASE1_AUTH_API_CONTRACT_AND_CLIENT_MIGRATION_SEQUENCE.md`
+- Document creation commit: `e28969c64f2eb621797e19270ab41a173ecbc97c`
+- Specifies the PHP-first OTP request/verify and `/v1/me` semantics, proposed server session/logout endpoints, stable error taxonomy, Flutter auth state machine and secure-storage migration sequence.
+- Clearly labels proposed routes and response fields as target contract, not implemented endpoints.
+- Defines token separation, ambiguous timeout handling, OTP single-use/rate limits, server-side session authority, migration rollback and future acceptance evidence.
+- Depends on WP-00/WP-01/WP-21 decisions; Supabase bridge remains separately gated.
+- Docs-only. No source, dependency, schema, database, account, session, OTP, token, secret, provider, workflow or production setting changed.
+- No tests, analysis, runtime, PHP/Composer, SQL, build, deployment or store submission.
+
+## WP-26 — Production environment, provider and operations readiness register
+
+- Document: `docs/WP26_PRODUCTION_ENVIRONMENT_PROVIDER_AND_OPERATIONS_READINESS_REGISTER.md`
+- Document creation commit: `3d0f2f63b4c749e42320ed14c2ec032fa1b4b139`
+- Converts infrastructure, identity, messaging, media, commerce, support, privacy and release dependencies into a current evidence/owner register.
+- Covers domain/DNS/TLS, hosting, PostgreSQL, secrets, SMS, push, object storage, realtime/calls, payments, advertising, monitoring, jobs, backup/restore, staffing, legal/privacy and signing.
+- Defines J0–J6 operational gates, environment separation, provider verification, cost/capacity inputs and required runbooks.
+- No provider, vendor, budget, production environment or capacity is assumed; no gate is marked passed.
+- Docs-only. No account, purchase, DNS/TLS, secret, provider, database, workflow, deployment, test, build or store action performed.
