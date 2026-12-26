@@ -111,3 +111,8 @@ Status: planning document only. This file does not apply database changes, deplo
 ## P0 implementation packet index
 
 - docs/P0_IMPLEMENTATION_PACKETS.md is the detailed, dependency-aware execution packet set for contacts, messages/blocks/offline delivery, stories/follows, rooms/moderation, media/push/realtime, and release operations. It distinguishes source readiness from production evidence and preserves the current authorization freeze.
+
+
+## Supabase authorization review
+
+- `docs/SUPABASE_SOCIAL_DATA_PLANE_REVIEW.md` separates the active Flutter Supabase data plane from the PHP API and defines the read-only inventory required for RLS, grants, storage, Auth and Realtime. No live project inspection or mutation was performed by the source review.
