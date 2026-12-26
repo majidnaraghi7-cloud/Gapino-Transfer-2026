@@ -1210,3 +1210,64 @@ Documentation-only. No source, schema, user/profile/contact/message/export/conse
 - Explicitly marks all target contracts as specifications, not live endpoint claims; owner/data-store decisions remain open where previously unresolved.
 - Docs-only. No source, dependency, schema, database, user data, token, secret, provider, workflow or production setting changed.
 - No tests, analysis, runtime, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB, deployment or store submission.
+
+
+## WP-28 — Messaging API, delivery and offline sync execution contract
+
+- Document: `docs/WP28_MESSAGING_API_DELIVERY_AND_OFFLINE_SYNC_EXECUTION_CONTRACT.md`
+- Defines message identity/state semantics, target API surface, idempotent outbox, retry/unknown outcomes, cursor ordering, offline recovery, account fencing, privacy and acceptance evidence.
+- Preserves Messaging placement; text-only v1 remains distinct from future media.
+- Design-only; no source, schema, user messages, tests, build or runtime changes.
+
+## WP-29 — Profile, YOU & ME, social graph and feed API contract
+
+- Document: `docs/WP29_PROFILE_YOU_AND_ME_SOCIAL_GRAPH_AND_FEED_API_CONTRACT.md`
+- Defines private/public DTO separation, profile/privacy APIs, consent-based discoverability, follow/block precedence, feed/story audience rules and existing YOU & ME integration boundary.
+- Preserves YOU & ME placement and Messaging position.
+- Design-only; no profile, contacts, social graph, stories, source, schema, tests or runtime changes.
+
+## WP-30 — Groups, channels, communities, pages and moderation API contract
+
+- Document: `docs/WP30_GROUPS_CHANNELS_COMMUNITIES_MODERATION_API_EXECUTION_CONTRACT.md`
+- Defines distinct object types, capability-based roles, membership/invitation lifecycle, publication states, reports, staff moderation, appeals and API delivery order.
+- Design-only; no group, member, content, moderation, source, schema, test or runtime changes.
+
+## WP-31 — Media, notifications, devices and realtime API contract
+
+- Document: `docs/WP31_MEDIA_UPLOAD_NOTIFICATION_DEVICE_AND_REALTIME_API_CONTRACT.md`
+- Defines private media quarantine/grants/revocation, OS permission vs in-app preference vs server consent, device lifecycle, durable notification inbox, realtime/presence/call boundaries and provider gates.
+- Design-only; no media upload, push token, notification, realtime connection, call, source, schema or provider changes.
+
+## WP-32 — Commerce, Gold, marketplace, advertising and financial controls
+
+- Document: `docs/WP32_COMMERCE_GOLD_MARKETPLACE_ADS_AND_FINANCIAL_CONTROL_CONTRACT.md`
+- Defines canonical ledger decision, money/Gold/XP/score separation, idempotent order lifecycle, signed provider callbacks, refunds, marketplace, rewarded ads and finance controls.
+- Checkout remains gated; no vendor or ledger owner is assumed.
+- Design-only; no purchase, payment, balance, provider, source, schema or test changes.
+
+## WP-33 — Games, progression, competition, question bank and rewards
+
+- Document: `docs/WP33_GAMES_PROGRESS_COMPETITION_QUESTION_BANK_AND_REWARD_API_CONTRACT.md`
+- Defines distinct score/progress/XP/Gold semantics, offline practice/checkpoints, server-authoritative competitive sessions, leaderboard privacy, question editorial/versioning and reward integration.
+- Preserves Games navigation; no question or player data changed.
+- Design-only; no source, game data, schema, reward, test, build or runtime changes.
+
+## WP-34 — Visual design, motion, accessibility, RTL and page states
+
+- Document: `docs/WP34_VISUAL_DESIGN_MOTION_ACCESSIBILITY_RTL_AND_PAGE_STATE_EXECUTION_CONTRACT.md`
+- Defines brand/navigation invariants, red/white/gold design tokens, bounded particle motion, reduced-motion support, page-state coverage, Persian/RTL and accessibility evidence.
+- Preserves six approved primary destinations, Messaging and YOU & ME placement, and exact creator-name spelling.
+- Design-only; no source, assets, user settings, tests or build changes.
+
+## WP-35 — Support, security, privacy and trust operations
+
+- Document: `docs/WP35_SUPPORT_SECURITY_PRIVACY_AND_TRUST_OPERATIONS_EXECUTION_CONTRACT.md`
+- Defines support lifecycle, secure recovery, staff RBAC/audit, moderation/appeals, privacy rights, retention, incident response and operational runbooks.
+- Design-only; no tickets, reports, staff roles, user data, database, source, test or deployment changes.
+
+## WP-36 — Final integration, dependencies, release evidence and handover
+
+- Document: `docs/WP36_FINAL_INTEGRATION_DEPENDENCY_RELEASE_EVIDENCE_AND_HANDOVER_PLAN.md`
+- Consolidates workstream dependency map A0–K, E0–E5 evidence levels, mandatory release gates, integration/change-control sequence, rollback criteria and handover package.
+- Explicitly does not declare implementation or production readiness complete.
+- Design-only; no source, schema, user data, provider, secret, workflow, build artifact, test, deployment or store submission.
