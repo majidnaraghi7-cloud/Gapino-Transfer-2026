@@ -929,20 +929,6 @@ class ApiService {
     return Map<String, dynamic>.from(row);
   }
 
-  Future<Map<String, dynamic>> updateStory(
-    String storyId,
-    String body,
-  ) async {
-    final text = body.trim();
-    if (text.isEmpty || text.length > 1000) {
-      throw Exception('متن استوری باید بین ۱ تا ۱۰۰۰ نویسه باشد.');
-    }
-    final row = await _client.from('stories').update({
-      'body': text,
-    }).eq('id', storyId).select().single();
-    return Map<String, dynamic>.from(row);
-  }
-
   Future<void> deleteStory(String storyId) async {
     final row = await _client.from('stories').select('media_path').eq('id', storyId).maybeSingle();
     final path = row == null ? null : row['media_path']?.toString();
