@@ -3,6 +3,8 @@ Date: 2026-12-26
 Repository: `majidnaraghi7-cloud/Gapino-Transfer-2026`
 Reviewed branch: `design/no-ci-completion`
 
+> **Source-baseline correction — 2026-12-27:** Several findings below reflect an older snapshot and must not be treated as current without rechecking. The current Flutter source initializes Supabase Auth, gates access through `AuthGate`, and stores its session through `FlutterSecureAuthStorage`/ `FlutterSecureStorage`; it is not using the older PHP bearer-token SharedPreferences flow. Current `YouAndMePage` and conversation/room pages call `ApiService` for Supabase-backed profiles, stories, follows, messages, media, and notifications. PHP remains a separate backend; do not assume it is the active Flutter API. See `IDENTITY_AND_SESSION_INTEGRATION_READINESS_AUDIT.md`. This is a static correction, not runtime verification.
+
 ## Scope and method
 Read-only source inspection of:
 - `lib/api_service.dart`
