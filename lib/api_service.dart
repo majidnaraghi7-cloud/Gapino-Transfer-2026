@@ -428,6 +428,33 @@ class ApiService {
     } finally { _flushingOutbox = false; }
   }
 
+  Future<Map<String, dynamic>> updateProfile({
+    required String displayName,
+    required String bio,
+  }) async {
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    if (requestToken == null || requestOwner == null || !_sessionValidated) {
+      throw Exception('برای ویرایش پروفایل آنلاین، ابتدا نشست معتبر حساب لازم است.');
+    }
+    final result = await _request(
+      'POST',
+      '/v1/me/profile',
+      auth: true,
+      authToken: requestToken,
+      data: {'display_name': displayName.trim(), 'bio': bio.trim()},
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام ذخیرهٔ پروفایل تغییر کرده است.');
+    }
+    final remoteUser = Map<String, dynamic>.from(result['user'] as Map);
+    if (remoteUser['id']?.toString() != requestOwner) {
+      throw Exception('پروفایل دریافتی متعلق به حساب فعال نیست.');
+    }
+    currentUser = remoteUser;
+    return remoteUser;
+  }
+
   Future<Map<String, dynamic>> me() async {
     final requestToken = _token;
     final requestOwner = _activeOwnerId;
