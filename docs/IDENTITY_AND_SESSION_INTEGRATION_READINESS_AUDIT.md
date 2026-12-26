@@ -63,3 +63,15 @@ Several auth documents described PHP-first login, SharedPreferences token storag
 ## 5. Scope limitations and non-actions
 
 No source runtime was executed. No PHP/Composer commands, Flutter analysis, tests, CI workflow, APK/AAB build, migration, live schema/data mutation, Auth provider change, account linking, or deployment was performed. Findings are static/read-only and must not be represented as production verification.
+
+
+## 6. Fresh read-only Supabase checks — 2026-12-27
+
+- Project status returned `ACTIVE_HEALTHY`; PostgreSQL version returned `17.12`.
+- Remote migration history returned 26 records (captured in `supabase/migrations/README.md`).
+- Current Supabase issue/advisor scan returned one warning: **Leaked Password Protection Disabled**. This should be enabled if password-based sign-in is enabled or planned; do not treat it as an OTP-delivery issue or change Auth settings without checking enabled providers and the project's approved policy.
+- Aggregate read-only query of `auth.mfa_factors` returned no rows. This means no MFA factors were enrolled in the queried project at that time; it does not prove which users should be enrolled or establish account ownership.
+- Edge Function inventory returned only `owner-bind` (ACTIVE, JWT verification enabled). No push-delivery Edge Function was listed.
+- Table-name inventory found `public.notifications` but no table named for push tokens, device tokens, or FCM registration.
+
+No Auth settings, MFA factors, Edge Functions, database objects, or user records were changed.
