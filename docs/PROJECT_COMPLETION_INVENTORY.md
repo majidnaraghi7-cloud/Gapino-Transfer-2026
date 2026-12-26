@@ -468,3 +468,12 @@ The specification records the active source boundary: ApiService is not wired in
 The document defines the target client auth state machine, proposed PHP session/OTP contracts, secure-storage migration requirements, A0–A4 implementation gates, critical failure cases and unresolved owner decisions. It explicitly treats Supabase identity linking as a separate gated phase and does not assume matching phone strings are sufficient proof.
 
 No percentage-based progress estimate is included. No source, dependency, database object/data, Supabase setting, Auth/SMS configuration, workflow, test, app execution, Flutter analysis, PHP/Composer command, migration, RPC, deployment or build was changed or run. The hold remains active and main remains untouched.
+
+
+## Phase 1 authentication architecture decision — 2026-12-26
+
+Recorded the accepted lower-change sequencing decision in docs/AUTH_PHASE1_PHP_FIRST_DECISION.md: complete and harden the existing PHP OTP/session path first, then integrate Flutter, while keeping the long-term canonical identity and Supabase bridge as a separately gated decision. This supersedes the Supabase-first recommendation in AUTH_BRIDGE_DECISION.md for Phase 1 sequencing only; it does not remove the PHP/Supabase trust-boundary requirements.
+
+Updated Package A in docs/EXECUTABLE_WORK_PACKAGES_AND_FILE_MAP.md to follow this PHP-first sequence without prematurely declaring PHP the permanent identity authority.
+
+No percentages are reported. No source code, dependencies, database schema/data, Supabase Auth, SMS provider, secrets, deployment, tests, app execution, Flutter analysis, PHP/Composer commands, migration, RPC or build were changed or run. The implementation hold remains active; main remains untouched.
