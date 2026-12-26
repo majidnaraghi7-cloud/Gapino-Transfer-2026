@@ -1282,3 +1282,12 @@ Documentation-only. No source, schema, user/profile/contact/message/export/conse
 - The messaging outbox has owner-scoped records and request guards, but the next implementation design must add an explicit session-generation fence and authenticated-bootstrap gate.
 - The shared motion layer already respects the app motion toggle, system reduced-motion preference and ticker mode. A route-by-route overdraw review remains necessary before visual changes.
 - WP-37 is static evidence and sequencing only. No source, dependency, backend, database, provider, test, build or deployment change is claimed.
+
+
+### WP-38 — Unified final QA, defect register and single APK gate
+
+- `docs/WP38_UNIFIED_FINAL_QA_DEFECT_REGISTER_AND_SINGLE_APK_BUILD_GATE.md` records the owner's requested conditional sequence: finish all remaining work, freeze a candidate, run one integrated QA campaign, consolidate every failure into one defect register, fix and retest, run final regression, then create one final APK from the approved commit.
+- The QA plan covers static/dependency checks, authentication/session lifecycle, messaging/offline/media/social privacy, groups/moderation/support, Gold/payments/ads, games, UX/accessibility/device behavior, security/recovery and release operations.
+- Defects use stable IDs, severity S0–S4, owners, fix commits, retest evidence and regression scope. S0/S1 cannot be waived for full release.
+- The plan is conditional and does not lift the current hold. It does not authorize tests, analysis, runtime execution, database changes, provider configuration, workflow dispatch or APK builds.
+- Current readiness remains NOT READY FOR FINAL QA because implementation and external-service prerequisites remain outstanding.
