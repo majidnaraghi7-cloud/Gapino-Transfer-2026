@@ -383,3 +383,17 @@ Key findings:
 - Corrected interpretation recorded: the older Auth Bridge decision describes API client capability, but current source does not wire that client into the active app.
 
 No PHP/Composer command, Flutter analysis/test, app execution, workflow, APK/AAB build, HTTP request, database query/write, migration, RPC, Supabase Auth setting, SMS provider setup or deployment was performed. The no-test/no-execution/no-build/no-database-change hold remains active; `main` remains untouched.
+
+
+## Static messaging, groups and offline synchronization audit — 2026-12-26
+
+Added `docs/STATIC_MESSAGING_GROUPS_AND_OFFLINE_SYNC_AUDIT.md` after read-only inspection of the Flutter API client, complete visible `MessagesPage`, PHP API router, PHP schema, existing session/outbox, media/storage and moderation reviews, and workflow triggers.
+
+Key findings:
+- The active `MessagesPage` uses `gapino_local_messages` in SharedPreferences; it does not call `ApiService`. The private tab is local-only, and group cards/creation are explicitly UI samples/notices.
+- The API client has dormant text-message and offline-outbox methods. Owner/token checks prevent cross-account auto-send, and the PHP schema/endpoint provide sender-scoped client-message idempotency with same-payload replay and conflicting-payload rejection.
+- Outbox reliability gaps remain: enqueue ignores the SharedPreferences persistence result; any send error stops the flush and retains the failed item plus later items; retry has no bounded backoff/attempt classification/retention policy; the global flush flag can defer a newly active account; queue and message caches remain plaintext and survive logout.
+- PHP supports public rooms and membership-checked direct conversations, but has no conversation inbox/list endpoint, room membership/roles/private group APIs, user-to-user block enforcement, cursor pagination, realtime delivery, or read/delivery receipts. Message history is capped at 100 and uses `SELECT *`.
+- Attachments are explicitly rejected by the PHP message endpoint. Supabase Storage remains private and cannot be accessed using the custom PHP bearer token without a verified identity bridge.
+
+The review defines dependency order for authenticated UI wiring, block enforcement, inbox/pagination, encrypted outbox hardening, groups, media and realtime delivery. The documentation-only commit was made on `design/no-ci-completion`; the inspected build triggers do not match this docs-only branch commit. No source code, database, Supabase settings, account data, workflow, test, app execution, analysis, PHP/Composer command, migration, RPC, or APK/AAB build was changed or run. The no-test/no-execution/no-build/no-database-write hold remains active; `main` remains untouched.
