@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api_service.dart';
@@ -25,6 +26,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   final List<String> _localStories = [];
   final List<Map<String, dynamic>> _remoteStories = [];
   final Map<String, String> _storyIdsByBody = {};
+  final List<String> _myStoryIds = [];
   List<Map<String, dynamic>> _followingProfiles = [];
   List<Map<String, dynamic>> _incomingFollowRequests = [];
   Map<String, String> _followStatuses = {};
@@ -156,10 +158,13 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           ..addAll(storyBodies);
         _storyIdsByBody
           ..clear()
-          ..addEntries(ownStories.map((story) => MapEntry(
+          ..addEntries(ownStories.where((story) => (story['body']?.toString() ?? '').isNotEmpty).map((story) => MapEntry(
             story['body'].toString(),
             story['id'].toString(),
           )));
+        _myStoryIds
+          ..clear()
+          ..addAll(ownStories.map((story) => story['id'].toString()));
       });
       await prefs.setString('gapino_profile_display_name', _myDisplayName);
       await prefs.setString('gapino_profile_bio', _myBio);
@@ -458,6 +463,63 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     }
   }
 
+  Future<void> _createImageStory() async {
+    if (_savingStoryChanges) return;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+      final extension = picked.name.split('.').last.toLowerCase();
+      const mimeTypes = {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'webp': 'image/webp',
+      };
+      final contentType = mimeTypes[extension];
+      if (contentType == null) throw Exception('فرمت تصویر پشتیبانی نمی‌شود.');
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 15 * 1024 * 1024) throw Exception('حجم تصویر باید کمتر از ۱۵ مگابایت باشد.');
+      setState(() => _savingStoryChanges = true);
+      final path = await ApiService.instance.uploadStoryImage(bytes, extension: extension, contentType: contentType);
+      await ApiService.instance.createStory('', mediaPath: path);
+      await _loadFollowing();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('استوری تصویری در حساب آنلاین منتشر شد.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))));
+    } finally {
+      if (mounted) setState(() => _savingStoryChanges = false);
+    }
+  }
+
+  Future<void> _deleteOnlineStory(String storyId) async {
+    if (_savingStoryChanges) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف استوری؟'),
+        content: const Text('استوری و فایل تصویری خصوصی آن حذف می‌شود.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _savingStoryChanges = true);
+    try {
+      await ApiService.instance.deleteStory(storyId);
+      await _loadFollowing();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))));
+    } finally {
+      if (mounted) setState(() => _savingStoryChanges = false);
+    }
+  }
   Future<void> _editOrDeleteLocalStory(String story) async {
     final storyId = _storyIdsByBody[story];
     if (storyId == null) return;
@@ -510,7 +572,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   }
 
   Future<void> _clearLocalStories() async {
-    if (_localStories.isEmpty || _savingStoryChanges) return;
+    if (_myStoryIds.isEmpty || _savingStoryChanges) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -526,7 +588,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     if (confirmed != true || !mounted || _savingStoryChanges) return;
     setState(() => _savingStoryChanges = true);
     try {
-      for (final id in _storyIdsByBody.values.toSet()) {
+      for (final id in _myStoryIds.toSet()) {
         await ApiService.instance.deleteStory(id);
       }
       await _loadFollowing();
