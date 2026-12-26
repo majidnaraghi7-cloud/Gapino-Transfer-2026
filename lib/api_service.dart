@@ -140,6 +140,10 @@ class ApiService {
     if (!const {'public', 'private'}.contains(visibility)) {
       throw Exception('سطح حریم خصوصی معتبر نیست.');
     }
+    final user = _client.auth.currentUser;
+    if (user == null || user.id != userId) {
+      throw StateError('نشست حساب هنگام ویرایش پروفایل تغییر کرد؛ دوباره تلاش کنید.');
+    }
     final row = await _client.from('profiles').update({
       'display_name': name,
       'bio': description,
@@ -147,7 +151,7 @@ class ApiService {
       'visibility': visibility,
       'discoverable_by_username': discoverableByUsername,
     }).eq('id', userId).select().single();
-    final user = _client.auth.currentUser;
+    _ensureSameAuthUser(userId);
     currentUser = {
       ...Map<String, dynamic>.from(row),
       'phone': user?.phone,
