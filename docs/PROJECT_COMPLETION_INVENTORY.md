@@ -230,3 +230,18 @@ No source code, setting or workflow changed. No app, test, analysis, profiling o
 A dependency-aware implementation sequence is recorded in `docs/INFRASTRUCTURE_REMEDIATION_ROADMAP.md`. It orders work as: P0 identity/session foundation; P1 profile/privacy and block enforcement; P2 media/messaging; P3 groups/channels/reporting; P4 server-authoritative Gold/rewards/payments/advertising; P5 notifications, operations, performance and controlled release verification.
 
 The roadmap preserves the current execution hold and separates read-only planning from any production database mutation. It does not represent implemented functionality. Overall weighted product completion remains 42.5%.
+
+
+## Identity and session integration readiness audit — 2026-12-26
+
+Static review recorded in `docs/IDENTITY_AND_SESSION_INTEGRATION_READINESS_AUDIT.md`:
+- PHP phone OTP issues a separate seven-day HS256 application JWT; Flutter stores it in ordinary SharedPreferences.
+- Supabase Auth and Storage identities remain disconnected. The PHP JWT is not a Supabase access token.
+- The base PHP users schema has no Supabase mapping column; the nullable unique mapping exists only in an unapplied migration file.
+- The inspected PHP token has no visible per-session identifier/revocation lookup; Flutter logout clears local values only.
+- The proposed dual-token account-link header is absent from current CORS allowed headers.
+- A global legacy-auth gate currently precedes protected route dispatch; staged Supabase support must not replace it globally.
+- OTP consumption is committed before the subsequent PHP user upsert and token issuance, creating a reliability boundary if provisioning fails.
+- Supabase phone OTP provider, trusted issuer/JWKS/audience configuration, verifier, and mapping workflow remain prerequisites.
+
+Next dependency: confirm the deployed PHP database, schema version, account inventory, backup/rollback state, and Supabase phone verification configuration before implementing identity migration. No source code, database, Supabase settings, or account data changed. No tests, execution, analysis, profiling, or APK build ran. Weighted product completion remains 42.5%.
