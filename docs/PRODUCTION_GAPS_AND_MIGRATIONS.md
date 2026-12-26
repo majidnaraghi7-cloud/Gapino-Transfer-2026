@@ -106,3 +106,8 @@ Status: planning document only. This file does not apply database changes, deplo
 - Public launch remains blocked until every P0 item has independently verifiable evidence; source code alone does not prove deployment or provider readiness.
 - The execution plan preserves the current freeze: no database changes, provider activation, production deployment, tests, app execution, or APK/AAB builds without separate explicit authorization.
 - `docs/AUTH_OTP_AND_MODERATION_PRODUCTION_REVIEW.md` records source-confirmed OTP/session limits, concurrency hardening needs, seven-day stateless JWT revocation gap, moderation governance, and the CORS PATCH correction. Findings are source-only; provider and staging verification remain pending.
+
+
+## P0 implementation packet index
+
+- docs/P0_IMPLEMENTATION_PACKETS.md is the detailed, dependency-aware execution packet set for contacts, messages/blocks/offline delivery, stories/follows, rooms/moderation, media/push/realtime, and release operations. It distinguishes source readiness from production evidence and preserves the current authorization freeze.
