@@ -168,3 +168,18 @@ Mind Room endless generation computes percentage increase with integer division 
 The _QuizExperience result card renders the comeback bonus condition twice. Remove one duplicate label. Status: CONFIRMED DEFECT; code change deferred.
 
 Detailed evidence: docs/GAME_QUESTION_CONTENT_AND_GENERATOR_REVIEW.md.
+## Game progress and reward recording review
+
+### PROGRESS-01 — Device-local progress
+GameScore.loadCoins and recordGame persist game progress, checkpoints, and Gold history in SharedPreferences; no authenticated server synchronization appears in the inspected paths. Treat local progress as non-authoritative for cross-device competition or economic rewards.
+
+### PROGRESS-02 — Unbounded score-recording inputs
+GameScore.recordGame does not validate non-negative values or consistency across points, perfect rounds, streak, correct answers, and total questions. Current UI callbacks provide locally generated values, so this is a hardening gap, not proof of a reachable UI exploit.
+
+### REWARD-01 — Zero/negative points still award one Gold
+GameScore.add uses max(1, points ~/ 10), so a direct zero/negative call still adds one Gold. Normal inspected game callbacks currently send non-negative values. Reject non-positive scores or award zero; authoritative rewards should be server-side.
+
+### PROGRESS-03 — Unused stage unlock helper
+GameScore.unlockStage persists gapino_unlocked_stages but no call site was found in the inspected main.dart; active stage selection derives from completed rounds. Retire the unused path or integrate it intentionally without Gold costs.
+
+Detailed evidence: docs/GAME_PROGRESS_AND_REWARD_STATIC_REVIEW.md.
