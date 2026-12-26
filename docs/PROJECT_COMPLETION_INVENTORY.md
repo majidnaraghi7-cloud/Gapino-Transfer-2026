@@ -1003,3 +1003,28 @@ WP-17 defines:
 - canonical data ownership, proposed API domains, UX/accessibility, delivery order, verification matrix and G0–G10 stop/go gates.
 
 The document does not claim that marketplace checkout, escrow, seller payout, buyer protection, verification or payment-provider integration is operational. No source, schema, user/seller/buyer data, account, payment, provider, merchant credential, secret, workflow or production setting was modified. No external transaction was initiated. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-18 unified search, discovery, recommendations and personalization — 2026-12-26
+
+Added `docs/WP18_UNIFIED_SEARCH_DISCOVERY_RECOMMENDATIONS_AND_PERSONALIZATION_CONTRACT.md` after read-only reconciliation of the existing search/discovery/follow/feed contract, WP-03 profile/privacy/YOU & ME delivery sequence, WP-17 marketplace contract, security/privacy contract and current Flutter source snapshots.
+
+Fresh source baseline:
+- `lib/features/you_and_me_page.dart` SHA `395143c4d7e036341c2671dfd84f91db9bce03d1` (1,073 lines).
+- `lib/main.dart` SHA `b6c1fdc7c77aa4d29f4c82dfc4b240d786eed109` (3,736 lines).
+
+The contract records current local YOU & ME search/follow/profile/story behavior and prior audit findings that sample people and counts are not verified server social data; phone lookup requires separate discoverability/consent controls; no complete server-backed people search, follow graph, public feed, post/reaction search or recommendation service was established by reviewed sources.
+
+WP-18 defines:
+- unified typed search across people, groups, channels, public pages, eligible posts/stories, marketplace, games and help;
+- Persian/Arabic normalization and mixed-script handling;
+- authorization-before-ranking for visibility, discoverability, blocks, membership, content audience, age/jurisdiction and moderation;
+- safe people discovery, non-enumerable phone lookup and opt-in/revocable contacts handling;
+- optional feed/recommendation modes, candidate sources, transparent ranking and explanation;
+- personalization pause/reset, search history controls, mute and not-interested actions;
+- privacy-minimized events, retention, index lifecycle, invalidation and cache isolation;
+- proposed data model and API domains, abuse controls, accessibility, observability, delivery order, verification matrix and S0–S10 stop/go gates.
+
+The contract explicitly rejects sensitive-trait inference, private-message-based ranking, contact scraping, hidden-result leakage, paid-placement concealment and engagement-only optimization. Existing Messaging and YOU & ME positions remain unchanged.
+
+Documentation-only. No source, schema, user/contact/profile/follow/search data, index, vendor, embedding service, analytics pipeline, workflow or production setting was modified. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
