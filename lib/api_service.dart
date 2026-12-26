@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -486,7 +487,7 @@ class ApiService {
     if (limit < 1 || limit > 100) throw Exception('اندازهٔ صفحه معتبر نیست.');
     var query = _client
         .from('messages')
-        .select('id,sender_id,conversation_id,body,message_type,created_at,client_message_id,edited_at,deleted_at')
+        .select('id,sender_id,conversation_id,body,message_type,media_path,created_at,client_message_id,edited_at,deleted_at')
         .eq('conversation_id', conversationId);
     if (beforeCreatedAt != null && beforeId != null) {
       final safeTime = beforeCreatedAt.replaceAll(',', '');
@@ -790,16 +791,127 @@ class ApiService {
     return Map<String, dynamic>.from(row);
   }
 
+  Future<String> _uploadImage(
+    String bucket,
+    String pathPrefix,
+    Uint8List bytes, {
+    required String extension,
+    required String contentType,
+    required int maxBytes,
+  }) async {
+    final userId = _ownerId;
+    if (userId == null) throw Exception('ابتدا وارد حساب شوید.');
+    final ext = extension.toLowerCase().replaceFirst('.', '');
+    const allowed = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'};
+    if (!allowed.containsKey(ext) || allowed[ext] != contentType) {
+      throw Exception('فقط تصویرهای JPG، PNG یا WebP مجاز هستند.');
+    }
+    if (bytes.isEmpty || bytes.length > maxBytes) {
+      throw Exception('حجم تصویر از محدودیت مجاز بیشتر است.');
+    }
+    final fileName = pathPrefix + DateTime.now().microsecondsSinceEpoch.toString() + '.' + ext;
+    final path = bucket == 'chat-attachments'
+        ? pathPrefix
+        : userId + '/' + fileName;
+    await _client.storage.from(bucket).uploadBinary(
+      path,
+      bytes,
+      fileOptions: FileOptions(contentType: contentType, upsert: false),
+    );
+    return path;
+  }
+
+  Future<String> uploadStoryImage(
+    Uint8List bytes, {
+    required String extension,
+    required String contentType,
+  }) => _uploadImage(
+    'story-media',
+    'story_',
+    bytes,
+    extension: extension,
+    contentType: contentType,
+    maxBytes: 15 * 1024 * 1024,
+  );
+
+  Future<String> uploadChatImage(
+    String conversationId,
+    Uint8List bytes, {
+    required String extension,
+    required String contentType,
+  }) async {
+    final userId = _ownerId;
+    if (userId == null) throw Exception('ابتدا وارد حساب شوید.');
+    final ext = extension.toLowerCase().replaceFirst('.', '');
+    const allowed = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'};
+    if (!allowed.containsKey(ext) || allowed[ext] != contentType) {
+      throw Exception('فقط تصویرهای JPG، PNG یا WebP مجاز هستند.');
+    }
+    if (bytes.isEmpty || bytes.length > 20 * 1024 * 1024) {
+      throw Exception('حجم تصویر از ۲۰ مگابایت بیشتر است.');
+    }
+    final path = conversationId + '/' + userId + '/chat_' +
+        DateTime.now().microsecondsSinceEpoch.toString() + '.' + ext;
+    await _client.storage.from('chat-attachments').uploadBinary(
+      path,
+      bytes,
+      fileOptions: FileOptions(contentType: contentType, upsert: false),
+    );
+    return path;
+  }
+
+  Future<String> signedStoryMediaUrl(String path) =>
+      _client.storage.from('story-media').createSignedUrl(path, 300);
+
+  Future<String> signedChatMediaUrl(String path) =>
+      _client.storage.from('chat-attachments').createSignedUrl(path, 300);
+
+  Future<void> sendPrivateImage(
+    String conversationId,
+    Uint8List bytes, {
+    required String extension,
+    required String contentType,
+  }) async {
+    final userId = _ownerId;
+    if (userId == null) throw Exception('ابتدا وارد حساب شوید.');
+    final path = await uploadChatImage(conversationId, bytes, extension: extension, contentType: contentType);
+    final clientId = DateTime.now().microsecondsSinceEpoch.toString() + '_image';
+    try {
+      await _client.from('messages').insert({
+        'conversation_id': conversationId,
+        'sender_id': userId,
+        'body': 'تصویر',
+        'message_type': 'image',
+        'media_path': path,
+        'client_message_id': clientId,
+      });
+    } catch (_) {
+      await _client.storage.from('chat-attachments').remove([path]);
+      rethrow;
+    }
+  }
+
+  Future<void> sendRoomImage(
+    String groupId,
+    Uint8List bytes, {
+    required String extension,
+    required String contentType,
+  }) async {
+    final conversationId = await _groupConversationId(groupId);
+    await sendPrivateImage(conversationId, bytes, extension: extension, contentType: contentType);
+  }
+
   Future<Map<String, dynamic>> createStory(
     String body, {
     String visibility = 'followers',
     Duration lifetime = const Duration(hours: 24),
+    String? mediaPath,
   }) async {
     final userId = _ownerId;
     final text = body.trim();
     if (userId == null) throw Exception('برای انتشار استوری ابتدا وارد حساب شوید.');
-    if (text.isEmpty || text.length > 1000) {
-      throw Exception('متن استوری باید بین ۱ تا ۱۰۰۰ نویسه باشد.');
+    if ((text.isEmpty && (mediaPath == null || mediaPath.isEmpty)) || text.length > 1000) {
+      throw Exception('استوری باید متن یا تصویر معتبر داشته باشد.');
     }
     if (!const {'public', 'followers', 'private'}.contains(visibility)) {
       throw Exception('مخاطبان استوری معتبر نیستند.');
@@ -808,6 +920,7 @@ class ApiService {
     final row = await _client.from('stories').insert({
       'author_id': userId,
       'body': text,
+      'media_path': mediaPath,
       'visibility': visibility,
       'expires_at': DateTime.now().toUtc()
           .add(Duration(hours: safeLifetime))
@@ -816,10 +929,28 @@ class ApiService {
     return Map<String, dynamic>.from(row);
   }
 
-  Future<void> deleteStory(String storyId) async {
-    await _client.from('stories').delete().eq('id', storyId);
+  Future<Map<String, dynamic>> updateStory(
+    String storyId,
+    String body,
+  ) async {
+    final text = body.trim();
+    if (text.isEmpty || text.length > 1000) {
+      throw Exception('متن استوری باید بین ۱ تا ۱۰۰۰ نویسه باشد.');
+    }
+    final row = await _client.from('stories').update({
+      'body': text,
+    }).eq('id', storyId).select().single();
+    return Map<String, dynamic>.from(row);
   }
 
+  Future<void> deleteStory(String storyId) async {
+    final row = await _client.from('stories').select('media_path').eq('id', storyId).maybeSingle();
+    final path = row?['media_path']?.toString();
+    await _client.from('stories').delete().eq('id', storyId);
+    if (path != null && path.isNotEmpty) {
+      await _client.storage.from('story-media').remove([path]);
+    }
+  }
   Future<void> followUser(String userId) async {
     final ownId = _ownerId;
     if (ownId == null || ownId == userId) {
