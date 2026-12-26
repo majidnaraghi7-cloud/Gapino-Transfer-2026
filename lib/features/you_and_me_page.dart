@@ -27,6 +27,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   String _myDisplayName = 'عضو گپینو';
   String _myBio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
   bool _profileDetailsLoaded = false;
+  bool _profileLoadedFromServer = false;
   bool _profileLoadFailed = false;
   bool _loadingProfileData = false;
   String _liveAudience = 'دنبال‌کنندگان';
@@ -86,6 +87,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           setState(() {
             _myDisplayName = remoteName.isEmpty ? 'عضو گپینو' : remoteName;
             _myBio = remoteBio.isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : remoteBio;
+            _profileLoadedFromServer = true;
           });
           await prefs.setString('gapino_profile_display_name', _myDisplayName);
           await prefs.setString('gapino_profile_bio', _myBio);
@@ -797,11 +799,15 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               Text(_myBio, maxLines: 2, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white60, fontSize: 10, height: 1.5)),
               const SizedBox(height: 3),
-              const Text('اطلاعات محلی پروفایل • بدون همگام‌سازی آنلاین',
-                style: TextStyle(color: Colors.white38, fontSize: 9)),
+              Text(
+                _profileLoadedFromServer
+                    ? 'نام و معرفی از حساب آنلاین • استوری و دنبال‌کردن محلی'
+                    : 'نسخهٔ ذخیره‌شدهٔ پروفایل • همگام‌سازی آنلاین تأیید نشده',
+                style: const TextStyle(color: Colors.white38, fontSize: 9),
+              ),
             ])),
             IconButton(
-              tooltip: 'ویرایش پروفایل محلی',
+              tooltip: 'ویرایش پروفایل آنلاین',
               onPressed: _profileDetailsLoaded && !_savingProfileChanges
                   ? _editLocalProfile
                   : null,
