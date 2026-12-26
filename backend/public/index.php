@@ -111,6 +111,26 @@ try {
   if(!$updated) out(['error'=>'Profile could not be updated'],404);
   out(['user'=>$updated]);
  }
+ if($method==='GET' && $path==='/v1/admin/reports') {
+  if(!$u['is_admin']) out(['error'=>'Administrator access required'],403);
+  $status=trim((string)($_GET['status']??'open'));
+  if(!in_array($status,['open','reviewing','resolved','dismissed','all'],true)) out(['error'=>'Invalid report status filter'],422);
+  $limit=max(1,min(100,(int)($_GET['limit']??50)));
+  $sql='SELECT r.id,r.reason,r.status,r.created_at,r.reporter_id,
+   reporter.display_name AS reporter_name,r.target_user_id,
+   target.display_name AS target_name,r.message_id,m.body AS message_body
+   FROM reports r
+   JOIN users reporter ON reporter.id=r.reporter_id
+   LEFT JOIN users target ON target.id=r.target_user_id
+   LEFT JOIN messages m ON m.id=r.message_id';
+  if($status!=='all') $sql.=' WHERE r.status=:status';
+  $sql.=' ORDER BY r.created_at ASC,r.id ASC LIMIT :limit';
+  $q=db()->prepare($sql);
+  if($status!=='all') $q->bindValue(':status',$status,PDO::PARAM_STR);
+  $q->bindValue(':limit',$limit,PDO::PARAM_INT);
+  $q->execute();
+  out(['reports'=>$q->fetchAll()]);
+ }
  if($method==='POST' && $path==='/v1/reports') {
   $b=body();
   $reason=trim((string)($b['reason']??''));
