@@ -9,7 +9,7 @@ Supabase project: `jibcjtvvzkixdcxzpzkm`
 - A hosted Supabase project named Gapino is active and healthy.
 - Before this work, the project already contained the social schema and private Storage buckets. The application source on this branch did not initialize Supabase; its API adapter used the legacy PHP service contract.
 - At the time of inspection, `auth.users` and the social tables contained zero user records. No user-data migration was required or performed.
-- The remote migration history was initially empty even though the schema already existed. Seven incremental migrations have now been applied and recorded:
+- The remote migration history was initially empty even though the schema already existed. Seven incremental migrations have now been applied and recorded. Their exact remote versions and names are listed in `supabase/migrations/README.md`; the SQL bodies are not yet mirrored as executable files in Git, so the repository is not yet a replayable migration set:
   - `20261226140245` — social block enforcement, content visibility, media audience policies, Realtime publication.
   - `20261226140407` — idempotent messages, direct/group conversation RPCs, moderator claim checks and moderation audit.
   - `20261226140703` — group conversation membership repair, story owner updates, follow cleanup on block.
