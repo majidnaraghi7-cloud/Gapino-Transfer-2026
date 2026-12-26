@@ -939,3 +939,22 @@ The document inventories observed keys for theme/settings, PHP session cache, ow
 Important evidence boundary: only source key names and read/write call sites were inspected. No actual device preferences, user tokens, messages, profiles, stories, scores, balances or ad draft values were read. No live database or production data was queried or changed. Local Gold, social and practice state are not treated as canonical server records.
 
 Documentation-only: no source, asset, dependency, Android configuration, database, provider, secret, workflow or production setting was changed; no tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-15 messaging lifecycle, offline delivery and synchronization contract — 2026-12-26
+
+Added `docs/WP15_MESSAGING_LIFECYCLE_OFFLINE_DELIVERY_AND_SYNC_CONTRACT.md` after fresh read-only retrieval of the current messaging client and related contracts.
+
+The document records the current static `ApiService` baseline: owner-scoped message cache keys, remote history refresh, local pending merge, room/private text send methods, SharedPreferences outbox, client message IDs, owner-bound queue records, serialized writes and account/token guards. It also distinguishes unresolved risks: unbounded/global preference queue, non-formal local ID generation, incomplete lifecycle/attempt metadata, coarse retry/error handling, no cursor arguments in inspected history client, and no proven active Messaging UI integration with ApiService. Prior repository audits record a latest-100 history limitation and text-only server route; deployed service behavior remains unverified.
+
+The new contract defines:
+- explicit draft/queued/submitting/unknown/retry/accepted/permanent-failure states;
+- canonical message identity, stable idempotency and same-key replay/conflict behavior;
+- bounded, versioned, account-scoped durable outbox and session-generation fencing;
+- transient/permanent error taxonomy and capped retry/backoff;
+- cursor pagination, deterministic ordering and safe server/local reconciliation;
+- offline/reconnect, account-switch/logout and UX truthfulness requirements;
+- v1 exclusions for attachments, push, read receipts, typing, presence and realtime;
+- file-level delivery order, verification criteria and stop/go gates.
+
+The existing Messaging and YOU & ME navigation placements remain unchanged. No source, schema, user message, account, provider, workflow or production setting was modified. No tests, analysis, app execution, PHP/Composer, SQL, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
