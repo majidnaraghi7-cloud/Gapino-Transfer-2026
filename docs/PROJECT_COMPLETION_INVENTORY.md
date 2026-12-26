@@ -895,3 +895,14 @@ The runbook maps existing and proposed paths across the shared client/session fo
 It preserves the approved red/white/gold identity, creator credit **Majid Naraghizadeh**, existing navigation roles, and the current Messaging and YOU & ME placements. Proposed files are explicitly distinguished from existing files; exact current contents must be fetched before any future edit. The document does not authorize implementation and does not claim any capability is complete.
 
 Documentation-only: no source, asset, dependency, Android configuration, database, provider, secret, workflow or production setting was changed; no tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-11 shared-file dependency and change-impact map — 2026-12-26
+
+Added `docs/WP11_SHARED_FILE_DEPENDENCY_AND_CHANGE_IMPACT_MAP.md` following fresh read-only retrieval of the key shared Flutter, PHP and manifest files.
+
+The map records exact source snapshot SHAs and static line/import/reference observations for `lib/main.dart`, `lib/api_service.dart`, `lib/games/mind_arena.dart`, `lib/features/you_and_me_page.dart`, `lib/widgets/gapino_visual_background.dart`, `backend/public/index.php` and `pubspec.yaml`. It distinguishes observed textual references from runtime call graphs, identifies shared-file risk tiers, defines a dependency/impact graph, safe change order, collision-control matrix and pre-merge checklist.
+
+Notable evidence boundary: the retrieved `lib/main.dart` snapshot contains no literal `ApiService` reference; the document therefore does not invent an app-shell-to-API edge. It also preserves approved navigation and the existing Messaging and YOU & ME placements. Static occurrence counts are not tests or proof of behavior.
+
+Documentation-only: no source, asset, dependency, Android configuration, database, provider, secret, workflow or production setting was changed; no tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
