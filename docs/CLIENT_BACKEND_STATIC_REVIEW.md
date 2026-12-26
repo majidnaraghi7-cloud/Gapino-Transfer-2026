@@ -1,0 +1,153 @@
+# Gapino Client and Backend Static Review
+Date: 2026-12-26
+Repository: `majidnaraghi7-cloud/Gapino-Transfer-2026`
+Reviewed branch: `design/no-ci-completion`
+
+## Scope and method
+Read-only source inspection of:
+- `lib/api_service.dart`
+- `lib/main.dart`
+- `lib/features/you_and_me_page.dart`
+- `lib/games/mind_arena.dart`
+- `lib/widgets/gapino_visual_background.dart`
+- `backend/public/index.php`
+- relevant GitHub Actions workflow definitions and `pubspec.yaml`
+
+No tests, Flutter analysis, app execution, PHP execution, Composer validation, APK build, or workflow run was performed. Findings are static source observations, not runtime proof.
+
+## Executive summary
+The codebase contains meaningful foundations: HTTPS is required by the Flutter API client, OTP values are not returned to production clients, OTPs are stored hashed server-side, private messages are membership-checked, message retry uses a client message ID, and the visual layer has both a user toggle and platform reduced-motion handling.
+
+However, the repository is not yet a production-complete social app. Multiple major areas explicitly remain local-only or disabled, and authentication/message data is stored in unencrypted SharedPreferences.
+
+## P0 — Session and local message data protection
+
+### APPSEC-01 — Authentication token in SharedPreferences
+- `ApiService.restore()` reads `gapino_token` from SharedPreferences.
+- `verifyOtp()` writes `gapino_token` and `gapino_user` to SharedPreferences.
+- This is not secure token storage and does not meet the previously defined Android Keystore-backed storage requirement.
+- Required correction: migrate token storage to a maintained secure-storage implementation backed by Android Keystore; design migration of existing token, failure rollback, logout, reinstall, and key invalidation behavior. Keep non-secret display preferences separate.
+- Status: OPEN — source and dependency change required; device verification deferred.
+
+### APPSEC-02 — Chat outbox and message cache are plaintext preferences
+- `gapino_outbox` stores queued message body, destination, client message ID, owner ID and timestamp as JSON in SharedPreferences.
+- Message caches are also serialized to SharedPreferences under `gapino_cache_...` keys.
+- These records may contain private communications and should not be treated as ordinary preferences.
+- Required correction: use encrypted local storage or an encrypted database with a documented key lifecycle; minimize retention and protect data across backups/device transfer. Consider encrypting or excluding private caches and outbox from cloud backup.
+- Status: OPEN — design and source change required.
+
+### APPSEC-03 — Logout leaves queued messages and message caches on device
+- `logout()` clears only `gapino_token` and `gapino_user`; it does not clear `gapino_outbox` or owner-scoped message caches.
+- The queue's owner_id check prevents automatic sending under a different account, which is positive, but the data remains stored locally after logout.
+- Required correction: define an explicit account-removal policy. On logout, either securely delete that account's local queue/cache or retain it only encrypted and inaccessible until the same account is reauthenticated. Never transfer one account's pending messages to another account.
+- Status: OPEN — product/security decision and implementation required.
+
+## P0 — Authentication and API boundary
+
+### APPSEC-04 — PHP JWT claim profile is minimal
+- `tokenFor()` emits `sub`, `iat`, and `exp` (seven days), signed with HS256.
+- `auth()` verifies HS256 signature and expiration through firebase/php-jwt, then loads the user and checks blocked status.
+- No issuer, audience, token purpose/type, or server-side session identifier/version is emitted or checked in the inspected code.
+- Required correction: define and enforce a strict token profile (issuer, audience, algorithm allowlist, issued-at/not-before/expiry, subject format, purpose/type); add session inventory/version or revocation strategy before production. Continue to keep this PHP token separate from Supabase Auth JWTs.
+- Status: OPEN — align with `docs/PHP_SUPABASE_JWT_VERIFICATION.md` and `docs/ACCOUNT_SESSION_LIFECYCLE_AND_REVOCATION.md`.
+
+### APPSEC-05 — Phone lookup discoverability/privacy policy
+- `GET /v1/users/lookup` allows an authenticated user to search by phone number, with rate limits (20 per user and 60 per IP per 15 minutes).
+- Rate limits are positive, but no profile-level discoverability/consent rule is checked in this route.
+- Required correction: decide whether phone lookup is opt-in; enforce visibility/consent, avoid exposing existence where appropriate, and add abuse monitoring. Keep the current rate limits as a baseline, not a complete privacy control.
+- Status: OPEN — product privacy rule required.
+
+### APPSEC-06 — Conversation creation does not enforce block relationships
+- `POST /v1/conversations` checks that the other account exists and is not blocked at account level, then creates/reuses a conversation.
+- It does not check whether either user has blocked the other.
+- Message sending checks conversation membership, not block relationships.
+- Required correction: enforce block semantics before conversation creation and message delivery; align with Supabase block-aware policy design. Define what happens to already-existing conversations after a block.
+- Status: OPEN — backend and product rule required.
+
+## P1 — Messaging correctness and data minimization
+- Flutter queue sends text messages only; backend explicitly rejects `attachment_url`. Attachments are not implemented.
+- Room and conversation reads are scoped by public-room visibility or conversation membership. This is a positive baseline.
+- The GET message routes return `SELECT *`; prefer explicit response columns to avoid accidentally exposing future internal fields.
+- Idempotent insertion uses `(sender_id, client_message_id)` and checks that a repeated key matches destination/body before returning the existing row. Preserve this behavior and test concurrent retries later.
+- Required correction: define stable response DTOs, explicit columns, server-side message limits, block enforcement, and attachment authorization before enabling media.
+- Status: OPEN — API contract and integration work required.
+
+## P1 — Social/profile/content implementation remains local-only
+The inspected `YouAndMePage` imports SharedPreferences and does not import/use the API client or an HTTP/storage client:
+- profile name and bio are saved locally;
+- follows are local;
+- stories are text-only and local;
+- profile discovery lists are seeded local sample records;
+- there is no actual image/media picker or upload implementation in the inspected file;
+- the page itself states that stories, channels and pages are not connected to online services.
+Required correction: connect real profile, follow, page/channel, story, moderation, and private Storage flows to authenticated backend operations. Remove seeded examples or label them clearly as sample content.
+Status: OPEN — substantial feature implementation.
+
+## P1 — Other visible capabilities are still previews/local-only
+Static labels and code paths in `main.dart` indicate:
+- the bottom navigation currently has five destinations: Home, Messaging, Discover, Gold, Profile. Settings and Themes are nested in the settings/menu route, and games are reached through Discover. This differs from the previously specified six primary sections (Home, Games, Gold & Rewards, Profile, Settings, Themes). Confirm final navigation information architecture.
+- ad center saves up to five local drafts; it explicitly states that registration, scheduling, and publication need a server advertising service and moderation panel.
+- management tools for ad approval, reports, groups/channels, and users are intentionally disabled pending secure server-side admin authorization.
+- local messaging screen describes messages as local; live audio/video and video sending are disabled.
+- gold balance, purchase cosmetics, and transaction history are local SharedPreferences state; no payment provider is connected. Do not treat local balances as authoritative currency.
+- settings for notifications and sound are local preferences; notification delivery provider is not connected.
+Required correction: keep preview/local labels explicit until real server integration is complete; implement server-authoritative state and moderation before describing these features as live.
+
+## P1 — Game content and progression
+Static inventory of `lib/games/mind_arena.dart` found:
+- `_mindQuestions`: 80 authored questions, 8 for each of stages 1–10.
+- `_brainQuestions`: 80 authored questions, 8 for each of stages 1–10.
+- Both games include additional generated questions after the authored stages, plus separate modes (including memory sequence and timed duel).
+- Brain Arena's opponent is explicitly described in its UI/guide as a local simulated practice opponent, not online multiplayer or an independent AI service.
+- Endless question generation computes `level = (stage - 10).clamp(1, 25)`; generated difficulty therefore stops increasing after the 25-step increment (approximately stage 35), even though stages may continue.
+Required correction: verify all generated question families and answer/distractor generation; extend or intentionally tier endless difficulty beyond the current cap; keep local opponent claims accurate; define online competitive mode separately if still required.
+Status: OPEN — static review only; tests deferred.
+
+## P1 — Visual motion and accessibility/performance
+Positive:
+- `GapinoMotion.enabled` is user-toggleable and persisted.
+- Both particle and global light layers check `MediaQuery.disableAnimations` and `TickerMode`.
+- Particles are behind content and ignore pointer input.
+Review concern:
+- the app-wide `GapinoLightShowOverlay` paints six blurred light glows, while each `GapinoVisualBackground` can also paint six blurred glows plus 24 particles. On routes using both, these layers may duplicate expensive blur work.
+Required correction: profile on representative low/mid-range Android devices after the test/build hold is lifted; consider a single shared ambient renderer, lower blur/rate on constrained devices, and preserve the reduced-motion option.
+Status: OPEN — performance verification deferred.
+
+## P1 — Asset declaration and delivery
+- `pubspec.yaml` declares `assets/gapino_launcher.png`, `assets/founder_avatar.jpg`, `assets/gapino_founder_full.jpg`, and `assets/gapino_home_background.webp`.
+- The repository root listing surfaced `gapino_founder_full.jpg`, `gapino_logo_official.jpg`, and a ZIP, but did not surface an `assets/` directory listing here.
+- The root listing alone does not prove whether the declared asset files exist under `assets/`.
+Required correction: inspect the complete assets directory and image references before the final build; ensure launcher icon source, founder portrait and background assets all exist at exact declared paths and are optimized.
+Status: OPEN — asset path inventory required; no build performed.
+
+## GitHub Actions hold / trigger safety
+Workflow definitions inspected:
+- `.github/workflows/build-apk.yml` has push triggers only for `main` and `feature/premium-gapino-redesign`, and pull requests targeting `main`. The current review branch `design/no-ci-completion` is not listed in its push branch filter.
+- `.github/workflows/build-gapino-apk-only.yml` is manual `workflow_dispatch` only.
+- `.github/workflows/extract-zip.yml` is manual only and checks out/pushes to `main`; it must not be run.
+- `.github/workflows/gapino-diagnostics-report.yml` is triggered by workflow_run on a separate Godot spike branch, not by commits to the current review branch.
+No workflow was run. Do not manually dispatch any workflow. Continue to avoid creating pull requests into main until the owner lifts the hold.
+
+## Prioritized items to add to the central remediation bundle
+| ID | Priority | Required action | Status |
+|---|---|---|---|
+| APPSEC-01 | P0 | Migrate auth token from SharedPreferences to Android Keystore-backed secure storage with safe legacy migration. | OPEN |
+| APPSEC-02 | P0 | Encrypt message outbox and local message caches; define backup/retention policy. | OPEN |
+| APPSEC-03 | P0 | Clear or securely retain per-account queue/cache on logout; prevent cross-account replay. | OPEN |
+| APPSEC-04 | P0 | Harden PHP JWT claims/profile and implement server-side revocation/session versioning. | OPEN |
+| APPSEC-05 | P1 | Add phone discoverability consent/privacy checks to user lookup. | OPEN |
+| APPSEC-06 | P0 | Enforce block checks in conversation creation and message delivery. | OPEN |
+| MSG-01 | P1 | Return explicit message DTO columns; keep attachment flow disabled until secure Storage authorization is ready. | OPEN |
+| SOCIAL-01 | P1 | Replace local-only profile/follow/story/page/channel examples with authenticated backend and Storage integration. | OPEN |
+| PRODUCT-01 | P1 | Complete real ad registration/moderation, support, reports, notifications, and server-authoritative Gold/payment. | OPEN |
+| NAV-01 | P1 | Decide and implement the six-section primary navigation requirement. | OPEN |
+| GAME-01 | P1 | Extend endless difficulty beyond the current 25-step cap and verify generated questions. | OPEN |
+| VISUAL-01 | P1 | Profile layered particle/light rendering and optimize for low/mid-range Android while preserving reduced motion. | OPEN |
+| ASSET-01 | P1 | Verify every declared asset path and launcher icon source before final build. | OPEN |
+
+## Limits and non-actions
+- No source code was changed in this review.
+- No database mutation, migration, policy, function, trigger, grant, revoke, Auth setting, or Storage bucket setting was changed.
+- No test, Flutter analysis, app execution, PHP execution, Composer validation, APK build, or GitHub Actions workflow was run.
+- Findings are static and must not be represented as runtime validation or a penetration test.
+- Keep `main` untouched and continue on `design/no-ci-completion`.
