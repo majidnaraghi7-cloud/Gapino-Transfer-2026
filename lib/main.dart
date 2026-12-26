@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'api_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -757,6 +758,227 @@ void _showManagementNotice(BuildContext context, String title, String detail) {
   );
 }
 
+class ModerationReportsPage extends StatefulWidget {
+  const ModerationReportsPage({super.key});
+
+  @override
+  State<ModerationReportsPage> createState() => _ModerationReportsPageState();
+}
+
+class _ModerationReportsPageState extends State<ModerationReportsPage> {
+  String _statusFilter = 'open';
+  List<Map<String, dynamic>> _reports = [];
+  bool _loading = false;
+  bool _updating = false;
+  String? _error;
+
+  Future<void> _loadReports() async {
+    if (_loading) return;
+    setState(() { _loading = true; _error = null; });
+    try {
+      final reports = await ApiService.instance.fetchModerationReports(
+        status: _statusFilter,
+        limit: 100,
+      );
+      if (!mounted) return;
+      setState(() => _reports = reports);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString().replaceFirst('Exception: ', '');
+        _reports = [];
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _changeStatus(Map<String, dynamic> report, String status) async {
+    if (_updating) return;
+    final id = report['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    setState(() => _updating = true);
+    try {
+      await ApiService.instance.updateModerationReportStatus(
+        reportId: id,
+        status: status,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('وضعیت گزارش ثبت شد.'),
+      ));
+      await _loadReports();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('ثبت وضعیت انجام نشد: ${error.toString().replaceFirst('Exception: ', '')}'),
+      ));
+    } finally {
+      if (mounted) setState(() => _updating = false);
+    }
+  }
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'reviewing': return 'در حال بررسی';
+      case 'resolved': return 'رسیدگی‌شده';
+      case 'dismissed': return 'ردشده';
+      default: return 'باز';
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReports();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAdmin = ApiService.instance.currentUser?['is_admin'] == true;
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: panel,
+        title: const Text('گزارش‌ها و تخلفات'),
+        actions: [
+          IconButton(
+            tooltip: 'بارگذاری دوباره',
+            onPressed: _loading || !isAdmin ? null : _loadReports,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: _gapinoBackdrop(!isAdmin
+        ? const Center(child: Text(
+            'دسترسی این بخش فقط برای حساب مدیر فعال است.',
+            style: TextStyle(color: Colors.white70),
+          ))
+        : Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              child: Row(children: [
+                const Expanded(
+                  child: Text('صف رسیدگی', style: TextStyle(
+                    color: gold, fontSize: 18, fontWeight: FontWeight.w800,
+                  )),
+                ),
+                DropdownButton<String>(
+                  value: _statusFilter,
+                  dropdownColor: panel,
+                  style: const TextStyle(color: Colors.white),
+                  items: const [
+                    DropdownMenuItem(value: 'open', child: Text('باز')),
+                    DropdownMenuItem(value: 'reviewing', child: Text('در حال بررسی')),
+                    DropdownMenuItem(value: 'resolved', child: Text('رسیدگی‌شده')),
+                    DropdownMenuItem(value: 'dismissed', child: Text('ردشده')),
+                    DropdownMenuItem(value: 'all', child: Text('همه')),
+                  ],
+                  onChanged: _loading ? null : (value) {
+                    if (value == null) return;
+                    setState(() => _statusFilter = value);
+                    _loadReports();
+                  },
+                ),
+              ]),
+            ),
+            if (_loading) const LinearProgressIndicator(minHeight: 2),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(children: [
+                  Text(_error!, textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.orangeAccent)),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _loadReports,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('تلاش دوباره'),
+                  ),
+                ]),
+              )
+            else if (!_loading && _reports.isEmpty)
+              const Expanded(child: Center(child: Text(
+                'گزارشی در این فیلتر وجود ندارد.',
+                style: TextStyle(color: Colors.white60),
+              )))
+            else
+              Expanded(child: RefreshIndicator(
+                onRefresh: _loadReports,
+                child: ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  itemCount: _reports.length,
+                  itemBuilder: (context, index) {
+                    final report = _reports[index];
+                    final reason = report['reason']?.toString() ?? 'بدون توضیح';
+                    final reporter = report['reporter_name']?.toString() ?? 'کاربر';
+                    final target = report['target_name']?.toString();
+                    final message = report['message_body']?.toString();
+                    final status = report['status']?.toString() ?? 'open';
+                    return PremiumCard(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          const Icon(Icons.flag_outlined, color: gold, size: 19),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(
+                            'گزارش ${index + 1}',
+                            style: const TextStyle(color: gold, fontWeight: FontWeight.bold),
+                          )),
+                          Text(_statusLabel(status),
+                            style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                        ]),
+                        const SizedBox(height: 9),
+                        Text(reason, style: const TextStyle(
+                          color: Colors.white, height: 1.6, fontWeight: FontWeight.w600,
+                        )),
+                        const SizedBox(height: 7),
+                        Text('گزارش‌دهنده: $reporter',
+                          style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                        if (target != null && target.isNotEmpty)
+                          Text('کاربر گزارش‌شده: $target',
+                            style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                        if (message != null && message.isNotEmpty) ...[
+                          const SizedBox(height: 7),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.black26,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(message,
+                              style: const TextStyle(color: Colors.white70, height: 1.5)),
+                          ),
+                        ],
+                        if (status == 'open' || status == 'reviewing') ...[
+                          const SizedBox(height: 10),
+                          Wrap(spacing: 7, runSpacing: 4, children: [
+                            OutlinedButton(
+                              onPressed: _updating ? null : () => _changeStatus(report, 'reviewing'),
+                              child: const Text('شروع بررسی'),
+                            ),
+                            TextButton(
+                              onPressed: _updating ? null : () => _changeStatus(report, 'resolved'),
+                              child: const Text('رسیدگی شد'),
+                            ),
+                            TextButton(
+                              onPressed: _updating ? null : () => _changeStatus(report, 'dismissed'),
+                              child: const Text('رد گزارش'),
+                            ),
+                          ]),
+                        ],
+                      ],
+                    ));
+                  },
+                ),
+              )),
+          ]),
+      ),
+    );
+  }
+}
+
 class ManagementPage extends StatelessWidget {
   const ManagementPage({super.key});
   @override
@@ -775,10 +997,11 @@ class ManagementPage extends StatelessWidget {
       ListTile(
         leading: const Icon(Icons.flag_outlined, color: gold),
         title: const Text('گزارش‌ها و تخلفات'),
-        subtitle: const Text('رسیدگی به گزارش کاربران'),
-        trailing: const Icon(Icons.lock_outline, color: Colors.white38, size: 18),
-        onTap: () => _showManagementNotice(context, 'گزارش‌ها و تخلفات',
-          'برای دریافت و رسیدگی واقعی به گزارش‌ها، حساب مدیر، ثبت امن گزارش و سرویس سمت سرور لازم است. این بخش هنوز فعال نیست.'),
+        subtitle: const Text('صف گزارش‌های آنلاین و رسیدگی مدیر'),
+        trailing: const Icon(Icons.chevron_left, color: gold, size: 20),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => const ModerationReportsPage(),
+        )),
       ),
       ListTile(
         leading: const Icon(Icons.groups_outlined, color: gold),
