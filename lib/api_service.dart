@@ -250,7 +250,8 @@ class ApiService {
   Future<void> _saveMessages(String kind, String id, List<Map<String, dynamic>> items, {String? ownerId}) async {
     final cacheOwner = ownerId ?? _activeOwnerId;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cacheKey(kind, id, cacheOwner), jsonEncode(items));
+    final saved = await prefs.setString(_cacheKey(kind, id, cacheOwner), jsonEncode(items));
+    if (!saved) throw Exception('ذخیرهٔ پیام‌های گفتگو در حافظهٔ محلی انجام نشد.');
   }
 
   Future<List<Map<String, dynamic>>> _withPending(String kind, String id, List<Map<String, dynamic>> serverItems) async {
@@ -353,7 +354,8 @@ class ApiService {
       queue.add({'kind': kind, 'destination_id': destinationId, 'body': text,
         'client_message_id': id, 'owner_id': ownerId,
         'created_at': DateTime.now().toUtc().toIso8601String()});
-      await prefs.setString('gapino_outbox', jsonEncode(queue));
+      final saved = await prefs.setString('gapino_outbox', jsonEncode(queue));
+      if (!saved) throw Exception('ذخیرهٔ پیام در صف ارسال آفلاین انجام نشد.');
     });
   }
 
@@ -420,7 +422,8 @@ class ApiService {
             return id == null || !originalIds.contains(id);
           }),
         ];
-        await latestPrefs.setString('gapino_outbox', jsonEncode(merged));
+        final saved = await latestPrefs.setString('gapino_outbox', jsonEncode(merged));
+        if (!saved) throw Exception('به‌روزرسانی صف پیام‌های آفلاین انجام نشد.');
       });
     } finally { _flushingOutbox = false; }
   }
