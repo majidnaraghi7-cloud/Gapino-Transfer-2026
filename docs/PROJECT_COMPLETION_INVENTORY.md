@@ -457,3 +457,14 @@ Added docs/EXECUTABLE_WORK_PACKAGES_AND_FILE_MAP.md. It assigns primary reposito
 The owner's navigation correction is explicit: preserve the approved newer placement of Messaging, YOU & ME and related destinations. Earlier navigation snapshots are historical audit evidence, not a request to rearrange the newer design.
 
 No percentage-based progress figures are included in this inventory, in accordance with the owner's reporting instruction. No source code, assets, database object/data, Supabase setting, Auth/SMS configuration, workflow, test, app execution, analysis, PHP/Composer command, migration, RPC, deployment or build was changed or run for this update. The active branch remains design/no-ci-completion; main remains untouched.
+
+
+## Authentication/session phased specification — 2026-12-26
+
+Added docs/AUTH_SESSION_PHASED_IMPLEMENTATION_SPEC.md after re-reading the current Flutter API client, app startup, PHP auth router and existing session/linking contracts.
+
+The specification records the active source boundary: ApiService is not wired into main.dart; its PHP token is stored in SharedPreferences; restore is local-only; logout clears local credentials without server revocation; the PHP API issues seven-day HS256 tokens without server-side session lookup; OTP consumption commits before user provisioning/token issuance; and the repository documents no production SMS provider. PHP and Supabase credentials remain separate trust domains.
+
+The document defines the target client auth state machine, proposed PHP session/OTP contracts, secure-storage migration requirements, A0–A4 implementation gates, critical failure cases and unresolved owner decisions. It explicitly treats Supabase identity linking as a separate gated phase and does not assume matching phone strings are sufficient proof.
+
+No percentage-based progress estimate is included. No source, dependency, database object/data, Supabase setting, Auth/SMS configuration, workflow, test, app execution, Flutter analysis, PHP/Composer command, migration, RPC, deployment or build was changed or run. The hold remains active and main remains untouched.
