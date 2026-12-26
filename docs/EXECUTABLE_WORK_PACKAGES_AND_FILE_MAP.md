@@ -27,13 +27,13 @@ Primary files:
 - docs/ACCOUNT_LINK_RECOVERY_AND_CONFLICT_POLICY.md
 
 Tasks:
-1. Select the canonical identity provider and document the PHP/Supabase trust boundary.
+1. Follow the accepted PHP-first Phase 1 sequence; keep the long-term canonical identity decision open until deployment facts are confirmed, and document the PHP/Supabase trust boundary.
 2. Design secure token storage and server-validated startup restoration.
 3. Specify server-side session IDs, revocation, expiry, logout and account switching.
 4. Repair OTP delivery/consumption failure boundaries and rate-limit behavior.
 5. Define account linking, collision and recovery semantics before adding UI activation.
 
-Dependencies: owner approval of identity architecture, actual deployment facts, SMS ownership and secrets handling.
+Dependencies: accepted PHP-first Phase 1 sequencing; confirmed deployment facts, SMS ownership and secrets handling; separate approval for all code, database and provider changes.
 
 Acceptance evidence:
 - one canonical subject identifier across services;
