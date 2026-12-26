@@ -9,6 +9,8 @@ class ApiService {
   static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: '');
   String? _token;
   Map<String, dynamic>? currentUser;
+  bool _sessionValidated = false;
+  Future<bool>? _sessionValidation;
   bool _flushingOutbox = false;
   Future<void> _outboxWriteLock = Future<void>.value();
   bool get configured {
@@ -39,7 +41,43 @@ class ApiService {
     }
     _token = token;
     currentUser = user;
-    unawaited(flushOutbox());
+    _sessionValidated = false;
+    // A locally stored token is not proof that the server session is still valid.
+    // Keep offline data available, but do not transmit queued messages until the
+    // server confirms this exact account and token.
+    await _validateRestoredSession(token: token, ownerId: user['id'].toString());
+  }
+
+  Future<bool> _validateRestoredSession({required String token, required String ownerId}) async {
+    if (_token != token || _activeOwnerId != ownerId) return false;
+    if (_sessionValidated) return true;
+    if (!configured) return false;
+    final inFlight = _sessionValidation;
+    if (inFlight != null) return inFlight;
+    final validation = () async {
+      try {
+        final result = await _request('GET', '/v1/me', auth: true, authToken: token);
+        if (_token != token || _activeOwnerId != ownerId) return false;
+        final remoteUser = result['user'];
+        if (remoteUser is! Map || remoteUser['id']?.toString() != ownerId) {
+          _sessionValidated = false;
+          return false;
+        }
+        currentUser = Map<String, dynamic>.from(remoteUser);
+        _sessionValidated = true;
+        return true;
+      } catch (_) {
+        // Network/server failures preserve the local session for offline use.
+        // A 401 is handled by _request and clears only the matching stale session.
+        return false;
+      }
+    }();
+    _sessionValidation = validation;
+    try {
+      return await validation;
+    } finally {
+      if (identical(_sessionValidation, validation)) _sessionValidation = null;
+    }
   }
 
   Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? data, bool auth = false, String? authToken}) async {
@@ -101,11 +139,12 @@ class ApiService {
     }
     _token = token;
     currentUser = user;
+    _sessionValidated = true;
     await flushOutbox();
   }
 
   Future<void> logout() async {
-    _token = null; currentUser = null;
+    _token = null; currentUser = null; _sessionValidated = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('gapino_token'); await prefs.remove('gapino_user');
   }
@@ -240,6 +279,10 @@ class ApiService {
     final flushOwner = _activeOwnerId;
     final flushToken = _token;
     if (flushOwner == null || flushToken == null || flushToken.isEmpty) return;
+    if (!_sessionValidated) {
+      final valid = await _validateRestoredSession(token: flushToken, ownerId: flushOwner);
+      if (!valid || _activeOwnerId != flushOwner || _token != flushToken) return;
+    }
     _flushingOutbox = true;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -307,7 +350,12 @@ class ApiService {
     if (_token != requestToken || _activeOwnerId != requestOwner) {
       throw Exception('نشست هنگام دریافت اطلاعات حساب تغییر کرده است.');
     }
-    currentUser = Map<String, dynamic>.from(result['user'] as Map);
+    final remoteUser = Map<String, dynamic>.from(result['user'] as Map);
+    if (remoteUser['id']?.toString() != requestOwner) {
+      throw Exception('شناسهٔ حساب دریافتی با نشست فعال مطابقت ندارد.');
+    }
+    currentUser = remoteUser;
+    _sessionValidated = true;
     return currentUser!;
   }
 }
