@@ -783,9 +783,37 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                     backgroundColor: const Color(0xFF21191E),
                     title: Text(label, style: const TextStyle(color: _gold)),
                     content: SingleChildScrollView(
-                      child: Text(
-                        story['body']?.toString() ?? '',
-                        style: const TextStyle(color: Colors.white, height: 1.7),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if ((story['body']?.toString() ?? '').isNotEmpty)
+                            Text(
+                              story['body'].toString(),
+                              style: const TextStyle(color: Colors.white, height: 1.7),
+                            ),
+                          if ((story['media_path']?.toString() ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            FutureBuilder<String>(
+                              future: ApiService.instance.signedStoryMediaUrl(story['media_path'].toString()),
+                              builder: (context, snapshot) {
+                                if (!snapshot.hasData) {
+                                  return const SizedBox(height: 180, child: Center(child: CircularProgressIndicator()));
+                                }
+                                return ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Image.network(
+                                    snapshot.data!,
+                                    width: 260,
+                                    height: 220,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => const Text('تصویر در دسترس نیست.'),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     actions: [
@@ -798,7 +826,14 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 );
               },
         onLongPress: isOwnStory
-            ? () => _editOrDeleteLocalStory(story['body'].toString())
+            ? () {
+                final body = story['body']?.toString() ?? '';
+                if (body.isEmpty) {
+                  _deleteOnlineStory(story['id'].toString());
+                } else {
+                  _editOrDeleteLocalStory(body);
+                }
+              }
             : null,
         child: Column(children: [
           Container(
@@ -1122,6 +1157,22 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             scrollDirection: Axis.horizontal,
             children: [
               _story('استوری من', _gold, add: true),
+              SizedBox(
+                width: 76,
+                child: InkWell(
+                  onTap: _savingStoryChanges ? null : _createImageStory,
+                  borderRadius: BorderRadius.circular(14),
+                  child: const Column(children: [
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundColor: Color(0x332DAD55),
+                      child: Icon(Icons.add_photo_alternate_outlined, color: _gold),
+                    ),
+                    SizedBox(height: 5),
+                    Text('تصویر', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                  ]),
+                ),
+              ),
               ..._remoteStories.take(20).map((story) => _story(
                 story['author_name']?.toString() ?? 'عضو گپینو',
                 const Color(0xFFE45C83),
