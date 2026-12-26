@@ -307,3 +307,10 @@ Static reconciliation is documented in `docs/REPOSITORY_TO_LIVE_DATABASE_MIGRATI
 - PHP and Supabase schemas are distinct identity/data models. Keep migration streams separate until a reviewed cross-system ownership and mapping plan exists.
 - Static issue in PHP bootstrap: default-room seed rows use `ON CONFLICT DO NOTHING`, but the inspected `rooms` table has no matching unique constraint; repeated bootstrap execution may duplicate the four seed rooms.
 - No baseline was generated, no SQL was executed, and no migration/DDL/data/grant change was made. No tests, PHP/Composer, Flutter analysis, app execution, workflows or APK builds ran. 
+
+
+## Live Supabase object/source manifest — 2026-12-26
+
+Added `docs/LIVE_SUPABASE_OBJECT_SOURCE_MANIFEST.md`, a read-only inventory of the current live Supabase catalog and its mapping to checked-in repository SQL. It records the 25 public tables/170 columns, 39 foreign keys, 61 indexes, 69 RLS policies, 17 public triggers, 28 public/private functions, four private Storage buckets, selected grant/default-privilege observations, and the absence of a reproducible Supabase migration source in the reviewed branch. The PHP schema and PHP identity-mapping migration are explicitly classified as separate from Supabase. No database write or migration was performed.
+
+The owner has asked that percentage progress reporting remain paused; future status notes should report verified work and blockers only, without completion percentages. The existing no-test/no-execution/no-build/no-database-write hold remains in force.
