@@ -123,3 +123,12 @@ Update estimates only when a concrete source change or independently verified op
 ## Supabase social data-plane gate
 
 - `docs/SUPABASE_SOCIAL_DATA_PLANE_REVIEW.md` records that Flutter uses direct Supabase queries for profiles/follows/stories, separate from the PHP API. Live RLS, grants, storage policies and realtime authorization remain unverified and must be inspected read-only before any social feature is called production-ready.
+
+
+## Supabase implementation status (2026-12-26)
+
+- The social backend is no longer only a design packet: seven incremental migrations have been applied to the active Gapino Supabase project, and Flutter source now uses Supabase for core social operations.
+- The current branch includes phone OTP gating, secure auth/session storage, encrypted offline message cache/outbox, server-side conversation RPCs, username opt-in discovery, follow requests, blocks, stories, reports, in-app notifications and Realtime subscriptions.
+- Remaining P0 blockers: SMS provider configuration, media upload UI, FCM/APNs push, trusted moderator claim assignment, PSI/OPRF address-book matching, and a reproducible baseline for the pre-existing Supabase schema.
+- Verification is in progress; do not report the app as tested, deployed or launch-ready until workflow evidence and provider checks exist.
+- Full detail: `docs/SUPABASE_SOCIAL_CUTOVER_STATUS.md`.
