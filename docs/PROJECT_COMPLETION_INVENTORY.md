@@ -1114,3 +1114,35 @@ WP-21 defines:
 The accepted PHP-first Phase 1 identity direction remains unchanged; PHP JWT is not treated as a Supabase token. No live session inventory, device list, risk engine or revocation capability is claimed.
 
 Documentation-only. No source, schema, user/account/device/session/token/security-event data, auth state, session, push endpoint, preference, support/recovery case, staff role, provider, workflow or production setting was modified. No user/account/device/session/token/security-event data was read. No session was listed or revoked; no notification sent or security setting changed. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-22 privacy center, personal data controls, consent and data rights — 2026-12-26
+
+Added `docs/WP22_PRIVACY_CENTER_PERSONAL_DATA_CONTROLS_AND_DATA_RIGHTS_CONTRACT.md` after read-only reconciliation of WP-03 profile/privacy/discovery, WP-14 local data/account isolation, WP-18 search/personalization, WP-20 support/privacy requests, WP-21 security center, the cross-cutting security/privacy contract and current Flutter source snapshots.
+
+Fresh source baseline:
+- `lib/main.dart` SHA `b6c1fdc7c77aa4d29f4c82dfc4b240d786eed109` (3,736 lines).
+- `lib/features/you_and_me_page.dart` SHA `395143c4d7e036341c2671dfd84f91db9bce03d1` (1,073 lines).
+
+Static observations:
+- Main profile name and bio are persisted in local SharedPreferences.
+- YOU & ME reads/writes the same local name/bio keys; this is a shared local preference pattern, not a server-backed canonical profile.
+- The inspected YOU & ME profile/follow/story behaviors are local; sample people/counts are not verified server-side social graph data.
+- Main settings persist local notification/sound/motion preferences; these are not equivalent to OS permission, server-side consent or a complete privacy preference service.
+- Inspected profile surfaces do not establish a complete field-level public/private visibility policy or automated data export/deletion workflow.
+
+WP-22 defines:
+- user-readable data inventory and purpose transparency;
+- field-level profile visibility and phone discoverability;
+- contact permission and matching controls, off by default;
+- story/group/social audience enforcement requirements;
+- search/recommendation controls and paid-result transparency;
+- separation of app preferences, OS permissions, server consent and legal processing;
+- protected data access/export, correction and deletion request workflows;
+- retention, backup expiry, legal holds and processor obligations;
+- append-only consent/policy history and specialist privacy request lifecycle;
+- conceptual data model, proposed APIs, delivery sequence, verification matrix and P0–P12 gates.
+
+WP-22 explicitly forbids representing local cache clearing as server deletion, generating a full account export from device preferences alone, bundling unrelated optional consents, or claiming deletion/export completion before authoritative systems and processors confirm it. Existing Messaging and YOU & ME placement remains unchanged.
+
+Documentation-only. No source, schema, user/profile/contact/message/export/consent data, visibility/discoverability setting, preference, support request, processor, provider, workflow or production setting was modified. No user/profile/contact/message/export/consent data was read. No consent was granted/withdrawn, no export generated, no data corrected/deleted, and no external communication initiated. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
