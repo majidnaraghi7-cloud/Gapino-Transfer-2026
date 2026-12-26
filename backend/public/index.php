@@ -111,6 +111,53 @@ try {
   if(!$updated) out(['error'=>'Profile could not be updated'],404);
   out(['user'=>$updated]);
  }
+ if($method==='POST' && $path==='/v1/reports') {
+  $b=body();
+  $reason=trim((string)($b['reason']??''));
+  $targetUserId=trim((string)($b['target_user_id']??''));
+  $messageId=trim((string)($b['message_id']??''));
+  if(mb_strlen($reason)<5 || mb_strlen($reason)>500) out(['error'=>'Report reason must contain 5 to 500 characters'],422);
+  if(($targetUserId!=='')===($messageId!=='')) out(['error'=>'Exactly one report target is required'],422);
+  $uuidPattern='/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i';
+  $pdo=db();
+  $resolvedTargetUserId=null;
+  if($targetUserId!=='') {
+   if(!preg_match($uuidPattern,$targetUserId)) out(['error'=>'Invalid report target'],422);
+   if($targetUserId===$u['id']) out(['error'=>'You cannot report your own account'],422);
+   $target=$pdo->prepare('SELECT id FROM users WHERE id=:id AND is_blocked=FALSE');
+   $target->execute(['id'=>$targetUserId]);
+   if(!$target->fetch()) out(['error'=>'Report target was not found'],404);
+   $resolvedTargetUserId=$targetUserId;
+  } else {
+   if(!preg_match($uuidPattern,$messageId)) out(['error'=>'Invalid message reference'],422);
+   $messageQuery=$pdo->prepare('SELECT id,sender_id,conversation_id,room_id FROM messages WHERE id=:id');
+   $messageQuery->execute(['id'=>$messageId]);
+   $reportedMessage=$messageQuery->fetch();
+   if(!$reportedMessage) out(['error'=>'Message was not found'],404);
+   if($reportedMessage['sender_id']===$u['id']) out(['error'=>'You cannot report your own message'],422);
+   if($reportedMessage['conversation_id']!==null) {
+    $membership=$pdo->prepare('SELECT 1 FROM conversation_members WHERE conversation_id=:c AND user_id=:u');
+    $membership->execute(['c'=>$reportedMessage['conversation_id'],'u'=>$u['id']]);
+    if(!$membership->fetch()) out(['error'=>'You cannot report a message outside your conversation'],403);
+   } else {
+    $roomCheck=$pdo->prepare('SELECT 1 FROM rooms WHERE id=:r AND is_public=TRUE');
+    $roomCheck->execute(['r'=>$reportedMessage['room_id']]);
+    if(!$roomCheck->fetch()) out(['error'=>'Message is not available for reporting'],403);
+   }
+   $resolvedTargetUserId=$reportedMessage['sender_id'];
+  }
+  $pdo->beginTransaction();
+  $lock=$pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:key))');
+  $lock->execute(['key'=>'report-rate:'.$u['id']]);
+  $rate=$pdo->prepare("SELECT COUNT(*) FROM reports WHERE reporter_id=:u AND created_at>NOW()-INTERVAL '24 hours'");
+  $rate->execute(['u'=>$u['id']]);
+  if((int)$rate->fetchColumn()>=10) { $pdo->rollBack(); out(['error'=>'Daily report limit reached; try again later'],429); }
+  $insert=$pdo->prepare('INSERT INTO reports(reporter_id,target_user_id,message_id,reason) VALUES(:reporter,:target,:message,:reason) RETURNING id,status,created_at');
+  $insert->execute(['reporter'=>$u['id'],'target'=>$resolvedTargetUserId,'message'=>$messageId!==''?$messageId:null,'reason'=>$reason]);
+  $report=$insert->fetch();
+  $pdo->commit();
+  out(['report'=>$report],201);
+ }
  if($method==='POST' && $path==='/v1/rooms') { $b=body(); $title=trim((string)($b['title']??'')); if($title===''||mb_strlen($title)>100) out(['error'=>'Room title required (max 100)'],422); $q=db()->prepare('INSERT INTO rooms(title,description,created_by) VALUES(:t,:d,:u) RETURNING *'); $q->execute(['t'=>$title,'d'=>substr((string)($b['description']??''),0,500),'u'=>$u['id']]); out(['room'=>$q->fetch()],201); }
  if($method==='GET' && $path==='/v1/rooms') { $q=db()->query('SELECT id,title,description,created_at FROM rooms WHERE is_public=TRUE ORDER BY created_at DESC LIMIT 100'); out(['rooms'=>$q->fetchAll()]); }
  if($method==='GET' && $path==='/v1/users/lookup') {
