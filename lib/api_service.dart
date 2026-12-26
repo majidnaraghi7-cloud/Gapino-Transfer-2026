@@ -255,8 +255,47 @@ class ApiService {
         .whereType<Map>()
         .map((room) => Map<String, dynamic>.from(room))
         .where((room) => (room['id']?.toString().trim() ?? '').isNotEmpty)
+
         .toList(growable: false);
   }
+
+  Future<Map<String, dynamic>> createRoom({
+    required String title,
+    String description = '',
+  }) async {
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    final normalizedTitle = title.trim();
+    final normalizedDescription = description.trim();
+    if (requestToken == null || requestOwner == null || !_sessionValidated) {
+      throw Exception('برای ایجاد اتاق، ابتدا وارد حساب معتبر شوید.');
+    }
+    if (normalizedTitle.isEmpty || normalizedTitle.length > 100 ||
+        normalizedDescription.length > 500) {
+      throw Exception('عنوان باید ۱ تا ۱۰۰ و توضیح حداکثر ۵۰۰ نویسه باشد.');
+    }
+    final result = await _request(
+      'POST',
+      '/v1/rooms',
+      auth: true,
+      authToken: requestToken,
+      data: {
+        'title': normalizedTitle,
+        'description': normalizedDescription,
+      },
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام ایجاد اتاق تغییر کرده است.');
+    }
+    final rawRoom = result['room'];
+    if (rawRoom is! Map) throw Exception('اطلاعات اتاق ایجادشده معتبر نیست.');
+    final room = Map<String, dynamic>.from(rawRoom);
+    if ((room['id']?.toString().trim() ?? '').isEmpty) {
+      throw Exception('شناسهٔ اتاق از سرور دریافت نشد.');
+    }
+    return room;
+  }
+
   Future<List<Map<String, dynamic>>> conversations() async {
     final requestToken = _token;
     final requestOwner = _activeOwnerId;
