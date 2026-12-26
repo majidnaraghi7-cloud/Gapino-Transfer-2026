@@ -192,7 +192,27 @@ try {
   $pdo->commit();
   out(['report'=>$report],201);
  }
- if($method==='POST' && $path==='/v1/rooms') { $b=body(); $title=trim((string)($b['title']??'')); if($title===''||mb_strlen($title)>100) out(['error'=>'Room title required (max 100)'],422); $q=db()->prepare('INSERT INTO rooms(title,description,created_by) VALUES(:t,:d,:u) RETURNING *'); $q->execute(['t'=>$title,'d'=>substr((string)($b['description']??''),0,500),'u'=>$u['id']]); out(['room'=>$q->fetch()],201); }
+ if($method==='POST' && $path==='/v1/rooms') {
+  $b=body();
+  $title=trim((string)($b['title']??''));
+  $description=trim((string)($b['description']??''));
+  if($title==='' || mb_strlen($title)>100 || mb_strlen($description)>500) out(['error'=>'Room title or description is invalid'],422);
+  $pdo=db();
+  $pdo->beginTransaction();
+  $lock=$pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:key))');
+  $lock->execute(['key'=>'room-create:'.$u['id']]);
+  $rate=$pdo->prepare("SELECT COUNT(*) FROM rooms WHERE created_by=:u AND created_at>NOW()-INTERVAL '24 hours'");
+  $rate->execute(['u'=>$u['id']]);
+  if((int)$rate->fetchColumn()>=5) {
+   $pdo->rollBack();
+   out(['error'=>'You have reached the daily public room creation limit'],429);
+  }
+  $q=$pdo->prepare('INSERT INTO rooms(title,description,created_by) VALUES(:t,:d,:u) RETURNING *');
+  $q->execute(['t'=>$title,'d'=>$description!==''?$description:null,'u'=>$u['id']]);
+  $room=$q->fetch();
+  $pdo->commit();
+  out(['room'=>$room],201);
+ }
  if($method==='GET' && $path==='/v1/rooms') { $q=db()->query('SELECT id,title,description,created_at FROM rooms WHERE is_public=TRUE ORDER BY created_at DESC LIMIT 100'); out(['rooms'=>$q->fetchAll()]); }
  if($method==='GET' && $path==='/v1/conversations') {
   $q=db()->prepare("SELECT c.id,peer.id AS peer_id,COALESCE(peer.display_name,peer.phone) AS peer_name,peer.avatar_url AS peer_avatar_url,latest.body AS last_message,latest.created_at AS last_message_at,c.created_at FROM conversations c JOIN conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=:mine JOIN conversation_members peer_member ON peer_member.conversation_id=c.id AND peer_member.user_id<>:peer JOIN users peer ON peer.id=peer_member.user_id AND peer.is_blocked=FALSE LEFT JOIN LATERAL (SELECT body,created_at FROM messages WHERE conversation_id=c.id ORDER BY created_at DESC,id DESC LIMIT 1) latest ON TRUE ORDER BY COALESCE(latest.created_at,c.created_at) DESC LIMIT 100");
