@@ -352,3 +352,17 @@ Key findings:
 - The reward_id FK lacks a leading-key index; the existing composite unique index starts with user_id. Workload/query-plan review is required before adding an index.
 
 These are catalog/source-based findings; no RPC was invoked and no financial data was read or modified. No migration, DDL/DML, grant, policy, trigger, function, test, app execution, workflow or APK build occurred. The no-write/no-test/no-build hold and no-percentage reporting rule remain active.
+
+
+## Static navigation and feature completeness audit — 2026-12-26
+
+Added `docs/STATIC_NAVIGATION_AND_FEATURE_COMPLETENESS_AUDIT.md` after read-only inspection of the Flutter entry point, game/social modules, API client, local persistence paths and workflow triggers.
+
+Key findings:
+- The current bottom navigation has five destinations (Home, Messaging, Discovery, Gold and Profile), while the approved product structure has six (Home, Games, Gold & Rewards, Profile, Settings and Themes). Games are nested under Discovery; Settings and Themes are nested in the drawer/settings page.
+- Messaging, profile, follows, stories, advertisement drafts, Gold balance/purchases/history and game progression are visibly stored locally in SharedPreferences. Group cards are explicitly UI samples; social follower counts are marked as examples; photo/video publishing and live video are disabled.
+- A separate `lib/api_service.dart` contains HTTPS OTP/account/room/conversation/message/outbox methods, but `lib/main.dart` has no import or reference to `ApiService`. The reviewed visible messaging/profile/social/Gold pages therefore do not demonstrate backend wiring.
+- Gold subscription activation is a preview/disabled control; management/report handling and real ad review/publication are not connected to a server.
+- Additional legacy/secondary game screens exist outside the two-game catalogue and require a product-scope decision before route cleanup.
+
+The audit records navigation decisions, local-only and sample UI surfaces, backend wiring boundary, recommended implementation order and verification limits. It is a static review only; no app execution, test, Flutter analysis, PHP/Composer command, workflow dispatch, APK/AAB build, database query/write, migration, RPC or deployment occurred. The documentation-only commit was made on `design/no-ci-completion`; the inspected APK push workflow does not target this branch. The owner hold, untouched `main` and no-percentage reporting rule remain active.
