@@ -621,3 +621,14 @@ The blueprint separates current local Flutter Gold/cosmetics/reward history and 
 It preserves the approved navigation positions and current no-execution hold. It does not claim that checkout, wallet integration, ad campaigns, merchant approval or provider configuration is operational.
 
 Design-only. No source, dependency, database object/data, RPC, RLS/policy, grant, function, trigger, Storage bucket, Auth identity, payment/provider/marketplace/advertiser configuration, secret, campaign, ad event, workflow dispatch, test, Flutter analysis, app execution, PHP/Composer command, build or deployment was changed or run. Main remains untouched. No percentage estimate is reported.
+
+
+## Administration, support, moderation and operations console blueprint — 2026-12-26
+
+Added `docs/ADMINISTRATION_SUPPORT_MODERATION_AND_OPERATIONS_CONSOLE_BLUEPRINT.md`, reconciling security/privacy/trust operations, reporting/blocking static findings, support/recovery, community moderation, monetization and infrastructure operations.
+
+The blueprint defines staff identity and capability-based RBAC; scoped user/account operations; report intake, evidence handling, moderation decisions and appeals; support case lifecycle and recovery boundaries; group/channel moderation; advertiser review; read-only finance support and dual-control compensating adjustments; immutable audit events; aggregate-first operational dashboards; incident response; proposed API domains; Flutter/PHP touchpoints; dependency-ordered delivery packages; acceptance/abuse scenarios; owner decisions and risk controls.
+
+It records current static evidence accurately: a basic reports table exists but no complete report/moderation API was established in the inspected route dispatcher; `is_admin` is not a full staff authorization model; the management UI identifies moderation and management controls as inactive; platform suspension differs from user-to-user blocking; backend production operation is not established. The document explicitly does not activate or imply working administration tools.
+
+Design-only. No source, dependency, database object/data, RPC, RLS/policy, grant, function, trigger, Storage bucket, Auth identity, staff account/role, support ticket, report, moderation action, campaign, financial adjustment, secret, workflow dispatch, test, Flutter analysis, app execution, PHP/Composer command, build or deployment was changed or run. Main remains untouched. No percentage estimate is reported.
