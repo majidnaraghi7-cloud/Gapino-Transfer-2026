@@ -716,3 +716,18 @@ Current source evidence reconciled:
 - The PHP API remains documented as a development foundation, not production-approved; deployed database, account inventory and production SMS readiness are not established by repository artifacts.
 
 Documentation-only. No application/backend source, dependencies, assets, database, Auth, RLS, Storage, provider, secret, production configuration or workflow was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The execution hold remains active; `main` remains untouched.
+
+
+## WP-00 canonical data ownership matrix — 2026-12-26
+
+Added `docs/WP00_CANONICAL_DATA_OWNERSHIP_MATRIX.md` and linked it from the WP-00 identity/session decision record.
+
+The matrix establishes one authoritative writer per domain and separates server truth from Flutter-local drafts, caches and offline practice. It aligns the PHP-first Phase 1 sequence with the existing messaging/groups and commerce contracts:
+- PHP is the planned first authority for account/session, profile/privacy/block, text messaging, groups/membership when implemented, support/moderation when implemented, and notification/device records when implemented. This is a target assignment, not a claim that those services are already complete or deployed.
+- Flutter retains offline practice progress, local drafts, UI preferences and an account-scoped pending message outbox; local state cannot mint Gold, entitlements, delivery receipts or competitive rewards.
+- Supabase Auth, Database, Storage and Realtime remain separately gated. PHP tokens are never accepted as Supabase credentials; no duplicate write authority is created.
+- Gold/wallet/rewards/store ownership remains explicitly unresolved between PHP and Supabase. Real-value operations stay blocked until one ledger authority is approved.
+- Media object storage, metadata ownership, long-term identity bridge, social/profile migration, realtime providers and retention/deletion policy remain explicit owner decisions.
+- Competitive scores and valuable game rewards require server validation; offline practice remains local.
+
+No source or runtime implementation was performed. No tests, Flutter analysis, app execution, PHP/Composer, SQL, database migration, provider configuration, workflow dispatch, APK/AAB build, deployment or store submission occurred. The execution hold remains active; `main` remains untouched.
