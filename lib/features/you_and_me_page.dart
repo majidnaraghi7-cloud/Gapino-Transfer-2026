@@ -504,21 +504,24 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
 
   Future<void> _toggleFollow(String userId) async {
     if (_savingFollowChanges || userId.isEmpty) return;
-    final wasFollowing = _following.contains(userId);
+    final status = _followStatuses[userId];
+    final shouldUnfollow = status == 'accepted' || status == 'pending';
     setState(() => _savingFollowChanges = true);
     try {
-      if (wasFollowing) {
+      if (shouldUnfollow) {
         await ApiService.instance.unfollowUser(userId);
       } else {
         await ApiService.instance.followUser(userId);
       }
       final ids = await ApiService.instance.fetchFollowingIds();
       final profiles = await ApiService.instance.fetchFollowingProfiles();
+      final statuses = await ApiService.instance.fetchFollowStatuses();
       if (mounted) setState(() {
         _following
           ..clear()
           ..addAll(ids);
         _followingProfiles = profiles;
+        _followStatuses = statuses;
       });
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -526,6 +529,60 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       ));
     } finally {
       if (mounted) setState(() => _savingFollowChanges = false);
+    }
+  }
+
+  Future<void> _respondFollowRequest(String followerId, bool accept) async {
+    if (_savingFollowChanges) return;
+    setState(() => _savingFollowChanges = true);
+    try {
+      await ApiService.instance.respondToFollowRequest(
+        followerId,
+        accept: accept,
+      );
+      final requests = await ApiService.instance.fetchIncomingFollowRequests();
+      if (mounted) setState(() => _incomingFollowRequests = requests);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(accept ? 'درخواست دنبال‌کردن پذیرفته شد.' : 'درخواست رد شد.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
+      ));
+    } finally {
+      if (mounted) setState(() => _savingFollowChanges = false);
+    }
+  }
+
+  Future<void> _blockFoundRemoteUser() async {
+    final userId = _foundRemoteUser?['id']?.toString() ?? '';
+    if (userId.isEmpty || _blockingUser) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('مسدودکردن این حساب؟'),
+        content: const Text('پس از مسدودسازی، ارتباط خصوصی و نمایش محتوای اجتماعی بین دو حساب محدود می‌شود.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('مسدودکردن')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _blockingUser = true);
+    try {
+      await ApiService.instance.blockUser(userId);
+      setState(() => _foundRemoteUser = null);
+      await _loadFollowing();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('حساب مسدود شد و رابطهٔ دنبال‌کردن دوطرفه حذف شد.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
+      ));
+    } finally {
+      if (mounted) setState(() => _blockingUser = false);
     }
   }
 
@@ -843,7 +900,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 style: TextStyle(color: Colors.white70, fontSize: 11),
               ),
               subtitle: const Text(
-                'دفترچه تلفن من خوانده یا بارگذاری نمی‌شود؛ این جست‌وجو فقط بر اساس نام کاربری است.',
+                'دفترچه تلفن من خوانده یا بارگذاری نمی‌شود؛ فقط حساب‌هایی نمایش داده می‌شوند که جست‌وجو با نام کاربری را فعال کرده‌اند.',
                 style: TextStyle(color: Colors.white45, fontSize: 10, height: 1.5),
               ),
               activeColor: _gold,
@@ -898,8 +955,10 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                         ? null
                         : () => _toggleFollow(_foundRemoteUser!['id'].toString()),
                     icon: const Icon(Icons.person_add_alt_1, size: 16),
-                    label: Text(_following.contains(_foundRemoteUser!['id'].toString())
-                        ? 'لغو دنبال‌کردن' : 'دنبال‌کردن'),
+                    label: Text(_followStatuses[_foundRemoteUser!['id'].toString()] == 'pending'
+                        ? 'درخواست ارسال شد'
+                        : (_followStatuses[_foundRemoteUser!['id'].toString()] == 'accepted'
+                            ? 'لغو دنبال‌کردن' : 'دنبال‌کردن')),
                   ),
                   OutlinedButton.icon(
                     onPressed: _openingConversation ? null : _openConversationWithFoundUser,
@@ -908,6 +967,13 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                             child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.chat_bubble_outline, size: 16),
                     label: const Text('گفت‌وگو'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _blockingUser ? null : _blockFoundRemoteUser,
+                    icon: _blockingUser
+                        ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.block_outlined, size: 16),
+                    label: const Text('مسدودسازی'),
                   ),
                   OutlinedButton.icon(
                     onPressed: _submittingUserReport ? null : _reportFoundRemoteUser,
@@ -964,6 +1030,45 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             ),
           ),
         const SizedBox(height: 12),
+        if (_incomingFollowRequests.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _surface.withValues(alpha: .94),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _gold.withValues(alpha: .28)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('درخواست‌های دنبال‌کردن • ${_incomingFollowRequests.length}',
+                style: const TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 14)),
+              const SizedBox(height: 8),
+              ..._incomingFollowRequests.map((request) {
+                final followerId = request['follower_id']?.toString() ?? '';
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(request['display_name']?.toString() ?? 'عضو گپینو',
+                    style: const TextStyle(color: Colors.white, fontSize: 12)),
+                  subtitle: Text('@' + (request['username']?.toString() ?? ''),
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(color: Colors.white38, fontSize: 10)),
+                  trailing: Wrap(spacing: 4, children: [
+                    IconButton(
+                      tooltip: 'پذیرفتن درخواست',
+                      onPressed: _savingFollowChanges ? null : () => _respondFollowRequest(followerId, true),
+                      icon: const Icon(Icons.check_circle_outline, color: Colors.greenAccent),
+                    ),
+                    IconButton(
+                      tooltip: 'رد درخواست',
+                      onPressed: _savingFollowChanges ? null : () => _respondFollowRequest(followerId, false),
+                      icon: const Icon(Icons.close, color: Colors.redAccent),
+                    ),
+                  ]),
+                );
+              }),
+            ]),
+          ),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
