@@ -44,3 +44,5 @@ The four-answer streak badges compare the persisted `bestStreak` for the relevan
 ## Non-actions
 - No source code was modified.
 - No tests, Flutter analysis, app execution, APK build, GitHub Actions workflow, or database mutation was performed.
+## Checkpoint persistence follow-up
+`_saveCheckpoint()` awaits seven SharedPreferences setters but ignores their boolean results. `_queueProgressSave()` catches exceptions, not unchecked false results. `_readCheckpoint()` accepts a checkpoint when the played key exists and defaults missing fields to zero, so partial snapshots can be treated as valid. See docs/GAME_UNLOCK_AND_CHECKPOINT_RECOVERY_REVIEW.md.
