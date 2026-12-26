@@ -1082,3 +1082,35 @@ WP-20 defines:
 The contract forbids collecting passwords, OTPs, tokens or payment secrets through tickets; it does not claim recovery or support operations are live. Existing navigation, Messaging and YOU & ME placement remain unchanged.
 
 Documentation-only. No source, schema, user/account/support evidence, ticket, attachment, recovery case, appeal, staff role, provider, workflow or production setting was modified. No user/private message data was read. No ticket, recovery action or external communication was initiated. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-21 personal security center, device management and suspicious sign-in protection — 2026-12-26
+
+Added `docs/WP21_PERSONAL_SECURITY_CENTER_DEVICE_AND_SESSION_MANAGEMENT_CONTRACT.md` after read-only reconciliation of WP-00 identity authority, WP-01 secure session/bootstrap, account session lifecycle/revocation design, WP-14 local account isolation, WP-16 device/notification lifecycle, security/privacy operations and fresh PHP/Flutter source snapshots.
+
+Fresh source baseline:
+- `backend/public/index.php` SHA `07c88fa54e5c1a02b8d73065a57ccab73f00d6ad` (138 lines).
+- `lib/api_service.dart` SHA `1fd34cf1bf53495d2a2ec219c4ff7646662469b5` (314 lines).
+
+Static observations:
+- Inspected PHP issues seven-day HS256 JWTs with subject/issued/expiry claims; the inspected payload does not establish a per-device session ID or server-side session registry.
+- Inspected PHP auth validates JWT and loads user; no server-side session list/revocation API was established in the inspected router.
+- Flutter persists `gapino_token` and `gapino_user` in SharedPreferences in the inspected ApiService; this is not platform secure storage.
+- Flutter account/token guards protect against some stale asynchronous request races but do not provide remote session revocation.
+- WP-16 separately records that authenticated device registration and push-token lifecycle are not established in the inspected baseline.
+- Existing OTP throttling is visible but does not constitute a complete security-event timeline or suspicious-sign-in service.
+
+WP-21 defines:
+- truthful active-session and installation inventory with best-effort metadata;
+- server-authoritative revoke-one, revoke-others and revoke-all semantics;
+- session lifecycle and alternative revocation strategy decision requirements;
+- privacy-minimized security event timeline and suspicious sign-in response;
+- step-up verification and false-positive recovery handoff;
+- secure local credential storage/migration requirements;
+- strict separation of authentication sessions and push endpoints;
+- staff access controls, privacy/retention, UX/accessibility;
+- conceptual data model, proposed APIs, delivery order, verification matrix and S0–S12 gates.
+
+The accepted PHP-first Phase 1 identity direction remains unchanged; PHP JWT is not treated as a Supabase token. No live session inventory, device list, risk engine or revocation capability is claimed.
+
+Documentation-only. No source, schema, user/account/device/session/token/security-event data, auth state, session, push endpoint, preference, support/recovery case, staff role, provider, workflow or production setting was modified. No user/account/device/session/token/security-event data was read. No session was listed or revoked; no notification sent or security setting changed. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
