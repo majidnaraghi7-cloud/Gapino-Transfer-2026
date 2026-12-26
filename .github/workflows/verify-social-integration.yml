@@ -1,0 +1,33 @@
+name: Verify Gapino social integration
+
+on:
+  push:
+    branches:
+      - design/no-ci-completion
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Analyze Dart and Flutter source
+        run: flutter analyze
+
+      - name: Run widget and unit tests
+        run: flutter test
