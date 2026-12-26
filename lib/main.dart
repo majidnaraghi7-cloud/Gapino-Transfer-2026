@@ -3,6 +3,9 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'api_service.dart';
+import 'features/auth_gate.dart';
+import 'supabase_secure_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +17,19 @@ import 'widgets/gapino_visual_background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: const String.fromEnvironment(
+      'SUPABASE_URL',
+      defaultValue: 'https://jibcjtvvzkixdcxzpzkm.supabase.co',
+    ),
+    publishableKey: const String.fromEnvironment(
+      'SUPABASE_PUBLISHABLE_KEY',
+      defaultValue: 'sb_publishable_6U7i_cf8mfrQci5aPQA0Yg_2M2gjU67',
+    ),
+    authOptions: FlutterAuthClientOptions(
+      localStorage: GapinoSecureAuthStorage(),
+    ),
+  );
   final prefs = await SharedPreferences.getInstance();
   final savedTheme = prefs.getString('gapino_theme') ?? 'طلایی';
   GapinoTheme.accent.value = GapinoTheme.choices[savedTheme] ?? gold;
@@ -153,7 +169,7 @@ class GapinoApp extends StatelessWidget {
           ),
         ],
       ),
-      home: const HomePage(),
+      home: const AuthGate(child: HomePage()),
       ),
     );
   }
