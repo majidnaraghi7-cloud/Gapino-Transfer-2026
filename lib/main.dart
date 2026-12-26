@@ -637,10 +637,10 @@ class GameScore {
         throw Exception('game progress was not saved');
       }
       if (current.stageFiveCheckpoint == null && stageFive != null) {
-        await _saveCheckpoint(prefs, gameId, 5, stageFive!);
+        await _saveCheckpoint(prefs, gameId, 5, stageFive);
       }
       if (current.stageTenCheckpoint == null && stageTen != null) {
-        await _saveCheckpoint(prefs, gameId, 10, stageTen!);
+        await _saveCheckpoint(prefs, gameId, 10, stageTen);
       }
     });
     add(points);
