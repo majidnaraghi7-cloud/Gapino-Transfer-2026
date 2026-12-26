@@ -75,6 +75,28 @@ The phrase is a conversational trigger for this coordinated workflow; it is not 
 | APP-07 | Keep background imagery visible across sections with coordinated contrast and no overlap with navigation or interactive elements. | OPEN — design implementation | Validate layouts after final design freeze. |
 | APP-08 | Verify actual Android launcher icon and in-app logo use the approved identity; an in-app logo alone does not satisfy launcher-icon requirement. | OPEN — asset/build-stage verification | Final APK/build is deferred until owner lifts the hold. |
 
+
+### P0 — Client/API security and local data
+| ID | Finding / required correction | Current status | Execution notes |
+|---|---|---|---|
+| APPSEC-01 | Auth token is stored in SharedPreferences. Migrate to Android Keystore-backed secure storage with safe legacy migration and logout/key-invalidation handling. | OPEN — source/dependency change required | See `docs/CLIENT_BACKEND_STATIC_REVIEW.md`; no device verification yet. |
+| APPSEC-02 | Chat outbox and message caches are plaintext JSON in SharedPreferences. Encrypt local message data and define retention/backup policy. | OPEN — design/source change required | Treat queued and cached messages as private content. |
+| APPSEC-03 | Logout clears token/user but leaves outbox and message caches. Define secure per-account deletion or encrypted same-account retention; never replay across accounts. | OPEN — design/source change required | Owner ID check currently prevents cross-account auto-send, but local data remains. |
+| APPSEC-04 | PHP JWT currently carries sub/iat/exp only and has no server-side session identifier/version. Define strict issuer/audience/purpose/expiry profile and revocation/session strategy. | OPEN — security design required | Keep PHP JWT distinct from Supabase Auth JWT. |
+| APPSEC-05 | Phone lookup is rate-limited but does not check profile discoverability/consent. | OPEN — privacy rule required | Define opt-in and anti-enumeration behavior. |
+| APPSEC-06 | PHP conversation creation and message sending do not enforce user block relationships. | OPEN — backend correction required | Align with the block semantics decision and Supabase RLS. |
+
+### P1 — Client integration, product completion, and UX
+| ID | Required correction/review | Current status | Execution notes |
+|---|---|---|---|
+| MSG-01 | Message GET routes return SELECT *. Use explicit response columns/DTOs; keep attachments disabled until Storage authorization is ready. | OPEN — API contract change | Preserve membership/public-room checks and idempotent client_message_id behavior. |
+| SOCIAL-01 | YOU & ME profile, follows, stories and sample discovery data remain local-only; no media upload integration is present in the inspected page. | OPEN — substantial integration | Connect authenticated APIs and private Storage authorization; label sample data clearly until then. |
+| PRODUCT-01 | Ad drafts, moderation tools, notifications, and Gold/purchases are local or disabled; no payment provider is connected. | OPEN — backend integration | Never treat local Gold balance as authoritative value. |
+| NAV-01 | Current bottom navigation has five destinations; games are within Discover and Settings/Themes are nested. Reconcile with the six-primary-section requirement. | OPEN — information architecture decision | Confirm final section order before redesign freeze. |
+| GAME-01 | Each authored game bank contains 80 questions (8 per stage across 10 stages); endless generator difficulty clamps after 25 additional levels. | OPEN — game design/code review | Extend or intentionally tier difficulty; test generated questions only after hold is lifted. |
+| VISUAL-01 | Global light wash and page particle layer can both paint multiple blurred glows. | OPEN — performance verification | Profile low/mid-range Android after build/test hold is lifted; preserve reduced-motion support. |
+| ASSET-01 | Verify all pubspec-declared asset paths and launcher icon source against the complete assets tree. | OPEN — asset inventory | Root directory listing does not prove nested asset existence. |
+
 ## Dependency-ordered final execution sequence
 1. Refresh repository and branch; inventory all source, migration, config, and design files.
 2. Complete remaining read-only Supabase RLS/storage/content reviews and privilege/function inventory.
@@ -105,6 +127,7 @@ The phrase is a conversational trigger for this coordinated workflow; it is not 
 - `docs/ACCOUNT_SESSION_LIFECYCLE_AND_REVOCATION.md`
 - `docs/STORAGE_INTEGRATION.md`
 - `docs/PROJECT_COMPLETION_INVENTORY.md`
+- `docs/CLIENT_BACKEND_STATIC_REVIEW.md`
 
 ## Status semantics
 - OPEN: identified, not yet corrected/closed.
