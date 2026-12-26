@@ -428,6 +428,38 @@ class ApiService {
     } finally { _flushingOutbox = false; }
   }
 
+  Future<Map<String, dynamic>> updateModerationReportStatus({
+    required String reportId,
+    required String status,
+  }) async {
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    if (requestToken == null || requestOwner == null || !_sessionValidated) {
+      throw Exception('برای رسیدگی، نشست معتبر مدیر لازم است.');
+    }
+    if (currentUser?['is_admin'] != true) {
+      throw Exception('این عملیات فقط برای مدیران مجاز است.');
+    }
+    if (!const {'reviewing', 'resolved', 'dismissed'}.contains(status)) {
+      throw Exception('وضعیت انتخاب‌شده معتبر نیست.');
+    }
+    final result = await _request(
+      'PATCH',
+      '/v1/admin/reports/status',
+      auth: true,
+      authToken: requestToken,
+      data: {'report_id': reportId, 'status': status},
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام ثبت نتیجهٔ رسیدگی تغییر کرده است.');
+    }
+    final report = result['report'];
+    if (report is! Map) {
+      throw Exception('پاسخ سرور برای تغییر وضعیت گزارش معتبر نیست.');
+    }
+    return Map<String, dynamic>.from(report);
+  }
+
   Future<List<Map<String, dynamic>>> fetchModerationReports({
     String status = 'open',
     int limit = 50,
