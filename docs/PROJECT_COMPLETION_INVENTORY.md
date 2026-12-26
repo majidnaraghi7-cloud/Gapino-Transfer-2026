@@ -1198,3 +1198,15 @@ Documentation-only. No source, schema, user/profile/contact/message/export/conse
 - Defines J0–J6 operational gates, environment separation, provider verification, cost/capacity inputs and required runbooks.
 - No provider, vendor, budget, production environment or capacity is assumed; no gate is marked passed.
 - Docs-only. No account, purchase, DNS/TLS, secret, provider, database, workflow, deployment, test, build or store action performed.
+
+
+## WP-27 — Cross-domain API consistency and integration standard
+
+- Document: `docs/WP27_CROSS_DOMAIN_API_CONSISTENCY_AND_INTEGRATION_STANDARD.md`
+- Document creation commit: `513509a99325986cdbacd0a4b2bba547324322af`
+- Defines common target conventions for response envelopes, stable error codes, authorization, idempotency, concurrency, pagination, ordering, versioning and backward compatibility.
+- Establishes domain invariants for Messaging, Profile/Social, Groups, Media, Gold/Commerce, Games, Notifications, Support/Moderation and Privacy.
+- Defines proposed Flutter transport/repository boundaries and integration order.
+- Explicitly marks all target contracts as specifications, not live endpoint claims; owner/data-store decisions remain open where previously unresolved.
+- Docs-only. No source, dependency, schema, database, user data, token, secret, provider, workflow or production setting changed.
+- No tests, analysis, runtime, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB, deployment or store submission.
