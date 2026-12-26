@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/mind_arena.dart';
 import 'features/you_and_me_page.dart';
+import 'features/real_room_page.dart';
 import 'widgets/gapino_visual_background.dart';
 
 Future<void> main() async {
@@ -2738,11 +2739,16 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            onTap: () => _showManagementNotice(
-              context,
-              room['title']?.toString() ?? 'اتاق عمومی',
-              'این اتاق از سرور دریافت شده است؛ نمایش و ارسال پیام‌های اتاق در رابط کاربری هنوز تکمیل نشده است.',
-            ),
+            onTap: () {
+              final roomId = room['id']?.toString().trim() ?? '';
+              if (roomId.isEmpty) return;
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => RealRoomPage(
+                  roomId: roomId,
+                  roomTitle: room['title']?.toString() ?? 'اتاق عمومی',
+                ),
+              ));
+            },
           ))),
           const PremiumCard(child: Text(
             'این فهرست از API سرور دریافت می‌شود. ایجاد گروه، عضویت، نقش‌ها و گفت‌وگوی زنده هنوز فعال نشده‌اند.',
