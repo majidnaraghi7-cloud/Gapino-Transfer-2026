@@ -48,6 +48,15 @@ Status: planning document only. This file does not apply database changes, deplo
 - Keep attachments disabled until upload authorization, scanning, retention, deletion, and access control are complete.
 - Do not accept arbitrary public attachment URLs from clients.
 
+## Public room rollout status
+
+- Authenticated users can create a public room from the app UI.
+- The creation API validates title/description lengths and limits each account to five new public rooms per rolling 24-hour period, using a transaction-scoped account lock.
+- Room discovery and text messaging use the existing rooms/messages tables.
+- Rooms are currently public; there is no per-room membership, invite, moderator role, owner transfer, or private-room access model.
+- Do not describe this as full group management until a reviewed room-membership and role model is approved and deployed.
+- A future migration should define room_members, role constraints, invite flows, owner succession, moderation actions, and server-side authorization for every room read/write.
+
 ## API and service work still required
 - Authenticated conversation list and pagination are implemented in source; deployment and integration verification remain pending.
 - Public room chat UI now calls the room message API; room membership, roles, and moderation controls remain incomplete.
