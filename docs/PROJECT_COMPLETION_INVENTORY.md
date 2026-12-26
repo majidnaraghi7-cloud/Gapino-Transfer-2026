@@ -329,3 +329,12 @@ Added `docs/LIVE_DML_GRANT_RLS_POLICY_ALIGNMENT_AUDIT.md`. A read-only compariso
 ## Live RPC and Gold transaction path review — 2026-12-26
 
 Added `docs/LIVE_RPC_AUTH_AND_GOLD_PATH_REVIEW.md` after read-only inspection of live public RPC wrappers and private implementations. The public reward and purchase wrappers are SECURITY INVOKER and delegate to schema-qualified private functions; private implementations are SECURITY DEFINER with restricted search paths and derive the actor through schema-qualified `auth.uid()`. The earlier concern that `auth.uid()` would fail because `auth` is absent from `search_path` was incorrect and has been withdrawn in `docs/SUPABASE_TRIGGER_FUNCTION_STATIC_REVIEW.md`. The Gold credit and purchase idempotency race remains: key lookup occurs before the wallet lock without a post-lock re-check. The new review documents replay semantics and same-key/different-payload decisions required before implementation. No RPC was invoked and no database change, migration, test, app execution, analysis, workflow or APK build occurred. The no-write/no-test/no-build hold remains active; progress percentages remain omitted.
+
+
+## Final execution blueprint — 2026-12-26
+
+Added the governing execution plan `docs/GAPINO_FINAL_EXECUTION_BLUEPRINT.md`. It consolidates the product definition, non-negotiable execution hold, architecture decisions, dependency order, work packages P0–P5, acceptance criteria, rollback expectations, owner decisions, approval gates and release definition.
+
+The planned sequence is: close read-only audits; establish identity/session trust; implement privacy/profile/block enforcement; complete messaging/media/offline synchronization; implement groups/channels/moderation; harden Gold/rewards/purchases/payments/advertising; finish game/UX/performance work; then conduct separately authorized QA, operations and controlled release.
+
+This is a planning artifact only. It does not authorize tests, app/service execution, PHP/Composer commands, database writes or migrations, workflow runs, APK/AAB builds, deployment or changes to `main`. The existing hold and the rule against percentage progress reporting remain in force.
