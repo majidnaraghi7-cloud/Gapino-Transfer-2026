@@ -632,3 +632,14 @@ The blueprint defines staff identity and capability-based RBAC; scoped user/acco
 It records current static evidence accurately: a basic reports table exists but no complete report/moderation API was established in the inspected route dispatcher; `is_admin` is not a full staff authorization model; the management UI identifies moderation and management controls as inactive; platform suspension differs from user-to-user blocking; backend production operation is not established. The document explicitly does not activate or imply working administration tools.
 
 Design-only. No source, dependency, database object/data, RPC, RLS/policy, grant, function, trigger, Storage bucket, Auth identity, staff account/role, support ticket, report, moderation action, campaign, financial adjustment, secret, workflow dispatch, test, Flutter analysis, app execution, PHP/Composer command, build or deployment was changed or run. Main remains untouched. No percentage estimate is reported.
+
+
+## Complete UX states, accessibility, RTL and visual consistency blueprint — 2026-12-26
+
+Added `docs/COMPLETE_UX_STATES_ACCESSIBILITY_RTL_AND_VISUAL_CONSISTENCY_BLUEPRINT.md`.
+
+The document specifies a reusable state model for initial loading, empty, offline, queued, stale, error, forbidden/unavailable and confirmed-success states; shared visual tokens and component contracts; Persian typography and mixed-direction text; RTL and responsive layouts; screen-reader/focus/touch accessibility; system and in-app reduced motion; background/contrast and animation ownership; privacy-safe notification presentation; and a page-by-page matrix spanning Home, Games, Gold, Profile, Settings, Themes, Messaging, YOU & ME, groups, stories/calls, support, reports, management, marketplace, wallet and notifications.
+
+It explicitly preserves the approved navigation positions of Messaging and YOU & ME, distinguishes local/sample/queued content from server-confirmed data, and forbids false success claims for messages, payments, rewards and moderation. The existing visual static review remains the evidence source for duplicated ambient-light rendering and the absence of measured runtime performance data.
+
+Design-only. No source, asset, dependency, navigation, backend, database, Auth, RLS, Storage, provider, configuration or workflow was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, performance profiling or deployment was run. Main remains untouched; the execution hold remains active.
