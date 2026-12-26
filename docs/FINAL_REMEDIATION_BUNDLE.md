@@ -195,3 +195,15 @@ GameScore.add increments played per award call. The exposed KnowledgePage calls 
 CodeBreaker, MindMatrix and WordForge classes remain in lib/main.dart. No constructor/call site for these classes was found in the inspected file; their current route reachability is not established. KnowledgePage is reachable and also awards via GameScore.add. Confirm scope before removal or re-exposure.
 
 Detailed evidence: docs/GAME_SCORE_SEMANTICS_AND_LEGACY_ROUTES_REVIEW.md.
+## Achievement and checkpoint persistence review
+
+### CHECKPOINT-01 — Silent partial checkpoint writes
+`_saveCheckpoint()` ignores the boolean results of seven SharedPreferences `setInt()` calls. Its caller awaits the helper but does not inspect a status; `_readCheckpoint()` treats a present `_played` key as a complete checkpoint and defaults missing fields to zero. A partial write can therefore be surfaced as a valid-looking incomplete snapshot without raising the save warning. Check every result and use a serialized record or final completion marker.
+
+### CHECKPOINT-02 — Milestone snapshots
+Stage-five and stage-ten snapshots are captured once at 10 and 35 completed rounds respectively, matching `_gameMilestones`, and are not overwritten. No threshold defect was established.
+
+### ACH-01 / ACH-02 — Achievement state
+Achievement IDs are recalculated from persisted aggregate metrics on load and save; game-specific streak badges use each game's maximum streak. No confirmed unlock-persistence defect was found in the inspected path.
+
+Detailed evidence: docs/GAME_ACHIEVEMENTS_CHECKPOINTS_AND_PERSISTENCE_REVIEW.md.
