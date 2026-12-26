@@ -435,11 +435,21 @@ class ApiService {
       final queue = await _readQueue();
       final remaining = <Map<String, dynamic>>[];
       final processedIds = <String>{};
+      String identity(Map<String, dynamic> item) =>
+          (item['owner_id']?.toString() ?? '') +
+          '::' +
+          (item['client_message_id']?.toString() ?? '');
+
       for (var i = 0; i < queue.length; i++) {
         final item = queue[i];
         if (item['owner_id']?.toString() != flushOwner) {
           remaining.add(item);
           continue;
+        }
+        // Never continue processing one account's queue after a session switch.
+        if (_ownerId != flushOwner) {
+          remaining.addAll(queue.skip(i));
+          break;
         }
         final kind = item['kind']?.toString() ?? '';
         final destination = item['destination_id']?.toString() ?? '';
@@ -454,6 +464,10 @@ class ApiService {
           final conversationId = kind == 'room'
               ? await _groupConversationId(destination)
               : destination;
+          if (_ownerId != flushOwner) {
+            remaining.addAll(queue.skip(i));
+            break;
+          }
           await _client.from('messages').upsert({
             'conversation_id': conversationId,
             'sender_id': flushOwner,
@@ -461,23 +475,24 @@ class ApiService {
             'message_type': 'text',
             'client_message_id': clientId,
           }, onConflict: 'sender_id,client_message_id', ignoreDuplicates: true);
-          processedIds.add(clientId);
+          // The upsert is confirmed. Remove only this owner's exact queue item,
+          // even if the session changed immediately after the server committed it.
+          processedIds.add(identity(item));
         } catch (_) {
+          // A transport error can be an uncertain commit; keep the item so the
+          // server-enforced idempotency key can safely reconcile it on retry.
           remaining.addAll(queue.skip(i));
           break;
         }
       }
       await _withOutboxWriteLock(() async {
         final latest = await _readQueue();
-        final remainingIds = remaining
-            .map((item) => item['client_message_id']?.toString())
-            .whereType<String>()
-            .toSet();
+        final remainingIds = remaining.map(identity).toSet();
         final merged = <Map<String, dynamic>>[
           ...remaining,
           ...latest.where((item) {
-            final id = item['client_message_id']?.toString();
-            return id == null ||
+            final id = identity(item);
+            return id == '::' ||
                 (!processedIds.contains(id) && !remainingIds.contains(id));
           }),
         ];
