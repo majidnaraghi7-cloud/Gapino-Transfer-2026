@@ -122,6 +122,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       final incomingRequests = await api.fetchIncomingFollowRequests();
       final stories = await api.fetchStories();
       final ownId = remote['id']?.toString() ?? '';
+      if (!mounted) return;
       if (ownId.isNotEmpty) await _subscribeSocialRealtime(ownId);
       final ownStories = stories
           .where((story) => story['author_id']?.toString() == ownId)
