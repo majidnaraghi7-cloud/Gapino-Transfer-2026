@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
   ApiService._();
   static final ApiService instance = ApiService._();
   static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: '');
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+  static const String _secureTokenKey = 'gapino_auth_token';
   String? _token;
   Map<String, dynamic>? currentUser;
   bool _sessionValidated = false;
@@ -19,9 +22,33 @@ class ApiService {
   }
   bool get isLoggedIn => _token != null && _token!.isNotEmpty;
 
+  Future<String?> _readAndMigrateToken(SharedPreferences prefs) async {
+    final secureToken = (await _secureStorage.read(key: _secureTokenKey))?.trim();
+    if (secureToken != null && secureToken.isNotEmpty) {
+      // Remove the old plaintext copy only after secure storage has returned a value.
+      if (prefs.containsKey('gapino_token')) await prefs.remove('gapino_token');
+      return secureToken;
+    }
+    final legacyToken = prefs.getString('gapino_token')?.trim();
+    if (legacyToken == null || legacyToken.isEmpty) return null;
+    await _secureStorage.write(key: _secureTokenKey, value: legacyToken);
+    final migratedToken = (await _secureStorage.read(key: _secureTokenKey))?.trim();
+    if (migratedToken != legacyToken) {
+      throw Exception('مهاجرت نشست به فضای ذخیره‌سازی امن تأیید نشد.');
+    }
+    // Preserve the legacy value until the encrypted copy is read back successfully.
+    await prefs.remove('gapino_token');
+    return migratedToken;
+  }
+
+  Future<void> _clearPersistedSession(SharedPreferences prefs) async {
+    await _secureStorage.delete(key: _secureTokenKey);
+    await prefs.remove('gapino_token');
+    await prefs.remove('gapino_user');
+  }
+
   Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('gapino_token')?.trim();
     final raw = prefs.getString('gapino_user');
     Map<String, dynamic>? user;
     try {
@@ -32,8 +59,25 @@ class ApiService {
     } catch (_) {
       user = null;
     }
-    if (token == null || token.isEmpty || user == null || user['id'] == null) {
-      await prefs.remove('gapino_token');
+    if (user == null || user['id'] == null) {
+      await _clearPersistedSession(prefs);
+      _token = null;
+      currentUser = null;
+      _sessionValidated = false;
+      return;
+    }
+    String? token;
+    try {
+      token = await _readAndMigrateToken(prefs);
+    } catch (_) {
+      // Fail closed: retain the local profile/cache, but never authenticate with
+      // the plaintext legacy token when secure storage is unavailable.
+      _token = null;
+      currentUser = user;
+      _sessionValidated = false;
+      return;
+    }
+    if (token == null || token.isEmpty) {
       await prefs.remove('gapino_user');
       _token = null;
       currentUser = null;
@@ -131,10 +175,21 @@ class ApiService {
     }
     final user = Map<String, dynamic>.from(userData);
     final prefs = await SharedPreferences.getInstance();
-    final tokenSaved = await prefs.setString('gapino_token', token);
-    final userSaved = await prefs.setString('gapino_user', jsonEncode(user));
-    if (!tokenSaved || !userSaved) {
+    try {
+      await _secureStorage.write(key: _secureTokenKey, value: token);
+      final storedToken = (await _secureStorage.read(key: _secureTokenKey))?.trim();
+      if (storedToken != token) {
+        throw Exception('تأیید ذخیره‌سازی امن نشست ناموفق بود.');
+      }
+      final userSaved = await prefs.setString('gapino_user', jsonEncode(user));
+      if (!userSaved) {
+        throw Exception('ذخیرهٔ اطلاعات حساب انجام نشد.');
+      }
+      // Remove any legacy plaintext token only after the secure token and user
+      // snapshot have both been persisted successfully.
       await prefs.remove('gapino_token');
+    } catch (_) {
+      await _secureStorage.delete(key: _secureTokenKey);
       await prefs.remove('gapino_user');
       throw Exception('ذخیرهٔ امن نشست انجام نشد؛ دوباره تلاش کنید.');
     }
@@ -147,7 +202,7 @@ class ApiService {
   Future<void> logout() async {
     _token = null; currentUser = null; _sessionValidated = false;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('gapino_token'); await prefs.remove('gapino_user');
+    await _clearPersistedSession(prefs);
   }
 
   Future<List<Map<String, dynamic>>> rooms() async {
