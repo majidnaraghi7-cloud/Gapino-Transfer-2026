@@ -153,3 +153,7 @@ Endless question difficulty clamps its scaling input to 25 additional levels (ar
 Current bottom navigation is Home, Messaging, Discover, Gold, Profile; Games is nested under Discover and Settings/Themes are nested. Resolve the six-section IA requirement before navigation changes. Status: OPEN — owner decision required.
 
 Detailed evidence and remediation sequence: `docs/GAMES_GOLD_PROGRESS_STATIC_REVIEW.md`.
+
+
+### QBANK-01 — Authored question bank structural audit
+A source-level structural parse of `lib/games/mind_arena.dart` found 80 authored questions in each bank, eight per stage across stages 1–10; all 160 declarations parsed, with no duplicate prompts within either bank, invalid answer indices, non-four-option entries, or duplicate options detected. This does not certify answer correctness, explanation quality, ambiguity, or difficulty; independent editorial review remains OPEN. Endless generated questions are a separate review item. See `docs/GAME_QUESTION_BANK_STATIC_AUDIT.md`.
