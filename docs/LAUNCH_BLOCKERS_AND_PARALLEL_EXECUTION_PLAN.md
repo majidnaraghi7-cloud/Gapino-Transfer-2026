@@ -2,6 +2,18 @@
 
 Status: active planning baseline; source/documentation work only. This plan does not authorize database changes, provider activation, deployment, tests, app execution, or release builds.
 
+## Live-state and branch-status correction — 2026-12-27
+
+This dated correction supersedes older snapshots below wherever they conflict:
+
+- The active Flutter client now uses Supabase Auth and Supabase-backed social/profile/conversation/group/story/follow/block/report/notification paths in the inspected source. PHP authentication remains a separate trust domain; the earlier PHP-first statements are historical, not the current Flutter sign-in path.
+- The connected Supabase project currently reports 26 remote migration-history records, not seven. The exact SQL bodies are not all mirrored and verified in the repository; the remote inventory is therefore not a replayable migration set.
+- The current project issue inventory at warning severity reports one warning: **Leaked Password Protection Disabled**. Security, performance and health check categories report complete. This does not establish that the overall application is secure or launch-ready; password protection relevance depends on the enabled/planned Auth methods.
+- The custom `private.gold_plan_price_history` table has RLS disabled, but the prior privilege audit found no direct anon/authenticated SELECT or DML grants. This remains a defense-in-depth review item; no RLS change has been applied.
+- The active review change is PR #8 on `fix/gapino-update-story-duplicate-2026-12-27`, targeting `design/no-ci-completion`. It is draft and unmerged. Do not treat the PR branch as the authoritative baseline.
+- The source review has identified and corrected profile/session cache and older-message pagination defects on that review branch. Image sending still has no offline retry queue; the shared text outbox remains a separate implementation concern.
+- No tests, Flutter analysis, app execution, PHP/Composer commands, CI workflows, live SQL changes, provider activation, deployment or APK/AAB builds have been performed under the current hold.
+
 ## Executive release assessment
 
 Gapino has useful source-level foundations (authenticated sessions, profile sync, private conversation list and paginated messages, public-room text chat, report pathways, and an owner-bound offline outbox). It is not launch-ready. Source presence is not evidence of deployment, provider configuration, operational readiness, or successful production verification.
