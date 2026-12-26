@@ -599,3 +599,14 @@ Added `docs/PROFILE_PRIVACY_SOCIAL_GRAPH_AND_DISCOVERY_IMPLEMENTATION_BLUEPRINT.
 The blueprint unifies profile DTO separation, field-level audience rules, privacy settings, follow-request transitions, block precedence, Persian/Arabic search normalization, phone/contact consent, anti-enumeration, transparent feed modes, API proposals, Flutter migration boundaries, account-scoped cache/offline behavior, dependencies, owner decisions, risks and acceptance criteria. It explicitly preserves existing Messaging and YOU & ME navigation placement and does not treat local samples as live social data.
 
 Design-only. No source, API, database, migration, RLS/policy, grant, account, profile, relationship, block, contact, provider, test, execution, Flutter analysis, PHP/Composer command, workflow dispatch, build or deployment was changed or run. The existing no-test/no-execution/no-build/no-database-write hold remains active; main remains untouched. No percentage estimate is reported.
+
+
+## Messaging, groups, notifications and realtime integration blueprint — 2026-12-26
+
+Added `docs/MESSAGING_GROUPS_NOTIFICATIONS_AND_REALTIME_INTEGRATION_BLUEPRINT.md` after reconciling the existing messaging/offline, groups/channels, notification/realtime, moderation/blocking, profile/privacy, session lifecycle, media and PHP/Supabase/Flutter ownership contracts.
+
+The blueprint records current repository evidence separately from target capabilities; defines PHP-first phase ownership without prematurely deciding permanent canonical identity; unifies authorization and block precedence across messages, memberships, media, push, realtime and deep links; specifies message states and offline outbox behavior; integrates server-backed group/channel lifecycle; defines notification consent layers, device registration and durable fan-out; sets realtime/presence constraints; maps Flutter integration touchpoints; and provides dependency-aware work packages, acceptance scenarios, owner decisions and a risk register.
+
+The approved Messaging and YOU & ME navigation placement is preserved. Proposed routes and capabilities are design targets, not claims of existing implementation. The document explicitly retains the no-test/no-execution/no-build/no-database-write/no-deployment hold.
+
+Design-only. No source, dependency, database object/data, RLS/policy, grant, trigger, function, Storage bucket, Auth/SMS/push/realtime provider, secret, account, device token, workflow dispatch, test, Flutter analysis, app execution, PHP/Composer command, build or deployment was changed or run. Main remains untouched. No percentage estimate is reported.
