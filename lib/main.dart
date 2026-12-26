@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'games/mind_arena.dart';
 import 'features/you_and_me_page.dart';
 import 'features/real_room_page.dart';
+import 'features/real_conversation_page.dart';
 import 'widgets/gapino_visual_background.dart';
 
 Future<void> main() async {
@@ -2480,12 +2481,39 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
   final _rooms = <Map<String, dynamic>>[];
   bool _roomsLoading = false;
   bool _roomsLoadFailed = false;
+  final _conversations = <Map<String, dynamic>>[];
+  bool _conversationsLoading = false;
+  bool _conversationsLoadFailed = false;
 
   @override
   void initState() {
     super.initState();
     _loadMessages();
     _loadRooms();
+    _loadConversations();
+  }
+
+  Future<void> _loadConversations() async {
+    if (!mounted) return;
+    setState(() {
+      _conversationsLoading = true;
+      _conversationsLoadFailed = false;
+    });
+    try {
+      final loaded = await ApiService.instance.conversations();
+      if (!mounted) return;
+      setState(() {
+        _conversations..clear()..addAll(loaded);
+        _conversationsLoading = false;
+        _conversationsLoadFailed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _conversationsLoading = false;
+        _conversationsLoadFailed = true;
+      });
+    }
   }
 
   Future<void> _loadRooms() async {
@@ -2807,6 +2835,70 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
               ]),
             ],
           )),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: PremiumCard(
+            child: SizedBox(
+              height: 205,
+              child: Column(children: [
+                Row(children: [
+                  const Expanded(child: Text('گفت‌وگوهای خصوصی واقعی',
+                    style: TextStyle(color: gold, fontWeight: FontWeight.bold))),
+                  IconButton(
+                    tooltip: 'به‌روزرسانی گفت‌وگوها',
+                    onPressed: _conversationsLoading ? null : _loadConversations,
+                    icon: const Icon(Icons.refresh, color: gold, size: 19),
+                  ),
+                ]),
+                Expanded(child: _conversationsLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _conversationsLoadFailed
+                        ? Center(child: TextButton.icon(
+                            onPressed: _loadConversations,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('دریافت گفت‌وگوها ناموفق بود؛ تلاش دوباره'),
+                          ))
+                        : _conversations.isEmpty
+                            ? const Center(child: Text(
+                                'هنوز گفت‌وگوی خصوصی سروری ندارید. از بخش مخاطبان، گفت‌وگوی تازه‌ای آغاز کنید.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.white54, fontSize: 11),
+                              ))
+                            : ListView.builder(
+                                itemCount: _conversations.length,
+                                itemBuilder: (context, index) {
+                                  final item = _conversations[index];
+                                  final conversationId = item['id']?.toString() ?? '';
+                                  final peerName = item['peer_name']?.toString().trim();
+                                  final name = (peerName == null || peerName.isEmpty)
+                                      ? 'کاربر گپینو' : peerName;
+                                  final lastMessage = item['last_message']?.toString().trim() ?? '';
+                                  return ListTile(
+                                    dense: true,
+                                    leading: const CircleAvatar(
+                                      radius: 17,
+                                      child: Icon(Icons.person_outline, size: 18),
+                                    ),
+                                    title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    subtitle: Text(
+                                      lastMessage.isEmpty ? 'گفت‌وگوی خصوصی' : lastMessage,
+                                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    ),
+                                    onTap: conversationId.isEmpty ? null : () {
+                                      Navigator.of(context).push(MaterialPageRoute(
+                                        builder: (_) => RealConversationPage(
+                                          conversationId: conversationId,
+                                          peerName: name,
+                                        ),
+                                      ));
+                                    },
+                                  );
+                                },
+                              )),
+              ]),
+            ),
+          ),
         ),
         Expanded(child: ListView(
           padding: const EdgeInsets.all(12),
