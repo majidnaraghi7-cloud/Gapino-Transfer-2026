@@ -72,8 +72,8 @@ jobs:
 
           source = gradle_file.read_text()
           patterns = [
-              (r"minSdk\\s*=\\s*flutter\\.minSdkVersion", "minSdk = 23"),
-              (r"minSdkVersion\\s+flutter\\.minSdkVersion", "minSdkVersion 23"),
+              (r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23"),
+              (r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23"),
           ]
           for pattern, replacement in patterns:
               updated, count = re.subn(pattern, replacement, source, count=1)
