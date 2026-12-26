@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'features/auth_gate.dart';
+import 'features/notifications_page.dart';
 import 'supabase_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
@@ -713,11 +714,21 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
         backgroundColor: panel.withValues(alpha: .92),
-        actions: [Builder(builder: (context) => IconButton(
-          tooltip: 'منوی بیشتر',
-          icon: const Icon(Icons.menu_rounded, color: gold),
-          onPressed: () => Scaffold.of(context).openEndDrawer(),
-        ))],
+        actions: [
+          IconButton(
+            tooltip: 'اعلان‌ها',
+            icon: const Icon(Icons.notifications_none_rounded, color: gold),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificationsPage()),
+            ),
+          ),
+          Builder(builder: (context) => IconButton(
+            tooltip: 'منوی بیشتر',
+            icon: const Icon(Icons.menu_rounded, color: gold),
+            onPressed: () => Scaffold.of(context).openEndDrawer(),
+          )),
+        ],
       ),
       endDrawer: Drawer(
         backgroundColor: const Color(0xFF171316),
