@@ -580,75 +580,79 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
     ],
   );
 
-  Widget _story(String label, Color color, {bool add = false, bool disabled = false}) => SizedBox(
-    width: 72,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: _savingStoryChanges || disabled ? null : () {
-        if (add) {
-          _createLocalStory();
-          return;
-        }
-        showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            backgroundColor: const Color(0xFF21191E),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
-              side: BorderSide(color: _gold.withValues(alpha: .45))),
-            title: Text(add ? _myDisplayName : label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: _gold, fontWeight: FontWeight.bold)),
-            content: Container(
-              height: 260,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [color.withValues(alpha: .65), const Color(0xFF171316)]),
-              ),
-              child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(add ? Icons.add_a_photo_outlined : Icons.auto_awesome,
-                  color: Colors.white, size: 42),
-                const SizedBox(height: 12),
-                Text(add ? 'ایجاد استوری' : 'پیش‌نمایش استوری',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                if (!add && _localStories.contains(label))
-                  Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Text(label,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.6))),
-                const Padding(padding: EdgeInsets.symmetric(horizontal: 18),
-                  child: Text('نمایش و انتشار استوری پس از اتصال سرویس اجتماعی فعال می‌شود. ارسال و انتشار فیلم در گپینو غیرفعال است.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.6))),
-              ])),
+  Widget _story(String label, Color color, {bool add = false, bool disabled = false}) {
+    final matches = _remoteStories
+        .where((item) => item['author_name']?.toString() == label)
+        .toList(growable: false);
+    final story = matches.isEmpty ? null : matches.first;
+    final ownId = ApiService.instance.currentUser?['id']?.toString() ?? '';
+    final isOwnStory = story != null &&
+        story['author_id']?.toString() == ownId;
+    return SizedBox(
+      width: 76,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: _savingStoryChanges || disabled
+            ? null
+            : () {
+                if (add) {
+                  _createLocalStory();
+                  return;
+                }
+                if (story == null) return;
+                showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    backgroundColor: const Color(0xFF21191E),
+                    title: Text(label, style: const TextStyle(color: _gold)),
+                    content: SingleChildScrollView(
+                      child: Text(
+                        story['body']?.toString() ?? '',
+                        style: const TextStyle(color: Colors.white, height: 1.7),
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('بستن'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+        onLongPress: isOwnStory
+            ? () => _editOrDeleteLocalStory(story['body'].toString())
+            : null,
+        child: Column(children: [
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: color, width: 2.2),
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('بستن'))],
+            child: CircleAvatar(
+              radius: 25,
+              backgroundColor: color.withValues(alpha: .22),
+              child: Icon(
+                add ? Icons.add : Icons.auto_awesome,
+                color: add ? _gold : Colors.white,
+                size: 25,
+              ),
+            ),
           ),
-        );
-      },
-      onLongPress: !_savingStoryChanges && !add && _localStories.contains(label)
-          ? () => _editOrDeleteLocalStory(label)
-          : null,
-      child: Column(children: [
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: color, width: 2.2)),
-          child: CircleAvatar(
-            radius: 25,
-            backgroundColor: color.withValues(alpha: .22),
-            child: Icon(add ? Icons.add : Icons.person, color: add ? _gold : Colors.white, size: 25),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 10, color: Colors.white70),
           ),
-        ),
-        const SizedBox(height: 5),
-        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10, color: Colors.white70)),
-      ]),
-    ),
-  );
+        ]),
+      ),
+    );
+  }
 
   Widget _personCard(_SocialPerson person, {required bool channel}) {
-    final followed = _following.contains(person.handle);
     return Container(
       margin: const EdgeInsets.only(bottom: 11),
       padding: const EdgeInsets.all(13),
@@ -659,46 +663,25 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         boxShadow: [BoxShadow(color: _red.withValues(alpha: .12), blurRadius: 16)],
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CircleAvatar(radius: 27, backgroundColor: person.color.withValues(alpha: .25),
-          child: Icon(person.icon, color: person.color, size: 28)),
+        CircleAvatar(
+          radius: 27,
+          backgroundColor: person.color.withValues(alpha: .25),
+          child: Icon(person.icon, color: person.color, size: 28),
+        ),
         const SizedBox(width: 11),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(person.name, style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 14)),
+          Text(person.name,
+            style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 14)),
           Text(person.handle, textDirection: TextDirection.ltr,
             style: const TextStyle(color: _gold, fontSize: 10)),
           const SizedBox(height: 5),
-          Text(person.bio, style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5)),
+          Text(person.bio,
+            style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5)),
           const SizedBox(height: 8),
-          Row(children: [
-            const Icon(Icons.people_alt_outlined, color: _gold, size: 14),
-            const SizedBox(width: 4),
-            Text('نمونه: ${person.followers} دنبال‌کننده', style: const TextStyle(color: Colors.white60, fontSize: 10)),
-            const SizedBox(width: 10),
-            const Icon(Icons.person_add_alt_1, color: _gold, size: 13),
-            const SizedBox(width: 3),
-            Text('نمونه: ${person.following} دنبال‌شونده', style: const TextStyle(color: Colors.white60, fontSize: 10)),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: followed ? Colors.white70 : _gold,
-                side: BorderSide(color: followed ? Colors.white24 : _gold),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                visualDensity: VisualDensity.compact,
-              ),
-              onPressed: _savingFollowChanges ? null : () => _toggleFollow(person.handle),
-              child: Text(_savingFollowChanges ? 'در حال ذخیره…' : (followed ? 'دنبال‌شده' : 'دنبال‌کردن')),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.photo_library_outlined, color: Colors.white30, size: 16),
-            const SizedBox(width: 4),
-            const Text('انتشار عکس غیرفعال', style: TextStyle(color: Colors.white38, fontSize: 10)),
-            const SizedBox(width: 9),
-            const Icon(Icons.videocam_off_outlined, color: Colors.white30, size: 16),
-            const SizedBox(width: 4),
-            const Text('ارسال فیلم ممنوع', style: TextStyle(color: Colors.white38, fontSize: 10)),
-          ]),
+          const Text(
+            'نمونهٔ نمایشی؛ این کارت حساب واقعی نیست و امکان دنبال‌کردن یا پیام‌دادن ندارد.',
+            style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.5),
+          ),
         ])),
       ]),
     );
@@ -756,8 +739,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               const SizedBox(height: 3),
               Text(
                 _profileLoadedFromServer
-                    ? 'نام و معرفی از حساب آنلاین • استوری و دنبال‌کردن محلی'
-                    : 'نسخهٔ ذخیره‌شدهٔ پروفایل • همگام‌سازی آنلاین تأیید نشده',
+                    ? 'پروفایل، استوری و دنبال‌کردن از حساب آنلاین'
+                    : 'همگام‌سازی آنلاین پروفایل تأیید نشده',
                 style: const TextStyle(color: Colors.white38, fontSize: 9),
               ),
             ])),
@@ -792,8 +775,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             border: Border.all(color: _gold.withValues(alpha: .16)),
           ),
           child: Wrap(spacing: 18, runSpacing: 7, children: [
-            _profileMetric(Icons.people_alt_outlined, '${_following.length}', 'دنبال‌شدهٔ محلی'),
-            _profileMetric(Icons.auto_awesome_outlined, '${_localStories.length}/۳۰', 'استوری ذخیره‌شده روی دستگاه'),
+            _profileMetric(Icons.people_alt_outlined, '${_following.length}', 'دنبال‌شدهٔ آنلاین'),
+            _profileMetric(Icons.auto_awesome_outlined, '${_localStories.length}/۳۰', 'استوری آنلاین'),
           ]),
         ),
         if (_profileLoadFailed)
@@ -825,11 +808,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             border: Border.all(color: _gold.withValues(alpha: .3)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('جست‌وجوی کاربر واقعی و گزارش تخلف',
+            const Text('جست‌وجوی عضو واقعی و گزارش تخلف',
               style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 14)),
             const SizedBox(height: 5),
             const Text(
-              'برای جلوگیری از گزارش اشتباه، فقط حسابی که از سرور با شمارهٔ معتبر پیدا شود قابل گزارش است. کارت‌ها و نام‌های نمونهٔ پایین صفحه قابل گزارش نیستند.',
+              'برای جست‌وجوی عضو واقعی، نام کاربری را وارد کن. کارت‌های نمایشی پایین صفحه حساب واقعی نیستند و قابل گزارش یا دنبال‌کردن نیستند.',
               style: TextStyle(color: Colors.white60, fontSize: 10, height: 1.6),
             ),
             const SizedBox(height: 9),
@@ -844,11 +827,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                       _foundRemoteUser = null;
                     }),
               title: const Text(
-                'می‌دانم این جست‌وجو فقط برای شماره‌ای است که خودم وارد می‌کنم.',
+                'می‌دانم فقط نام کاربری‌ای که وارد می‌کنم برای جست‌وجو به سرور فرستاده می‌شود.',
                 style: TextStyle(color: Colors.white70, fontSize: 11),
               ),
               subtitle: const Text(
-                'مخاطبان تلفن من خوانده یا بارگذاری نمی‌شوند. نتیجه فقط نشان می‌دهد شمارهٔ واردشده به حسابی در گپینو متصل است.',
+                'دفترچه تلفن من خوانده یا بارگذاری نمی‌شود؛ این جست‌وجو فقط بر اساس نام کاربری است.',
                 style: TextStyle(color: Colors.white45, fontSize: 10, height: 1.5),
               ),
               activeColor: _gold,
@@ -857,20 +840,20 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
             Row(children: [
               Expanded(child: TextField(
                 controller: _lookupPhoneController,
-                keyboardType: TextInputType.phone,
+                keyboardType: TextInputType.text,
                 textDirection: TextDirection.ltr,
-                maxLength: 16,
+                maxLength: 24,
                 buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
                 decoration: const InputDecoration(
-                  hintText: 'شمارهٔ تلفن کاربر',
-                  prefixIcon: Icon(Icons.phone_outlined, color: _gold),
+                  hintText: '@نام_کاربری',
+                  prefixIcon: Icon(Icons.person_search_outlined, color: _gold),
                   counterText: '',
                 ),
                 onSubmitted: (_) => _lookupRemoteUser(),
               )),
               const SizedBox(width: 8),
               IconButton.filled(
-                tooltip: 'جست‌وجوی حساب آنلاین',
+                tooltip: 'جست‌وجوی نام کاربری آنلاین',
                 onPressed: (_lookingUpRemoteUser || !_consentToManualLookup) ? null : _lookupRemoteUser,
                 icon: _lookingUpRemoteUser
                     ? const SizedBox(width: 18, height: 18,
@@ -894,10 +877,18 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                         : 'کاربر گپینو',
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                   ),
-                  const Text('شناسهٔ حساب از سرور دریافت شده است',
+                  const Text('پروفایل واقعی از سرور دریافت شده است',
                     style: TextStyle(color: Colors.white54, fontSize: 10)),
                 ])),
                 Wrap(spacing: 6, children: [
+                  OutlinedButton.icon(
+                    onPressed: _savingFollowChanges
+                        ? null
+                        : () => _toggleFollow(_foundRemoteUser!['id'].toString()),
+                    icon: const Icon(Icons.person_add_alt_1, size: 16),
+                    label: Text(_following.contains(_foundRemoteUser!['id'].toString())
+                        ? 'لغو دنبال‌کردن' : 'دنبال‌کردن'),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _openingConversation ? null : _openConversationWithFoundUser,
                     icon: _openingConversation
@@ -921,42 +912,45 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
         ),
         const SizedBox(height: 18),
         Row(children: [
-          const Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
+          const Text('استوری‌های آنلاین',
+            style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
           const SizedBox(width: 7),
           Text(
-            _localStories.length >= 30 ? 'ظرفیت تکمیل • ۳۰/۳۰' : '${_localStories.length}/۳۰ محلی',
-            style: TextStyle(
-              color: _localStories.length >= 30 ? Colors.orangeAccent : Colors.white38,
-              fontSize: 10,
-              fontWeight: _localStories.length >= 30 ? FontWeight.bold : FontWeight.normal,
-            ),
+            '${_remoteStories.length} فعال',
+            style: const TextStyle(color: Colors.white38, fontSize: 10),
           ),
           const Spacer(),
           if (_localStories.isNotEmpty)
             TextButton(
               onPressed: _savingStoryChanges ? null : _clearLocalStories,
               child: Text(
-                _savingStoryChanges ? 'در حال ذخیره…' : 'پاک‌سازی',
-                style: const TextStyle(color: Colors.white60, fontSize: 11),
+                _savingStoryChanges ? 'در حال ذخیره…' : 'حذف استوری‌های من',
+                style: const TextStyle(color: Colors.white60, fontSize: 10),
               ),
-            )
-          else
-            const Text('لحظه‌های تازه', style: TextStyle(color: Colors.white38, fontSize: 10)),
+            ),
         ]),
         const SizedBox(height: 10),
-        SizedBox(height: 86, child: ListView(scrollDirection: Axis.horizontal, children: [
-          _story(
-            _localStories.length >= 30 ? 'ظرفیت تکمیل' : (_myDisplayName == 'عضو گپینو' ? 'استوری من' : _myDisplayName),
-            _gold,
-            add: true,
-            disabled: _localStories.length >= 30,
+        SizedBox(
+          height: 86,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _story('استوری من', _gold, add: true),
+              ..._remoteStories.take(20).map((story) => _story(
+                story['author_name']?.toString() ?? 'عضو گپینو',
+                const Color(0xFFE45C83),
+              )),
+            ],
           ),
-          _story('آوای باران', const Color(0xFFE45C83)),
-          _story('آرمان‌نگر', const Color(0xFF5BA9D1)),
-          _story('ماه‌چهر', const Color(0xFFB28AE8)),
-          _story('باشگاه دانایی', const Color(0xFFD6AD55)),
-          ..._localStories.map((story) => _story(story, _gold)),
-        ])),
+        ),
+        if (_remoteStories.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'هنوز استوری فعالی در دسترس نیست. اولین استوری را منتشر کن.',
+              style: TextStyle(color: Colors.white54, fontSize: 11),
+            ),
+          ),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(12),
@@ -967,11 +961,11 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Expanded(child: Text('فهرست دنبال‌شده‌های من',
+              const Expanded(child: Text('دنبال‌شده‌های حساب آنلاین',
                 style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 14))),
-              Text('${_following.length} مورد محلی',
+              Text('${_followingProfiles.length} عضو',
                 style: const TextStyle(color: Colors.white54, fontSize: 10)),
-              if (_following.isNotEmpty) ...[
+              if (_followingProfiles.isNotEmpty) ...[
                 const SizedBox(width: 4),
                 TextButton(
                   onPressed: _savingFollowChanges ? null : _clearFollowing,
@@ -981,41 +975,48 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                     minimumSize: const Size(0, 32),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text('پاک‌سازی', style: TextStyle(fontSize: 10)),
+                  child: const Text('لغو همه', style: TextStyle(fontSize: 10)),
                 ),
               ],
             ]),
             const SizedBox(height: 7),
-            if (_following.isEmpty)
-              const Text('هنوز کسی را دنبال نکرده‌ای. با انتخاب «دنبال‌کردن» در پیج‌ها یا کانال‌ها، فهرستت اینجا نمایش داده می‌شود.',
-                style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.6))
+            if (_followingProfiles.isEmpty)
+              const Text(
+                'هنوز حساب واقعی‌ای را دنبال نکرده‌ای. با جست‌وجوی نام کاربری، اعضای گپینو را پیدا کن.',
+                style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.6),
+              )
             else
-              ...(_following.toList()..sort()).map((handle) {
-                final matches = [..._people, ..._channels]
-                    .where((person) => person.handle == handle).toList();
-                final person = matches.isEmpty ? null : matches.first;
+              ..._followingProfiles.map((profile) {
+                final id = profile['id']?.toString() ?? '';
+                final handle = profile['username']?.toString() ?? '';
                 return ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
+                  leading: const CircleAvatar(
                     radius: 17,
-                    backgroundColor: (person?.color ?? _gold).withValues(alpha: .2),
-                    child: Icon(person?.icon ?? Icons.person_outline,
-                      size: 17, color: person?.color ?? _gold),
+                    backgroundColor: Color(0x332DAD55),
+                    child: Icon(Icons.person_outline, size: 17, color: _gold),
                   ),
-                  title: Text(person?.name ?? handle,
-                    style: const TextStyle(color: Colors.white, fontSize: 12)),
-                  subtitle: Text(handle, textDirection: TextDirection.ltr,
-                    style: const TextStyle(color: Colors.white38, fontSize: 10)),
+                  title: Text(
+                    profile['display_name']?.toString() ?? 'عضو گپینو',
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                  subtitle: Text(
+                    '@' + handle,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(color: Colors.white38, fontSize: 10),
+                  ),
                   trailing: TextButton(
-                    onPressed: _savingFollowChanges ? null : () => _toggleFollow(handle),
+                    onPressed: _savingFollowChanges ? null : () => _toggleFollow(id),
                     child: const Text('لغو دنبال‌کردن',
                       style: TextStyle(color: Colors.white60, fontSize: 10)),
                   ),
                 );
               }),
-            const Text('این فهرست فقط روی همین دستگاه نگهداری می‌شود.',
-              style: TextStyle(color: Colors.white38, fontSize: 9)),
+            const Text(
+              'این فهرست از رابطه‌های دنبال‌کردن سرور دریافت می‌شود.',
+              style: TextStyle(color: Colors.white38, fontSize: 9),
+            ),
           ]),
         ),
         const SizedBox(height: 12),
@@ -1180,7 +1181,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               color: _showFollowingOnly ? _surface : _gold,
             ),
             label: Text(_showFollowingOnly
-                ? 'دنبال‌شده‌های محلی (${_following.length})'
+                ? 'دنبال‌شده‌های واقعی (${_following.length})'
                 : 'فقط دنبال‌شده‌های محلی (${_following.length})'),
             selectedColor: _gold.withValues(alpha: .22),
             checkmarkColor: _gold,
