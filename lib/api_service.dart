@@ -945,7 +945,7 @@ class ApiService {
 
   Future<void> deleteStory(String storyId) async {
     final row = await _client.from('stories').select('media_path').eq('id', storyId).maybeSingle();
-    final path = row?['media_path']?.toString();
+    final path = row == null ? null : row['media_path']?.toString();
     await _client.from('stories').delete().eq('id', storyId);
     if (path != null && path.isNotEmpty) {
       await _client.storage.from('story-media').remove([path]);
