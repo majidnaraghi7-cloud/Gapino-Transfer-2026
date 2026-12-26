@@ -115,16 +115,26 @@ class ApiService {
     String? username,
   }) async {
     final userId = _ownerId;
-    if (userId == null) throw Exception('برای ویرایش پروفایل ابتدا وارد حساب شوید.');
+    if (userId == null) {
+      throw Exception('برای ویرایش پروفایل ابتدا وارد حساب شوید.');
+    }
     final name = displayName.trim();
     final description = bio.trim();
     final handle = username?.trim().replaceFirst(RegExp(r'^@'), '');
     if (name.isEmpty || name.length > 40 || description.length > 160) {
       throw Exception('نام نمایشی باید ۱ تا ۴۰ و معرفی حداکثر ۱۶۰ نویسه باشد.');
     }
-    if (handle == null || handle.isEmpty || handle.length < 3 || handle.length > 24 ||
-        (
-         !RegExp(r'^[a-zA-Z0-9_]+
+    if (handle == null ||
+        handle.length < 3 ||
+        handle.length > 24 ||
+        !RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(handle)) {
+      throw Exception('نام کاربری باید ۳ تا ۲۴ نویسه و شامل حروف، عدد یا زیرخط باشد.');
+    }
+    final row = await _client.from('profiles').update({
+      'display_name': name,
+      'bio': description,
+      'username': handle.toLowerCase(),
+    }).eq('id', userId).select().single();
     final user = _client.auth.currentUser;
     currentUser = {
       ...Map<String, dynamic>.from(row),
