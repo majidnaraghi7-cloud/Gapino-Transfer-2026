@@ -93,7 +93,7 @@ Per the project owner's instruction, this inventory does not publish percentage-
 2. Complete the PHP/Flutter authentication wire contract and review token persistence; design secure-storage migration without changing runtime code yet.
 3. Preserve the approved newer navigation map and identify every placeholder or local-only feature.
 4. Continue backend/auth design and identify the deployment/provider facts required before implementation.
-5. Reconcile the release-readiness matrix and this estimate after the inventory is complete.
+5. Resolve object taxonomy, privacy defaults, manager capabilities, membership policy and ownership recovery before any social implementation.
 6. Keep tests, execution, PHP/Composer, Flutter analysis, database migrations and APK builds paused until explicit approval.
 
 ## Reporting rule
