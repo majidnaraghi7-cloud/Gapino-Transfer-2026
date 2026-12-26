@@ -491,3 +491,10 @@ Specific source-level blockers recorded include OTP rows remaining after SMS del
 Added docs/OTP_CHALLENGE_DELIVERY_STATE_MACHINE.md. It specifies explicit pending, sent, failed, unknown, consumed, expired and superseded states; prevents verification before confirmed delivery; defines safe handling for provider timeouts/crash windows; and requires atomic rate limiting and deterministic challenge supersession. It records the current source gap: OTP rows are created before provider delivery and verification does not require a confirmed delivery state. It also notes that current phone/IP limits are code constants, not approved product policy.
 
 This remains design-only. No source, schema, migration, provider, secrets, database, tests, app execution, PHP/Composer commands, Flutter analysis, deployment or build was changed or run. The implementation hold remains active and main remains untouched.
+
+
+## Flutter auth screens and session bootstrap contract — 2026-12-26
+
+Added docs/FLUTTER_AUTH_SCREENS_AND_SESSION_BOOTSTRAP_CONTRACT.md after static inspection of lib/main.dart and lib/api_service.dart. The contract records that startup currently opens HomePage directly, API_BASE_URL defaults empty, OTP request/verify methods exist but are not wired into app startup, restore trusts a local SharedPreferences token/user pair, and logout clears local state without remote revocation. It defines the target bootstrap/auth states, screen flow, API contracts for request/verify/current-session/logout, secure-storage migration, race protections, offline behavior and acceptance criteria.
+
+This is design-only; no Flutter/PHP source, API, dependency, database, provider, secret, deployment, tests, app execution, analysis, PHP/Composer command, migration, RPC or build was changed or run. Existing approved Messaging and YOU & ME placement is explicitly preserved. No percentage estimate is reported; implementation hold remains active; main remains untouched.
