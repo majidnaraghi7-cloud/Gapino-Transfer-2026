@@ -209,3 +209,17 @@ Static review recorded in `docs/MEDIA_ATTACHMENTS_AND_GROUPS_STATIC_REVIEW.md`:
 Recommended order: resolve identity mapping; design attachment metadata and authorization; implement private-bucket upload and signed retrieval; add attachment-aware offline retry; add message pagination; then implement server-backed groups/channels and replace preview data/local following.
 
 No source code, schema, RLS policy, bucket, app, test, analysis, workflow or APK changed/ran. Overall weighted product completion remains **42.5%**; this review adds static audit evidence only and is not counted as implementation or runtime verification.
+
+
+## Visual animation and rendering cost review — 2026-12-26
+
+Static review recorded in `docs/VISUAL_ANIMATION_PERFORMANCE_STATIC_REVIEW.md`:
+- Each `GapinoVisualBackground` owns a particle-layer animation controller; multiple mounted route backgrounds can therefore create multiple active controllers.
+- The particle painter draws 24 particle positions, six large blurred ambient lights, and an individual blurred glow for each particle.
+- A separate global `GapinoLightShowOverlay` draws another six blurred lights above the navigator, duplicating the ambient-light effect in page backgrounds.
+- The reduced-motion foundation is present: OS `disableAnimations`, `TickerMode`, and the local motion toggle all stop animation; a static particle frame remains.
+- No FPS, memory, battery, or device-performance claim can be made because profiling and app execution remain on hold.
+
+Recommended order: avoid duplicate ambient-light rendering, ensure inactive routes do not keep ticking, retain reduced-motion behavior and repaint isolation, and profile representative Android devices only after the owner lifts the hold.
+
+No source code, setting or workflow changed. No app, test, analysis, profiling or APK ran. Weighted product completion remains 42.5%; this review is static audit coverage only.
