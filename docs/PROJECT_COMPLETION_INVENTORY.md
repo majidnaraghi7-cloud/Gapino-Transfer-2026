@@ -518,3 +518,12 @@ Added `docs/ACCOUNT_RECOVERY_AND_SUPPORT_OPERATIONS_CONTRACT.md` after reviewing
 The contract defines support case categories and states; minimum intake data; prohibited secret collection; triage for OTP problems, lost devices, inaccessible phone numbers, suspected compromise, blocked accounts and PHP/Supabase identity conflicts; reviewer separation of duties; neutral user communications; audit/privacy/retention requirements; and launch prerequisites. It explicitly distinguishes authentication recovery, security incident response, moderation appeals, identity linking and account merge. It does not invent a support address or claim that a staffed support service exists.
 
 Design-only update. No support channel, endpoint, role, case table, recovery provider, account, source code, database object, external setting, test, execution, analysis, migration, deployment, workflow dispatch or build was created or changed. The existing no-test/no-execution/no-build/no-database-write hold remains active; approved Messaging and YOU & ME placements remain unchanged; main remains untouched. No percentage estimate is reported.
+
+
+## Reporting, blocking, moderation and appeals contract — 2026-12-26
+
+Added `docs/REPORTING_BLOCKING_MODERATION_AND_APPEALS_CONTRACT.md` based on the existing moderation static review, consolidated remediation map, work-package map, support operations contract, and read-only inspection of the PHP schema/router.
+
+The contract separates user-to-user blocks from platform restrictions and reports from moderation findings. It defines server-enforced block semantics and coverage across discovery, profiles, conversations and messages; privacy-preserving report intake; moderator least-privilege roles; report queue and decision states; scoped moderation actions; immutable decision/reversal history; independent appeals; safe notifications; abuse controls; dependencies and acceptance evidence. It preserves the approved Messaging and YOU & ME navigation placement.
+
+Design-only. No source, database, migration, RLS/policy, PHP route, Flutter UI, role, support channel, report, block, sanction, appeal, external service, test, execution, analysis, deployment, workflow dispatch or build was changed or created. The existing no-test/no-execution/no-build/no-database-write hold remains active; main remains untouched. No percentage estimate is reported.
