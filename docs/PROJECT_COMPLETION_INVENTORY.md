@@ -654,3 +654,22 @@ This document establishes a shared E0–E5 evidence scale (specified, source-imp
 The gate model prevents a successful build, a UI screen, or a configured service from being treated as proof of end-to-end production readiness. It records unresolved external operational facts as unknown until supported by authorized evidence; it does not mark any gate as passed.
 
 Design-only. No source, asset, dependency, database, Auth, RLS, Storage, provider, production configuration or workflow was changed. No tests, analysis, app execution, PHP/Composer command, SQL operation, profiling, restore drill, workflow dispatch, APK/AAB build, deployment, store submission or rollout was performed. Main remains untouched; the execution hold remains active.
+
+
+## Repository capability evidence audit — static and read-only — 2026-12-26
+
+Added `docs/REPOSITORY_CAPABILITY_EVIDENCE_AUDIT_STATIC_READ_ONLY.md` after reviewing the recursive branch tree and selected Flutter/PHP/schema/configuration files.
+
+Key source-grounded findings:
+- The Flutter app shell and multiple screens are present in `lib/main.dart`; shared visual background, motion controls and theme persistence are present in source. No device/runtime/accessibility/performance verification is claimed.
+- The two approved game modules are present in `lib/games/mind_arena.dart`; Brain Arena is a local simulated opponent, not online multiplayer. README records 80 authored questions per game and clarifies that 526 knowledge entries comprise 46 fixed topic questions plus 480 generated arithmetic questions, not 500 diverse curated general-knowledge questions.
+- Critical integration gap: inspected `lib/main.dart` contains no `ApiService` reference. Its visible `MessagesPage` stores a local message list in SharedPreferences. The separate `lib/api_service.dart` contains PHP API methods and an owner-bound offline outbox, but its existence does not establish that the main UI uses it.
+- The API client stores its PHP token in SharedPreferences and the inspected restore method restores a local snapshot; secure token storage and remote session validation remain unresolved.
+- PHP source contains OTP, rooms, lookup, conversations, text messages and subscription routes. The backend README calls this a development foundation, not production-approved. Text attachments are rejected; history is bounded to 100 messages without cursor pagination in the inspected route; checkout returns HTTP 501.
+- YOU & ME follows, stories and profile fields are locally persisted in its inspected source; no server-backed social graph/feed is proven by that file.
+- Ad-center drafts are local-only; production campaign submission is not established.
+- Production host, TLS, SMS, push, payment, storage providers, monitoring and restore evidence are not established by repository artifacts.
+
+The audit classifies source presence separately from integration, provider configuration, production deployment and authorized runtime verification. It preserves current Messaging and YOU & ME navigation placement and makes no source changes.
+
+Design/documentation only. No tests, analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or provider operation was performed. Main remains untouched; the execution hold remains active.
