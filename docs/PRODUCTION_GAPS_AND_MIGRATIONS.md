@@ -88,3 +88,5 @@ Status: planning document only. This file does not apply database changes, deplo
 - `docs/STORIES_AND_FOLLOWS_API_CONTRACT.md` defines proposed follow/story endpoints, authorization, privacy, retention, and rollout gates; none of these endpoints are implemented by that document.
 - The YOU & ME client currently stores follows and text stories locally. The UI must label these as local and must not imply remote publication or a server-backed social graph.
 - Profile name and bio are server-backed, but local stories/follows, sample people, and remote profile data must remain clearly distinguished.
+
+- `docs/BLOCKING_AND_ROOM_AUTHORIZATION_CONTRACT.md` defines proposed personal-block enforcement and room membership/role authorization; it is design-only and does not change the database or activate these features.
