@@ -57,6 +57,7 @@ Acceptance evidence: signed architecture decision record and an approved data-ow
 **Contract:** `docs/WP01_CLIENT_FOUNDATION_AND_SESSION_INTEGRATION_CONTRACT.md` defines the shared client architecture, configuration, typed transport outcomes, auth state machine, PHP OTP/session endpoints, secure storage migration and account-generation isolation. Design only; A0/A1 prerequisites remain open.
 
 **Existing files:**
+- `docs/WP01_CLIENT_CONFIGURATION_SECURE_SESSION_AND_BOOTSTRAP_CONTRACT.md` — validated API configuration, secure credential migration, auth bootstrap, logout and account-generation isolation.
 - `lib/api_service.dart`
 - `lib/main.dart`
 - `pubspec.yaml`
