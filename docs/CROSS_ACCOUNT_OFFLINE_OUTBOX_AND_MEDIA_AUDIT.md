@@ -29,6 +29,12 @@ Private and group image send currently:
 
 Unlike text, image bytes and retry metadata are not placed in the offline outbox. The UI catches the failure and shows an error. Therefore offline image send/retry is not implemented. A safe implementation requires a bounded, account-scoped durable media queue, stable client message IDs, upload state, retry/backoff, cancellation, local-file lifecycle, cleanup of orphaned uploads, and reconciliation after account switching. The design must not persist unbounded image bytes in secure key-value storage; use app-private file storage with encryption/retention decisions and keep only metadata in secure storage.
 
+## 4. Image-send uncertain-commit hazard
+
+The current image flow deletes the uploaded Storage object whenever the subsequent message-row insert throws. A transport timeout can occur after Postgres has committed the message but before the client receives confirmation. In that case the catch path may delete an object that a committed message row already references, leaving a broken attachment. This is a classic uncertain-outcome case; it is not safe to treat every client-side insert exception as proof of server rollback.
+
+Before changing this path, use a stable client-generated message ID and a server-enforced unique idempotency key. On an uncertain insert result, query/reconcile the message by the same sender and client ID before deciding whether the uploaded object is orphaned. Cleanup must be ownership-checked and delayed until the message outcome is known. Add a bounded orphan-cleanup process for uploads that are confirmed unreferenced; do not delete on ambiguous transport errors.
+
 ## 4. Message cache and notification boundaries
 
 - Conversation message caches use account-scoped key names and are bounded to 200 messages per conversation.
@@ -45,7 +51,7 @@ The shared API page loader returns its continuation cursor with keys `before_cre
 1. Preserve the profile update stale-session guard and the older-message cursor-key fix added in this branch.
 2. Design a per-account outbox namespace and safe legacy-key migration; preserve existing pending items and never reassign one account's items to another.
 3. Make flush session-aware between each network operation and serialize queue reconciliation against concurrent enqueues.
-4. Implement image retry with app-private durable files, bounded storage, stable idempotency IDs, upload reconciliation and orphan cleanup.
+4. Implement image retry with app-private durable files, bounded storage, stable idempotency IDs, uncertain-commit reconciliation and safe orphan cleanup.
 5. Define logout/account-switch behavior for pending messages and local caches, including explicit user messaging where data may be discarded.
 6. Implement OS push only after device registration, consent, server-side fan-out and privacy/block re-checks are ready.
 7. Test duplicate retries, session switching, offline-to-online transitions, upload interruption, orphan cleanup and queue corruption only after the owner lifts the testing hold.
