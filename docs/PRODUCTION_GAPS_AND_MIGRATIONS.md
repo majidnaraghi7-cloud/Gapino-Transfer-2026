@@ -1,0 +1,73 @@
+# Gapino production architecture gaps and migration plan
+
+Status: planning document only. This file does not apply database changes, deploy services, or enable features.
+
+## Guardrails
+- Never upload a user's address book by default.
+- Contact discovery must be explicit opt-in, with a clear explanation before contact processing.
+- Prefer privacy-preserving server-side matching (for example, keyed HMAC phone tokens with a server-held secret) over sending raw address books or exposing a public phone lookup API.
+- Do not expose whether an arbitrary phone number is registered through an unauthenticated or bulk-queryable endpoint.
+- Provide account-level discoverability controls, consent withdrawal, retention limits, and rate limits.
+- A global account suspension flag is not a personal block relationship.
+- Keep all database migration work pending until explicitly authorized.
+
+## Required database work (not applied)
+
+### 1. Discoverability and contact matching
+- Add a user-controlled discoverability setting, defaulting to the least-exposing safe value.
+- Add a versioned contact-match protocol and short-lived match-session records.
+- Store only the minimum data needed for abuse prevention; avoid retaining raw address-book numbers.
+- Define a revocation path and deletion/expiry policy.
+- Add audit and rate-limit controls for lookup and match attempts.
+
+### 2. Personal blocking
+- Add a user_blocks relation with blocker, blocked user, created timestamp, unique pair, and self-block prohibition.
+- Enforce block checks in conversation creation, message reads, message sends, room interactions where applicable, and user lookup.
+- Keep users.is_blocked reserved for global moderation/suspension.
+
+### 3. Stories
+- Add story records with owner, text/media reference, audience, created/expiry timestamps, and moderation state.
+- Add audience rules (public, followers, private) with server-side authorization.
+- Add story views/reactions only after abuse, privacy, and retention rules are specified.
+- Never trust client-provided audience restrictions without server enforcement.
+
+### 4. Follow graph
+- Add directed follow relations with unique follower/followed pair and self-follow prohibition.
+- Decide whether follows are automatic or require approval for private profiles.
+- Make follower/following counts and lists server-derived, not client-trusted.
+- Enforce blocking and privacy rules in both directions.
+
+### 5. Notifications and devices
+- Add device registrations with owner, platform, token hash/rotation metadata, last-seen and revocation fields.
+- Store notification preferences per account and category.
+- Do not store push secrets in source control; use managed secrets in deployment.
+- Implement token rotation, logout revocation, and notification deduplication.
+
+### 6. Media lifecycle
+- Add private upload intents, ownership checks, content-type/size validation, quarantine/scanning state, and expiring signed access.
+- Keep attachments disabled until upload authorization, scanning, retention, deletion, and access control are complete.
+- Do not accept arbitrary public attachment URLs from clients.
+
+## API and service work still required
+- Authenticated conversation list and pagination are implemented in source; deployment and integration verification remain pending.
+- Public room chat UI now calls the room message API; room membership, roles, and moderation controls remain incomplete.
+- Add server-side personal block enforcement after the migration is approved.
+- Add realtime delivery (with reconnect and duplicate handling) only after provider and deployment choices are approved.
+- Add push delivery only after device registration, consent/preferences, and secure secret management exist.
+- Configure production SMS/OTP provider, delivery callbacks, abuse monitoring, and operational alerting.
+- Configure payment provider and authoritative transaction ledger before enabling purchases or subscriptions.
+
+## Release gates
+1. Approve and review migrations.
+2. Deploy staging backend and database.
+3. Configure secrets and external providers.
+4. Run security, privacy, functional, accessibility, and load tests.
+5. Verify backup/restore, monitoring, incident response, and data deletion.
+6. Build and sign release artifacts only after explicit authorization.
+7. Publish only after store policy and privacy disclosures are complete.
+
+## Current feature truth
+- Phone lookup is manual and one-number-at-a-time; it is not address-book contact discovery.
+- Stories and follows remain local-only.
+- Personal blocking is not implemented.
+- Message attachments, realtime delivery, push notifications, and production payments are not active.
