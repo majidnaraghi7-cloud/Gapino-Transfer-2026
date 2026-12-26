@@ -222,3 +222,15 @@ Purchase writes balance, ownership, then history, and attempts rollback after fa
 The stored list is a recent-activity view, not a complete ledger. Label it accordingly and keep a durable server ledger for any commercial/transferable value.
 
 Detailed evidence: docs/GOLD_LEDGER_AND_PURCHASE_CONSISTENCY_REVIEW.md.
+## Game unlock and checkpoint recovery
+
+### STAGE-01 — Unlock success is not tied to persistence
+`unlockStage()` mutates the in-memory set, ignores the boolean from `setStringList`, and returns true. A failed write can look successful until reload. Persist/check a candidate set before publishing in-memory state.
+
+### CHECKPOINT-03 — Checkpoint write results are unchecked
+`_saveCheckpoint()` awaits seven setters without checking boolean results. The queue catches exceptions but not unchecked false results; `_readCheckpoint()` accepts a record when only the played key exists and defaults missing fields to zero. Prefer a versioned serialized record or validated completion marker.
+
+### STAGE-02 — Unlock arguments lack domain validation
+The method accepts arbitrary game IDs/stages and has an unused amount parameter. No current call site was established in the inspected source; actual reachability is unconfirmed.
+
+Detailed evidence: docs/GAME_UNLOCK_AND_CHECKPOINT_RECOVERY_REVIEW.md.
