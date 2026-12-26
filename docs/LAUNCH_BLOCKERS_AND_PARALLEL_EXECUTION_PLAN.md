@@ -125,3 +125,12 @@ Gapino has useful source-level foundations (authenticated sessions, profile sync
 - The Flutter client now initializes Supabase, stores sessions securely, and routes the social API adapter through Supabase for profile, conversation, group, story, follow, block, report and notification operations.
 - Realtime is wired for message and social feed updates. The in-app notification center is connected to the notifications table.
 - See `docs/SUPABASE_SOCIAL_CUTOVER_STATUS.md` for migration versions and remaining blockers. The initial Supabase base schema still needs a repository baseline before a fresh environment can be recreated reliably.
+
+
+## Revalidation and incremental source work — 2026-12-27 (continued)
+
+- Hardened `ApiService.flushOutbox()` on this review branch: processed queue identity now combines account owner ID and client message ID; a flush stops processing the original account's remaining messages after detecting an account switch; confirmed upserts remove only the matching owner's item; ambiguous failures remain queued for idempotent retry. This is static source work only and still requires runtime tests after the hold is lifted.
+- Added `docs/MESSAGING_BLOCK_ENFORCEMENT_AND_PRIVILEGED_RPC_AUDIT.md`. Fresh read-only live catalog review confirms bilateral block enforcement for direct-message creation and message access/insertion; shared-group block semantics remain a product decision. Moderator/owner RPC boundaries and service-role-only checkout are documented.
+- Reconciled stale historical status in `docs/PRODUCTION_GAPS_AND_MIGRATIONS.md` and `docs/REPOSITORY_TO_LIVE_DATABASE_MIGRATION_RECONCILIATION.md`: the current project has 26 remote migration metadata entries, but the repository still lacks their exact SQL bodies and a replayable baseline.
+- Checkout order creation currently requires service_role and is not executable by anon/authenticated; do not grant client execute. The PHP checkout route remains a placeholder, so provider checkout/settlement is not operational.
+- No tests, analysis, app execution, PHP/Composer commands, CI workflows, builds, live SQL writes, RPC calls, Auth changes, Storage changes, or deployments were performed.
