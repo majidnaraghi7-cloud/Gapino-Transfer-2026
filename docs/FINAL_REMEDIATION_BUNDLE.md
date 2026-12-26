@@ -42,10 +42,10 @@ The phrase is a conversational trigger for this coordinated workflow; it is not 
 ### P0 — Content privacy, media, and reporting (review required)
 | ID | Required review/correction | Current status | Execution notes |
 |---|---|---|---|
-| PRIV-01 | Complete RLS review for pages/page_members, posts, stories, post_likes, channel_posts, reports, blocks, including private/public visibility and owner/member/follower access. | OPEN — next review | Use read-only catalog inspection first; no assumptions from empty tables. |
-| PRIV-02 | Inspect policies on storage.objects for avatars, post-media, story-media, chat-attachments. Ensure private objects are served only after application authorization; do not make buckets public as a workaround. | OPEN — next review | If metadata/policy access is unavailable, record limitation rather than infer. |
-| PRIV-03 | Ensure block relationships are consistently enforced across follows, page/group/channel access, messaging, comments/posts, and media retrieval where applicable. | OPEN — needs cross-surface review | Define expected behavior and verify policies/helpers/triggers. |
-| PRIV-04 | Ensure reports can be submitted by eligible users, cannot be forged or arbitrarily edited, and are visible only to reporter/authorized moderation roles. | OPEN — needs RLS review | Do not expose report targets or reporter data to unrelated users. |
+| PRIV-01 | Content RLS review completed: page/member, post, story, likes, channel-post, report and block policies inspected. Remaining decisions include block-aware visibility and page-member access to posts with narrower visibility. | OPEN — findings documented | See `docs/SUPABASE_CONTENT_AND_STORAGE_RLS_REVIEW.md`; integration tests remain deferred. |
+| PRIV-02 | Storage review completed: all four buckets are private; post/story/avatar reads are currently uploader-folder-only, which may prevent delivery of media attached to other users' visible content. Design relation-aware authorization; do not make buckets public. | OPEN — design required | See `docs/SUPABASE_CONTENT_AND_STORAGE_RLS_REVIEW.md`; signed URL flow not runtime-tested. |
+| PRIV-03 | Reviewed post/story/page/channel policies and `set_follow_status()`; no explicit block predicate was found in these access paths. Define one-way/mutual block semantics and enforce them consistently across follows and content. | OPEN — design and migration required | See `docs/SUPABASE_CONTENT_AND_STORAGE_RLS_REVIEW.md`; no live changes made. |
+| PRIV-04 | Reports are reporter-readable and reporter-bound on INSERT, but INSERT does not force `status = 'pending'`; no moderator SELECT path or report trigger was surfaced. Add trusted status control and audited moderator workflow; validate polymorphic target identity. | OPEN — design and migration required | See `docs/SUPABASE_CONTENT_AND_STORAGE_RLS_REVIEW.md`; no live changes made. |
 
 ### P1 — Authentication and session lifecycle
 | ID | Required correction | Current status | Execution notes |
@@ -92,6 +92,7 @@ The phrase is a conversational trigger for this coordinated workflow; it is not 
 - `docs/SUPABASE_DEFAULT_PRIVILEGES_AND_GRANT_PLAN.md`
 - `docs/SUPABASE_TRIGGER_FUNCTION_STATIC_REVIEW.md`
 - `docs/SUPABASE_RLS_TRIGGER_CROSS_REVIEW.md`
+- `docs/SUPABASE_CONTENT_AND_STORAGE_RLS_REVIEW.md`
 - `docs/SUPABASE_RELATIONSHIP_AND_INDEX_AUDIT.md`
 - `docs/PHP_AUTH_STATIC_REVIEW.md`
 - `docs/PHP_SUPABASE_JWT_VERIFICATION.md`
