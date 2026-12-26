@@ -95,7 +95,7 @@ The phrase is a conversational trigger for this coordinated workflow; it is not 
 | NAV-01 | Current bottom navigation has five destinations; games are within Discover and Settings/Themes are nested. Reconcile with the six-primary-section requirement. | OPEN — information architecture decision | Confirm final section order before redesign freeze. |
 | GAME-01 | Each authored game bank contains 80 questions (8 per stage across 10 stages); endless generator difficulty clamps after 25 additional levels. | OPEN — game design/code review | Extend or intentionally tier difficulty; test generated questions only after hold is lifted. |
 | VISUAL-01 | Global light wash and page particle layer can both paint multiple blurred glows. | OPEN — performance verification | Profile low/mid-range Android after build/test hold is lifted; preserve reduced-motion support. |
-| ASSET-01 | Verify all pubspec-declared asset paths and launcher icon source against the complete assets tree. | OPEN — asset inventory | Root directory listing does not prove nested asset existence. |
+| ASSET-01 | All four declared asset files exist at exact pubspec paths; verify image quality, dimensions and actual launcher rendering during final build. | PARTIALLY VERIFIED | File presence confirmed; visual/runtime verification deferred. |
 
 ## Dependency-ordered final execution sequence
 1. Refresh repository and branch; inventory all source, migration, config, and design files.
