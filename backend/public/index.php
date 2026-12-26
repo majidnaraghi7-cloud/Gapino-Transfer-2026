@@ -111,6 +111,20 @@ try {
   if(!$updated) out(['error'=>'Profile could not be updated'],404);
   out(['user'=>$updated]);
  }
+ if($method==='PATCH' && $path==='/v1/admin/reports/status') {
+  if(!$u['is_admin']) out(['error'=>'Administrator access required'],403);
+  $b=body();
+  $reportId=trim((string)($b['report_id']??''));
+  $status=trim((string)($b['status']??''));
+  $uuidPattern='/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i';
+  if(!preg_match($uuidPattern,$reportId)) out(['error'=>'Invalid report reference'],422);
+  if(!in_array($status,['reviewing','resolved','dismissed'],true)) out(['error'=>'Invalid report status transition'],422);
+  $q=db()->prepare("UPDATE reports SET status=:status WHERE id=:id AND status IN ('open','reviewing') RETURNING id,status,reason,created_at");
+  $q->execute(['status'=>$status,'id'=>$reportId]);
+  $updated=$q->fetch();
+  if(!$updated) out(['error'=>'Report was not found or is already closed'],404);
+  out(['report'=>$updated]);
+ }
  if($method==='GET' && $path==='/v1/admin/reports') {
   if(!$u['is_admin']) out(['error'=>'Administrator access required'],403);
   $status=trim((string)($_GET['status']??'open'));
