@@ -491,6 +491,7 @@ class ApiService {
       'before_id': page.last['id'],
     };
     return {
+      'conversation_id': conversationId,
       'messages': page,
       'has_more': hasMore,
       'next_cursor': hasMore ? cursor : null,
