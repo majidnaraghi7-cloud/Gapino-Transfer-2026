@@ -1,0 +1,113 @@
+# Gapino Final Remediation Bundle
+## Purpose
+This is the central, version-controlled register for corrections identified during Gapino's static code, architecture, Supabase, security, and product reviews. It is designed so the owner can invoke one coordinated final pass instead of rediscovering and applying findings individually.
+
+## One-call trigger
+At the end of development, the owner can say in ChatGPT:
+**«اجرای بستهٔ اصلاحات نهایی گپینو»**
+
+Treat that exact phrase as a request to:
+1. Read this file and every linked review document listed below.
+2. Refresh the current branch/repository state and inspect the affected files and live configuration read-only.
+3. Build a dependency-ordered change plan from all OPEN and BLOCKED items.
+4. Apply all safe, approved source-code/documentation corrections in coherent batches, without touching `main`.
+5. Stop before any action requiring a separate approval, production data mutation, credential/provider change, or irreversible operation.
+6. Verify each change by fetching the changed files and reviewing diffs. Do not claim runtime correctness from static inspection.
+7. Produce a closure report listing fixed, deferred, blocked, and unverified items.
+
+The phrase is a conversational trigger for this coordinated workflow; it is not itself an executable database command or a pre-authorized production migration.
+
+## Execution constraints (currently active)
+- Work on branch: `design/no-ci-completion`. Keep `main` untouched.
+- Until the owner explicitly lifts the restriction, do not run tests, app execution, Flutter analysis, builds, APK generation, or manual GitHub Actions workflows.
+- Avoid commits that trigger automated CI/build workflows. If a workflow could run automatically, inspect and contain that risk before committing.
+- Supabase production database is read-only for this work. No DDL/DML, migration application, policy/function/trigger changes, grants/revokes, Auth settings, SMS provider setup, signing-key changes, or storage-bucket visibility changes without separate explicit approval.
+- Never put service-role keys, JWT secrets, signing keys, OTP secrets, or other credentials in the client or repository.
+- A static review is not a penetration test or runtime verification.
+
+## Prioritized remediation register
+
+### P0 — Security and authorization
+| ID | Finding / required correction | Current status | Execution notes |
+|---|---|---|---|
+| SEC-01 | Private Supabase helper functions call `auth.uid()` without schema qualification while their function search_path is restricted to `pg_catalog, pg_temp`. Review all affected function bodies and qualify the reference as `auth.uid()` (schema-qualified) while retaining the restricted search_path. | OPEN — documented | Recheck every helper and dependent trigger/policy; prepare migration only after approval. |
+| SEC-02 | `conversation_members_update_self_read` constrains user_id but not conversation_id/role. If UPDATE is ever granted, prevent self-promotion and membership reassignment; prefer narrowly scoped RPC/column privileges. | BLOCKED — currently no authenticated table-level UPDATE privilege | Must be fixed before granting any UPDATE capability. |
+| SEC-03 | UPDATE policies exist for group/channel memberships and messages, but authenticated currently lacks table-level UPDATE privilege on these tables. | OPEN — capability gap | Decide intended product operations first; use narrow RPC/column privileges, not broad table UPDATE. |
+| SEC-04 | Review `follows_update_recipient`: ensure follower identity is immutable and only intended recipient-controlled fields can change. Effective UPDATE privilege was not established in the earlier review. | OPEN — needs privilege recheck | Inspect current policy, grants, triggers, and intended follow-state transitions. |
+| SEC-05 | Broad table-level privileges include TRUNCATE/REFERENCES/TRIGGER on multiple public tables for anon/authenticated; RLS does not protect TRUNCATE. | OPEN — requires approved privilege design | Recheck effective grants and default privileges; propose least-privilege revoke plan. Do not apply without approval. |
+| SEC-06 | Future public tables inherit risky default privileges (including TRUNCATE/REFERENCES/TRIGGER) for anon/authenticated from postgres default ACL. | OPEN — requires approved default-privilege plan | Review owner-specific defaults and future-object creation process; no grant/revoke until approved. |
+| SEC-07 | Validate all SECURITY DEFINER function EXECUTE grants and PUBLIC defaults; previous query did not establish effective global function EXECUTE defaults. | OPEN — incomplete evidence | Query pg_proc/ACL/default privileges; minimize exposure and retain safe ownership/search_path. |
+| SEC-08 | Review reward/gold purchase idempotency race: duplicate-request check occurs before wallet lock and is not rechecked after lock in grant/purchase flow. | OPEN — documented concurrency risk | Design transaction-safe idempotency and conflict handling; implement only after migration approval. |
+
+### P0 — Content privacy, media, and reporting (review required)
+| ID | Required review/correction | Current status | Execution notes |
+|---|---|---|---|
+| PRIV-01 | Complete RLS review for pages/page_members, posts, stories, post_likes, channel_posts, reports, blocks, including private/public visibility and owner/member/follower access. | OPEN — next review | Use read-only catalog inspection first; no assumptions from empty tables. |
+| PRIV-02 | Inspect policies on storage.objects for avatars, post-media, story-media, chat-attachments. Ensure private objects are served only after application authorization; do not make buckets public as a workaround. | OPEN — next review | If metadata/policy access is unavailable, record limitation rather than infer. |
+| PRIV-03 | Ensure block relationships are consistently enforced across follows, page/group/channel access, messaging, comments/posts, and media retrieval where applicable. | OPEN — needs cross-surface review | Define expected behavior and verify policies/helpers/triggers. |
+| PRIV-04 | Ensure reports can be submitted by eligible users, cannot be forged or arbitrarily edited, and are visible only to reporter/authorized moderation roles. | OPEN — needs RLS review | Do not expose report targets or reporter data to unrelated users. |
+
+### P1 — Authentication and session lifecycle
+| ID | Required correction | Current status | Execution notes |
+|---|---|---|---|
+| AUTH-01 | Current PHP HS256 token is not a Supabase Auth token. Keep the two token domains separate; verify Supabase JWTs via issuer/JWKS/audience/algorithm/exp/nbf/sub/role checks before trusting them. | DESIGN REQUIRED | Never pass PHP JWT to Supabase APIs. |
+| AUTH-02 | Move Android token persistence from plaintext SharedPreferences to secure storage backed by Android Keystore. | OPEN — source change required | Preserve safe migration/logout behavior; do not claim device-level validation until tests are allowed. |
+| AUTH-03 | CORS currently allows Authorization and Content-Type; the proposed X-Supabase-Authorization header is not included. | OPEN — contract decision | Change only after confirming actual browser/client route requirements. |
+| AUTH-04 | Legacy PHP-to-Supabase account linking must use a purpose-bound, single-use challenge and independently verified PHP and Supabase identities; fail closed on conflicts. | DESIGN ONLY | Do not auto-link on phone-string match. Feature-flag off until fully reviewed. |
+| AUTH-05 | PHP stateless 7-day tokens do not support immediate revocation. Design server-side session inventory/version/denylist and distinguish local logout from provider refresh-token revocation. | DESIGN ONLY | All-device logout requires server-side session and provider controls. |
+
+### P1 — Database reproducibility and operations
+| ID | Required correction | Current status | Execution notes |
+|---|---|---|---|
+| DB-01 | Live Supabase schema exists but migration history query returned zero recorded migrations. Capture and review a reproducible baseline for schema, policies, functions, triggers, indexes, publications, and storage policies before future DDL. | OPEN — high priority | Do not assume an empty migration history means an empty database. Do not apply baseline automatically. |
+| DB-02 | `reward_claims.reward_id` lacked an independently suitable leading index in the prior review. | OPEN — verify current schema/workload | Consider index only after query-plan/workload review and approval. |
+| DB-03 | 28 indexes were reported unused, but tables were empty/no representative traffic. | DEFERRED | Do not drop based on current usage counters alone. |
+
+### P1 — Product and client integration
+| ID | Required correction/review | Current status | Execution notes |
+|---|---|---|---|
+| APP-01 | Confirm Flutter client integration with production-ready backend/auth/storage/push providers; backend README previously described a development foundation and SMS/payment/push/storage were not configured. | OPEN — integration inventory | Do not represent unconfigured providers as operational. |
+| APP-02 | Confirm secure offline-first messaging queue, retry/re-send behavior, duplicate prevention, and delivery state. | OPEN — implementation review | Preserve user messages through connectivity interruptions. |
+| APP-03 | Confirm marketplace ad creation/management, moderation, support, report handling, and notification flows are fully connected. | OPEN — implementation review | Separate UI presence from working backend capability. |
+| APP-04 | Complete both games «اتاق ذهن» and «نبرد نخبگان»: question bank, advanced levels, progress persistence, and endless progression. | OPEN — product completion | Existing user priority is game completion before final visual polish. |
+| APP-05 | Apply consistent premium visual identity: red/white/gold; approved G/crown/diamond logo; six main sections; coordinated themes; founder name exactly `Majid Naraghizadeh` in appropriate main/secondary surfaces. | OPEN — design review | Preserve readability and avoid overcrowding. |
+| APP-06 | Add dynamic, animated particle motion consistently across pages with smooth performance and a reduced-motion/disable option. | OPEN — design implementation | Motion must not obscure text, controls, menus, or interactive 3D elements. |
+| APP-07 | Keep background imagery visible across sections with coordinated contrast and no overlap with navigation or interactive elements. | OPEN — design implementation | Validate layouts after final design freeze. |
+| APP-08 | Verify actual Android launcher icon and in-app logo use the approved identity; an in-app logo alone does not satisfy launcher-icon requirement. | OPEN — asset/build-stage verification | Final APK/build is deferred until owner lifts the hold. |
+
+## Dependency-ordered final execution sequence
+1. Refresh repository and branch; inventory all source, migration, config, and design files.
+2. Complete remaining read-only Supabase RLS/storage/content reviews and privilege/function inventory.
+3. Resolve architecture decisions for authentication, account linking, session revocation, reporting/moderation, and intended UPDATE operations.
+4. Prepare reviewed migration files and rollback/backup plan; stop for explicit approval before any production database change.
+5. Apply safe client/backend source corrections in dependency order (secure token storage, JWT boundary checks, API contracts, offline messaging, moderation/report flows).
+6. Complete game and product feature gaps.
+7. Complete visual/brand consistency and accessibility/reduced-motion behavior.
+8. Only after the owner explicitly lifts the hold: run static analysis, tests, integration/security checks, build/APK generation, and final device verification.
+9. Produce a closure matrix with evidence and remaining risks; do not label any item complete without verification.
+
+## Related review documents
+- `docs/SUPABASE_DATABASE_READINESS_AUDIT.md`
+- `docs/SUPABASE_RLS_POLICY_REVIEW_MATRIX.md`
+- `docs/SUPABASE_DEFAULT_PRIVILEGES_AND_GRANT_PLAN.md`
+- `docs/SUPABASE_TRIGGER_FUNCTION_STATIC_REVIEW.md`
+- `docs/SUPABASE_RLS_TRIGGER_CROSS_REVIEW.md`
+- `docs/SUPABASE_RELATIONSHIP_AND_INDEX_AUDIT.md`
+- `docs/PHP_AUTH_STATIC_REVIEW.md`
+- `docs/PHP_SUPABASE_JWT_VERIFICATION.md`
+- `docs/AUTH_BRIDGE_DECISION.md`
+- `docs/LEGACY_ACCOUNT_LINKING_PLAN.md`
+- `docs/AUTH_API_LINKING_ENDPOINT_CONTRACT.md`
+- `docs/ACCOUNT_LINK_SECURITY_AUDIT_DESIGN.md`
+- `docs/ACCOUNT_LINK_DATABASE_PRIVILEGES_DESIGN.md`
+- `docs/ACCOUNT_LINK_RECOVERY_AND_CONFLICT_POLICY.md`
+- `docs/ACCOUNT_SESSION_LIFECYCLE_AND_REVOCATION.md`
+- `docs/STORAGE_INTEGRATION.md`
+- `docs/PROJECT_COMPLETION_INVENTORY.md`
+
+## Status semantics
+- OPEN: identified, not yet corrected/closed.
+- BLOCKED: cannot safely proceed until a prerequisite or approval exists.
+- DESIGN ONLY: architecture documented; implementation not authorized or not complete.
+- DEFERRED: intentionally postponed until sufficient evidence exists.
+- VERIFIED: may be assigned only after the relevant change is independently checked; state the evidence.
