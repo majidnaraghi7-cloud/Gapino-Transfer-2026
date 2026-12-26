@@ -55,6 +55,7 @@ Per the project owner's instruction, this inventory does not publish percentage-
 - Static source inspection shows the token is persisted under `gapino_token` using SharedPreferences. This is not a secure token vault; secure-storage migration and review are outstanding.
 - The PHP API's seven-day HS256 token is distinct from a Supabase Auth access token. The two must never be interchanged.
 - The proposed Flutter/PHP wire contract is documented in `docs/PHP_AUTH_API_CONTRACT_FOR_FLUTTER.md`; it distinguishes current legacy responses from target challenge-ID, stable-error, `/v1/me`, and server-revocation behavior.
+- The Android credential migration plan documents moving the legacy SharedPreferences bearer token to Android Keystore-backed secure storage, validating it through `/v1/me`, and preventing outbox activity before authenticated bootstrap.
 - Supabase JWT verification, legacy-account linking, challenge/recovery, audit, privileges, and session lifecycle are documented as design contracts.
 - The Supabase mapping migration is a repository file only; it has not been applied to the database.
 - SMS provider setup, deployed PHP database inventory, Supabase Auth integration, account linking, server-side session revocation and Flutter migration remain outstanding.
