@@ -18,7 +18,6 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  bool _showFollowingOnly = false;
   final Set<String> _following = {};
   final List<String> _localStories = [];
   final List<Map<String, dynamic>> _remoteStories = [];
@@ -716,7 +715,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('YOU & ME', textDirection: TextDirection.ltr,
               style: TextStyle(color: _gold, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-            Text('استوری محلی • فهرست دنبال‌کردن محلی', style: TextStyle(color: Colors.white60, fontSize: 11)),
+            Text('استوری و دنبال‌کردن آنلاین', style: TextStyle(color: Colors.white60, fontSize: 11)),
           ])),
           const Icon(Icons.notifications_none_rounded, color: _gold, size: 25),
         ]),
@@ -1175,32 +1174,9 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
           ),
         ),
         const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilterChip(
-            selected: _showFollowingOnly,
-            onSelected: (selected) => setState(() => _showFollowingOnly = selected),
-            avatar: Icon(
-              _showFollowingOnly ? Icons.people_alt : Icons.people_outline,
-              size: 17,
-              color: _showFollowingOnly ? _surface : _gold,
-            ),
-            label: Text(_showFollowingOnly
-                ? 'دنبال‌شده‌های واقعی (${_following.length})'
-                : 'فقط دنبال‌شده‌های محلی (${_following.length})'),
-            selectedColor: _gold.withValues(alpha: .22),
-            checkmarkColor: _gold,
-            side: BorderSide(color: _gold.withValues(alpha: .35)),
-          ),
-        ),
-        const SizedBox(height: 8),
         AnimatedBuilder(animation: _tabs, builder: (context, _) {
           final items = _tabs.index == 0 ? _people : _channels;
-          final followedInCurrentTab = items
-              .where((person) => _following.contains(person.handle))
-              .length;
           final filtered = items.where((person) {
-            if (_showFollowingOnly && !_following.contains(person.handle)) return false;
             if (_searchQuery.isEmpty) return true;
             final searchable = '${person.name} ${person.handle} ${person.bio}'.toLowerCase();
             return searchable.contains(_searchQuery);
@@ -1214,57 +1190,24 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
                 borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: _gold.withValues(alpha: .2)),
               ),
-              child: Column(children: [
-                Icon(
-                  _showFollowingOnly && _searchQuery.isEmpty
-                      ? Icons.person_add_alt_1_outlined
-                      : Icons.search_off,
-                  color: Colors.white38,
-                  size: 30,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _showFollowingOnly && _searchQuery.isEmpty
-                      ? (_following.isNotEmpty && followedInCurrentTab == 0
-                          ? 'در این زبانه مورد دنبال‌شده‌ای نداری؛ فهرستت را در زبانهٔ دیگر ببین.'
-                          : 'هنوز موردی در فهرست دنبال‌شده‌ها نیست.')
-                      : 'موردی با این عبارت پیدا نشد.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white60, fontSize: 12),
-                ),
-                if (_showFollowingOnly || _searchQuery.isNotEmpty)
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    children: [
-                      if (_showFollowingOnly)
-                        TextButton(
-                          onPressed: () => setState(() => _showFollowingOnly = false),
-                          child: const Text('نمایش همهٔ موارد'),
-                        ),
-                      if (_searchQuery.isNotEmpty)
-                        TextButton.icon(
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                          icon: const Icon(Icons.backspace_outlined, size: 14),
-                          label: const Text('پاک‌کردن جست‌وجو'),
-                        ),
-                    ],
-                  ),
-              ]),
+              child: const Text(
+                'در پیش‌نمایش نمونه‌ای با این عبارت پیدا نشد. برای اعضای واقعی از جست‌وجوی نام کاربری استفاده کن.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white60, fontSize: 12),
+              ),
             );
           }
-          return Column(children: filtered
-              .map((person) => _personCard(person, channel: _tabs.index == 1))
-              .toList());
+          return Column(
+            children: filtered
+                .map((person) => _personCard(person, channel: _tabs.index == 1))
+                .toList(),
+          );
         }),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: _red.withValues(alpha: .12), borderRadius: BorderRadius.circular(14),
             border: Border.all(color: _red.withValues(alpha: .35))),
-          child: const Text('این صفحه در حال حاضر پیش‌نمایش رابط کاربری است. فهرست دنبال‌کردن‌ها روی همین دستگاه ذخیره می‌شود و با ورود دوباره باقی می‌ماند؛ اما هنوز به حساب کاربری یا سرویس آنلاین همگام‌سازی نمی‌شود. استوری، کانال و پیج نیز هنوز به سرویس آنلاین متصل نیستند. انتشار عکس و فیلم در پیج‌ها و ارسال فیلم در گپینو غیرفعال است.',
+          child: const Text('جست‌وجوی نام کاربری، دنبال‌کردن، استوری متنی، پیام خصوصی و گزارش تخلف به زیرساخت آنلاین متصل شده‌اند. کارت‌های نمونه فقط پیش‌نمایش‌اند. تطبیق خودکار دفترچه تلفن و انتشار رسانه‌ای هنوز فعال نشده است.',
             style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.7)),
         ),
         const SizedBox(height: 12),
