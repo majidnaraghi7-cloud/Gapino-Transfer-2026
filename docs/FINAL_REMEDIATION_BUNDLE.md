@@ -135,3 +135,21 @@ The phrase is a conversational trigger for this coordinated workflow; it is not 
 - DESIGN ONLY: architecture documented; implementation not authorized or not complete.
 - DEFERRED: intentionally postponed until sufficient evidence exists.
 - VERIFIED: may be assigned only after the relevant change is independently checked; state the evidence.
+
+
+### GAME-PROGRESS-01 — Progress is device-local
+Game progress, score totals, best scores, and per-game counters are stored in `SharedPreferences`; the inspected paths do not sync to an authenticated backend. Add account-scoped server progress, validated submissions, idempotent round IDs, and an offline pending-event policy. Status: OPEN.
+
+### GOLD-02 — Gold and cosmetic ownership are local authority
+The current 120 starting balance, Gold balance, owned cosmetics, equipped styles, achievement badges, and transaction history are local preferences. Cosmetic purchase includes local catalog/price checks and best-effort rollback, but no server-side atomic ledger or cross-device ownership check. Implement an authoritative ledger, atomic debit/grant transaction, idempotency, server catalog pricing, and audit trail. Status: OPEN.
+
+### GAME-02 — Client-awarded Gold can be replayed or manipulated
+Multiple mini-games call the shared local `GameScore.add(points)` reward path. Move reward rules and eligibility to the server; require unique event IDs and anti-replay controls. Status: OPEN.
+
+### GAME-03 — Endless difficulty ceiling and local opponent
+Endless question difficulty clamps its scaling input to 25 additional levels (around stage 35). Brain Arena's opponent remains a local simulated practice opponent, not online matchmaking. Extend difficulty through designed tiers and preserve accurate local-practice labeling. Status: OPEN.
+
+### NAV-02 — Five current bottom destinations vs six-section product requirement
+Current bottom navigation is Home, Messaging, Discover, Gold, Profile; Games is nested under Discover and Settings/Themes are nested. Resolve the six-section IA requirement before navigation changes. Status: OPEN — owner decision required.
+
+Detailed evidence and remediation sequence: `docs/GAMES_GOLD_PROGRESS_STATIC_REVIEW.md`.
