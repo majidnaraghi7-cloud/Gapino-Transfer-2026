@@ -18,6 +18,7 @@ class _AuthGateState extends State<AuthGate> {
   StreamSubscription<AuthState>? _subscription;
   bool _loading = true;
   bool _signedIn = false;
+  int _refreshGeneration = 0;
 
   @override
   void initState() {
@@ -29,18 +30,23 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _refreshSession() async {
-    final hasSession =
-        Supabase.instance.client.auth.currentSession != null;
-    if (hasSession) {
+    final generation = ++_refreshGeneration;
+    final initialUserId = Supabase.instance.client.auth.currentUser?.id;
+    if (initialUserId != null) {
       try {
         await ApiService.instance.restore();
       } catch (_) {
-        // The auth session remains valid; profile loading can be retried in-app.
+        // Keep the auth session distinct from profile bootstrap availability.
       }
     }
-    if (!mounted) return;
+    if (!mounted || generation != _refreshGeneration) return;
+    final activeUserId = Supabase.instance.client.auth.currentUser?.id;
+    if (activeUserId != initialUserId && activeUserId != null) {
+      unawaited(_refreshSession());
+      return;
+    }
     setState(() {
-      _signedIn = Supabase.instance.client.auth.currentSession != null;
+      _signedIn = activeUserId != null;
       _loading = false;
     });
   }
