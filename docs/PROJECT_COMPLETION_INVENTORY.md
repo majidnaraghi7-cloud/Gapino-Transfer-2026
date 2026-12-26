@@ -366,3 +366,20 @@ Key findings:
 - Additional legacy/secondary game screens exist outside the two-game catalogue and require a product-scope decision before route cleanup.
 
 The audit records navigation decisions, local-only and sample UI surfaces, backend wiring boundary, recommended implementation order and verification limits. It is a static review only; no app execution, test, Flutter analysis, PHP/Composer command, workflow dispatch, APK/AAB build, database query/write, migration, RPC or deployment occurred. The documentation-only commit was made on `design/no-ci-completion`; the inspected APK push workflow does not target this branch. The owner hold, untouched `main` and no-percentage reporting rule remain active.
+
+
+## Static authentication and session integration audit — 2026-12-26
+
+Added `docs/STATIC_AUTHENTICATION_AND_SESSION_INTEGRATION_AUDIT.md` after read-only inspection of all current `lib/` files, the PHP API entry point, backend dependencies/configuration example, schema/migration source, and existing auth design contracts.
+
+Key findings:
+- The app launches directly into `HomePage`; `main.dart` does not import or call `ApiService`. No login/register/OTP/session screen or auth gate exists in the current `lib/` tree.
+- `ApiService` contains PHP OTP, account, conversation and outbox methods, but `API_BASE_URL` defaults to empty and no current UI calls the client.
+- If activated, the client stores the PHP bearer token in SharedPreferences; restore trusts the local token/user pair without calling `/v1/me`; logout clears local values only.
+- The PHP API issues a seven-day HS256 token with `sub/iat/exp`, accepts only that PHP token on protected routes, and has no server-side session revocation lookup or Supabase JWT verification.
+- OTP verification consumes and commits the OTP before PHP user upsert/token issuance, leaving a failure boundary already described in the session lifecycle contract.
+- The SMS route inserts the OTP row before provider delivery; failed/unconfigured delivery can leave a stored row that counts toward rate limits.
+- Supabase Flutter dependency, Supabase verifier, and account-linking routes are not implemented in the inspected source. The nullable identity mapping migration remains a source artifact only.
+- Corrected interpretation recorded: the older Auth Bridge decision describes API client capability, but current source does not wire that client into the active app.
+
+No PHP/Composer command, Flutter analysis/test, app execution, workflow, APK/AAB build, HTTP request, database query/write, migration, RPC, Supabase Auth setting, SMS provider setup or deployment was performed. The no-test/no-execution/no-build/no-database-change hold remains active; `main` remains untouched.
