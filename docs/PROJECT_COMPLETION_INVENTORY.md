@@ -193,3 +193,19 @@ Static review recorded in `docs/SETTINGS_NOTIFICATIONS_AND_AD_DRAFTS_REVIEW.md`:
 - Campaign review, advertiser verification, moderation, billing reconciliation, reporting and appeals are not implemented in the inspected API.
 
 No source or database object changed. No app, test, PHP/Composer, SQL, migration, workflow or APK ran. Product completion remains 42.5%; this is documentation/audit coverage, not implementation.
+
+
+## Media, attachments, groups and channels review — 2026-12-26
+
+Static review recorded in `docs/MEDIA_ATTACHMENTS_AND_GROUPS_STATIC_REVIEW.md`:
+- Flutter message send and offline outbox are text-only; no file metadata, bucket/object path, upload state, or attachment retry lifecycle is present.
+- The PHP `POST /v1/messages` route explicitly rejects `attachment_url` with HTTP 422, despite the database insert shape retaining an attachment column.
+- Four private Supabase Storage buckets are documented, but Flutter's custom backend token is not a Supabase Auth JWT; the Storage identity bridge must be resolved before client uploads.
+- Post/story media read policies are documented as owner-folder-only; content-aware access for other permitted viewers is not yet designed.
+- Message history returns the latest 100 rows without cursor pagination.
+- You & Me people/channel cards are hard-coded sample data; the page explicitly identifies itself as a preview and following as device-local.
+- The inspected PHP router has public room text messaging but no complete group/channel lifecycle API for discovery, membership, roles, invitations, posting controls or moderation.
+
+Recommended order: resolve identity mapping; design attachment metadata and authorization; implement private-bucket upload and signed retrieval; add attachment-aware offline retry; add message pagination; then implement server-backed groups/channels and replace preview data/local following.
+
+No source code, schema, RLS policy, bucket, app, test, analysis, workflow or APK changed/ran. Overall weighted product completion remains **42.5%**; this review adds static audit evidence only and is not counted as implementation or runtime verification.
