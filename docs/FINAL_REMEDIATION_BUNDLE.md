@@ -207,3 +207,18 @@ Stage-five and stage-ten snapshots are captured once at 10 and 35 completed roun
 Achievement IDs are recalculated from persisted aggregate metrics on load and save; game-specific streak badges use each game's maximum streak. No confirmed unlock-persistence defect was found in the inspected path.
 
 Detailed evidence: docs/GAME_ACHIEVEMENTS_CHECKPOINTS_AND_PERSISTENCE_REVIEW.md.
+## Gold ledger and purchase consistency
+
+### GOLD-01 — Reward balance and history are independent writes
+`GameScore.add()` updates in-memory coins, starts `_recordGoldTransaction()` without awaiting/checking its result, and separately calls `_saveProgress()`. These use separate queues. A displayed/persisted reward balance can therefore lack its corresponding history entry. Use one idempotent server-side transaction and expose local partial-save state.
+
+### GOLD-02 — Shared reward boundary has no event ID
+`add(points)` has no transaction/session ID or duplicate-event guard. The two inspected game widgets have `_saved` flags, but the shared API itself is not idempotent. Require stable event IDs and separate reward issuance from session counting.
+
+### GOLD-03 — Cosmetic purchase is compensating, not atomic
+Purchase writes balance, ownership, then history, and attempts rollback after failures. Rollback writes can themselves fail. This is guarded but cannot provide atomicity across local preference keys; migrate to a server transaction.
+
+### GOLD-04 — Gold history is capped at 100
+The stored list is a recent-activity view, not a complete ledger. Label it accordingly and keep a durable server ledger for any commercial/transferable value.
+
+Detailed evidence: docs/GOLD_LEDGER_AND_PURCHASE_CONSISTENCY_REVIEW.md.
