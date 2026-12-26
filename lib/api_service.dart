@@ -87,7 +87,7 @@ class ApiService {
     if (user == null) throw Exception('برای دریافت پروفایل ابتدا وارد حساب شوید.');
     final profile = await _client
         .from('profiles')
-        .select('id,username,display_name,bio,avatar_path,visibility,created_at,updated_at')
+        .select('id,username,display_name,bio,avatar_path,visibility,discoverable_by_username,created_at,updated_at')
         .eq('id', user.id)
         .maybeSingle();
     Map<String, dynamic> row;
