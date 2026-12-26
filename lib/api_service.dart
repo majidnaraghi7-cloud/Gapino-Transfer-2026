@@ -428,6 +428,42 @@ class ApiService {
     } finally { _flushingOutbox = false; }
   }
 
+  Future<List<Map<String, dynamic>>> fetchModerationReports({
+    String status = 'open',
+    int limit = 50,
+  }) async {
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    if (requestToken == null || requestOwner == null || !_sessionValidated) {
+      throw Exception('برای مشاهدهٔ گزارش‌ها، نشست معتبر مدیر لازم است.');
+    }
+    if (currentUser?['is_admin'] != true) {
+      throw Exception('این بخش فقط برای مدیران مجاز است.');
+    }
+    const allowedStatuses = {'open', 'reviewing', 'resolved', 'dismissed', 'all'};
+    if (!allowedStatuses.contains(status)) {
+      throw Exception('وضعیت انتخاب‌شده برای گزارش معتبر نیست.');
+    }
+    final safeLimit = limit.clamp(1, 100);
+    final result = await _request(
+      'GET',
+      '/v1/admin/reports?status=${Uri.encodeQueryComponent(status)}&limit=$safeLimit',
+      auth: true,
+      authToken: requestToken,
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام دریافت گزارش‌ها تغییر کرده است.');
+    }
+    final rawReports = result['reports'];
+    if (rawReports is! List) {
+      throw Exception('فهرست گزارش‌های دریافتی معتبر نیست.');
+    }
+    return rawReports
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+  }
+
   Future<Map<String, dynamic>> submitReport({
     String? targetUserId,
     String? messageId,
