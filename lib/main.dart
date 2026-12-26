@@ -2516,6 +2516,83 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     }
   }
 
+  Future<void> _createPublicRoom() async {
+    final titleController = TextEditingController();
+    final descriptionController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ایجاد اتاق عمومی'),
+        content: Form(
+          key: formKey,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text(
+              'این اتاق عمومی است و در فهرست قابل مشاهده خواهد بود. مدیریت اعضا و نقش‌های مدیریتی هنوز فعال نیست.',
+              style: TextStyle(fontSize: 12, height: 1.5),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: titleController,
+              maxLength: 100,
+              decoration: const InputDecoration(labelText: 'عنوان اتاق'),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                if (text.isEmpty || text.length > 100) return 'عنوان معتبر وارد کنید.';
+                return null;
+              },
+            ),
+            TextFormField(
+              controller: descriptionController,
+              maxLength: 500,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'توضیحات (اختیاری)'),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.of(dialogContext).pop(true);
+              }
+            },
+            child: const Text('ایجاد اتاق'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      titleController.dispose();
+      descriptionController.dispose();
+      return;
+    }
+    try {
+      await ApiService.instance.createRoom(
+        title: titleController.text,
+        description: descriptionController.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('اتاق عمومی در سرور ثبت شد.'),
+      ));
+      await _loadRooms();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ));
+      }
+    } finally {
+      titleController.dispose();
+      descriptionController.dispose();
+    }
+  }
+
   Future<void> _loadRooms() async {
     if (!mounted) return;
     setState(() {
@@ -2725,6 +2802,11 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
             const Expanded(child: Text('اتاق‌های عمومی گپینو',
               style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17))),
             IconButton(
+              tooltip: 'ایجاد اتاق عمومی',
+              onPressed: _roomsLoading ? null : _createPublicRoom,
+              icon: const Icon(Icons.add_circle_outline, color: gold),
+            ),
+            IconButton(
               tooltip: 'بارگذاری دوبارهٔ اتاق‌ها',
               onPressed: _roomsLoading ? null : _loadRooms,
               icon: const Icon(Icons.refresh_rounded, color: gold),
@@ -2779,7 +2861,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
             },
           ))),
           const PremiumCard(child: Text(
-            'این فهرست از API سرور دریافت می‌شود. ایجاد گروه، عضویت، نقش‌ها و گفت‌وگوی زنده هنوز فعال نشده‌اند.',
+            'این فهرست و ایجاد اتاق از سرور انجام می‌شوند. اتاق‌ها عمومی‌اند؛ عضویت، نقش‌ها و ابزارهای مدیریتی هنوز فعال نیستند.',
             style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.5),
           )),
         ],
