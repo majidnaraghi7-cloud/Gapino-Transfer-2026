@@ -126,6 +126,7 @@ This record consolidates the following current-branch contracts:
 - `docs/PHP_SESSION_REVOCATION_AND_OTP_PROVISIONING_CONTRACT.md` — PHP token/session and OTP transaction requirements.
 - `docs/ANDROID_SECURE_CREDENTIAL_STORAGE_AND_SESSION_MIGRATION.md` — secure-storage migration.
 - `docs/PHP_SUPABASE_FLUTTER_INTEGRATION_AND_DATA_OWNERSHIP_CONTRACT.md` — trust boundaries and domain ownership.
+- `docs/WP00_CANONICAL_DATA_OWNERSHIP_MATRIX.md` — domain-by-domain single-writer ownership, local/cache boundaries and unresolved owner decisions.
 - `docs/IDENTITY_AND_SESSION_INTEGRATION_READINESS_AUDIT.md` — source-grounded current findings.
 - `docs/AUTH_BRIDGE_DECISION.md` — Supabase bridge safeguards; its Supabase-first Phase 1 recommendation is superseded by the accepted PHP-first sequencing decision.
 
