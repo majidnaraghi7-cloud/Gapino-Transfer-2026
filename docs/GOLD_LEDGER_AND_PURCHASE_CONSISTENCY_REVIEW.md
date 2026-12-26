@@ -84,9 +84,19 @@ The purchase function's idempotency lookup checks only `user_id` and `idempotenc
 
 The inspected internal helpers are SECURITY DEFINER with a restricted search_path. `private.grant_gold` and `private.ensure_wallet` have postgres-only execute ACLs in the inspected catalog result; `private.purchase_store_item` has authenticated execute and derives the actor from `auth.uid()`. Preserve the actor-derived identity and keep privileged grant paths inaccessible to clients.
 
+### LIVE-GOLD-05 — Reward request ID can mark a reward claimed without crediting it
+
+A further read-only inspection retrieved the exact definition of `private.claim_reward(p_reward_key, p_request_id)` and `private.grant_gold(...)`.
+
+The reward function inserts a `reward_claims` row for the current user/reward/period, then calls `private.grant_gold` using the supplied request ID as the ledger idempotency key. The claim table does not store that request ID or bind it to the reward key. The grant helper checks only whether a ledger row already exists for the same user and request ID; on a hit, it returns the old `balance_after` without comparing amount, transaction type, or reference.
+
+Consequently, if a client reuses one request ID for a different reward key in the same account, the second reward claim can be inserted successfully, while `grant_gold` treats the request as already processed and returns the earlier balance. The second claim remains recorded but receives no corresponding Gold credit. This is a confirmed logic path from the current function definitions; it was not invoked or reproduced against live data.
+
+**Required design:** bind each idempotency key to a canonical operation and payload before creating the reward claim. The claim, idempotency record, wallet update and ledger entry must commit or roll back together. A repeated key with the same reward returns the original stable result; a repeated key with a different reward is rejected before a claim row is created. Existing legacy keys need a conservative compatibility policy because the current schema does not retain the original request payload.
+
 ### Recommended correction sequence
 
-1. Design one transaction contract for wallet lock, idempotency re-check, ledger, reward claim, and ownership.
+1. Design one transaction contract for wallet lock, idempotency re-check and payload binding, ledger, reward claim, and ownership.
 2. Define a durable idempotency record bound to operation + canonical payload + stable response.
 3. Add a free-item branch that grants ownership without creating a zero-value financial ledger row.
 4. Review lock ordering for wallet, reward claim, and ownership rows to avoid deadlocks.
