@@ -162,3 +162,5 @@ A source-level structural check found 80 authored questions in each game bank (8
 
 ## Question-content and endless-generator follow-up
 A focused source review identified one contradictory explanation in a stage 7 Mind Room sequence item, an integer-truncation issue in some generated percentage-increase questions, and a duplicated comeback-bonus label in the result card. Evidence and remediation are in docs/GAME_QUESTION_CONTENT_AND_GENERATOR_REVIEW.md. Source changes remain deferred under the owner's hold.
+## Game progress and reward recording follow-up
+Review of GameScore and game stage routing identified device-local progress storage, missing input bounds at the recordGame boundary, a zero/negative-score Gold award edge case in add(), and an unused unlockStage persistence helper. Detailed findings are in docs/GAME_PROGRESS_AND_REWARD_STATIC_REVIEW.md. No source changes were made.
