@@ -439,3 +439,19 @@ Key findings:
 - PHP and Supabase identity/payment domains must not be conflated; the identity bridge remains unimplemented.
 
 The audit records a dependency-first remediation plan and keeps all financial, advertising and checkout operations disabled until their server-side contracts and authorization are ready. The APK workflow filters were re-read: docs-only changes do not match its push/pull-request build paths; no workflow was dispatched. No source code, database, account data, payment, RPC, migration, test, analysis, app execution or build was changed/run. The hold remains active; `main` remains untouched.
+
+
+## Games, scoring, progress and reward integration audit — 2026-12-26
+
+Added `docs/GAMES_SCORING_PROGRESS_AND_REWARD_INTEGRATION_AUDIT.md` after read-only review of `lib/main.dart`, `lib/games/mind_arena.dart`, existing game reviews and release-readiness matrix.
+
+Key findings:
+- Two primary games have substantial local gameplay and authored content; the existing content inventory documents 80 questions per game across ten stages, plus an endless generator.
+- Progress, question history and Gold remain device-local; no authenticated server progress/reward synchronization is connected.
+- The shared score recorder lacks metric consistency bounds; zero/negative points still award at least one Gold.
+- Global “best score” is cumulative total, and global played count increments per reward event, so dashboard metrics mix meanings.
+- Checkpoint writes can be partial while reads accept missing fields as zero; the unused stage unlock helper reports success without confirming persistence.
+- Known content defects include one contradictory sequence explanation, percentage truncation in the endless generator, duplicate comeback-bonus text and capped difficulty scaling. The authored answer bank still needs complete editorial fact-checking.
+- Opponent modes reviewed are local simulations, not live multiplayer.
+
+The report records remediation order and acceptance criteria. The current APK workflow was re-read: docs-only paths are not included in its build filters; no workflow was dispatched. No app source, question bank, database, RPC, tests, Flutter analysis, app execution, migration, PHP/Composer, deployment or build was changed/run. The hold remains active; `main` remains untouched.
