@@ -455,3 +455,18 @@ Key findings:
 - Opponent modes reviewed are local simulations, not live multiplayer.
 
 The report records remediation order and acceptance criteria. The current APK workflow was re-read: docs-only paths are not included in its build filters; no workflow was dispatched. No app source, question bank, database, RPC, tests, Flutter analysis, app execution, migration, PHP/Composer, deployment or build was changed/run. The hold remains active; `main` remains untouched.
+
+
+## Navigation, visual system, accessibility and UI audit — 2026-12-26
+
+Added `docs/NAVIGATION_VISUAL_ACCESSIBILITY_AND_UI_READINESS_AUDIT.md` after read-only review of `lib/main.dart`, `lib/widgets/gapino_visual_background.dart`, asset tree and existing navigation/animation audits.
+
+Key findings:
+- Shared branded background, home background asset, 24-particle painter, global light overlay and local reduced-motion control exist.
+- Six blurred ambient lights are painted both in the global overlay and in each page particle painter; multiple mounted pages may own independent animation controllers.
+- Current bottom navigation has five destinations (Home, Messaging, Discovery, Gold, Profile), while the approved architecture calls for six (Home, Games, Gold & Rewards, Profile, Settings, Themes). Messaging, Discovery and YOU & ME need explicit secondary placement rather than silent removal.
+- Theme choices are four accent variants (gold/red/pink/orange), but the product definition should clarify accent-only versus complete themes.
+- Launcher/logo/background files exist, but visual crop, transparency, density, splash consistency and accessibility/responsive behavior remain unverified.
+- Notification/sound controls are local preferences; the motion preference and OS reduced-motion handling are meaningful local controls.
+
+The report defines route, animation, brand asset, accessibility and acceptance criteria. No source/assets, settings, routes, DB, tests, app execution, Flutter analysis, device profiling, workflow dispatch or build was performed. The documentation-only change is outside the APK workflow's app/build path filters; `main` remains untouched.
