@@ -847,3 +847,16 @@ The delivery sequence separates practice, competitive sessions, score, cumulativ
 The plan depends on WP-00/WP-01 identity and account isolation, and WP-05 canonical ledger selection before any valuable rewards. Existing Messaging and YOU & ME navigation placements remain unchanged. No gate is marked passed and no implementation is claimed.
 
 Documentation-only. No Flutter/PHP source, game screen, question bank, asset, dependency, Android configuration, database schema/data, migration, Auth, RLS, Storage, Realtime, game session, player record, score, checkpoint, unlock, reward, leaderboard, provider, secret, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
+
+
+## WP-07 notifications, media, device lifecycle and realtime delivery sequence — 2026-12-26
+
+Added `docs/WP07_NOTIFICATIONS_MEDIA_DEVICE_LIFECYCLE_AND_REALTIME_DELIVERY_SEQUENCE.md` as a file-aware, dependency-gated plan based on the existing notification/device/presence contract, media review, offline outbox review, security operations contract and messaging/social integration blueprints.
+
+The plan records the inspected baseline: notification settings are local SharedPreferences preferences rather than OS permission or server consent; online notification services are described as disconnected; no device registration, push preference/inbox, delivery/read receipt, typing, presence or realtime routes/provider are established. The inspected message path has text-only behavior and attachment rejection; no complete authenticated media lifecycle is established. PHP JWT credentials are not Supabase Auth credentials.
+
+The sequence defines separate OS/app/category/object/quiet-hour/lock-screen preferences; authenticated device-token registration and revocation; transactional notification outbox, eligibility rechecks, deduplication and retry; account-scoped inbox; private media upload quarantine, scanning, grants, revocation and retention; separate push/realtime/history responsibilities; reviewed transport choices; approximate privacy-controlled presence; optional typing/read receipts; and offline reconnect/account-switch protections.
+
+Proposed routes and conceptual data entities are explicitly design-only, not claimed to exist or be deployed. The plan depends on WP-00/WP-01 identity/session, WP-02 messaging, WP-03 privacy/block and WP-04 group authorization gates. Existing Messaging and YOU & ME navigation placements remain unchanged. No gate is marked passed and no implementation is claimed.
+
+Documentation-only. No Flutter/PHP source, dependency, Android permission, device registration, provider token, push provider, media object, storage bucket, upload, notification preference, notification, realtime connection, presence record, database schema/data, migration, Auth, RLS, Storage, Realtime, secret, workflow or production setting was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
