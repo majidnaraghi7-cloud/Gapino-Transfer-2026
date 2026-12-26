@@ -770,3 +770,14 @@ The contract consolidates existing auth/session and Android secure-storage plans
 The contract does not mark A0/A1/A2 passed, select a production hostname or storage package, or authorize implementation. The PHP backend remains a development foundation, and existing session/OTP limitations remain blockers. Messaging and YOU & ME navigation placements remain unchanged.
 
 Documentation-only. No source, dependency, Android platform configuration, database, provider, session, workflow or production setting changed. No tests, Flutter analysis, app execution, PHP/Composer, SQL, migration, workflow dispatch, APK/AAB build, deployment or store submission occurred. The execution hold remains active; `main` remains untouched.
+
+
+## WP-00 API endpoint registry and compatibility map — 2026-12-26
+
+Added `docs/WP00_API_ENDPOINT_REGISTRY_AND_COMPATIBILITY_MAP.md` to consolidate the PHP-first API boundary, current-route inventory, proposed endpoint surface, request/response envelopes, status/error mapping, authentication/authorization rules, idempotency, pagination and legacy compatibility.
+
+The registry explicitly separates routes observed in repository source/static contracts from proposed routes. It records current OTP and /v1/me paths, messaging/conversation foundations and public-room primitives while identifying proposed logout/revocation, profile/privacy/block, discovery, groups/channels, notification/device, media, wallet/commerce, game, report and support endpoints. Proposed endpoints are not claimed as implemented or deployed.
+
+It preserves the PHP-vs-Supabase credential boundary, one writer per domain, server-derived actor identity, fail-closed private/financial operations, stable request IDs and idempotent retry behavior. It also notes the latest-100 message-history limitation, checkout 501, and the requirement to verify exact legacy room/conversation paths against the router before any implementation.
+
+Documentation-only. No routes, source, schema, database, provider, secrets, workflow, tests, app execution, PHP/Composer, SQL, build or deployment were changed or run. The execution hold remains active; `main` remains untouched.
