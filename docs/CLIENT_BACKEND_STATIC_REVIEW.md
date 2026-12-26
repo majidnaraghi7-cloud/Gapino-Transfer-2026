@@ -143,7 +143,7 @@ No workflow was run. Do not manually dispatch any workflow. Continue to avoid cr
 | NAV-01 | P1 | Decide and implement the six-section primary navigation requirement. | OPEN |
 | GAME-01 | P1 | Extend endless difficulty beyond the current 25-step cap and verify generated questions. | OPEN |
 | VISUAL-01 | P1 | Profile layered particle/light rendering and optimize for low/mid-range Android while preserving reduced motion. | OPEN |
-| ASSET-01 | P1 | Verify every declared asset path and launcher icon source before final build. | OPEN |
+| ASSET-01 | P1 | All four declared asset files exist at exact pubspec paths; verify image quality, dimensions and actual launcher rendering during final build. | PARTIALLY VERIFIED |
 
 ## Limits and non-actions
 - No source code was changed in this review.
