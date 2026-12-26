@@ -284,3 +284,15 @@ Read-only policy inventory and static review recorded in `docs/LIVE_RLS_POLICY_B
 - These are static policy-expression findings, not confirmed exploits. Helper-function bodies, table/column grants, triggers, PHP server credentials, Storage policies and actual client access paths can change effective behavior and must be reviewed before remediation.
 
 No policy, grant, function, trigger, schema, data, app, test, analysis, migration, workflow or APK was changed/run. The overall weighted product completion estimate remains 42.5%; this audit increases review coverage only and is not implementation or runtime verification.
+
+
+## Live RLS helper-function and constraint review — 2026-12-26
+
+Read-only function/constraint review recorded in `docs/LIVE_RLS_HELPER_FUNCTION_AND_CONSTRAINT_AUDIT.md`:
+- Inspected eight SECURITY DEFINER authorization helpers and the `set_follow_status()` trigger function. The inspected functions are in private schema, owned by postgres, pin search_path to `pg_catalog, pg_temp`, use `(select auth.uid())` where applicable, schema-qualify public tables, and show restricted EXECUTE ACLs (authenticated/postgres for helpers; postgres-only for the trigger).
+- Membership helpers for groups/channels require active membership; manager helpers require active owner/admin membership. Conversation membership checks active group membership for group conversations, but direct-conversation membership has no bilateral-block predicate. Page membership/management tables have no status column, so that state model needs product confirmation rather than an assumed missing predicate.
+- The helper functions do not themselves apply bilateral block checks; callers must explicitly enforce the relationship rule. This reinforces the policy review findings for posts, stories, likes and direct conversations.
+- Reports have a pending default and a status CHECK allowing pending/reviewing/resolved/rejected, but the live constraints do not force initial pending status. The table also lacks an exactly-one-target consistency constraint linking target_type to target_id/target_user_id. The INSERT policy binds reporter_id only, so a direct writer may be able to submit a non-pending allowed status or inconsistent target fields if grants permit.
+- Corrected interpretation: the report status vocabulary is constrained, but moderation authorization and pending-only initial intake are not enforced by the inspected CHECK/INSERT policy alone.
+
+No live database or source implementation changed. No tests, execution, analysis, migration, workflow or APK ran. Overall weighted product completion remains 42.5%; this review is static audit coverage only.
