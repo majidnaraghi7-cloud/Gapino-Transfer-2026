@@ -947,7 +947,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               ),
               subtitle: const Text(
                 'دفترچه تلفن من خوانده یا بارگذاری نمی‌شود؛ فقط حساب‌هایی نمایش داده می‌شوند که جست‌وجو با نام کاربری را فعال کرده‌اند.',
-                style: TextStyle(color: Colors.white45, fontSize: 10, height: 1.5),
+                style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.5),
               ),
               activeColor: _gold,
               controlAffinity: ListTileControlAffinity.leading,
