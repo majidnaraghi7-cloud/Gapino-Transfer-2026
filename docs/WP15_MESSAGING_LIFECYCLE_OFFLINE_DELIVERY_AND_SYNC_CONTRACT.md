@@ -84,7 +84,7 @@ Client timestamps are not trusted for authorization, rate limiting, billing or c
 
 ## 5. Message state machine
 
-<CodeBlock language="mermaid" editable>
+```mermaid
 stateDiagram-v2
   [*] --> Draft
   Draft --> Queued: local persistence succeeds
@@ -101,7 +101,7 @@ stateDiagram-v2
   FailedPermanent --> Discarded: user explicitly discards
   Accepted --> [*]
   Discarded --> [*]
-</CodeBlock>
+```
 
 Definitions:
 - **Draft:** editable content not yet committed to the outbox.
