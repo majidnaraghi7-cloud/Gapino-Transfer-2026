@@ -590,3 +590,12 @@ Design-only. No source, database, migration, RLS/policy, grant, trigger, functio
 - It preserves Messaging and YOU & ME navigation placement and does not propose moving or removing those sections.
 - Current repository evidence still does not establish a deployed PHP database/API, configured Supabase Auth bridge, production SMS provider, account mapping, secure Flutter token migration or live Storage integration.
 - Design only: no Flutter/PHP/SQL source, database, migration, Supabase Auth/RLS/Storage configuration, provider, account or workflow was changed; no tests, analysis, execution, dispatch, build or deployment was performed.
+
+
+## Profile, privacy, social graph and discovery implementation blueprint — 2026-12-26
+
+Added `docs/PROFILE_PRIVACY_SOCIAL_GRAPH_AND_DISCOVERY_IMPLEMENTATION_BLUEPRINT.md` after read-only reconciliation of the profile privacy/data lifecycle, search/discovery/follow/feed, moderation/blocking, groups/channels, security/trust and PHP/Supabase/Flutter integration contracts. It records the current source evidence for local-only YOU & ME profile/follow state, phone lookup without a discoverability-consent predicate, and missing bilateral block enforcement in the inspected PHP conversation/message paths.
+
+The blueprint unifies profile DTO separation, field-level audience rules, privacy settings, follow-request transitions, block precedence, Persian/Arabic search normalization, phone/contact consent, anti-enumeration, transparent feed modes, API proposals, Flutter migration boundaries, account-scoped cache/offline behavior, dependencies, owner decisions, risks and acceptance criteria. It explicitly preserves existing Messaging and YOU & ME navigation placement and does not treat local samples as live social data.
+
+Design-only. No source, API, database, migration, RLS/policy, grant, account, profile, relationship, block, contact, provider, test, execution, Flutter analysis, PHP/Composer command, workflow dispatch, build or deployment was changed or run. The existing no-test/no-execution/no-build/no-database-write hold remains active; main remains untouched. No percentage estimate is reported.
