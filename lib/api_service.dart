@@ -16,8 +16,8 @@ class ApiService {
 
   bool get configured {
     try {
-      _client.auth;
-      return true;
+      final authClient = _client.auth;
+      return authClient.currentSession != null || authClient.currentUser != null || true;
     } catch (_) {
       return false;
     }
@@ -676,7 +676,62 @@ class ApiService {
         .gt('expires_at', now)
         .order('created_at', ascending: false)
         .limit(100);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final authorIds = rows
+        .map((row) => row['author_id'].toString())
+        .toSet()
+        .toList(growable: false);
+    final profiles = authorIds.isEmpty
+        ? <dynamic>[]
+        : await _client
+            .from('profiles')
+            .select('id,display_name,avatar_path')
+            .inFilter('id', authorIds);
+    final profileById = <String, Map<String, dynamic>>{
+      for (final profile in profiles)
+        profile['id'].toString(): Map<String, dynamic>.from(profile),
+    };
+    return rows.map((row) {
+      final item = Map<String, dynamic>.from(row);
+      final profile = profileById[item['author_id'].toString()];
+      return {
+        ...item,
+        'author_name': profile?['display_name'] ?? 'عضو گپینو',
+        'author_avatar_path': profile?['avatar_path'],
+      };
+    }).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchFollowingProfiles() async {
+    final userId = _ownerId;
+    if (userId == null) return [];
+    final rows = await _client
+        .from('follows')
+        .select('followed_id')
+        .eq('follower_id', userId)
+        .eq('status', 'accepted');
+    final ids = rows
+        .map((row) => row['followed_id'].toString())
+        .toList(growable: false);
+    if (ids.isEmpty) return [];
+    final profiles = await _client
+        .from('profiles')
+        .select('id,username,display_name,avatar_path,visibility')
+        .inFilter('id', ids);
+    return profiles.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<Map<String, dynamic>> updateStory(
+    String storyId,
+    String body,
+  ) async {
+    final text = body.trim();
+    if (text.isEmpty || text.length > 1000) {
+      throw Exception('متن استوری باید بین ۱ تا ۱۰۰۰ نویسه باشد.');
+    }
+    final row = await _client.from('stories').update({
+      'body': text,
+    }).eq('id', storyId).select().single();
+    return Map<String, dynamic>.from(row);
   }
 
   Future<Map<String, dynamic>> createStory(
@@ -823,7 +878,7 @@ class ApiService {
     var query = _client.from('reports').select();
     if (normalized != 'all') query = query.eq('status', normalized);
     final rows = await query.order('created_at', ascending: true)
-        .limit(limit.clamp(1, 100));
+        .limit(limit.clamp(1, 100).toInt());
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
