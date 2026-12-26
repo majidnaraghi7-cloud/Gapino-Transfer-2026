@@ -149,3 +149,19 @@ Static review added: `docs/SESSION_TOKEN_AND_OFFLINE_OUTBOX_REVIEW.md`.
 ### Progress reporting distinction
 
 The weighted product-completion estimate remains **42.5% (about 42%; 57.5% remaining)**. This review increases static audit coverage only; it does not implement secure storage, server session revocation, offline queue hardening, or live messaging. Runtime/device verification and release engineering remain **0%** while the hold is active.
+
+
+## Reporting, blocking and moderation follow-up — 2026-12-26
+
+Static review recorded in `docs/REPORTING_BLOCKING_AND_MODERATION_STATIC_REVIEW.md`:
+- A `reports` table exists, but the inspected PHP API has no report submission or moderator queue endpoints.
+- The report schema lacks an exactly-one-target invariant, constrained status values, and structured moderation decision/audit fields.
+- `is_admin` is loaded into the authenticated user record but no admin-only moderation authorization route is implemented.
+- No user-to-user block relationship or block/unblock API was found; `users.is_blocked` is only a platform-level account status.
+- Conversation creation and message delivery do not check bilateral user-block relationships.
+- The management UI explicitly labels moderation and user-management tools as disabled; the social rules mention reporting, but no functional client report action was found in the inspected source.
+- Phone lookup has account/IP rate limits but no discoverability consent/opt-out field in the inspected schema/query.
+
+Recommended remediation: implement server-enforced block relationships first, then report intake and moderator queue behind centralized admin authorization, with immutable audit history and later authorization/abuse tests.
+
+No source code, database object, workflow, app, test, PHP/Composer command or APK was changed/run for this review. Overall weighted product completion remains 42.5%; this audit adds evidence and does not count as implementation or runtime verification.
