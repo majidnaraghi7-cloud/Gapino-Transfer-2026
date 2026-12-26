@@ -132,3 +132,13 @@ Do not proceed to production identity migration if:
 - No database migration or account mapping was applied.
 - No tests, PHP execution, Composer checks, Flutter analysis, app execution, profiling, or APK build ran.
 - This audit does not increase the weighted product-completion estimate.
+
+
+### ID-09 — Required Flutter identity/session packages are not present in the declared dependencies
+
+**Evidence**
+- The inspected `pubspec.yaml` declares `shared_preferences` and `http` for the current API client.
+- No `flutter_secure_storage` or `supabase_flutter` dependency is declared.
+
+**Impact**
+The current source does not yet contain the package-level foundations for platform-backed credential storage or a Supabase Auth client. Adding dependencies should be part of an approved implementation change, not silently mixed into the current audit-only phase.
