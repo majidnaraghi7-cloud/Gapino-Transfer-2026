@@ -695,7 +695,24 @@ Important dependencies recorded:
 - Main UI and API client remain disconnected in inspected source.
 - `pubspec.yaml` does not currently list a secure-storage, media, push or realtime package.
 - PHP backend README describes a development foundation, not production-approved.
-- No canonical production authority is to be selected implicitly between PHP and Supabase.
+- Phase 1 sequencing is PHP-first by the owner's accepted lower-change direction; this does not declare PHP the permanent cross-service identity authority. Long-term PHP/Supabase canonical identity remains open and separately gated.
 - Existing Messaging and YOU & ME navigation locations are explicitly preserved.
 
 The plan is documentation-only. No application/backend source, dependencies, assets, database, Auth, RLS, Storage, provider, workflow or production settings changed. No tests, analysis, PHP/Composer, execution, SQL, build, dispatch, deployment or store submission occurred. Owner's execution hold remains active.
+
+
+## WP-00 identity authority and session decision consolidation — 2026-12-26
+
+Added `docs/WP00_AUTHORITY_AND_SESSION_DECISION_RECORD.md` as the consolidated decision record for identity and session sequencing.
+
+The record reconciles the accepted PHP-first Phase 1 direction with older Supabase-first wording. It confirms PHP OTP as the first authentication milestone only after deployment, SMS, OTP atomicity, server-side session revocation, secure storage and rollback gates are satisfied. It explicitly leaves long-term cross-service canonical identity open and keeps Supabase Auth/Storage integration as a separately gated bridge. PHP JWT and Supabase access tokens remain distinct credentials; account linking requires independently verified proof of both identities.
+
+Updated `docs/AUTH_BRIDGE_DECISION.md` with a supersession notice: its earlier Supabase-first Phase 1 recommendation is historical, while its trust-boundary and account-linking safeguards remain applicable.
+
+Current source evidence reconciled:
+- Flutter's `ApiService` token and user snapshot are stored in SharedPreferences; restore is local-only and logout clears local values only.
+- The active app shell is not yet wired to an auth bootstrap or the dormant API client.
+- PHP issues a seven-day HS256 token without a server-side session record/revocation lookup; OTP consumption commits before account provisioning/token issuance.
+- The PHP API remains documented as a development foundation, not production-approved; deployed database, account inventory and production SMS readiness are not established by repository artifacts.
+
+Documentation-only. No application/backend source, dependencies, assets, database, Auth, RLS, Storage, provider, secret, production configuration or workflow was changed. No tests, Flutter analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or store submission was performed. The execution hold remains active; `main` remains untouched.
