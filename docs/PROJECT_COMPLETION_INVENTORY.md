@@ -884,3 +884,14 @@ The register reconciles the product/navigation boundaries and explicitly preserv
 It distinguishes E0–E5 evidence and records cross-workstream findings for identity/session, one-writer data ownership, messaging/social/community authorization, media/push/realtime, Gold/commerce/rewards/advertising, games/competitive integrity, UX/accessibility and production operations. It defines a dependency-aware implementation order, a 12-item conflict/ambiguity register, a single remaining-work register, required owner decision records, future authorized audit procedure and stop/go checklist.
 
 The document does not claim that integrations are complete or release gates passed. It identifies unresolved ownership/provider/deployment decisions as blockers rather than making assumptions. Documentation-only: no source, asset, dependency, database, provider, secret, workflow or production setting was changed; no tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The user's hold remains active; `main` remains untouched.
+
+
+## WP-10 file-by-file implementation runbook and change-control plan — 2026-12-26
+
+Added `docs/WP10_FILE_BY_FILE_IMPLEMENTATION_RUNBOOK_AND_CHANGE_CONTROL.md` as a documentation-only runbook reconciled against WP-09, the file-by-file remediation map, executable work-package map, WP00 ownership/API contracts, WP01–WP08 delivery sequences and release-governance register.
+
+The runbook maps existing and proposed paths across the shared client/session foundation, messaging/outbox, profile/privacy/social, groups/channels/pages, Gold/commerce/advertising, games/progression, notifications/media/realtime and UX/accessibility/release. It defines dependency gates A–I, per-file fetch/SHA/change/re-fetch/rollback protocol, package-close artifacts and high-risk anti-patterns.
+
+It preserves the approved red/white/gold identity, creator credit **Majid Naraghizadeh**, existing navigation roles, and the current Messaging and YOU & ME placements. Proposed files are explicitly distinguished from existing files; exact current contents must be fetched before any future edit. The document does not authorize implementation and does not claim any capability is complete.
+
+Documentation-only: no source, asset, dependency, Android configuration, database, provider, secret, workflow or production setting was changed; no tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
