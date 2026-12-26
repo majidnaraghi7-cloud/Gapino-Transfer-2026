@@ -339,7 +339,7 @@ class ApiService {
     final cacheOwner = ownerId ?? _ownerId;
     if (cacheOwner == null) return;
     final bounded = items.length > 200
-        ? items.skip(items.length - 200).toList(growable: false)
+        ? items.take(200).toList(growable: false)
         : items;
     await _secureStorage.write(
       key: _cacheKey(kind, id, cacheOwner),
