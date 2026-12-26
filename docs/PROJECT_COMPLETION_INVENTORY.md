@@ -47,6 +47,8 @@ Per the project owner's instruction, this inventory does not publish percentage-
 - The backend README explicitly says it is a development foundation and that the Flutter client is not yet connected as a production service.
 - Text messaging has a server route, but attachments are not implemented; message pagination, push notifications, media storage and production deployment remain outstanding.
 - Group cards and some social surfaces are explicitly sample/local UI, not live group services.
+
+- The groups/channels/community/public-page design contract is recorded in `docs/GROUPS_CHANNELS_COMMUNITIES_AND_PUBLIC_PAGES_CONTRACT.md`. It distinguishes the current public-room primitive and local/sample YOU & ME cards from the proposed server-managed object, membership, publishing and moderation model. This is design-only; no social API, schema, membership or role implementation is claimed.
 - No production server deployment, real SMS provider, push provider, or end-to-end live messaging verification is established by the repository evidence.
 
 ### 5. Authentication and sessions — design advanced, implementation transition not complete
