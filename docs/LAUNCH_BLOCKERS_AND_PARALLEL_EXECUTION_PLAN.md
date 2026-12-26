@@ -88,3 +88,11 @@ Gapino has useful source-level foundations (authenticated sessions, profile sync
 2. Convert each P0 blocker into a separately reviewable implementation packet with schema/API/UI/operations acceptance criteria.
 3. Prepare a dependency-aware migration proposal for later approval, without applying it.
 4. Keep a change log with exact commit IDs and verification scope; never report a test, deployment or build that did not occur.
+
+## Additional P0 authentication and moderation detail
+
+- OTP request rate-limit checks need transaction/lock serialization to resist concurrent request races.
+- The current seven-day stateless JWT flow has no confirmed server-side session revocation or refresh-token rotation; logout on the client is not token revocation.
+- OTP provider callbacks/status reconciliation and moderation audit/governance are not confirmed.
+- Source CORS allow-methods now includes PATCH for the existing admin report status route; this source correction is not yet staging-verified.
+- See `docs/AUTH_OTP_AND_MODERATION_PRODUCTION_REVIEW.md` for evidence and acceptance criteria.
