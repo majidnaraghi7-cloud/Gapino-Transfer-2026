@@ -155,3 +155,7 @@ No workflow was run. Do not manually dispatch any workflow. Continue to avoid cr
 
 ## Additional static review — game progress and Gold economy
 A focused follow-up review is recorded in `docs/GAMES_GOLD_PROGRESS_STATIC_REVIEW.md`. It confirms that game progress, Gold, cosmetic ownership, achievements, and transaction history are currently device-local; mini-games award Gold through a shared local scoring path; endless difficulty scaling reaches a fixed cap; and the current five bottom-navigation destinations do not match the requested six-section structure. These remain OPEN and require server-authoritative design and an information-architecture decision. No runtime validation was performed.
+
+
+## Authored question bank structural audit
+A source-level structural check found 80 authored questions in each game bank (8 per stage across stages 1–10), with all 160 declarations parsed and no duplicate prompts per bank, invalid answer indices, non-four-option items, or duplicate options detected. This is not semantic answer validation. Independent editorial review and endless-generator review remain OPEN. Details: `docs/GAME_QUESTION_BANK_STATIC_AUDIT.md`.
