@@ -1028,3 +1028,29 @@ WP-18 defines:
 The contract explicitly rejects sensitive-trait inference, private-message-based ranking, contact scraping, hidden-result leakage, paid-placement concealment and engagement-only optimization. Existing Messaging and YOU & ME positions remain unchanged.
 
 Documentation-only. No source, schema, user/contact/profile/follow/search data, index, vendor, embedding service, analytics pipeline, workflow or production setting was modified. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
+
+
+## WP-19 loyalty club, XP, missions, achievements and fair rewards — 2026-12-26
+
+Added `docs/WP19_LOYALTY_XP_MISSIONS_ACHIEVEMENTS_AND_FAIR_REWARDS_CONTRACT.md` after read-only reconciliation of WP-06 game progression, WP-05 Gold/wallet/reward delivery, prior game progress/reward and score semantics reviews, WP-18 discovery contract, and current Flutter source snapshots.
+
+Fresh source baseline:
+- `lib/main.dart` SHA `b6c1fdc7c77aa4d29f4c82dfc4b240d786eed109` (3,736 lines).
+- `lib/games/mind_arena.dart` SHA `fa07443915b5e58c926fbaa2964e84875adf77a5` (1,309 lines).
+
+Static observations: current source has local game progress/checkpoints, session/best/cumulative score fields, SharedPreferences coin/Gold history, equipped and unlocked badge state, and locally derived game achievement thresholds. Local game activity currently derives coin reward from points in the inspected code. These do not prove a server-authoritative XP/loyalty system, account-synced reward issuance or a live leaderboard.
+
+WP-19 defines:
+- strict separation of session score, best score, cumulative points, XP, level, streak, badge, Gold, cash payment, seller proceeds and advertising credit;
+- non-monetary XP and transparent level progression;
+- daily/weekly mission catalogue, versioned lifecycle and idempotent claims;
+- healthy engagement rules: no pressure, paid streak repair, screen-time farming or shame-based reminders;
+- badge criteria, privacy controls and hideable public display;
+- permitted reward types and strict WP-05 ledger integration for any Gold grant;
+- anti-cheat, duplicate-claim prevention, correction audit and appeal;
+- optional opt-in pseudonymous leaderboards, separate from game practice/simulated opponents;
+- notification consent, admin separation of duties, conceptual data model, proposed APIs, delivery sequence, verification matrix and L0–L10 stop/go gates.
+
+The contract rejects loot boxes, chance-based paid rewards, XP-to-cash conversion, peer transfer, spending-based mission completion, contact-upload requirements and client-authoritative reward balances. Existing navigation, Messaging and YOU & ME placement remain unchanged.
+
+Documentation-only. No source, schema, user/account/game data, XP, Gold balance, reward, mission, badge, leaderboard, notification, provider, staff role, workflow or production setting was modified. No reward or transaction was issued. No tests, analysis, app execution, PHP/Composer, SQL, profiling, workflow dispatch, APK/AAB build, deployment or store submission was performed. The owner's hold remains active; `main` remains untouched.
