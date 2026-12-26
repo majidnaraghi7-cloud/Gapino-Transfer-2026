@@ -673,3 +673,29 @@ Key source-grounded findings:
 The audit classifies source presence separately from integration, provider configuration, production deployment and authorized runtime verification. It preserves current Messaging and YOU & ME navigation placement and makes no source changes.
 
 Design/documentation only. No tests, analysis, app execution, PHP/Composer command, SQL operation, workflow dispatch, APK/AAB build, deployment or provider operation was performed. Main remains untouched; the execution hold remains active.
+
+
+## File-by-file remediation and integration work map — 2026-12-26
+
+Added `docs/FILE_BY_FILE_REMEDIATION_AND_INTEGRATION_WORK_MAP.md` based on a fresh read-only fetch of the current Flutter, PHP, schema, README, dependency and workflow files.
+
+The plan defines ordered work packages:
+- WP-00: freeze canonical identity/session authority and data ownership before implementation.
+- WP-01: client configuration, secure token storage, remote session validation and account-switch safety.
+- WP-02: connect the existing Messaging screen to the separate API client and owner-bound offline outbox; add pagination, explicit message states and server-side authorization.
+- WP-03: server-backed profile/privacy/discovery/follow/stories while preserving YOU & ME placement.
+- WP-04: groups, channels, memberships, roles and moderation.
+- WP-05: canonical Gold ledger, entitlements, store, verified purchases and advertising lifecycle; keep checkout disabled while backend returns 501.
+- WP-06: retain offline games while separating practice progress from server-verified competitive scores and rewards.
+- WP-07: provider-dependent notifications, media and realtime.
+- WP-08: accessibility, RTL, performance and release evidence gates.
+
+Important dependencies recorded:
+- `API_BASE_URL` defaults to empty in the current API client.
+- Main UI and API client remain disconnected in inspected source.
+- `pubspec.yaml` does not currently list a secure-storage, media, push or realtime package.
+- PHP backend README describes a development foundation, not production-approved.
+- No canonical production authority is to be selected implicitly between PHP and Supabase.
+- Existing Messaging and YOU & ME navigation locations are explicitly preserved.
+
+The plan is documentation-only. No application/backend source, dependencies, assets, database, Auth, RLS, Storage, provider, workflow or production settings changed. No tests, analysis, PHP/Composer, execution, SQL, build, dispatch, deployment or store submission occurred. Owner's execution hold remains active.
