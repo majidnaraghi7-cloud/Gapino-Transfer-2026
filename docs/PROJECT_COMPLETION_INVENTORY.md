@@ -570,3 +570,13 @@ Design-only. No source, database, migration, RLS/policy, grant, trigger, functio
 - It references the specialized identity, privacy, moderation, recovery, messaging, notification and monetization contracts rather than treating their proposed controls as already implemented.
 - It records the current repository evidence boundary and production activation gates.
 - Design only: no application/backend source, database, policy, role, provider, user data, support channel or production service was changed; no testing, execution, workflow dispatch or build was performed.
+
+
+### 6C. Infrastructure, deployment, observability, backup and recovery — contract recorded
+
+- The design-only operational contract is recorded in `docs/INFRASTRUCTURE_DEPLOYMENT_OBSERVABILITY_BACKUP_AND_RECOVERY_CONTRACT.md`.
+- It defines logical hosting topology, service trust boundaries, environment separation, DNS/TLS/ingress requirements, PHP runtime and deployment governance, database migration controls, durable background jobs and provider outage behavior.
+- It specifies redacted structured logging, metrics, alert ownership, backup scope/encryption/off-host retention, restore evidence, RPO/RTO decision process, disaster scenarios, capacity and cost governance.
+- It records the current evidence boundary: the repository's PHP API is explicitly a development foundation, and hosting, domain, production database, TLS, secrets, SMS, monitoring, backup and restore operations remain unverified.
+- No hosting or provider vendor, plan, region or domain was selected.
+- Design only: no environment, DNS, server, source, workflow, database, secret, backup, provider or production setting was inspected or changed; no tests, analysis, execution, workflow dispatch, APK/AAB build or deployment was performed.
