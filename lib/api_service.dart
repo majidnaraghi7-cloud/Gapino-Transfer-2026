@@ -417,6 +417,69 @@ class ApiService {
     };
   }
 
+  Future<Map<String, dynamic>> fetchRoomMessagesPage(
+    String roomId, {
+    String? beforeCreatedAt,
+    String? beforeId,
+    int limit = 50,
+  }) async {
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    final id = roomId.trim();
+    final cursorTime = beforeCreatedAt?.trim() ?? '';
+    final cursorId = beforeId?.trim() ?? '';
+    if (requestToken == null || requestOwner == null || !_sessionValidated || id.isEmpty) {
+      throw Exception('برای دریافت پیام‌های اتاق، نشست معتبر و شناسهٔ اتاق لازم است.');
+    }
+    if ((cursorTime.isEmpty) != (cursorId.isEmpty) || limit < 1 || limit > 100) {
+      throw Exception('نشانگر ادامه یا اندازهٔ صفحه معتبر نیست.');
+    }
+    final query = <String, String>{'limit': limit.toString()};
+    if (cursorTime.isNotEmpty) {
+      query['before_created_at'] = cursorTime;
+      query['before_id'] = cursorId;
+    }
+    final result = await _request(
+      'GET',
+      '/v1/rooms/$id/messages?${Uri(queryParameters: query).query}',
+      auth: true,
+      authToken: requestToken,
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام دریافت پیام‌های اتاق تغییر کرده است.');
+    }
+    final rawMessages = result['messages'];
+    if (rawMessages is! List) throw Exception('فهرست پیام‌های اتاق معتبر نیست.');
+    final page = rawMessages
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+    final cached = await _cachedMessages('room', id);
+    final merged = <String, Map<String, dynamic>>{};
+    for (final message in [...cached, ...page]) {
+      final messageId = message['id']?.toString().trim() ?? '';
+      if (messageId.isNotEmpty) merged[messageId] = message;
+    }
+    final combined = merged.values.toList()
+      ..sort((a, b) {
+        final aTime = DateTime.tryParse(a['created_at']?.toString() ?? '') ?? DateTime(1970);
+        final bTime = DateTime.tryParse(b['created_at']?.toString() ?? '') ?? DateTime(1970);
+        final byTime = bTime.compareTo(aTime);
+        if (byTime != 0) return byTime;
+        return (b['id']?.toString() ?? '').compareTo(a['id']?.toString() ?? '');
+      });
+    await _saveMessages('room', id, combined, ownerId: requestOwner);
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام ذخیرهٔ پیام‌های اتاق تغییر کرده است.');
+    }
+    final cursor = result['next_cursor'];
+    return {
+      'messages': page,
+      'has_more': result['has_more'] == true,
+      'next_cursor': cursor is Map ? Map<String, dynamic>.from(cursor) : null,
+    };
+  }
+
   Future<List<Map<String, dynamic>>> fetchConversationMessages(String conversationId) async {
     final requestToken = _token;
     final requestOwner = _activeOwnerId;
