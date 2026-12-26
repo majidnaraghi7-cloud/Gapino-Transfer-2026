@@ -428,6 +428,46 @@ class ApiService {
     } finally { _flushingOutbox = false; }
   }
 
+  Future<Map<String, dynamic>> submitReport({
+    String? targetUserId,
+    String? messageId,
+    required String reason,
+  }) async {
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    final normalizedTarget = targetUserId?.trim() ?? '';
+    final normalizedMessage = messageId?.trim() ?? '';
+    final normalizedReason = reason.trim();
+    if (requestToken == null || requestOwner == null || !_sessionValidated) {
+      throw Exception('برای ثبت گزارش آنلاین، ابتدا نشست معتبر حساب لازم است.');
+    }
+    if ((normalizedTarget.isEmpty) == (normalizedMessage.isEmpty)) {
+      throw Exception('برای گزارش باید دقیقاً یک هدف انتخاب شود.');
+    }
+    if (normalizedReason.length < 5 || normalizedReason.length > 500) {
+      throw Exception('توضیح گزارش باید بین ۵ تا ۵۰۰ نویسه باشد.');
+    }
+    final result = await _request(
+      'POST',
+      '/v1/reports',
+      auth: true,
+      authToken: requestToken,
+      data: {
+        if (normalizedTarget.isNotEmpty) 'target_user_id': normalizedTarget,
+        if (normalizedMessage.isNotEmpty) 'message_id': normalizedMessage,
+        'reason': normalizedReason,
+      },
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام ثبت گزارش تغییر کرده است.');
+    }
+    final report = result['report'];
+    if (report is! Map || report['id'] == null) {
+      throw Exception('پاسخ ثبت گزارش کامل نیست.');
+    }
+    return Map<String, dynamic>.from(report);
+  }
+
   Future<Map<String, dynamic>> updateProfile({
     required String displayName,
     required String bio,
