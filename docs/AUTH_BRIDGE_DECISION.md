@@ -2,7 +2,11 @@
 
 ## Decision status
 
-Proposed; not deployed. This document records the safest integration direction based on the current repository and Supabase project state.
+Proposed; not deployed. This document records the Supabase bridge safeguards based on the repository and Supabase project state.
+
+> **Sequencing supersession (2026-12-26):** The Supabase-first recommendation below is historical and is superseded for the first authentication milestone by `docs/AUTH_PHASE1_PHP_FIRST_DECISION.md` and the consolidated `docs/WP00_AUTHORITY_AND_SESSION_DECISION_RECORD.md`. Phase 1 is PHP-first because the existing PHP OTP path is the lower-change first milestone; this does not declare PHP the permanent cross-service identity authority. Supabase remains a separately gated bridge. All credential-separation, verified-mapping, dual-proof linking, private Storage and no-service-role-in-Flutter safeguards in this document remain applicable. No implementation is authorized.
+
+
 
 ## Verified current state
 
