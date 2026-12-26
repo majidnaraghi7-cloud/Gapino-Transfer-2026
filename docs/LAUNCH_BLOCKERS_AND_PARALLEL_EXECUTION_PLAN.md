@@ -101,3 +101,11 @@ Gapino has useful source-level foundations (authenticated sessions, profile sync
 ## Detailed implementation packets
 
 - docs/P0_IMPLEMENTATION_PACKETS.md breaks the six tracks into implementation slices, dependencies, acceptance evidence, and explicit freeze boundaries. It also records a conservative readiness snapshot; percentages are estimates, not test coverage.
+
+
+## Supabase social integration progress
+
+- Seven remote Supabase migrations are applied and recorded; current advisor checks report no warnings. This is database-level inspection, not end-to-end verification.
+- The Flutter client now initializes Supabase, stores sessions securely, and routes the social API adapter through Supabase for profile, conversation, group, story, follow, block, report and notification operations.
+- Realtime is wired for message and social feed updates. The in-app notification center is connected to the notifications table.
+- See `docs/SUPABASE_SOCIAL_CUTOVER_STATUS.md` for migration versions and remaining blockers. The initial Supabase base schema still needs a repository baseline before a fresh environment can be recreated reliably.
