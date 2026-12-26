@@ -233,8 +233,29 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> rooms() async {
-    final result = await _request('GET', '/v1/rooms', auth: true);
-    return (result['rooms'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+    final requestToken = _token;
+    final requestOwner = _activeOwnerId;
+    if (requestToken == null || requestOwner == null || !_sessionValidated) {
+      throw Exception('برای دریافت اتاق‌های عمومی، ابتدا وارد حساب معتبر شوید.');
+    }
+    final result = await _request(
+      'GET',
+      '/v1/rooms',
+      auth: true,
+      authToken: requestToken,
+    );
+    if (_token != requestToken || _activeOwnerId != requestOwner) {
+      throw Exception('نشست هنگام دریافت اتاق‌های عمومی تغییر کرده است.');
+    }
+    final rawRooms = result['rooms'];
+    if (rawRooms is! List) {
+      throw Exception('فهرست اتاق‌های عمومی دریافتی معتبر نیست.');
+    }
+    return rawRooms
+        .whereType<Map>()
+        .map((room) => Map<String, dynamic>.from(room))
+        .where((room) => (room['id']?.toString().trim() ?? '').isNotEmpty)
+        .toList(growable: false);
   }
 
   String? get _activeOwnerId => currentUser?['id']?.toString();
