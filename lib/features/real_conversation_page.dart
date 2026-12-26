@@ -17,7 +17,11 @@ class RealConversationPage extends StatefulWidget {
 
 class _RealConversationPageState extends State<RealConversationPage> {
   final TextEditingController _messageController = TextEditingController();
+  final ScrollController _messagesScrollController = ScrollController();
   List<Map<String, dynamic>> _messages = [];
+  Map<String, dynamic>? _nextCursor;
+  bool _hasMoreMessages = false;
+  bool _loadingOlderMessages = false;
   bool _loading = true;
   bool _sending = false;
   bool _reporting = false;
@@ -37,10 +41,21 @@ class _RealConversationPageState extends State<RealConversationPage> {
       _loadError = null;
     });
     try {
-      final remote = await ApiService.instance.fetchConversationMessages(widget.conversationId);
+      final page = await ApiService.instance.fetchConversationMessagesPage(
+        widget.conversationId,
+        limit: 50,
+      );
+      final remote = (page['messages'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
       if (!mounted) return;
       setState(() {
         _messages = remote.reversed.toList(growable: true);
+        _hasMoreMessages = page['has_more'] == true;
+        _nextCursor = page['next_cursor'] is Map
+            ? Map<String, dynamic>.from(page['next_cursor'] as Map)
+            : null;
         _offlineFallback = false;
         _loading = false;
       });
@@ -50,6 +65,8 @@ class _RealConversationPageState extends State<RealConversationPage> {
         if (!mounted) return;
         setState(() {
           _messages = cached.reversed.toList(growable: true);
+          _hasMoreMessages = false;
+          _nextCursor = null;
           _offlineFallback = true;
           _loading = false;
           _loadError = error.toString().replaceFirst('Exception: ', '');
@@ -58,10 +75,76 @@ class _RealConversationPageState extends State<RealConversationPage> {
         if (!mounted) return;
         setState(() {
           _loading = false;
+          _hasMoreMessages = false;
+          _nextCursor = null;
           _offlineFallback = true;
           _loadError = error.toString().replaceFirst('Exception: ', '');
         });
       }
+    }
+  }
+
+
+  Future<void> _loadOlderMessages() async {
+    if (_loadingOlderMessages || !_hasMoreMessages || _offlineFallback) return;
+    final cursor = _nextCursor;
+    final beforeCreatedAt = cursor?['created_at']?.toString() ?? '';
+    final beforeId = cursor?['id']?.toString() ?? '';
+    if (beforeCreatedAt.isEmpty || beforeId.isEmpty) {
+      setState(() => _hasMoreMessages = false);
+      return;
+    }
+    final oldMaxExtent = _messagesScrollController.hasClients
+        ? _messagesScrollController.position.maxScrollExtent
+        : 0.0;
+    final oldOffset = _messagesScrollController.hasClients
+        ? _messagesScrollController.offset
+        : 0.0;
+    setState(() => _loadingOlderMessages = true);
+    try {
+      final page = await ApiService.instance.fetchConversationMessagesPage(
+        widget.conversationId,
+        beforeCreatedAt: beforeCreatedAt,
+        beforeId: beforeId,
+        limit: 50,
+      );
+      final older = (page['messages'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList()
+          .reversed
+          .toList();
+      if (!mounted) return;
+      final knownIds = _messages
+          .map((message) => message['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toSet();
+      final uniqueOlder = older.where((message) {
+        final id = message['id']?.toString() ?? '';
+        return id.isNotEmpty && !knownIds.contains(id);
+      }).toList();
+      setState(() {
+        _messages = [...uniqueOlder, ..._messages];
+        _hasMoreMessages = page['has_more'] == true;
+        _nextCursor = page['next_cursor'] is Map
+            ? Map<String, dynamic>.from(page['next_cursor'] as Map)
+            : null;
+        _loadingOlderMessages = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_messagesScrollController.hasClients) return;
+        final newMaxExtent = _messagesScrollController.position.maxScrollExtent;
+        final target = oldOffset + (newMaxExtent - oldMaxExtent);
+        _messagesScrollController.jumpTo(
+          target.clamp(0.0, _messagesScrollController.position.maxScrollExtent),
+        );
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loadingOlderMessages = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
+      ));
     }
   }
 
@@ -156,6 +239,7 @@ class _RealConversationPageState extends State<RealConversationPage> {
   @override
   void dispose() {
     _messageController.dispose();
+    _messagesScrollController.dispose();
     super.dispose();
   }
 
@@ -184,12 +268,24 @@ class _RealConversationPageState extends State<RealConversationPage> {
               TextButton(onPressed: _loading ? null : _loadMessages, child: const Text('تلاش دوباره')),
             ],
           ),
+        if (_hasMoreMessages && !_offlineFallback)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: TextButton.icon(
+              onPressed: _loadingOlderMessages ? null : _loadOlderMessages,
+              icon: _loadingOlderMessages
+                  ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.history),
+              label: Text(_loadingOlderMessages ? 'در حال دریافت پیام‌های قدیمی‌تر…' : 'بارگذاری پیام‌های قدیمی‌تر'),
+            ),
+          ),
         Expanded(
           child: _loading && _messages.isEmpty
               ? const Center(child: CircularProgressIndicator())
               : _messages.isEmpty
                   ? const Center(child: Text('هنوز پیامی در این گفت‌وگو وجود ندارد.'))
                   : ListView.builder(
+                      controller: _messagesScrollController,
                       padding: const EdgeInsets.all(12),
                       itemCount: _messages.length,
                       itemBuilder: (context, index) {
