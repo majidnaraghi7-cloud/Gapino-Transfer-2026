@@ -30,6 +30,10 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   bool _loadingProfileData = false;
   String _liveAudience = 'دنبال‌کنندگان';
   bool _liveCommentsEnabled = false;
+  final TextEditingController _lookupPhoneController = TextEditingController();
+  Map<String, dynamic>? _foundRemoteUser;
+  bool _lookingUpRemoteUser = false;
+  bool _submittingUserReport = false;
 
   @override
   void initState() {
@@ -178,6 +182,96 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       ));
     } finally {
       if (mounted) setState(() => _savingProfileChanges = false);
+    }
+  }
+
+  Future<void> _lookupRemoteUser() async {
+    final phone = _lookupPhoneController.text.trim();
+    if (_lookingUpRemoteUser) return;
+    if (!ApiService.instance.isLoggedIn || !ApiService.instance.configured) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('برای جست‌وجوی آنلاین، ابتدا وارد حساب شوید و اتصال سرویس را فعال داشته باشید.'),
+      ));
+      return;
+    }
+    setState(() {
+      _lookingUpRemoteUser = true;
+      _foundRemoteUser = null;
+    });
+    try {
+      final user = await ApiService.instance.findUserByPhone(phone);
+      if (!mounted) return;
+      setState(() => _foundRemoteUser = user);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _lookingUpRemoteUser = false);
+    }
+  }
+
+  Future<void> _reportFoundRemoteUser() async {
+    final user = _foundRemoteUser;
+    final targetUserId = user?['id']?.toString().trim() ?? '';
+    if (targetUserId.isEmpty || _submittingUserReport) return;
+    final reasonController = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF21191E),
+        title: const Text('گزارش تخلف کاربر واقعی', style: TextStyle(color: _gold)),
+        content: TextField(
+          controller: reasonController,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 5,
+          maxLength: 500,
+          decoration: const InputDecoration(
+            hintText: 'دلیل گزارش را با جزئیات کافی بنویسید (حداقل ۵ نویسه).',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, reasonController.text.trim()),
+            child: const Text('ثبت گزارش'),
+          ),
+        ],
+      ),
+    );
+    reasonController.dispose();
+    if (!mounted || reason == null) return;
+    if (reason.trim().length < 5 || reason.trim().length > 500) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('توضیح گزارش باید بین ۵ تا ۵۰۰ نویسه باشد.'),
+      ));
+      return;
+    }
+    setState(() => _submittingUserReport = true);
+    try {
+      await ApiService.instance.submitReport(
+        targetUserId: targetUserId,
+        reason: reason.trim(),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('گزارش کاربر واقعی با موفقیت برای بررسی ارسال شد.'),
+        ));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _submittingUserReport = false);
     }
   }
 
@@ -479,6 +573,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   void dispose() {
     _tabs.dispose();
     _searchController.dispose();
+    _lookupPhoneController.dispose();
     super.dispose();
   }
 
@@ -725,6 +820,78 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
               ),
             ]),
           ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: _surface.withValues(alpha: .94),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _gold.withValues(alpha: .3)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('جست‌وجوی کاربر واقعی و گزارش تخلف',
+              style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 14)),
+            const SizedBox(height: 5),
+            const Text(
+              'برای جلوگیری از گزارش اشتباه، فقط حسابی که از سرور با شمارهٔ معتبر پیدا شود قابل گزارش است. کارت‌ها و نام‌های نمونهٔ پایین صفحه قابل گزارش نیستند.',
+              style: TextStyle(color: Colors.white60, fontSize: 10, height: 1.6),
+            ),
+            const SizedBox(height: 9),
+            Row(children: [
+              Expanded(child: TextField(
+                controller: _lookupPhoneController,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                maxLength: 16,
+                buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+                decoration: const InputDecoration(
+                  hintText: 'شمارهٔ تلفن کاربر',
+                  prefixIcon: Icon(Icons.phone_outlined, color: _gold),
+                  counterText: '',
+                ),
+                onSubmitted: (_) => _lookupRemoteUser(),
+              )),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                tooltip: 'جست‌وجوی حساب آنلاین',
+                onPressed: _lookingUpRemoteUser ? null : _lookupRemoteUser,
+                icon: _lookingUpRemoteUser
+                    ? const SizedBox(width: 18, height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.search),
+              ),
+            ]),
+            if (_foundRemoteUser != null) ...[
+              const Divider(color: Colors.white24),
+              Row(children: [
+                const CircleAvatar(
+                  radius: 20,
+                  backgroundColor: Color(0x332DAD55),
+                  child: Icon(Icons.verified_user_outlined, color: _gold),
+                ),
+                const SizedBox(width: 9),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    (_foundRemoteUser!['display_name']?.toString().trim().isNotEmpty ?? false)
+                        ? _foundRemoteUser!['display_name'].toString()
+                        : 'کاربر گپینو',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                  const Text('شناسهٔ حساب از سرور دریافت شده است',
+                    style: TextStyle(color: Colors.white54, fontSize: 10)),
+                ])),
+                OutlinedButton.icon(
+                  onPressed: _submittingUserReport ? null : _reportFoundRemoteUser,
+                  icon: _submittingUserReport
+                      ? const SizedBox(width: 14, height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.flag_outlined, size: 16),
+                  label: Text(_submittingUserReport ? 'در حال ارسال' : 'گزارش'),
+                ),
+              ]),
+            ],
+          ]),
+        ),
         const SizedBox(height: 18),
         Row(children: [
           const Text('استوری‌ها', style: TextStyle(color: _gold, fontWeight: FontWeight.bold, fontSize: 15)),
