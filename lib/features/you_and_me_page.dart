@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api_service.dart';
 import 'real_conversation_page.dart';
@@ -28,6 +31,8 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   String _profileVisibility = 'public';
   bool _discoverableByUsername = false;
   bool _blockingUser = false;
+  RealtimeChannel? _socialChannel;
+  String? _socialChannelOwner;
   bool _savingFollowChanges = false;
   bool _savingStoryChanges = false;
   bool _savingProfileChanges = false;
@@ -50,6 +55,39 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
   void initState() {
     super.initState();
     _loadFollowing();
+  }
+
+  Future<void> _subscribeSocialRealtime(String ownerId) async {
+    if (_socialChannel != null && _socialChannelOwner == ownerId) return;
+    final previous = _socialChannel;
+    if (previous != null) {
+      await Supabase.instance.client.removeChannel(previous);
+    }
+    _socialChannelOwner = ownerId;
+    void refresh(dynamic _) {
+      if (mounted) unawaited(_loadFollowing());
+    }
+    _socialChannel = Supabase.instance.client
+        .channel('gapino-social-' + ownerId)
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'stories',
+          callback: refresh,
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'follows',
+          callback: refresh,
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'blocks',
+          callback: refresh,
+        )
+        .subscribe();
   }
 
   Future<void> _loadFollowing() async {
@@ -84,6 +122,7 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
       final incomingRequests = await api.fetchIncomingFollowRequests();
       final stories = await api.fetchStories();
       final ownId = remote['id']?.toString() ?? '';
+      if (ownId.isNotEmpty) await _subscribeSocialRealtime(ownId);
       final ownStories = stories
           .where((story) => story['author_id']?.toString() == ownId)
           .toList(growable: false);
@@ -632,6 +671,12 @@ class _YouAndMePageState extends State<YouAndMePage> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    final channel = _socialChannel;
+    if (channel != null) {
+      unawaited(() async {
+        await Supabase.instance.client.removeChannel(channel);
+      }());
+    }
     _tabs.dispose();
     _searchController.dispose();
     _lookupPhoneController.dispose();
