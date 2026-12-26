@@ -259,3 +259,17 @@ Design contract recorded in `docs/PHP_SESSION_REVOCATION_AND_OTP_PROVISIONING_CO
 - Explicitly preserves separation between PHP API tokens and Supabase Auth tokens and prohibits client-authoritative identity claims.
 
 This is design-only. No route, code, dependency, schema, session, OTP, or Supabase configuration changed. No tests, execution, analysis, profiling, or APK build ran. Weighted product completion remains 42.5%.
+
+
+## Live Supabase database snapshot and remaining work — 2026-12-26
+
+Read-only live catalog snapshot recorded in `docs/LIVE_DATABASE_SNAPSHOT_AND_REMAINING_WORK.md`:
+- Project Gapino is ACTIVE_HEALTHY; PostgreSQL 17.12.
+- 25 public application tables; all 25 have RLS enabled; 69 public policies.
+- 17 non-internal public triggers; 28 functions across public/private; 61 public indexes; 0 public views; 170 public columns.
+- Table listing reports 0 rows in each public application table.
+- Supabase migration history listing is empty; repository migration files and live schema must be reconciled before deployment.
+- Supabase issue checks: security and health complete with no findings returned; performance has one unindexed FK (`reward_claims.reward_id`) and 28 unused-index informational findings. Do not drop unused indexes without representative workload evidence.
+- Remaining database work: migration provenance/drift and rollback, 69-policy semantic review, 28-function/17-trigger security/concurrency review, constraints/indexes, Storage access model, PHP/Supabase identity and session integration, product workflow coverage, and controlled verification after the hold is lifted.
+
+No live DB, schema, data, RLS, function, trigger, grant, extension, storage, auth, or migration changes were made. No tests or builds ran. Overall weighted product estimate remains 42.5%; database readiness is not represented by that overall percentage.
