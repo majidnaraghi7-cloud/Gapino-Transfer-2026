@@ -80,29 +80,38 @@ class ApiService {
 
   String? get _ownerId => _client.auth.currentUser?.id;
 
+  void _ensureSameAuthUser(String expectedUserId) {
+    if (_client.auth.currentUser?.id != expectedUserId) {
+      throw StateError('نشست حساب هنگام دریافت پروفایل تغییر کرد؛ دوباره تلاش کنید.');
+    }
+  }
+
   Future<Map<String, dynamic>> me() async {
     final user = _client.auth.currentUser;
     if (user == null) throw Exception('برای دریافت پروفایل ابتدا وارد حساب شوید.');
+    final userId = user.id;
     final profile = await _client
         .from('profiles')
         .select('id,username,display_name,bio,avatar_path,visibility,discoverable_by_username,created_at,updated_at')
-        .eq('id', user.id)
+        .eq('id', userId)
         .maybeSingle();
+    _ensureSameAuthUser(userId);
     Map<String, dynamic> row;
     if (profile == null) {
       row = await _client.from('profiles').upsert({
-        'id': user.id,
+        'id': userId,
         'display_name': 'کاربر گپینو',
       }, onConflict: 'id').select().single();
+      _ensureSameAuthUser(userId);
     } else {
       row = Map<String, dynamic>.from(profile);
     }
-    final metadata = user.appMetadata;
     currentUser = {
       ...row,
       'phone': user.phone,
       'avatar_url': row['avatar_path'],
-      'is_admin': metadata['role'] == 'admin' || metadata['role'] == 'moderator',
+      'is_admin': user.appMetadata['role'] == 'admin' ||
+          user.appMetadata['role'] == 'moderator',
     };
     return currentUser!;
   }
