@@ -115,10 +115,10 @@ Status: OPEN — performance verification deferred.
 
 ## P1 — Asset declaration and delivery
 - `pubspec.yaml` declares `assets/gapino_launcher.png`, `assets/founder_avatar.jpg`, `assets/gapino_founder_full.jpg`, and `assets/gapino_home_background.webp`.
-- The repository root listing surfaced `gapino_founder_full.jpg`, `gapino_logo_official.jpg`, and a ZIP, but did not surface an `assets/` directory listing here.
-- The root listing alone does not prove whether the declared asset files exist under `assets/`.
-Required correction: inspect the complete assets directory and image references before the final build; ensure launcher icon source, founder portrait and background assets all exist at exact declared paths and are optimized.
-Status: OPEN — asset path inventory required; no build performed.
+- A direct listing of `assets/` on the reviewed branch confirmed all four declared files are present at their exact paths: `gapino_launcher.png`, `founder_avatar.jpg`, `gapino_founder_full.jpg`, and `gapino_home_background.webp`.
+- This confirms path presence only; it does not verify image dimensions, visual identity, launcher adaptive-icon rendering, or runtime loading.
+Required correction: retain these exact paths and inspect image dimensions/appearance and actual launcher rendering during the final build/device phase.
+Status: PARTIALLY VERIFIED — file presence confirmed; visual/runtime verification deferred.
 
 ## GitHub Actions hold / trigger safety
 Workflow definitions inspected:
