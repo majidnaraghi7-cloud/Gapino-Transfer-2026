@@ -751,3 +751,22 @@ The document records source-grounded current limitations: the main app shell is 
 It defines A0 environment evidence, A1 server OTP/session hardening and A2 Flutter integration gates. It does not mark any gate passed, select a production hostname or secure-storage package, or authorize source implementation. Messaging and YOU & ME navigation placements remain unchanged.
 
 Documentation-only. No source, dependency, Android platform configuration, database, provider, workflow or production setting changed. No tests, Flutter analysis, app execution, PHP/Composer, SQL, migration, workflow dispatch, APK/AAB build, deployment or store submission occurred. The execution hold remains active; `main` remains untouched.
+
+
+## WP-01 client configuration, secure session and bootstrap contract — 2026-12-26
+
+Added `docs/WP01_CLIENT_CONFIGURATION_SECURE_SESSION_AND_BOOTSTRAP_CONTRACT.md` as the design contract for the first client integration package.
+
+The contract consolidates existing auth/session and Android secure-storage plans into a single dependency-aware boundary:
+- validated HTTPS API configuration with an explicit unconfigured state and no guessed endpoint/fallback;
+- one app-level auth state machine, including the distinction between authenticated and offline-unverified;
+- Android Keystore-backed credential storage and idempotent, loss-aware migration from legacy SharedPreferences;
+- server validation through `GET /v1/me` before authenticated UI;
+- honest local logout versus confirmed remote revocation;
+- account/generation guards preventing stale requests, cache writes or outbox work from crossing account switches;
+- strict separation between PHP credentials and Supabase credentials;
+- A0/A1 prerequisites, implementation stop conditions and future acceptance evidence.
+
+The contract does not mark A0/A1/A2 passed, select a production hostname or storage package, or authorize implementation. The PHP backend remains a development foundation, and existing session/OTP limitations remain blockers. Messaging and YOU & ME navigation placements remain unchanged.
+
+Documentation-only. No source, dependency, Android platform configuration, database, provider, session, workflow or production setting changed. No tests, Flutter analysis, app execution, PHP/Composer, SQL, migration, workflow dispatch, APK/AAB build, deployment or store submission occurred. The execution hold remains active; `main` remains untouched.
