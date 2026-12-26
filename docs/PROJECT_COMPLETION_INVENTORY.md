@@ -247,3 +247,15 @@ Static review recorded in `docs/IDENTITY_AND_SESSION_INTEGRATION_READINESS_AUDIT
 Next dependency: confirm the deployed PHP database, schema version, account inventory, backup/rollback state, and Supabase phone verification configuration before implementing identity migration. No source code, database, Supabase settings, or account data changed. No tests, execution, analysis, profiling, or APK build ran. Weighted product completion remains 42.5%.
 
 - Additional dependency check: `pubspec.yaml` declares `shared_preferences` and `http`, but not `flutter_secure_storage` or `supabase_flutter`; the mobile-side secure session and Supabase Auth client foundations are not yet present.
+
+
+## PHP session revocation and OTP provisioning contract — 2026-12-26
+
+Design contract recorded in `docs/PHP_SESSION_REVOCATION_AND_OTP_PROVISIONING_CONTRACT.md`:
+- Defines a target `jti`-backed server session record and strict issuer/audience/expiry/subject validation, while preserving compatibility planning for existing seven-day legacy tokens.
+- Specifies server-verified current-device logout, step-up protected logout-all, and an optional minimal session inventory.
+- Defines transaction sequencing so newly issued tokens correspond to committed server-side session records.
+- Addresses the current OTP reliability boundary: the route commits OTP consumption before PHP user provisioning and token issuance; the target contract keeps provisioning/session issuance and OTP consumption consistent.
+- Explicitly preserves separation between PHP API tokens and Supabase Auth tokens and prohibits client-authoritative identity claims.
+
+This is design-only. No route, code, dependency, schema, session, OTP, or Supabase configuration changed. No tests, execution, analysis, profiling, or APK build ran. Weighted product completion remains 42.5%.
