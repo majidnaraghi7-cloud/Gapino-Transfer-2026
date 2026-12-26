@@ -1271,3 +1271,14 @@ Documentation-only. No source, schema, user/profile/contact/message/export/conse
 - Consolidates workstream dependency map A0–K, E0–E5 evidence levels, mandatory release gates, integration/change-control sequence, rollback criteria and handover package.
 - Explicitly does not declare implementation or production readiness complete.
 - Design-only; no source, schema, user data, provider, secret, workflow, build artifact, test, deployment or store submission.
+
+
+### 8. Fresh source baseline and implementation queue — WP-37
+
+- `docs/WP37_FRESH_SOURCE_BASELINE_SECURITY_FINDINGS_AND_SAFE_IMPLEMENTATION_QUEUE.md` records a fresh read-only snapshot of the app shell, API client, visual background, YOU & ME page, game source, PHP API, backend README, dependency manifest and build workflow.
+- The latest static review reconfirms that the PHP bearer token is stored in SharedPreferences and restored locally without a server validation step inside `ApiService.restore`; secure-storage migration and authenticated bootstrap remain required before production use.
+- The PHP API issues a seven-day HS256 JWT; the reviewed authentication path does not establish a per-device revocation registry. Client-side token deletion is not server-side revocation.
+- YOU & ME profile/follow/story/live-preference state remains local in the inspected source; local drafts are not published social content.
+- The messaging outbox has owner-scoped records and request guards, but the next implementation design must add an explicit session-generation fence and authenticated-bootstrap gate.
+- The shared motion layer already respects the app motion toggle, system reduced-motion preference and ticker mode. A route-by-route overdraw review remains necessary before visual changes.
+- WP-37 is static evidence and sequencing only. No source, dependency, backend, database, provider, test, build or deployment change is claimed.
