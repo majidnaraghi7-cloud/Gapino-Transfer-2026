@@ -94,15 +94,30 @@ def main() -> int:
         ["No live Supabase query is performed by this scanner"],
         "Reconcile every exposed table, view, RPC and Storage policy with authoritative migrations; use isolated verification after explicit authorization.")
 
-    outbox = has(messaging + main_dart, "outbox", "pendingmessage", "retryqueue", "retry_queue")
-    add("durable-offline-message-outbox", "messaging", "PASS" if outbox else "BLOCKED", "P1",
-        "Durable offline delivery and reconnect retry are not evidenced.",
-        [f"Outbox/retry markers found: {outbox}"],
-        "Implement a durable account-scoped outbox, stable client message IDs, bounded backoff and server-enforced same-payload replay.")
-    add("atomic-direct-conversation", "messaging", "REVIEW", "P1",
-        "Conversation and membership creation require a single trusted transaction.",
-        ["Client multi-request flow requires source/schema review"],
-        "Use an authenticated RPC to validate both participants and blocks, then create the conversation and memberships atomically.")
+    outbox_markers = has(messaging + main_dart, "outbox", "pendingmessage", "retryqueue", "retry_queue")
+    encrypted_store_markers = has(manifest + messaging + main_dart,
+                                  "sqlcipher", "encryptedsharedpreferences",
+                                  "isar", "drift", "sqflite_sqlcipher")
+    outbox_persistence_markers = has(messaging + main_dart,
+                                     "insertpendingmessage", "loadpendingmessages",
+                                     "retry_pending_messages", "flushoutbox")
+    outbox_evidenced = outbox_markers and encrypted_store_markers and outbox_persistence_markers
+    add("durable-offline-message-outbox", "messaging",
+        "REVIEW" if outbox_evidenced else "BLOCKED", "P1",
+        "Offline outbox requires concrete encrypted persistence and queue operations; comments or a retry label alone are insufficient.",
+        [f"Outbox markers: {outbox_markers}",
+         f"Encrypted persistence markers: {encrypted_store_markers}",
+         f"Queue persistence/worker markers: {outbox_persistence_markers}"],
+        "Implement an encrypted account-scoped outbox, stable client message IDs, bounded backoff and server-enforced same-payload replay; verify process-death and account-switch behavior.")
+    direct_start = messaging.find("Future<String> createDirectConversation")
+    direct_end = messaging.find("Future<List<Map<String, dynamic>>> loadMessages", direct_start)
+    direct_body = messaging[direct_start:direct_end] if direct_start >= 0 and direct_end > direct_start else ""
+    direct_rpc = bool(re.search(r"\\.rpc\\s*\\(", direct_body))
+    add("atomic-direct-conversation", "messaging",
+        "REVIEW" if direct_rpc else "BLOCKED", "P1",
+        "Conversation and membership creation require one trusted server transaction.",
+        [f"Authenticated RPC call in direct-conversation method: {direct_rpc}"],
+        "Use an authenticated RPC to validate both participants and blocks, then create the conversation and memberships atomically; reconcile signature and grants with authoritative migrations.")
 
     fresh_ids = bool(re.search(r"""p_request_id['"]?\s*:\s*_requestId\(\)""", wallet))
     add("wallet-operation-idempotency", "wallet-commerce", "BLOCKED" if fresh_ids else "REVIEW", "P0",
