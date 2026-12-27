@@ -39,10 +39,7 @@ Deno.serve(async (req:Request)=>{
   if(req.method!=="POST") return json({error:"Method not allowed"},405);
   const workerSecret=Deno.env.get("GAPINO_PUSH_WORKER_SECRET");
   const provided=req.headers.get("x-gapino-worker-secret");
-  if(!workerSecret || !provided || provided.length!==workerSecret.length ||
-     !crypto.subtle.timingSafeEqual) {
-    return json({error:"Worker is not configured"},503);
-  }
+  if(!workerSecret || !provided) return json({error:"Worker is not configured"},503);
   const encoder=new TextEncoder();
   const a=await crypto.subtle.digest("SHA-256",encoder.encode(provided));
   const b=await crypto.subtle.digest("SHA-256",encoder.encode(workerSecret));
