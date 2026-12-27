@@ -27,7 +27,8 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
   final _packageTitle = TextEditingController();
   final _packageDescription = TextEditingController();
   final _packagePrice = TextEditingController();
-  final _packageDuration = TextEditingController(text: '7');
+  final _packageDuration = TextEditingController(text: '24');
+  String? _editingPackageId;
   String _placement = 'feed';
   bool _packageActive = false;
   bool _busy = false;
@@ -182,24 +183,53 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
 
   Future<void> _savePackage() async {
     final price = int.tryParse(_packagePrice.text.trim());
-    final days = int.tryParse(_packageDuration.text.trim());
+    final hours = int.tryParse(_packageDuration.text.trim());
     if (_packageKey.text.trim().isEmpty || _packageTitle.text.trim().isEmpty ||
-        price == null || price < 10000 || days == null || days < 1 || days > 365) {
-      _message('نام بسته، عنوان، مدت ۱ تا ۳۶۵ روز و مبلغ حداقل ۱۰٬۰۰۰ ریال را وارد کن.');
+        price == null || price < 10000 || hours == null || hours < 1 || hours > 8760) {
+      _message('نام بسته، عنوان، مدت ۱ تا ۸۷۶۰ ساعت و مبلغ حداقل ۱۰٬۰۰۰ ریال را وارد کن.');
       return;
     }
     setState(() => _busy = true);
     try {
       await _service.savePackage(
+        packageId: _editingPackageId,
         packageKey: _packageKey.text, title: _packageTitle.text,
-        description: _packageDescription.text, durationDays: days,
+        description: _packageDescription.text, durationHours: hours,
         priceIrr: price, placement: _placement, active: _packageActive,
       );
       _packageKey.clear(); _packageTitle.clear(); _packageDescription.clear(); _packagePrice.clear();
+      _packageDuration.text = '24'; _editingPackageId = null;
       await _refresh();
       _message('بسته تبلیغاتی ذخیره شد.');
     } catch (error) {
       _message('ذخیره تعرفه انجام نشد: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _editPackage(Map<String, dynamic> package) {
+    setState(() {
+      _editingPackageId = package['id']?.toString();
+      _packageKey.text = package['package_key']?.toString() ?? '';
+      _packageTitle.text = package['title']?.toString() ?? '';
+      _packageDescription.text = package['description']?.toString() ?? '';
+      _packageDuration.text = package['duration_hours']?.toString() ?? '24';
+      _packagePrice.text = package['price_irr']?.toString() ?? '';
+      _placement = package['placement']?.toString() ?? 'feed';
+      _packageActive = package['is_active'] == true;
+    });
+  }
+
+  Future<void> _campaignAction(String id, String action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _service.manageCampaign(id, action);
+      await _refresh();
+      _message(action == 'pause' ? 'کمپین متوقف شد.' : action == 'resume' ? 'کمپین ادامه یافت.' : 'کمپین پایان داده شد.');
+    } catch (error) {
+      _message('عملیات کمپین انجام نشد: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -307,7 +337,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
                           ...packages.map((pkg) => ListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(pkg['title']?.toString() ?? 'بسته تبلیغاتی'),
-                            subtitle: Text((pkg['duration_days']?.toString() ?? '') + ' روز • ' + (pkg['price_irr']?.toString() ?? '') + ' ریال'),
+                            subtitle: Text((pkg['duration_hours']?.toString() ?? '') + ' ساعت • ' + (pkg['price_irr']?.toString() ?? '') + ' ریال'),
                             trailing: IconButton(
                               onPressed: _busy ? null : () => _startCampaign(adId, pkg),
                               icon: const Icon(Icons.payment, color: _adGold),
@@ -337,12 +367,37 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
               final period = start == null || end == null
                   ? 'زمان‌بندی پس از تأیید پرداخت ثبت می‌شود.'
                   : 'از ' + start.toLocal().toString().substring(0,16) + ' تا ' + end.toLocal().toString().substring(0,16);
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(title, style: const TextStyle(color: _adGold)),
-                subtitle: Text(_statusLabel(row['status']?.toString() ?? 'draft') + '\n' + period),
-                isThreeLine: true,
-              );
+              final campaignId = row['id'].toString();
+              final campaignStatus = row['status']?.toString() ?? 'draft';
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(title, style: const TextStyle(color: _adGold)),
+                  subtitle: Text(_statusLabel(campaignStatus) + '\n' + period),
+                  isThreeLine: true,
+                  trailing: Wrap(spacing: 2, children: [
+                    if (campaignStatus == 'active')
+                      IconButton(tooltip: 'توقف موقت', onPressed: _busy ? null : () => _campaignAction(campaignId, 'pause'), icon: const Icon(Icons.pause_circle_outline)),
+                    if (campaignStatus == 'paused')
+                      IconButton(tooltip: 'ادامه کمپین', onPressed: _busy ? null : () => _campaignAction(campaignId, 'resume'), icon: const Icon(Icons.play_circle_outline)),
+                    if (campaignStatus == 'active' || campaignStatus == 'paused')
+                      IconButton(tooltip: 'توقف دائمی', onPressed: _busy ? null : () => _campaignAction(campaignId, 'stop'), icon: const Icon(Icons.stop_circle_outlined)),
+                  ]),
+                ),
+                FutureBuilder<Map<String, dynamic>>(
+                  future: _service.campaignAnalytics(campaignId),
+                  builder: (context, analytics) {
+                    if (analytics.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+                    if (analytics.hasError || !analytics.hasData) return const Text('گزارش آمار فعلاً در دسترس نیست.');
+                    final data = analytics.data!;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text('بازدید: ${data['impressions']}  •  کلیک: ${data['clicks']}  •  نرخ کلیک: ${data['ctr_percent']}٪',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    );
+                  },
+                ),
+              ]);
             }).toList());
           },
         )),
@@ -351,10 +406,27 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
           builder: (context, snapshot) {
             if (snapshot.data != true) return const SizedBox.shrink();
             return _section('مدیریت تعرفه‌های تبلیغات', Column(children: [
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: _packagesFuture,
+                builder: (context, packagesSnapshot) {
+                  final items = packagesSnapshot.data ?? const <Map<String, dynamic>>[];
+                  return Column(children: items.map((item) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(item['title']?.toString() ?? ''),
+                    subtitle: Text('${item['duration_hours']} ساعت • ${item['price_irr']} ریال • ${item['is_active'] == true ? 'فعال' : 'غیرفعال'}'),
+                    trailing: IconButton(tooltip: 'ویرایش بسته', icon: const Icon(Icons.edit, color: _adGold), onPressed: _busy ? null : () => _editPackage(item)),
+                  )).toList());
+                },
+              ),
+              if (_editingPackageId != null)
+                Align(alignment: Alignment.centerRight, child: TextButton(
+                  onPressed: () => setState(() { _editingPackageId = null; _packageKey.clear(); _packageTitle.clear(); _packageDescription.clear(); _packagePrice.clear(); _packageDuration.text = '24'; _packageActive = false; }),
+                  child: const Text('لغو ویرایش'),
+                )),
               _field(_packageKey, 'شناسه انگلیسی بسته'),
               _field(_packageTitle, 'عنوان بسته'),
               _field(_packageDescription, 'توضیحات'),
-              _field(_packageDuration, 'مدت به روز', keyboard: TextInputType.number),
+              _field(_packageDuration, 'مدت به ساعت', keyboard: TextInputType.number),
               _field(_packagePrice, 'قیمت به ریال', keyboard: TextInputType.number),
               const ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -369,7 +441,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
               ),
               SizedBox(width: double.infinity, child: FilledButton.icon(
                 onPressed: _busy ? null : _savePackage,
-                icon: const Icon(Icons.save), label: const Text('ذخیره تعرفه'),
+                icon: const Icon(Icons.save), label: Text(_editingPackageId == null ? 'ایجاد بسته تبلیغاتی' : 'ذخیره تغییرات بسته'),
               )),
               const Text('قیمت از این بخش تعیین می‌شود و مبلغ نهایی در سمت سرور کنترل خواهد شد.',
                 style: TextStyle(color: Colors.white60, fontSize: 12)),
