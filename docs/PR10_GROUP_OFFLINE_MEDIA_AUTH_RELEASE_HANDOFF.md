@@ -1,0 +1,63 @@
+# PR10 — Group Chat, Offline Queue, Media Cleanup and Auth Readiness Handoff
+
+**Date:** 2026-12-27  
+**Branch:** `unified-repair/2026-12`  
+**Evidence type:** GitHub source read-back plus previously recorded read-only live Supabase findings. No tests, analysis, app execution, CI, build, or production mutation.
+
+## 1. Group conversation feature — current client gap
+
+Source inspection of `lib/services/supabase_messaging_service.dart`, `lib/main.dart`, and repository code search found:
+- The messaging service currently exposes conversation listing, direct conversation creation, message loading/streaming, and text/image sending.
+- No group-conversation creation method or call to the live `get_or_create_group_conversation` RPC was found in the reviewed client path.
+- No `group_members` or `createGroupConversation` callsite was found by repository search.
+- The live database inventory previously confirmed a group-conversation RPC exists. This does not establish that the client has a working group creation UI or that its contract is safe for release.
+
+**Required before implementation:** fetch the exact live RPC signature/body and ordered schema for conversations, memberships, groups, roles, and constraints; inspect all current group-related tables and RLS; define owner/admin/member invitation and removal semantics; establish block, leave, deletion, and account-switch behavior. Only then implement service + UI together. Do not guess RPC argument names or table shapes.
+
+## 2. Durable offline messaging — confirmed dependency gap
+
+Current `pubspec.yaml` contains `shared_preferences`, Supabase Flutter, HTTP and image picker; it does not contain an encrypted local database or secure-storage package. The messaging service:
+- generates image message IDs inside `sendImageMessage`, so the caller cannot reliably reuse an ID after an ambiguous upload/insert response;
+- uploads image bytes separately from message insertion;
+- supports a text retry ID, but current UI retention is in page memory, not durable across process death;
+- has no durable outbox/replay worker evidenced in the inspected source.
+
+**Implementation gate:** choose and pin a supported encrypted persistence mechanism only after confirming Android platform files and SDK compatibility. Store an account-scoped operation record (conversation, stable client ID, payload digest, state, retry metadata, media reference) without logging message content or credentials. Encrypt sensitive payloads, isolate by Auth UID, clear or quarantine records on account switch/sign-out, and implement bounded exponential backoff with jitter. Reconcile server uniqueness and conflict semantics first. For images, persist upload intent and stable object/message IDs so retries do not create duplicate objects or messages. Never claim offline delivery until end-to-end replay and account-isolation tests pass.
+
+## 3. Media cleanup — branch source is not production capability
+
+The repository contains `supabase/functions/media-orphan-cleanup/index.ts`, but the read-only live Edge Function inventory contains only `owner-bind`; cleanup is not deployed. The cleanup source defaults to dry-run, requires a configured secret, and relies on `claim_media_cleanup_path` before deletion. The claim RPC is not established as deployed in the current live migration history. Four bucket reference lists are hard-coded in the source and must be reconciled against the complete schema before activation.
+
+**Gate:** recover authoritative migrations; verify every reference column, object-key format, concurrent reference creation/deletion locking, tombstone behavior, service-key handling, audit logging, rate/cost bounds, and retention policy. Deploy only after explicit production authorization. Keep all deletion flags disabled; no cron/schedule is configured or claimed.
+
+## 4. Authentication lifecycle — source scope
+
+The inspected Auth service supports phone/email OTP request, verification, profile provisioning and sign-out. The repository dependency manifest has no secure-storage adapter dependency, and the project snapshot has no confirmed Android platform directory or lockfile. No password reset, contact-change, account deletion, session-device management, or complete recovery workflow was evidenced in the inspected service.
+
+**Gate:** recover platform files and lockfile; confirm exact Supabase SDK session-storage contract; design an interruption-safe migration from legacy persistence; implement session revocation, recovery and account deletion with server-side authorization and user confirmation. Verify OTP provider delivery, templates, throttling and abuse limits in a controlled environment before public claims.
+
+## 5. Release work sequence (linear path; parallel tracks)
+
+1. Freeze scope and establish the canonical release branch/PR ancestry; preserve PR10 as Draft until dependency reconciliation.
+2. Recover all 26 authoritative live migration sources and reconcile them with current schema, grants, policies, functions and triggers.
+3. In parallel, finish source inventory for group UI, auth lifecycle, media references, moderation, wallet and Android platform inputs.
+4. Implement schema-dependent server contracts only from reconciled authoritative definitions: direct/group chat privacy and block guards, report actor derivation, wallet replay/fulfillment, media cleanup claims.
+5. Implement corresponding client workflows: group chat, durable outbox, image retry, block/report UX, auth recovery and entitlement confirmation.
+6. Add automated unit/integration/security tests and controlled Supabase test-environment fixtures; test account isolation, RLS, replay, concurrency, block behavior, media reference races, migration rollback and recovery.
+7. Restore reproducible Android project inputs, pin Flutter/Gradle/JDK/dependencies, configure owner-controlled signing outside source, and produce release artifacts only after explicit build authorization.
+8. Complete privacy disclosures, terms, moderation contact/appeals, data deletion/export, telemetry redaction, backup/restore drill, incident response and rollback plan.
+9. Obtain explicit approval for production migrations, deployment, CI/build, PR merge and staged store submission; execute each with evidence and rollback checkpoints.
+10. Verify staged rollout, crash/error telemetry, auth delivery, messaging, moderation, payments (if enabled), and rollback before widening distribution.
+
+## 6. Current hard blockers and truthful status
+
+- Full authoritative 26-migration source history is missing from the repository.
+- Group chat creation UI/client integration is not evidenced.
+- Durable encrypted offline outbox is not implemented.
+- Image send does not expose a caller-retained idempotency key.
+- Media cleanup function is not deployed and its claim RPC/schedule are not verified.
+- Auth recovery/session lifecycle and secure session migration remain incomplete.
+- Android platform tree and dependency lock are absent from the inspected repository snapshot.
+- Tests, analysis, runtime, CI, APK/AAB build, deployment, merge and public release have not been performed under the current permission boundary.
+
+**Release decision: BLOCKED.** This handoff is a source-backed planning artifact, not a completion certificate.
