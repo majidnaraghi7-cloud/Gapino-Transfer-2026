@@ -43,7 +43,7 @@ const royalRed = GapinoPalette.deepRed;
 const charcoal = GapinoPalette.charcoal;
 
 Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
-  tint: const Color(0xFF8B001B),
+  tint: GapinoPalette.deepRed,
   imageOpacity: 0.34,
   child: child,
 );
@@ -326,14 +326,14 @@ class _HomePageState extends State<HomePage> {
         body: SafeArea(
           child: GapinoVisualBackground(
             tint: tab == 2
-                ? const Color(0xFFD6AD55)
+                ? GapinoPalette.gold
                 : tab == 3
                     ? const Color(0xFF303744)
                     : tab == 4
                         ? const Color(0xFF25282D)
                         : tab == 5
                             ? Theme.of(context).colorScheme.primary
-                            : const Color(0xFF8B001B),
+                            : GapinoPalette.deepRed,
             imageOpacity: tab == 4 ? 0.20 : 0.34,
             child: pages[tab],
           ),
@@ -534,7 +534,7 @@ class Dashboard extends StatelessWidget {
                     Text('♛  G  ♛', style: TextStyle(
                       fontSize: 43, height: 1.0, fontWeight: FontWeight.w900,
                       color: Color(0xFFC8102E),
-                      shadows: [Shadow(color: Color(0xFFD6AD55), blurRadius: 12)],
+                      shadows: [Shadow(color: GapinoPalette.gold, blurRadius: 12)],
                     )),
                     SizedBox(height: 5),
                     Text('GAPINO', style: TextStyle(
@@ -633,7 +633,7 @@ class DiscoveryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GapinoVisualBackground(
-    tint: const Color(0xFF8B001B),
+    tint: GapinoPalette.deepRed,
     imageOpacity: 0.34,
     child: ListView(
       children: [
@@ -4723,7 +4723,7 @@ class ThemesPage extends StatefulWidget {
 
 class _ThemesPageState extends State<ThemesPage> {
   static const choices = <String, Color>{
-    'طلایی': Color(0xFFD6AD55),
+    'طلایی': GapinoPalette.gold,
     'قرمز': Color(0xFFC8102E),
     'صورتی': Color(0xFFE7A0BC),
     'نارنجی': Color(0xFFE87924),
