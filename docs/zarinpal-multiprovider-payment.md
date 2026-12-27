@@ -21,6 +21,11 @@ The callback retains the Zarinpal Authority in `store_orders.provider_reference`
 
 Supabase injects `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS`, and `SUPABASE_SECRET_KEYS`. Never place merchant IDs that are secret, secret API keys, or Supabase secret keys in Flutter or source control.
 
+## Provider compatibility notes
+
+- Current production API host: `https://payment.zarinpal.com/pg/v4` (do not use the legacy `api.zarinpal.com` host).
+- The current minimum accepted amount is treated as 10,000 IRR; validate again against the merchant account and provider response before enabling production.
+
 ## Current limitations
 
 - This commit adds the first adapter and wires Gold-plan checkout UI only.
