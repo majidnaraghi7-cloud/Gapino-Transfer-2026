@@ -58,11 +58,20 @@ class SupabaseAuthService {
 
   Future<void> requestEmailOtp(String email) async {
     final normalized = email.trim().toLowerCase();
-    if (!RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+
-    required String phone,
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalized)) {
+      throw const FormatException('نشانی ایمیل معتبر نیست.');
+    }
+    await _client.auth.signInWithOtp(email: normalized);
+  }
+
+  Future<User> verifyEmailOtp({
+    required String email,
     required String token,
   }) async {
-    final normalized = normalizePhoneNumber(phone);
+    final normalized = email.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalized)) {
+      throw const FormatException('نشانی ایمیل معتبر نیست.');
+    }
     final code = token.trim().replaceAllMapped(
       RegExp(r'[۰-۹٠-٩]'),
       (match) {
@@ -77,9 +86,9 @@ class SupabaseAuthService {
     }
 
     final response = await _client.auth.verifyOTP(
-      type: OtpType.sms,
+      type: OtpType.email,
       token: code,
-      phone: normalized,
+      email: normalized,
     );
     final user = response.user;
     if (user == null) {
@@ -94,32 +103,16 @@ class SupabaseAuthService {
         throw StateError('حساب کاربری پس از تأیید تغییر کرده است.');
       }
     } catch (error, stackTrace) {
-      // Never sign out a different account that may have signed in while
-      // profile provisioning was awaiting the network. A cleanup failure
-      // must not replace the original provisioning/authentication failure.
       if (_client.auth.currentUser?.id == user.id) {
         try {
           await _client.auth.signOut();
         } catch (_) {
-          // Preserve the original failure; session cleanup can be retried.
+          // Preserve the original provisioning/authentication failure.
         }
       }
       Error.throwWithStackTrace(error, stackTrace);
     }
     return user;
-  }
-
-  Future<User> verifyEmailOtp({
-    required String email,
-    required String token,
-  }) async {
-    final normalized = email.trim().toLowerCase();
-    if (!RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+
-}
-).hasMatch(normalized)) {
-      throw const FormatException('نشانی ایمیل معتبر نیست.');
-    }
-    await _client.auth.signInWithOtp(email: normalized);
   }
 
   Future<User> verifyPhoneOtp({
