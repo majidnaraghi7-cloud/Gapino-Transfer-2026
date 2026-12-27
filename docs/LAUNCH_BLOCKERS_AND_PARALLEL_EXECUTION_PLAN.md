@@ -197,3 +197,11 @@ Still outstanding:
 The five advertising draft slots now scope title, description, contact, local status and duration preferences by authenticated Supabase user UUID. The old unsuffixed draft keys remain untouched; no automatic legacy ownership assignment or deletion occurs. This does not implement server-side campaign submission or publication.
 
 The GameScore preference family remains device-wide and unresolved. A safe account-scoped refactor must cover every read/write path, asynchronous save queue, account transition and in-memory notifier reset together; local balances must never be treated as authoritative server wallet funds. No tests or runtime verification were performed.
+
+## GameScore auth-transition review and local Gold disclosure — 2026-12-27
+
+Call-site inspection confirms `HomePage.initState()` starts `GameScore.loadCoins()`, while `GameScore` is static and has no direct auth-state subscription/reset. Disposing the signed-in widget subtree through `AuthGate` does not clear static notifiers or counters. Therefore account B can temporarily inherit account A's in-memory game balance/progress, and the subsequent load still reads shared installation-wide keys.
+
+The Gold balance UI now discloses that the displayed credit is local to the current device and is not a server wallet or transferable balance. This does not resolve account isolation. The full safe refactor order and regression cases are recorded in `docs/LOCAL_GAME_ECONOMY_ACCOUNT_ISOLATION_AND_SERVER_MIGRATION.md`.
+
+**Implementation remains deliberately deferred:** all GameScore operations must carry a captured UUID and generation through queued writes, rollback, checkpoints and loads; every notifier must reset on identity transition; legacy global keys must remain untouched; local credits must never be imported as server Gold. No GameScore key rewrite was made in this pass.
