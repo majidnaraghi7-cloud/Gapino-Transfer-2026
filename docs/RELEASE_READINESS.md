@@ -414,3 +414,8 @@ Storage upload policies now consult the cleanup-claim lock for all four private 
 ### Legal and support drafts — 2026-12-27
 
 Created dedicated Persian drafts for the privacy policy, terms of service, account deletion/retention and support/incident response. The in-app Settings page includes a privacy/terms summary and a working support ticket route. The drafts intentionally retain placeholders for the legal entity, minimum age/guardian consent, jurisdiction, support contact, retention periods and response SLA. They are not final legal terms and require completion and professional review before public release.
+
+
+### Live SQL security regression — 2026-12-27
+
+Added and executed `supabase/tests/20261227_security_regression_assertions.sql` against the live project. All nine read-only assertions passed. This verifies current RLS/grants, privileged RPC execution boundaries, moderation wrapper security, direct-message trigger/guard, and Storage cleanup-claim policy coverage. Authenticated multi-user abuse testing and external penetration testing remain outstanding.
