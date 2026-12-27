@@ -192,3 +192,8 @@ Still outstanding:
 - AdCenter drafts/contact fields remain device-wide.
 - Runtime account-switch, sign-out and persistence behavior still requires authorized testing.
 - No tests, analysis, app execution, CI, builds, SQL writes, RPC calls, Auth changes or deployment were performed.
+## Advertising draft account isolation — 2026-12-27
+
+The five advertising draft slots now scope title, description, contact, local status and duration preferences by authenticated Supabase user UUID. The old unsuffixed draft keys remain untouched; no automatic legacy ownership assignment or deletion occurs. This does not implement server-side campaign submission or publication.
+
+The GameScore preference family remains device-wide and unresolved. A safe account-scoped refactor must cover every read/write path, asynchronous save queue, account transition and in-memory notifier reset together; local balances must never be treated as authoritative server wallet funds. No tests or runtime verification were performed.
