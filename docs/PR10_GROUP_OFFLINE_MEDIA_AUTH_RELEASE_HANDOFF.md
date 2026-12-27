@@ -7,10 +7,9 @@
 ## 1. Group conversation feature — current client gap
 
 Source inspection of `lib/services/supabase_messaging_service.dart`, `lib/main.dart`, and repository code search found:
-- The messaging service currently exposes conversation listing, direct conversation creation, message loading/streaming, and text/image sending.
-- No group-conversation creation method or call to the live `get_or_create_group_conversation` RPC was found in the reviewed client path.
-- No `group_members` or `createGroupConversation` callsite was found by repository search.
-- The live database inventory previously confirmed a group-conversation RPC exists. This does not establish that the client has a working group creation UI or that its contract is safe for release.
+- The messaging service exposes conversation listing, direct conversation creation, message loading/streaming, and text/image sending.
+- A branch-only `createOrGetGroupConversation` client method has now been added and read back from GitHub; it calls the live RPC and validates the returned conversation against the requested group.
+- The reviewed `MessagesPage` still has no group creation/list/invitation/member-management UI. No group UI completion is claimed.
 
 **Read-only live contract inspection completed (2026-12-27):**
 - Public wrapper and private implementation both expose `get_or_create_group_conversation(p_group_id uuid) returns uuid`; private implementation is SECURITY DEFINER with an empty search_path.
@@ -68,3 +67,11 @@ The inspected Auth service supports phone/email OTP request, verification, profi
 - Tests, analysis, runtime, CI, APK/AAB build, deployment, merge and public release have not been performed under the current permission boundary.
 
 **Release decision: BLOCKED.** This handoff is a source-backed planning artifact, not a completion certificate.
+
+
+### Additional live group, block and report contract (read-only, 2026-12-27)
+- Group creation schema: `groups(id, owner_id, name, description, avatar_path, visibility, created_at, updated_at)`; name length is 2–80, description maximum 1000, visibility is `public|private`. The owner trigger inserts an active owner row in `group_members`.
+- Group insert RLS requires `owner_id = auth.uid()`. Group selection permits owner, public visibility, or active group membership. Group-member insertion permits a manager, or a self-join to a public group as active `member`; managers can update membership. Owner/admin role assignment is protected by a trigger. Ownership transfer is explicitly disabled by a trigger.
+- No public group create/invite/manage RPC appeared in the inspected function inventory; do not invent one. A future UI must use the exact RLS-protected insert/update/delete semantics and must not offer owner transfer.
+- Blocks are actor-scoped: only the blocker can insert/delete their own block; participants can read the pair. Reports allow authenticated users to insert only as themselves; reporters and trusted moderators can read according to policy, and only moderators can update. No Flutter report or block UI callsite was established in the reviewed path.
+- These contracts are read-only observations; no live row was inserted, updated, or deleted.
