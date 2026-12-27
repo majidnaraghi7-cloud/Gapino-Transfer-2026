@@ -259,14 +259,14 @@ def main() -> int:
     story_client_calls = has(social_source, "from('stories')", 'from("stories")')
     comment_client_calls = has(social_source, "from('comments')", 'from("comments")')
     reaction_client_calls = has(social_source, "from('reactions')", 'from("reactions")')
-    feed_sql = "\\n".join(read(root, p.relative_to(root).as_posix())
+    feed_sql = "\n".join(read(root, p.relative_to(root).as_posix())
                            for p in sql_files if "supabase" in p.parts)
     post_media_audience = ("public.channel_posts cp" in feed_sql and
                            "public.posts p" in feed_sql and
                            "private.can_view_post_media" in feed_sql)
     story_media_audience = ("public.stories s" in feed_sql and
                             "private.can_view_story_media" in feed_sql)
-    comments_reactions_sql = bool(re.search(r"public\\.(comments|post_comments|reactions|post_likes)", feed_sql, re.I))
+    comments_reactions_sql = bool(re.search(r"public\.(comments|post_comments|reactions|post_likes)", feed_sql, re.I))
     feed_security_evidenced = (feed_service_exists and story_service_exists and
                                post_client_calls and story_client_calls and
                                comment_client_calls and reaction_client_calls and
