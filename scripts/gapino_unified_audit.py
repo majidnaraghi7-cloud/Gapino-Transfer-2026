@@ -206,8 +206,8 @@ def main() -> int:
     text_method_start = messaging.find("Future<Map<String, dynamic>> sendTextMessage")
     text_method_body = messaging[text_method_start:] if text_method_start >= 0 else ""
     text_preflight = ".maybeSingle()" in text_method_body and "client_message_id" in text_method_body
-    migration_text = "\\n".join(read(root, p.relative_to(root).as_posix()) for p in migrations)
-    text_unique_evidence = bool(re.search(r"unique\\s*\\([^)]*client_message_id|client_message_id[^;]*unique", migration_text, re.I | re.S))
+    migration_text = "\n".join(read(root, p.relative_to(root).as_posix()) for p in migrations)
+    text_unique_evidence = bool(re.search(r"unique\s*\([^)]*client_message_id|client_message_id[^;]*unique", migration_text, re.I | re.S))
     add("message-server-idempotency-constraint", "messaging",
         "REVIEW" if text_unique_evidence else "BLOCKED", "P0",
         "A client preflight lookup is race-prone; reliable replay requires an authoritative unique constraint and atomic server-side payload-bound behavior.",
@@ -216,7 +216,7 @@ def main() -> int:
          f"Authoritative migration files present: {bool(migrations)}"],
         "Reconcile the complete deployed migration history, then implement actor+conversation+key+payload-hash uniqueness and atomic insert-or-return-existing behavior; test concurrent duplicate and changed-payload requests only after authorization.")
 
-    wallet_migration_text = "\n".join(read(root, p.relative_to(root).as_posix()) for p in migrations)
+    migration_text = "\n".join(read(root, p.relative_to(root).as_posix()) for p in migrations)
     wallet_pending_durable = has("\n".join(read(root, p.relative_to(root).as_posix())
                                              for p in files(root, "lib", (".dart",))),
                                   "EncryptedWalletOutbox", "WalletPendingOperationStore",
