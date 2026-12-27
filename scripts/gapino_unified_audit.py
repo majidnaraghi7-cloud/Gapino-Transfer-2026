@@ -136,7 +136,7 @@ def main() -> int:
         "Keep audit workflows manual and read-only; deployment and publish jobs must remain separate.")
 
 
-    docs_text = "\\n".join(read(root, p.relative_to(root).as_posix())
+    docs_text = "\n".join(read(root, p.relative_to(root).as_posix())
                             for p in files(root, "docs", (".md",)))
     privacy_terms = ("account deletion", "data export", "delete account", "حذف حساب", "دریافت داده")
     add("privacy-export-and-account-deletion", "privacy-governance",
