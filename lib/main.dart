@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
@@ -51,6 +52,7 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
     with WidgetsBindingObserver {
   Timer? _retryTimer;
   StreamSubscription<AuthState>? _authSubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   bool _flushing = false;
 
   @override
@@ -60,6 +62,13 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
     WidgetsBinding.instance.addObserver(this);
     _authSubscription = SupabaseAuthService.instance.onAuthStateChange.listen((event) {
       if (event.session != null) unawaited(_flushQueues());
+    });
+    // Reconnect promptly when Android reports network availability. Transport
+    // errors remain authoritative because Wi-Fi does not guarantee Internet.
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+      if (results.any((result) => result != ConnectivityResult.none)) {
+        unawaited(_flushQueues());
+      }
     });
     _retryTimer = Timer.periodic(
       const Duration(seconds: 30),
@@ -101,6 +110,7 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
     WidgetsBinding.instance.removeObserver(this);
     _retryTimer?.cancel();
     _authSubscription?.cancel();
+    _connectivitySubscription?.cancel();
     super.dispose();
   }
 
@@ -2641,8 +2651,8 @@ class _GoldTransactionsPageState extends State<GoldTransactionsPage> {
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('تراکنش‌های گلد', 'سوابق ثبت‌شده در کیف پول سرور'),
     Expanded(
-      child: FutureBuilder<List<Map<String, dynamic>>>(
-        future: future,
+      child: StreamBuilder<List<Map<String, dynamic>>>(
+        stream: stream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -3097,24 +3107,18 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  late Future<List<Map<String, dynamic>>> future;
+  late Stream<List<Map<String, dynamic>>> stream;
   final Set<String> _markingRead = <String>{};
 
   @override
   void initState() {
     super.initState();
-    future = SupabaseAccountService.instance.notifications();
+    stream = SupabaseAccountService.instance.watchNotifications();
   }
 
   Future<void> _reload() async {
     if (!mounted) return;
-    final next = SupabaseAccountService.instance.notifications();
-    setState(() => future = next);
-    try {
-      await next;
-    } catch (_) {
-      // FutureBuilder owns the visible load-error state.
-    }
+    setState(() => stream = SupabaseAccountService.instance.watchNotifications());
   }
 
   Future<void> _markRead(String notificationId) async {
