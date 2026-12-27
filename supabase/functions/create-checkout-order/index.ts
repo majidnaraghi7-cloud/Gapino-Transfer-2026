@@ -51,6 +51,7 @@ Deno.serve(async (req: Request) => {
   const coinPackageId = body.coinPackageId;
   const recipientId = body.recipientId;
   const discountCode = body.discountCode;
+  const advertisementCampaignId = body.advertisementCampaignId;
   const idempotencyKey = body.idempotencyKey;
 
   if (!isUuid(idempotencyKey)) return json({ error: "A valid idempotencyKey is required" }, 400);
@@ -70,6 +71,14 @@ Deno.serve(async (req: Request) => {
   } else if (orderType === "coin_package") {
     if (!isUuid(coinPackageId) || planKey !== undefined && planKey !== null) {
       return json({ error: "Invalid coin package selection" }, 400);
+    }
+  } else if (orderType === "advertisement_campaign") {
+    if (!isUuid(advertisementCampaignId) ||
+        planKey !== undefined && planKey !== null ||
+        coinPackageId !== undefined && coinPackageId !== null ||
+        discountCode !== undefined && discountCode !== null ||
+        recipientId !== undefined && recipientId !== null) {
+      return json({ error: "Invalid advertisement campaign selection" }, 400);
     }
   } else {
     return json({ error: "Unsupported order type" }, 400);
@@ -111,6 +120,7 @@ Deno.serve(async (req: Request) => {
     p_coin_package_id: orderType === "coin_package" ? coinPackageId : null,
     p_discount_code: typeof discountCode === "string" ? discountCode.trim() : null,
     p_idempotency_key: idempotencyKey,
+    p_advertisement_campaign_id: orderType === "advertisement_campaign" ? advertisementCampaignId : null,
   });
   if (error || !data || typeof data !== "object") {
     return json({ error: "Checkout order could not be created" }, 400);
