@@ -85,6 +85,15 @@ The source contents were fetched from the active branch. This is a static review
 - flutter_secure_storage changelog: https://pub.dev/packages/flutter_secure_storage/changelog
 - Dependency matrix: `docs/PR10_DEPENDENCY_VERSION_COMPATIBILITY_MATRIX.md`
 
+## Branch-only corrective changes recorded after review
+
+Two narrow source changes were committed to avoid destructive cleanup after ambiguous network/database outcomes:
+
+- `lib/services/supabase_account_service.dart`: removed immediate deletion of the newly uploaded avatar when the profile update throws. The update may have committed even if the response was lost; the object is retained for reference-aware reconciliation.
+- `lib/services/supabase_messaging_service.dart`: removed immediate deletion of the uploaded chat image when message insertion throws. The insert may have committed even if the response was lost; the object is retained for reference-aware reconciliation.
+
+These changes reduce the risk of deleting media that a committed database row already references. They do not solve durable operation identity, transactional writes, or orphan cleanup by themselves.
+
 ## Explicit non-actions
 
-No application source code or dependency declaration was modified. No package resolution, lockfile generation, Flutter analysis, tests, CI/workflow, build, deploy, live Supabase operation, or PR merge was performed.
+No dependency declaration or Android platform file was changed. No package resolution, lockfile generation, Flutter analysis, tests, CI/workflow, build, deploy, live Supabase operation, or PR merge was performed. The two source edits were committed to the working branch and fetched back for content verification only; runtime behavior remains unverified.
