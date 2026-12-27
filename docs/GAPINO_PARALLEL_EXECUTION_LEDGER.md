@@ -314,3 +314,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - No complete current wallet migration chain or SQL definitions for the three wallet RPCs are present in the checked repository tree. Wallet RLS, ledger atomicity, payload-bound idempotency, purchase entitlements, reward eligibility and paired transfer ledger semantics remain blocked on authoritative schema/RPC evidence.
 - Track 5 remains **Blocked / P0**. Do not enable reward/transfer UI, real-money credit, or claim successful item delivery until server contracts, result shapes, durable pending-operation storage, and isolated acceptance evidence are established.
 - Source and repository-tree review only. No RPC, live database, tests, analyzer, app, CI, build, deployment, or merge was performed.
+
+### Store ownership and entitlement verification — 2026-12-27
+
+- Re-read `GoldStorePage`, `SupabaseWalletService`, the store-ownership security contract, and tracked SQL. The UI loads active catalog items only; it does not read current-user inventory/entitlements or purchase history.
+- The purchase handler discards the RPC result map and treats a non-throwing return as a successful request, then clears its page-memory request key. It does not independently confirm the canonical purchase/grant or read back an owned entitlement.
+- No owner-scoped inventory/entitlement query method exists in the checked wallet service. The legacy schema does not define the current wallet/store/purchase/inventory model, and the two other tracked SQL migrations do not supply those objects or purchase RPC definitions.
+- Store ownership, purchase-result semantics, inventory RLS and source-grant uniqueness remain **Blocked / P0**. Safer first-release choice, if digital items are not essential, is to disable/hide purchases until authoritative ownership can be proven.
+- Documentation updated and read back successfully in commit `e16ae73c263b4dfc1c3a6cb547360b943c8f6004`. No live database/RPC inspection, SQL, app execution, tests, analyzer, CI, build, deployment or merge was performed.
