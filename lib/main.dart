@@ -20,6 +20,7 @@ import 'games/mind_arena.dart';
 import 'widgets/social_channels_pages.dart';
 import 'widgets/gapino_visual_background.dart';
 import 'widgets/advertisement_management_page.dart';
+import 'widgets/advertisement_moderation_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -3645,6 +3646,19 @@ class _ModerationConsolePageState extends State<ModerationConsolePage> {
   @override
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('مرکز رسیدگی', 'گزارش‌های تخلف و تصمیم‌های مدیران مجاز'),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(child: AdvertisementModerationPage()),
+          ),
+        )),
+        icon: const Icon(Icons.campaign, color: gold),
+        label: const Text('بررسی آگهی‌های کسب‌وکار'),
+      )),
+    ),
     Expanded(
       child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _reportsFuture,
