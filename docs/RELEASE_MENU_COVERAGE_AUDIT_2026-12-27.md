@@ -40,11 +40,11 @@ These observations are from policy definitions, not an end-to-end authorization 
 
 ## Remaining release blockers / incomplete menu capabilities
 
-1. **Urgent push notifications/device tokens:** no device-token table, token registration, FCM/APNs integration, or delivery worker exists in the inspected schema/functions/dependencies. Current notifications remain in-app only. Firebase project configuration and server-side push credentials are also required.
+1. **Urgent push notifications/device tokens:** the Flutter client contains Firebase initialization, token refresh, register/unregister RPC calls, and notification permission handling. A source-only migration now defines the private token registry and those RPCs. The live database has not received that migration, Firebase Android configuration/credentials are not configured, and no server-side FCM delivery worker or retry scheduler is deployed.
 2. **Sound preferences:** the setting is stored locally but no event playback is connected to it.
-3. **Feed comments:** no comments table, RLS policies, or comments service exists in the inspected public schema. This requires a reviewed schema migration and UI implementation before it can be enabled.
-4. **Media scope:** image publishing/display is now wired for feed posts and stories. Video upload/playback is not implemented; story-media storage currently only permits image MIME types.
-5. **Private follow requests:** inbox and accept/reject actions are now exposed in Discovery and use the existing recipient-only RLS update policy.
+3. **Feed comments:** the feed UI and client service are present. The live public schema still has no `post_comments` table; a source-only migration now defines the table, index, and author/visible-post RLS policies. Until reviewed and applied, comment operations will fail against the live database.
+4. **Media scope:** feed and story composers contain image and MP4 video selection/upload flows; feed and story views use the shared video player. The media service enforces a 15 MiB upload cap and validates MP4 signatures. The live private `post-media` and `story-media` buckets both allow `video/mp4`, and the media ownership guard accepts MP4 paths. End-to-end playback, real-device compatibility, and storage authorization still require permitted QA; channel-post media is not yet a complete video publishing path.
+5. **Private follow requests:** sender flow now resolves a discoverable username and inserts a pending row through the existing `follows` INSERT RLS policy; inbox accept/reject uses the recipient-only UPDATE policy. The service file was repaired to remove an earlier malformed duplicate fragment. End-to-end validation remains pending.
 6. **Channel lifecycle:** leave-channel and member role/status/removal controls are now exposed. Ownership transfer and some advanced channel lifecycle operations remain out of scope.
 7. **Account deletion:** the private deletion-request record and request/status RPCs exist, but no deployed deletion worker or verified cascade/retention processor was found. A secure server-side processor, cancellation window, retention rules, and audit evidence remain release gates.
 8. **Refunds:** request/review and `record_verified_refund` database routines exist, but there is no deployed Zarinpal refund processor in the current Edge Function set. Managerial approval does not return money; provider-side execution and reconciliation remain required.
@@ -54,7 +54,7 @@ These observations are from policy definitions, not an end-to-end authorization 
 ## Preview build permission
 A separate private preview/test build is permitted before production release, but only on explicit request. This is not permission for public store distribution or production deployment. See `docs/PREVIEW_BUILD_PERMISSION.md`.
 
-## Verification boundary
+## Preview build permission\nA separate private preview/test build is permitted before production release, but only on explicit request. This is not permission for public store distribution or production deployment. See `docs/PREVIEW_BUILD_PERMISSION.md`.\n\n## Verification boundary
 All new/updated files were read back from the target GitHub branch after writing. Source-level checks confirmed the new feed is linked from Discovery, report/follow/delete actions are present, route boundaries are present, and no duplicate class declarations were found in `lib/main.dart`.
 
 No Flutter analyze, tests, app execution, APK/AAB build, migration, live SQL mutation, Auth/Storage configuration change, Edge Function deployment, PR merge, or public release was performed.
