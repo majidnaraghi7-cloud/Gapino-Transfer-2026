@@ -259,6 +259,7 @@ class _AccountSessionBoundary extends StatefulWidget {
 class _AccountSessionBoundaryState extends State<_AccountSessionBoundary> {
   late final String? _ownerId;
   StreamSubscription<dynamic>? _authSubscription;
+  Timer? _outboxRetryTimer;
   bool _invalidated = false;
 
   @override
@@ -1348,7 +1349,7 @@ class MessagesPage extends StatefulWidget {
   State<MessagesPage> createState() => _MessagesPageState();
 }
 
-class _MessagesPageState extends State<MessagesPage> {
+class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver {
   final controller = TextEditingController();
   late Future<List<Map<String, dynamic>>> conversationsFuture;
   late final String? _ownerId;
@@ -1375,6 +1376,12 @@ class _MessagesPageState extends State<MessagesPage> {
     _ownerId = SupabaseAuthService.instance.currentUser?.id;
     conversationsFuture =
         SupabaseMessagingService.instance.listMyConversations();
+    WidgetsBinding.instance.addObserver(this);
+    _outboxRetryTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _flushOutbox(),
+    );
+    _flushOutbox();
     _authSubscription =
         SupabaseAuthService.instance.onAuthStateChange.listen((event) {
       final nextId = event.session?.user.id;
@@ -1387,6 +1394,23 @@ class _MessagesPageState extends State<MessagesPage> {
         });
       }
     });
+  }
+
+  void _flushOutbox() {
+    final ownerId = _ownerId;
+    if (ownerId == null || !_isCurrentAccount(_sessionGeneration)) return;
+    SupabaseMessagingService.instance
+        .flushPendingTextMessages(expectedOwnerId: ownerId)
+        .then((_) {
+          if (mounted && _isCurrentAccount(_sessionGeneration)) setState(() {});
+        }).catchError((_) {
+          // The encrypted queue remains durable; a later timer/resume retries.
+        });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _flushOutbox();
   }
 
   void _refreshConversations() {
@@ -1469,12 +1493,17 @@ class _MessagesPageState extends State<MessagesPage> {
     );
     setState(() => sending = true);
     try {
-      await SupabaseMessagingService.instance.sendTextMessage(
+      final result = await SupabaseMessagingService.instance.sendTextMessage(
         conversationId: conversationId,
         text: body,
         expectedSenderId: _ownerId!,
         clientMessageId: messageId,
       );
+      if (result['delivery_state'] == 'queued' && _isCurrentAccount(generation)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('اتصال برقرار نیست؛ پیام به‌صورت رمزگذاری‌شده ذخیره شد و خودکار دوباره ارسال می‌شود.')),
+        );
+      }
       _pendingTextMessageIds.remove(pendingKey);
       // Do not erase a newer draft typed while this request was in flight.
       if (_isCurrentAccount(generation) && controller.text.trim() == body) {
@@ -1942,6 +1971,8 @@ class _MessagesPageState extends State<MessagesPage> {
   @override
   void dispose() {
     _sessionGeneration++;
+    WidgetsBinding.instance.removeObserver(this);
+    _outboxRetryTimer?.cancel();
     _authSubscription?.cancel();
     controller.dispose();
     super.dispose();
