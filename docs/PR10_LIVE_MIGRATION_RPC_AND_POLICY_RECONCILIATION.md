@@ -136,3 +136,23 @@ Policies are authenticated-only:
 ## 8. Non-claims and execution boundary
 
 This document is based on live catalog reads, function definitions, policy definitions, publication membership, migration registry metadata, and branch source inspection. It does not prove runtime success, end-to-end authorization, push delivery, payment provider integration, or store readiness. No live objects/settings/data were changed; no SQL migration was applied; no tests, Flutter analysis, app execution, CI, build, deployment, merge or release was performed.
+
+## 9. Branch-only direct conversation correction — 2026-12-27
+
+The branch service `SupabaseMessagingService.createDirectConversation()` was updated to call the existing `get_or_create_direct_conversation` RPC and return its UUID, rather than inserting a conversation and both membership rows from the client. This removes the deterministic duplicate-membership conflict caused by the live `conversations_add_creator` trigger. The client retains its preflight public/discoverable profile lookup and checks the authenticated account after the RPC.
+
+**Important deployment dependency:** the live RPC currently checks that the peer profile exists and that neither direction is blocked, but it does not check `visibility='public'` or `discoverable_by_username=true`. The client preflight is bypassable by a modified client calling the RPC directly. Therefore the new client call must not be released until the server-side privacy check in `supabase/proposals/202612270002_direct_conversation_privacy_and_block_guard.sql` is reconciled, approved and applied through the authoritative migration process.
+
+## 10. Block enforcement gap confirmed in live policy
+
+The live `messages_insert_member` policy checks sender identity and conversation membership, but does not check the direct peer's block state. The live block trigger removes follow relationships, and the notification trigger filters blocked senders, but an existing direct conversation remains a member conversation and its message INSERT policy can still accept messages after a block. This means block creation and notification filtering exist, but **blocking does not yet fully enforce direct-message send denial**.
+
+The proposal adds a shared pair-level transaction lock to direct conversation creation, block insertion and direct-message insertion, and a server trigger that rejects a direct message when the pair is blocked. It is proposal-only and has not been applied. Historical message visibility after blocking remains a product policy choice and is intentionally not changed by the proposal.
+
+## 11. Current source/database alignment summary
+
+- Direct conversation creation: branch now calls the existing transactional RPC; deployment remains gated on server-side privacy enforcement.
+- Block/unblock: live block table policies and follow cleanup exist; branch UI/service remains incomplete, and direct message send denial is not currently enforced by the live INSERT policy.
+- Wallet rewards: live `public.claim_reward` and private implementation exist, and the Flutter service has a `claimReward` method. No verified user-facing callsite was found in the reviewed UI.
+- Store purchase: live RPC exists and service calls it; UI result/ownership confirmation remains insufficient.
+- Group conversations: live transactional RPC exists; branch callsite reconciliation remains open.
