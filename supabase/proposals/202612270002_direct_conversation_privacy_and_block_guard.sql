@@ -166,7 +166,7 @@ revoke all on function private.guard_direct_message_block()
 
 drop trigger if exists messages_guard_direct_block on public.messages;
 create trigger messages_guard_direct_block
-before insert on public.messages
+before insert or update on public.messages
 for each row execute function private.guard_direct_message_block();
 
 -- This proposal does not delete conversation membership or historical
