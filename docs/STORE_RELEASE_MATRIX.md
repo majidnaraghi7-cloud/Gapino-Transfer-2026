@@ -24,6 +24,7 @@ Status: preparation plan only. No signing key has been generated, no store uploa
 - The current source manifest does not declare a secure-storage package, and the repository audit does not establish a version-specific encrypted Supabase session adapter or a safe migration from any prior session store. Session persistence and account-switch behavior remain release blockers until reviewed and verified.
 - The current message outbox is not established as encrypted, durable, account-scoped storage with a process-death recovery worker. Do not describe offline message delivery as reliable across app restarts until that is implemented and verified.
 - A release must verify that a message's stable client operation ID is created before upload, reused for upload and message commit, and enforced server-side with payload-bound idempotency. Client-side preflight checks alone are not sufficient.
+- Current image-message source still creates the Storage object path during upload and generates the message's `client_message_id` later in the message service. Those are separate identities; an upload followed by an interrupted/ambiguous message insert cannot yet be reliably resumed as one idempotent operation. This remains an implementation blocker, not a completed fix.
 - These are source/repository findings, not claims about live Supabase configuration. No live settings, database objects, or provider configuration were changed by this documentation update.
 
 ## Database compatibility gate
