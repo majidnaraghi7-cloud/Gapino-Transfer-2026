@@ -139,6 +139,50 @@ class SupabaseFeedService {
     _requireSameAccount(ownerId);
   }
 
+
+  Future<List<Map<String, dynamic>>> listPostComments(String postId) async {
+    final ownerId = _userId;
+    final id = postId.trim();
+    if (id.isEmpty) throw const FormatException('شناسه نوشته معتبر نیست.');
+    final rows = await _client
+        .from('post_comments')
+        .select('id, post_id, author_id, body, created_at, profiles!post_comments_author_id_fkey(display_name, username)')
+        .eq('post_id', id)
+        .order('created_at', ascending: true)
+        .limit(200);
+    _requireSameAccount(ownerId);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> addPostComment({
+    required String postId,
+    required String body,
+  }) async {
+    final ownerId = _userId;
+    final id = postId.trim();
+    final text = body.trim();
+    if (id.isEmpty || text.isEmpty || text.length > 2000) {
+      throw const FormatException('دیدگاه باید بین ۱ تا ۲۰۰۰ نویسه باشد.');
+    }
+    await _client.from('post_comments').insert({
+      'post_id': id,
+      'author_id': ownerId,
+      'body': text,
+    });
+    _requireSameAccount(ownerId);
+  }
+
+  Future<void> deleteMyPostComment(String commentId) async {
+    final ownerId = _userId;
+    final id = commentId.trim();
+    if (id.isEmpty) throw const FormatException('شناسه دیدگاه معتبر نیست.');
+    final rows = await _client.from('post_comments')
+        .delete().eq('id', id).eq('author_id', ownerId)
+        .select('id');
+    _requireSameAccount(ownerId);
+    if (rows.isEmpty) throw StateError('دیدگاه حذف نشد.');
+  }
+
   Future<void> toggleLike(String postId) async {
     final ownerId = _userId;
     final id = postId.trim();
@@ -218,8 +262,8 @@ class SupabaseFeedService {
   }) async {
     final ownerId = _userId;
     final text = body.trim();
-    if (text.isEmpty || text.length > 4000) {
-      throw const FormatException('متن نوشته باید بین ۱ تا ۴۰۰۰ نویسه باشد.');
+    if ((text.isEmpty && (mediaPath == null || mediaPath.isEmpty)) || text.length > 4000) {
+      throw const FormatException('نوشته باید متن یا رسانه داشته باشد و متن حداکثر ۴۰۰۰ نویسه باشد.');
     }
     if (visibility != 'public' && visibility != 'followers') {
       throw const FormatException('مخاطبان نوشته معتبر نیستند.');
@@ -227,8 +271,9 @@ class SupabaseFeedService {
     await _client.from('posts').insert({
       'author_id': ownerId,
       'body': text,
+      'media_path': mediaPath,
       'visibility': visibility,
-      'comments_enabled': false,
+      'comments_enabled': true,
     });
     _requireSameAccount(ownerId);
   }
