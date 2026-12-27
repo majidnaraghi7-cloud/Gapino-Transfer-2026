@@ -213,3 +213,8 @@ The client allowlist of profile/post/message/story/group/page is useful input va
 The current branch migration protects only UPDATE changes to `owner_uuid` and `owner_name`. It does not prove that the owner row cannot be deleted/recreated, duplicated, rebound through another field, or changed through an unreviewed privileged routine. The deployed `owner-bind` function source was not present at the expected repository path during this review; its behavior must not be inferred from its name.
 
 See `docs/PR9_CANONICAL_OWNER_IDENTITY_LIFECYCLE_CONTRACT.md` for the required schema evidence and full lifecycle controls. The migration remains branch-only and unapplied. No live operation was performed.
+
+
+## Notification privacy and account-boundary review — 2026-12-27
+
+The notification query selects explicit columns and filters by the captured `user_id`; mark-read also filters by notification ID and that owner ID, requests a returned row, and performs a post-await account check. However, `NotificationsPage` does not itself subscribe to Auth changes or clear an already loaded Future when a later account switch occurs. The Settings notification/sound toggles are device-wide SharedPreferences values, not server-side per-account consent. See `docs/PR10_NOTIFICATION_PRIVACY_AND_ACCOUNT_BOUNDARY.md`. Push-token registration/revocation, payload minimization and deployed RLS remain unverified. No live notification data or policy was inspected or changed.
