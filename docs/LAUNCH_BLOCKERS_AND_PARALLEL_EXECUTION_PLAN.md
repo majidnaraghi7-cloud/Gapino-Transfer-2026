@@ -205,3 +205,9 @@ Call-site inspection confirms `HomePage.initState()` starts `GameScore.loadCoins
 The Gold balance UI now discloses that the displayed credit is local to the current device and is not a server wallet or transferable balance. This does not resolve account isolation. The full safe refactor order and regression cases are recorded in `docs/LOCAL_GAME_ECONOMY_ACCOUNT_ISOLATION_AND_SERVER_MIGRATION.md`.
 
 **Implementation remains deliberately deferred:** all GameScore operations must carry a captured UUID and generation through queued writes, rollback, checkpoints and loads; every notifier must reset on identity transition; legacy global keys must remain untouched; local credits must never be imported as server Gold. No GameScore key rewrite was made in this pass.
+
+## Local preference namespace audit — 2026-12-27
+
+The remaining unscoped SharedPreferences keys in `lib/main.dart` were reviewed. The following are currently device-level presentation/behavior preferences and can intentionally remain shared across accounts on one installation: `gapino_theme`, `gapino_motion_effects`, and `gapino_sound`. The `gapino_notifications` switch is also presently only a local preference; it does not constitute server-side push registration or delivery control. The UI already describes notification and sound preferences as local.
+
+Account-owned content keys for local profile, local message notes, advertising drafts and GameScore must not be treated as device-level preferences. A new async identity-switch race has been documented in `docs/LOCAL_PROFILE_MESSAGES_AND_PREFERENCE_ISOLATION_AUDIT.md`: several local profile/message/ad operations resolve the current UUID after awaiting SharedPreferences, and some resolve it repeatedly during save/rollback. Those operations still need captured-owner key binding and stale-operation guards. This audit did not change the settings keys or claim the account-owned race is fixed.
