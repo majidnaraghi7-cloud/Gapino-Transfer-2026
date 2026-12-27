@@ -1,5 +1,5 @@
--- PROPOSAL ONLY — NOT APPLIED TO THE LIVE PROJECT.
--- Reconcile against all 26 deployed migrations and review policy semantics first.
+-- Applied to the live Supabase project as migration 20261227122419.
+-- Original proposal retained for traceability; see matching migration file.
 -- Purpose:
 --   1) Enforce public + username-discoverable profile eligibility in the
 --      transactional direct-conversation RPC, not only in Flutter.
