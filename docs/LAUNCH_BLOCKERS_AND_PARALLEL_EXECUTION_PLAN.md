@@ -252,3 +252,10 @@ The ad editor remains a local draft feature. The campaign/order/payment/moderati
 
 ### Privileged RPC gate
 A per-operation authorization and audit matrix is recorded in docs/PRIVILEGED_RPC_AUTHORIZATION_AND_AUDIT_MATRIX.md. Client role flags are presentation only. High-impact operations require server-side owner/role checks and step-up assurance; no live RPC or policy was changed.
+
+
+## Read-only live RPC catalog reconciliation — 2026-12-27
+
+A read-only review of live function definitions and ACLs is recorded in docs/LIVE_SUPABASE_RPC_CATALOG_REVIEW_2026-12-27.md. It identified concrete P0 gates: step-up assurance is absent from inspected owner-binding/admin function bodies; moderator JWT app_metadata claims need a freshness/revocation strategy; admin_store_dashboard returns broad user-linked order/gift/wallet detail; reward/purchase/gift idempotency keys are not consistently bound to request payloads. The public discount tables flagged by the linter have RLS enabled and no direct anon/authenticated SELECT/INSERT/UPDATE grants; do not treat the linter notice alone as proof of client exposure. The private API schema exposure allowlist remains unresolved.
+
+No RPC, SQL write, grant, policy, Auth setting or deployment was performed. Remediation remains blocked pending exact migration-source reconciliation, staging plan and explicit approval.
