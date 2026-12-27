@@ -19,6 +19,7 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
   late Future<List<Map<String, dynamic>>> _posts;
   bool _creating = false;
   final Set<String> _busyPostIds = <String>{};
+  final Set<String> _busyFollowIds = <String>{};
 
   bool get _isCurrentAccount =>
       mounted &&
@@ -132,6 +133,27 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
       }
     } finally {
       if (mounted) setState(() => _busyPostIds.remove(postId));
+    }
+  }
+
+  Future<void> _toggleFollow(String userId, bool isFollowing) async {
+    if (!_isCurrentAccount || userId.isEmpty || _busyFollowIds.contains(userId)) return;
+    setState(() => _busyFollowIds.add(userId));
+    try {
+      if (isFollowing) {
+        await SupabaseFeedService.instance.unfollowUser(userId);
+      } else {
+        await SupabaseFeedService.instance.followPublicUser(userId);
+      }
+      if (_isCurrentAccount) setState(_reload);
+    } catch (error) {
+      if (_isCurrentAccount) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyFollowIds.remove(userId));
     }
   }
 
@@ -335,6 +357,19 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
                                   ],
                                 ),
                               ),
+                              if (authorId != _ownerId && profile['visibility'] == 'public')
+                                TextButton(
+                                  onPressed: _busyFollowIds.contains(authorId)
+                                      ? null
+                                      : () => _toggleFollow(authorId ?? '', post['is_following_author'] == true),
+                                  child: Text(
+                                    _busyFollowIds.contains(authorId)
+                                        ? '...'
+                                        : post['is_following_author'] == true
+                                            ? 'لغو دنبال‌کردن'
+                                            : 'دنبال‌کردن',
+                                  ),
+                                ),
                               if (authorId == _ownerId)
                                 IconButton(
                                   tooltip: 'حذف نوشته من',
