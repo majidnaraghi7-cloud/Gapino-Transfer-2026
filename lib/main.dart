@@ -55,6 +55,7 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
   @override
   void initState() {
     super.initState();
+    if (!SupabaseBootstrap.isInitialized) return;
     WidgetsBinding.instance.addObserver(this);
     _authSubscription = SupabaseAuthService.instance.onAuthStateChange.listen((event) {
       if (event.session != null) unawaited(_flushQueues());
@@ -69,7 +70,7 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
   }
 
   Future<void> _flushQueues() async {
-    if (_flushing) return;
+    if (!SupabaseBootstrap.isInitialized || _flushing) return;
     final ownerId = SupabaseAuthService.instance.currentUser?.id;
     if (ownerId == null) return;
     _flushing = true;
