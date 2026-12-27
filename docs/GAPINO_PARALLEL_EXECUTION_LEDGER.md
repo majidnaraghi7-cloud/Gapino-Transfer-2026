@@ -281,3 +281,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - The archive does **not** contain `pubspec.lock`, an `android/` directory, Gradle wrapper/configuration, or any encrypted local-storage implementation. It therefore cannot restore the missing exact Flutter/Android dependency baseline needed to select and pin a secure outbox implementation.
 - The PHP backend and its schema remain a separate legacy backend contract; they are not evidence of the current Supabase migration history or RPC semantics. Do not transplant archive files over the current branch without a source-level reconciliation.
 - Inspection was metadata-only; no archive code was extracted, executed, built, or tested. No repository runtime, CI, live Supabase, or merge operation was performed.
+
+
+### Verified dependency compatibility matrix — 2026-12-27
+- Added `docs/PR10_DEPENDENCY_VERSION_COMPATIBILITY_MATRIX.md` based on current branch `pubspec.yaml` and current Flutter/Dart/pub.dev release evidence.
+- The matrix records candidate stable versions for Flutter/Dart, Supabase Flutter, image_picker, shared_preferences, http, secure storage, and optional Firebase packages; it explicitly defers AGP/Gradle/Kotlin/JDK/Android SDK pinning because the branch has no `android/` project or wrapper.
+- Corrected an earlier unsupported patch-level assertion: official evidence reviewed confirms Flutter 3.50 paired with Dart 3.14, but does not establish Flutter 3.50.4. No such patch is approved.
+- The matrix prohibits using shared_preferences for durable outbox or financial idempotency state and flags the breaking Firebase Messaging v17 registration migration.
+- Documentation-only. No pubspec, lockfile, Android files, dependency resolution, tests, CI, build, live backend, or merge changes.
