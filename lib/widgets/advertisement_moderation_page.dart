@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../theme/gapino_theme.dart';
 import '../services/supabase_advertisement_service.dart';
 
-const _reviewGold = Color(0xFFD6AD55);
-const _reviewPanel = Color(0xFF1A1416);
+const _reviewGold = GapinoPalette.gold;
+const _reviewPanel = GapinoPalette.panel;
 
 class AdvertisementModerationPage extends StatefulWidget {
   const AdvertisementModerationPage({super.key});
