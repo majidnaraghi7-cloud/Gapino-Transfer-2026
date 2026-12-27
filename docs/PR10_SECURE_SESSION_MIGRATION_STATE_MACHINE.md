@@ -77,3 +77,6 @@ This contract is not an implementation and does not prove the exact legacy stora
 A custom Supabase `LocalStorage` adapter now moves the existing session from SharedPreferences into `flutter_secure_storage`. It validates the session payload, writes and reads back the encrypted copy, then removes the plaintext legacy copy. If verification fails, startup fails closed and the legacy value is preserved for retry. Phone/email OTP resend and global refresh-session revocation are exposed in the app.
 
 The Android scaffold sets minSdk 23 for the secure-storage plugin. The migration and plugin have not yet passed a successful Flutter analysis/test/emulator run; the current GitHub quality workflow is in progress. PKCE verifier storage and account recovery provider configuration still require review.
+
+
+The settings UI now also requests verified email and phone changes through Supabase Auth; the old contact remains active until the provider confirms the new contact. OTP resend controls use a 60-second client cooldown, while server/provider rate limits remain authoritative.
