@@ -107,6 +107,97 @@ class SupabaseAuthService {
     return user;
   }
 
+  bool _isValidEmail(String email) {
+    final at = email.indexOf('@');
+    final dot = email.lastIndexOf('.');
+    return at > 0 &&
+        at == email.lastIndexOf('@') &&
+        dot > at + 1 &&
+        dot < email.length - 1 &&
+        !email.contains(' ');
+  }
+
+  Future<void> requestEmailOtp(String email) async {
+    final normalized = email.trim().toLowerCase();
+    if (!_isValidEmail(normalized)) {
+      throw const FormatException('نشانی ایمیل معتبر نیست.');
+    }
+    await _client.auth.signInWithOtp(email: normalized);
+  }
+
+  Future<User> verifyEmailOtp({
+    required String email,
+    required String token,
+  }) async {
+    final normalized = email.trim().toLowerCase();
+    if (!_isValidEmail(normalized)) {
+      throw const FormatException('نشانی ایمیل معتبر نیست.');
+    }
+    final code = token.trim().replaceAllMapped(
+      RegExp(r'[۰-۹٠-٩]'),
+      (match) {
+        final digit = match.group(0)!.codeUnitAt(0);
+        return (digit >= 0x06F0 && digit <= 0x06F9
+            ? digit - 0x06F0
+            : digit - 0x0660).toString();
+      },
+    );
+    if (!RegExp(r'^[0-9]{6}
+    final normalized = normalizePhoneNumber(phone);
+    await _client.auth.resend(type: OtpType.sms, phone: normalized);
+  }
+
+  Future<void> resendEmailOtp(String email) async {
+    final normalized = email.trim().toLowerCase();
+    final at = normalized.indexOf('@');
+    final dot = normalized.lastIndexOf('.');
+    if (!_isValidEmail(normalized)) {
+      throw const FormatException('نشانی ایمیل معتبر نیست.');
+    }
+    await _client.auth.resend(type: OtpType.email, email: normalized);
+  }
+
+  /// Revokes refresh-token sessions; existing access JWTs may remain valid
+  /// until their configured expiry.
+  Future<void> signOutEverywhere() =>
+      _client.auth.signOut(scope: SignOutScope.global);
+
+  Future<void> signOut() => _client.auth.signOut();
+}
+).hasMatch(code)) {
+      throw const FormatException('کد تأیید باید شش رقم باشد.');
+    }
+
+    final response = await _client.auth.verifyOTP(
+      type: OtpType.email,
+      token: code,
+      email: normalized,
+    );
+    final user = response.user;
+    if (user == null) {
+      throw AuthException('احراز هویت کامل نشد؛ دوباره تلاش کنید.');
+    }
+
+    try {
+      await SupabaseAccountService.instance.ensureProfile(
+        expectedUserId: user.id,
+      );
+      if (_client.auth.currentUser?.id != user.id) {
+        throw StateError('حساب کاربری پس از تأیید تغییر کرده است.');
+      }
+    } catch (error, stackTrace) {
+      if (_client.auth.currentUser?.id == user.id) {
+        try {
+          await _client.auth.signOut();
+        } catch (_) {
+          // Preserve the original provisioning/authentication failure.
+        }
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+    return user;
+  }
+
   Future<void> resendPhoneOtp(String phone) async {
     final normalized = normalizePhoneNumber(phone);
     await _client.auth.resend(type: OtpType.sms, phone: normalized);
