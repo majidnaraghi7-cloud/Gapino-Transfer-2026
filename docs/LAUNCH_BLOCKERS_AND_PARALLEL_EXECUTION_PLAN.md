@@ -158,3 +158,11 @@ Added `docs/LOCAL_GAME_ECONOMY_ACCOUNT_ISOLATION_AND_SERVER_MIGRATION.md` with a
 - `ManagementPage` keeps ad moderation/publication, group/channel administration, and user/access administration locked until secure server integration; this is safer than presenting mock actions as operational.
 - Added `docs/ADVERTISING_DRAFT_AND_ADMIN_WORKFLOW_READINESS.md` with the local-only findings, account-isolation requirement, and full server lifecycle needed before advertising can go live.
 - No Dart source or live backend was changed.
+
+
+## Local profile and message ownership audit — 2026-12-27
+
+- `ProfilePage` in `lib/main.dart` uses device-wide SharedPreferences keys for display name and bio and does not call the existing Supabase `ApiService.updateProfile()` method. This creates a second, conflicting profile source and cross-account exposure on shared devices.
+- The local messaging panel stores a `gapino_local_messages` string list in SharedPreferences. It is explicitly local-only, not the Supabase direct/group messaging system, and is not account-scoped. It should be replaced by a clear route to online conversations or retained only as clearly labeled device-private notes with account isolation; never auto-import it into conversations.
+- Theme, sound, motion, and notification toggles can reasonably remain device-level preferences; avoid unnecessarily coupling accessibility preferences to account identity.
+- Added `docs/LOCAL_PROFILE_MESSAGES_AND_PREFERENCE_ISOLATION_AUDIT.md` with data ownership classification and remediation sequence. No Dart source or user data was changed.
