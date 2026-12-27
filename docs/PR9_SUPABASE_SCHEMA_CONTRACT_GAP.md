@@ -35,3 +35,23 @@ The mirrored SQL also does not define the wallet tables or RPCs listed above. Th
 ## Current boundary
 
 This document records a source-to-schema gap only. No Supabase project was queried or changed in this pass. No migration was applied, no SQL was executed, and no tests, Flutter analysis, CI dispatch, build, deployment or merge was performed.
+
+
+## Migration and Storage policy audit — 2026-12-27
+
+A repository-only audit of the current PR9 head found the following:
+
+- The only SQL files under the repository's migration/schema paths are the two dated files under `backend/database/migrations/` and the legacy PHP schema at `backend/database/schema.sql`. There is no complete, ordered Supabase migration directory in this repository snapshot.
+- The two dated migration files reference Supabase-private objects (`private.gold_plan_price_history`, `private.app_owner`), but their presence alone does not establish a replayable baseline or prove that every prerequisite object and grant exists on a clean database.
+- `202612270001_enable_rls_gold_plan_price_history.sql` enables RLS and documents a previously inspected grant/function posture. The accompanying release-readiness record describes that as read-only inspection. This is not a substitute for preserving the full authoritative migration history and rechecking the preconditions on an isolated database before replay.
+- `202612270002_protect_owner_identity.sql` prevents UPDATE changes to `owner_uuid` and `owner_name`. It does not, by itself, prove protection against deleting/recreating the owner row, changing a separate Auth binding field, or unauthorized changes through other privileged routines. Those cases require the actual table definition, all write paths, and authorization review.
+- No versioned SQL policy definitions for the `avatars` or `chat-attachments` Storage buckets were found. The private-bucket and conversation-membership controls remain unverified from repository source.
+- The legacy PHP schema is explicitly applied to the separate PHP API database (see `backend/README.md`); it must not be used as a Supabase migration baseline.
+
+### Required disposition
+
+1. Preserve the two branch-only migrations, but do not claim they form a complete Supabase migration set.
+2. Before applying or replaying either migration, reconcile its dependencies against the authoritative Supabase migration history and an isolated database.
+3. Extend owner protection only after confirming the full `private.app_owner` definition, canonical Auth binding field, allowed maintenance path, and delete/recreate requirements.
+4. Obtain and version the exact Storage bucket policies, including upload/upsert/read/delete and conversation-membership checks, before declaring media authorization complete.
+5. Keep these items as release blockers until evidenced. No live Supabase query or mutation, SQL execution, test, analysis, build, CI dispatch, deployment, or merge was performed as part of this repository-only audit.
