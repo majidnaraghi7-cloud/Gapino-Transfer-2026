@@ -18,29 +18,52 @@ class _AuthGateState extends State<AuthGate> {
   StreamSubscription<AuthState>? _subscription;
   bool _loading = true;
   bool _signedIn = false;
+  String? _activeUserId;
+  int _refreshGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    _activeUserId = Supabase.instance.client.auth.currentUser?.id;
     _subscription = Supabase.instance.client.auth.onAuthStateChange.listen(
-      (_) => unawaited(_refreshSession()),
+      (state) {
+        final nextUserId = state.session?.user.id;
+        if (nextUserId != _activeUserId) {
+          _activeUserId = nextUserId;
+          // Remove the previous account's entire widget subtree immediately.
+          // This disposes open conversation pages before the next profile loads.
+          if (mounted) {
+            setState(() {
+              _loading = true;
+              _signedIn = false;
+            });
+          }
+        }
+        unawaited(_refreshSession());
+      },
     );
     _refreshSession();
   }
 
   Future<void> _refreshSession() async {
-    final hasSession =
-        Supabase.instance.client.auth.currentSession != null;
-    if (hasSession) {
+    final generation = ++_refreshGeneration;
+    final initialUserId = Supabase.instance.client.auth.currentUser?.id;
+    if (initialUserId != null) {
       try {
         await ApiService.instance.restore();
       } catch (_) {
-        // The auth session remains valid; profile loading can be retried in-app.
+        // Keep the auth session distinct from profile bootstrap availability.
       }
     }
-    if (!mounted) return;
+    if (!mounted || generation != _refreshGeneration) return;
+    final activeUserId = Supabase.instance.client.auth.currentUser?.id;
+    if (activeUserId != initialUserId && activeUserId != null) {
+      unawaited(_refreshSession());
+      return;
+    }
     setState(() {
-      _signedIn = Supabase.instance.client.auth.currentSession != null;
+      _activeUserId = activeUserId;
+      _signedIn = activeUserId != null;
       _loading = false;
     });
   }
@@ -58,7 +81,7 @@ class _AuthGateState extends State<AuthGate> {
         body: Center(child: CircularProgressIndicator()),
       );
     }
-    if (_signedIn) return widget.child;
+    if (_signedIn) return KeyedSubtree(key: ValueKey(_activeUserId), child: widget.child);
     return const GapinoPhoneAuthPage();
   }
 }

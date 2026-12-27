@@ -16,6 +16,21 @@ import 'features/real_room_page.dart';
 import 'features/real_conversation_page.dart';
 import 'widgets/gapino_visual_background.dart';
 
+String _requireAccountOwnerId() {
+  final userId = Supabase.instance.client.auth.currentUser?.id;
+  if (userId == null || userId.isEmpty) {
+    throw StateError('An authenticated account is required for account-owned local data.');
+  }
+  return userId;
+}
+
+String _accountPreferenceKeyForUser(String key, String userId) {
+  if (userId.isEmpty) {
+    throw StateError('An authenticated account is required for account-owned local data.');
+  }
+  return '${key}_${userId}';
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
@@ -2281,6 +2296,10 @@ class AdCenterPage extends StatefulWidget {
 }
 
 class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderStateMixin {
+  late final String _ownerId;
+  bool get _isCurrentOwner =>
+      mounted && Supabase.instance.client.auth.currentUser?.id == _ownerId;
+
   late final TabController _tabs = TabController(length: 5, vsync: this);
   final titles = List.generate(5, (_) => TextEditingController());
   final descriptions = List.generate(5, (_) => TextEditingController());
@@ -2296,6 +2315,7 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
+    _ownerId = _requireAccountOwnerId();
     _loadDrafts();
   }
 
@@ -2308,21 +2328,22 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
     });
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!_isCurrentOwner) return;
       final loadedTitles = <String>[];
       final loadedDescriptions = <String>[];
       final loadedContacts = <String>[];
       final loadedStatuses = <String>[];
       final loadedDurations = <int>[];
       for (var i = 0; i < 5; i++) {
-        loadedTitles.add(prefs.getString('gapino_ad_${i}_title') ?? '');
-        loadedDescriptions.add(prefs.getString('gapino_ad_${i}_description') ?? '');
-        loadedContacts.add(prefs.getString('gapino_ad_${i}_contact') ?? '');
-        final savedStatus = prefs.getString('gapino_ad_${i}_status') ?? 'پیش‌نویس';
+        loadedTitles.add(prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${i}_title', _ownerId)) ?? '');
+        loadedDescriptions.add(prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${i}_description', _ownerId)) ?? '');
+        loadedContacts.add(prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${i}_contact', _ownerId)) ?? '');
+        final savedStatus = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${i}_status', _ownerId)) ?? 'پیش‌نویس';
         loadedStatuses.add(savedStatus == 'آمادهٔ بازبینی' ? 'ذخیره‌شده محلی' : savedStatus);
-        final duration = prefs.getInt('gapino_ad_${i}_duration') ?? 24;
+        final duration = prefs.getInt(_accountPreferenceKeyForUser('gapino_ad_${i}_duration', _ownerId)) ?? 24;
         loadedDurations.add([6, 12, 24, 48, 72].contains(duration) ? duration : 24);
       }
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         for (var i = 0; i < 5; i++) {
           titles[i].text = loadedTitles[i];
@@ -2335,7 +2356,7 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
         _loadDraftFailed = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _loaded = false;
         _loadDraftFailed = true;
@@ -2344,7 +2365,7 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
         content: Text('بارگذاری پیش‌نویس‌های تبلیغات انجام نشد؛ ذخیره تا تلاش دوباره غیرفعال است.'),
       ));
     } finally {
-      if (mounted) setState(() => _loadingDrafts = false);
+      if (_isCurrentOwner) setState(() => _loadingDrafts = false);
     }
   }
 
@@ -2353,61 +2374,61 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
     setState(() => _savingDraft = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final oldTitle = prefs.getString('gapino_ad_${index}_title');
-      final oldDescription = prefs.getString('gapino_ad_${index}_description');
-      final oldContact = prefs.getString('gapino_ad_${index}_contact');
-      final oldStatus = prefs.getString('gapino_ad_${index}_status');
-      final oldDuration = prefs.getInt('gapino_ad_${index}_duration');
+      final oldTitle = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${index}_title', _ownerId));
+      final oldDescription = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${index}_description', _ownerId));
+      final oldContact = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${index}_contact', _ownerId));
+      final oldStatus = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${index}_status', _ownerId));
+      final oldDuration = prefs.getInt(_accountPreferenceKeyForUser('gapino_ad_${index}_duration', _ownerId));
       try {
-        if (!await prefs.setString('gapino_ad_${index}_title', titles[index].text.trim())) {
+        if (!await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_title', _ownerId), titles[index].text.trim())) {
           throw Exception('title save failed');
         }
-        if (!await prefs.setString('gapino_ad_${index}_description', descriptions[index].text.trim())) {
+        if (!await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_description', _ownerId), descriptions[index].text.trim())) {
           throw Exception('description save failed');
         }
-        if (!await prefs.setString('gapino_ad_${index}_contact', contacts[index].text.trim())) {
+        if (!await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_contact', _ownerId), contacts[index].text.trim())) {
           throw Exception('contact save failed');
         }
-        if (!await prefs.setString('gapino_ad_${index}_status', 'ذخیره‌شده محلی')) {
+        if (!await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_status', _ownerId), 'ذخیره‌شده محلی')) {
           throw Exception('status save failed');
         }
-        if (!await prefs.setInt('gapino_ad_${index}_duration', durations[index])) {
+        if (!await prefs.setInt(_accountPreferenceKeyForUser('gapino_ad_${index}_duration', _ownerId), durations[index])) {
           throw Exception('duration save failed');
         }
       } catch (_) {
         final titleRestored = oldTitle == null
-            ? await prefs.remove('gapino_ad_${index}_title')
-            : await prefs.setString('gapino_ad_${index}_title', oldTitle);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_title', _ownerId))
+            : await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_title', _ownerId), oldTitle);
         final descriptionRestored = oldDescription == null
-            ? await prefs.remove('gapino_ad_${index}_description')
-            : await prefs.setString('gapino_ad_${index}_description', oldDescription);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_description', _ownerId))
+            : await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_description', _ownerId), oldDescription);
         final contactRestored = oldContact == null
-            ? await prefs.remove('gapino_ad_${index}_contact')
-            : await prefs.setString('gapino_ad_${index}_contact', oldContact);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_contact', _ownerId))
+            : await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_contact', _ownerId), oldContact);
         final statusRestored = oldStatus == null
-            ? await prefs.remove('gapino_ad_${index}_status')
-            : await prefs.setString('gapino_ad_${index}_status', oldStatus);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_status', _ownerId))
+            : await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_status', _ownerId), oldStatus);
         final durationRestored = oldDuration == null
-            ? await prefs.remove('gapino_ad_${index}_duration')
-            : await prefs.setInt('gapino_ad_${index}_duration', oldDuration);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_duration', _ownerId))
+            : await prefs.setInt(_accountPreferenceKeyForUser('gapino_ad_${index}_duration', _ownerId), oldDuration);
         final restored = titleRestored && descriptionRestored &&
             contactRestored && statusRestored && durationRestored;
         if (!restored) throw Exception('draft rollback failed');
         rethrow;
       }
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() => statuses[index] = 'ذخیره‌شده محلی');
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('پیش‌نویس این جایگاه روی دستگاه ذخیره شد؛ هنوز برای انتشار ارسال نشده است.'),
       ));
     } catch (_) {
-      if (mounted) {
+      if (_isCurrentOwner) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('ذخیرهٔ پیش‌نویس کامل نشد؛ مقادیر قبلی حفظ یا برای بازیابی گزارش شدند.'),
         ));
       }
     } finally {
-      if (mounted) setState(() => _savingDraft = false);
+      if (_isCurrentOwner) setState(() => _savingDraft = false);
     }
   }
 
@@ -2503,6 +2524,10 @@ class MessagesPage extends StatefulWidget {
 }
 
 class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderStateMixin {
+  late final String _ownerId;
+  bool get _isCurrentOwner =>
+      mounted && Supabase.instance.client.auth.currentUser?.id == _ownerId;
+
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final controller = TextEditingController();
   final messages = <String>[];
@@ -2519,6 +2544,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
+    _ownerId = _requireAccountOwnerId();
     _loadMessages();
     _loadRooms();
     _loadConversations();
@@ -2532,14 +2558,14 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     });
     try {
       final loaded = await ApiService.instance.conversations();
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _conversations..clear()..addAll(loaded);
         _conversationsLoading = false;
         _conversationsLoadFailed = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _conversationsLoading = false;
         _conversationsLoadFailed = true;
@@ -2597,7 +2623,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ],
       ),
     );
-    if (confirmed != true || !mounted) {
+    if (confirmed != true || !_isCurrentOwner) {
       titleController.dispose();
       descriptionController.dispose();
       return;
@@ -2607,13 +2633,13 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         title: titleController.text,
         description: descriptionController.text,
       );
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('اتاق عمومی در سرور ثبت شد.'),
       ));
       await _loadRooms();
     } catch (error) {
-      if (mounted) {
+      if (_isCurrentOwner) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(error.toString().replaceFirst('Exception: ', '')),
         ));
@@ -2632,7 +2658,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     });
     try {
       final loadedRooms = await ApiService.instance.rooms();
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _rooms
           ..clear()
@@ -2641,7 +2667,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         _roomsLoadFailed = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _roomsLoading = false;
         _roomsLoadFailed = true;
@@ -2650,7 +2676,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
   }
 
   Future<void> _loadMessages() async {
-    if (mounted) {
+    if (_isCurrentOwner) {
       setState(() {
         _messagesLoaded = false;
         _messageLoadFailed = false;
@@ -2658,19 +2684,19 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     }
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!mounted) return;
-      final saved = prefs.getStringList('gapino_local_messages');
+      if (!_isCurrentOwner) return;
+      final saved = prefs.getStringList(_accountPreferenceKeyForUser('gapino_local_messages', _ownerId));
       setState(() {
         messages
           ..clear()
           ..addAll(saved == null
-            ? ['به گپینو خوش آمدید! این گفت‌وگو فعلاً محلی است.']
+            ? ['یادداشت محلی گپینو؛ این متن به کاربران دیگر ارسال نمی‌شود.']
             : saved);
         _messagesLoaded = true;
         _messageLoadFailed = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         messages.clear();
         _messagesLoaded = true;
@@ -2689,8 +2715,8 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     try {
       final nextMessages = [...messages, value];
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_local_messages', nextMessages);
-      if (!mounted) return;
+      final saved = await prefs.setStringList(_accountPreferenceKeyForUser('gapino_local_messages', _ownerId), nextMessages);
+      if (!_isCurrentOwner) return;
       if (!saved) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('ذخیرهٔ محلی پیام انجام نشد؛ دوباره تلاش کنید.'),
@@ -2704,13 +2730,13 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         if (controller.text.trim() == value) controller.clear();
       });
     } catch (_) {
-      if (mounted) {
+      if (_isCurrentOwner) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('ذخیرهٔ پیام با خطا روبه‌رو شد؛ پیام را دوباره ارسال کنید.'),
         ));
       }
     } finally {
-      if (mounted) setState(() => _savingMessage = false);
+      if (_isCurrentOwner) setState(() => _savingMessage = false);
     }
   }
 
@@ -2729,14 +2755,14 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !_isCurrentOwner) return;
     setState(() => _savingMessage = true);
     try {
       final nextMessages = [...messages]..removeAt(index);
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_local_messages', nextMessages);
+      final saved = await prefs.setStringList(_accountPreferenceKeyForUser('gapino_local_messages', _ownerId), nextMessages);
       if (!saved) throw Exception('local message was not deleted');
-      if (mounted) {
+      if (_isCurrentOwner) {
         setState(() {
           messages
             ..clear()
@@ -2744,13 +2770,13 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (_isCurrentOwner) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('حذف پیام انجام نشد؛ پیام قبلی حفظ شده است.'),
         ));
       }
     } finally {
-      if (mounted) setState(() => _savingMessage = false);
+      if (_isCurrentOwner) setState(() => _savingMessage = false);
     }
   }
 
@@ -2769,21 +2795,21 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !_isCurrentOwner) return;
     setState(() => _savingMessage = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_local_messages', const []);
+      final saved = await prefs.setStringList(_accountPreferenceKeyForUser('gapino_local_messages', _ownerId), const []);
       if (!saved) throw Exception('local messages were not cleared');
-      if (mounted) setState(messages.clear);
+      if (_isCurrentOwner) setState(messages.clear);
     } catch (_) {
-      if (mounted) {
+      if (_isCurrentOwner) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('پاک‌کردن پیام‌ها انجام نشد؛ اطلاعات قبلی حفظ شده‌اند.'),
         ));
       }
     } finally {
-      if (mounted) setState(() => _savingMessage = false);
+      if (_isCurrentOwner) setState(() => _savingMessage = false);
     }
   }
 
@@ -2792,7 +2818,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) => Column(children: [
-    const PageTitle('پیام‌رسانی و گروه‌ها', 'گفت‌وگوهای خصوصی و فضاهای گروهی در یک بخش'),
+    const PageTitle('پیام‌رسانی و گروه‌ها', 'یادداشت‌های محلی این دستگاه و دسترسی به فضاهای گروهی'),
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
       child: Row(children: [
@@ -3248,6 +3274,11 @@ class GoldRewardsPage extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('موجودی گلد', style: TextStyle(color: Colors.white70)),
           Text('$coins', style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          const Text(
+            'اعتبار محلی بازی روی همین دستگاه است؛ کیف پول سرور یا موجودی قابل انتقال محسوب نمی‌شود.',
+            style: TextStyle(color: Colors.orangeAccent, fontSize: 10, height: 1.5),
+          ),
         ])),
       ]),
     )),
@@ -3880,6 +3911,10 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  late final String _ownerId;
+  bool get _isCurrentOwner =>
+      mounted && Supabase.instance.client.auth.currentUser?.id == _ownerId;
+
   String _displayName = 'عضو گپینو';
   String _bio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
   bool _profileLoaded = false;
@@ -3888,20 +3923,21 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
+    _ownerId = _requireAccountOwnerId();
     _loadLocalProfile();
   }
 
   Future<void> _loadLocalProfile() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
-        _displayName = prefs.getString('gapino_profile_display_name') ?? 'عضو گپینو';
-        _bio = prefs.getString('gapino_profile_bio') ?? 'هنوز توضیحی برای پروفایل ثبت نشده است.';
+        _displayName = prefs.getString(_accountPreferenceKeyForUser('gapino_profile_display_name', _ownerId)) ?? 'عضو گپینو';
+        _bio = prefs.getString(_accountPreferenceKeyForUser('gapino_profile_bio', _ownerId)) ?? 'هنوز توضیحی برای پروفایل ثبت نشده است.';
         _profileLoaded = true;
       });
     } catch (_) {
-      if (mounted) setState(() => _profileLoaded = true);
+      if (_isCurrentOwner) setState(() => _profileLoaded = true);
     }
   }
 
@@ -3912,13 +3948,13 @@ class _ProfilePageState extends State<ProfilePage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: panel,
-        title: const Text('ویرایش اطلاعات پروفایل', style: TextStyle(color: gold)),
+        title: const Text('ویرایش یادداشت پروفایل محلی', style: TextStyle(color: gold)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: nameController, maxLength: 30,
-            decoration: const InputDecoration(labelText: 'نام نمایشی', hintText: 'نامی که دیگران می‌بینند')),
+            decoration: const InputDecoration(labelText: 'نام نمایشی محلی', hintText: 'فقط روی همین دستگاه ذخیره می‌شود')),
           const SizedBox(height: 8),
           TextField(controller: bioController, maxLength: 120, maxLines: 3,
-            decoration: const InputDecoration(labelText: 'درباره من', hintText: 'چند کلمه درباره خودت')),
+            decoration: const InputDecoration(labelText: 'معرفی محلی', hintText: 'این متن در پروفایل عمومی منتشر نمی‌شود')),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
@@ -3930,46 +3966,46 @@ class _ProfilePageState extends State<ProfilePage> {
     );
     nameController.dispose();
     bioController.dispose();
-    if (result == null || !mounted) return;
+    if (result == null || !_isCurrentOwner) return;
     final nextName = result[0].isEmpty ? 'عضو گپینو' : result[0];
     final nextBio = result[1].isEmpty ? 'هنوز توضیحی برای پروفایل ثبت نشده است.' : result[1];
     setState(() => _profileSaving = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final previousName = prefs.getString('gapino_profile_display_name');
-      final previousBio = prefs.getString('gapino_profile_bio');
-      final nameSaved = await prefs.setString('gapino_profile_display_name', nextName);
-      final bioSaved = nameSaved && await prefs.setString('gapino_profile_bio', nextBio);
+      final previousName = prefs.getString(_accountPreferenceKeyForUser('gapino_profile_display_name', _ownerId));
+      final previousBio = prefs.getString(_accountPreferenceKeyForUser('gapino_profile_bio', _ownerId));
+      final nameSaved = await prefs.setString(_accountPreferenceKeyForUser('gapino_profile_display_name', _ownerId), nextName);
+      final bioSaved = nameSaved && await prefs.setString(_accountPreferenceKeyForUser('gapino_profile_bio', _ownerId), nextBio);
       if (!nameSaved || !bioSaved) {
         if (previousName == null) {
-          await prefs.remove('gapino_profile_display_name');
+          await prefs.remove(_accountPreferenceKeyForUser('gapino_profile_display_name', _ownerId));
         } else {
-          await prefs.setString('gapino_profile_display_name', previousName);
+          await prefs.setString(_accountPreferenceKeyForUser('gapino_profile_display_name', _ownerId), previousName);
         }
         if (previousBio == null) {
-          await prefs.remove('gapino_profile_bio');
+          await prefs.remove(_accountPreferenceKeyForUser('gapino_profile_bio', _ownerId));
         } else {
-          await prefs.setString('gapino_profile_bio', previousBio);
+          await prefs.setString(_accountPreferenceKeyForUser('gapino_profile_bio', _ownerId), previousBio);
         }
-        if (!mounted) return;
+        if (!_isCurrentOwner) return;
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('ذخیرهٔ اطلاعات پروفایل کامل نشد؛ اطلاعات قبلی حفظ شد.'),
         ));
         return;
       }
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _displayName = nextName;
         _bio = nextBio;
       });
     } catch (_) {
-      if (mounted) {
+      if (_isCurrentOwner) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('ذخیرهٔ پروفایل با خطا روبه‌رو شد.'),
         ));
       }
     } finally {
-      if (mounted) setState(() => _profileSaving = false);
+      if (_isCurrentOwner) setState(() => _profileSaving = false);
     }
   }
 
@@ -3999,7 +4035,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
+    const PageTitle('پروفایل کاربری', 'اطلاعات محلی ذخیره‌شده روی این دستگاه'),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('اطلاعات پایه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
       const SizedBox(height: 6),
@@ -4011,7 +4047,7 @@ class _ProfilePageState extends State<ProfilePage> {
       Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
         onPressed: !_profileLoaded || _profileSaving ? null : _editLocalProfile,
         icon: const Icon(Icons.edit_outlined, size: 17),
-        label: Text(_profileSaving ? 'در حال ذخیره…' : 'ویرایش نام و معرفی'),
+        label: Text(_profileSaving ? 'در حال ذخیره…' : 'ویرایش اطلاعات محلی'),
       )),
       const Text('این اطلاعات فعلاً فقط روی همین دستگاه ذخیره می‌شوند.',
         style: TextStyle(color: Colors.white38, fontSize: 10)),

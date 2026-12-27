@@ -1,5 +1,7 @@
 # Gapino — Android Secure Credential Storage and Session Migration Plan
 
+> **Status correction — 2026-12-27:** This document's PHP-token/SharedPreferences migration scenario is historical and does not describe the current Flutter source. The active app uses Supabase Auth and `GapinoSecureAuthStorage` backed by `FlutterSecureStorage`. Do not implement this PHP-token migration as written. Use the current-source baseline and gates in `AUTH_SESSION_PHASED_IMPLEMENTATION_SPEC.md` and `WP00_AUTHORITY_AND_SESSION_DECISION_RECORD.md`. The current adapter still requires platform/backup/error-path review; this notice does not claim that review is complete.
+
 Date: 2026-12-26
 Branch: design/no-ci-completion
 Status: design-only plan. No Flutter source, dependency, Android manifest, platform configuration, server, database, or runtime change is authorized by this document.

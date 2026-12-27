@@ -3,6 +3,8 @@ Date: 2026-12-26
 Repository: `majidnaraghi7-cloud/Gapino-Transfer-2026`
 Reviewed branch: `design/no-ci-completion`
 
+> **Source-baseline correction — 2026-12-27:** Several findings below reflect an older snapshot and must not be treated as current without rechecking. The current Flutter source initializes Supabase Auth, gates access through `AuthGate`, and stores its session through `FlutterSecureAuthStorage`/ `FlutterSecureStorage`; it is not using the older PHP bearer-token SharedPreferences flow. Current `YouAndMePage` and conversation/room pages call `ApiService` for Supabase-backed profiles, stories, follows, messages, media, and notifications. PHP remains a separate backend; do not assume it is the active Flutter API. See `IDENTITY_AND_SESSION_INTEGRATION_READINESS_AUDIT.md`. This is a static correction, not runtime verification.
+
 ## Scope and method
 Read-only source inspection of:
 - `lib/api_service.dart`
@@ -170,3 +172,25 @@ Global GameScore.best is updated from cumulative total rather than a best round;
 Game achievement unlocks are recalculated from stored aggregate progress, and the stage-five/stage-ten checkpoints are captured once at 10/35 completed rounds, matching the milestone map. A confirmed reliability gap remains: `_saveCheckpoint()` ignores boolean write results, while `_readCheckpoint()` accepts a present played key and fills missing fields with zero. See docs/GAME_ACHIEVEMENTS_CHECKPOINTS_AND_PERSISTENCE_REVIEW.md.
 ## Gold ledger consistency follow-up
 GameScore.add() updates coin balance and persists general progress separately from its unawaited gold-history write; these use independent queues and can diverge. The shared reward method also has no event/session idempotency key. Cosmetic purchases use sequential local writes with compensating rollback rather than an atomic transaction; rollback can fail. Gold history is capped at 100 entries and is therefore recent activity, not a complete ledger. See docs/GOLD_LEDGER_AND_PURCHASE_CONSISTENCY_REVIEW.md.
+
+## Current-source delta — 2026-12-27
+
+The following observations supersede contradictory statements in the older sections above:
+
+- Flutter's current authentication path is Supabase Auth, guarded by `AuthGate`, with Supabase session persistence through `FlutterSecureAuthStorage` / `FlutterSecureStorage`.
+- `YouAndMePage` currently calls `ApiService` for profile updates, username discovery, conversations, stories, follow/unfollow, follow requests, blocks, reports, and signed story media. These are Supabase-backed calls, not merely local sample records in the current inspected source.
+- Private conversations and group rooms use Supabase tables/RPCs. Both pages support text and image sending; image uploads go directly to private Supabase Storage. The text outbox is persisted in secure storage and flushed when a session is available.
+- Image uploads are **not** integrated into the text outbox. A failed image upload/message insert is surfaced to the user; the upload path attempts to remove the uploaded object if message insertion fails. Offline image retry is not implemented.
+- Notifications are fetched from the Supabase `notifications` table and refreshed through a per-user Postgres Changes subscription. This is in-app/realtime notification refresh, not proof of operating-system push delivery.
+- No FCM/APNs token registration or push-delivery Edge Function was present in the inspected project function list; only `owner-bind` was listed. Push delivery remains unverified/not implemented by current evidence.
+- The active Flutter source does not establish a call path to the PHP `/v1/auth/*` endpoints. PHP remains a separate backend until all possible external consumers are inventoried.
+
+### Current open reliability/security review points
+
+1. `AuthGate` can start overlapping session refreshes (initial refresh plus auth-state events). Add generation/session-identity guards so a stale profile request cannot overwrite the current user's in-memory profile.
+2. `AuthGate` catches profile restoration failures and still opens the child app when a Supabase session exists. This preserves a valid auth session but the UI has no explicit profile-unavailable state; distinguish session validity from profile bootstrap success.
+3. Secure storage is used for message cache/outbox as well as auth session. Review retention, account-switch cleanup, backup policy, and whether old account caches should be purged after logout.
+4. Image and story uploads are online-only; define retry/cleanup for orphaned objects and offline user expectations.
+5. In-app notifications should not be described as push notifications until a device-token lifecycle and server-side push delivery provider are implemented and verified.
+
+This delta is a static source review only. No tests, Flutter analysis, app execution, push delivery, or storage upload was run.

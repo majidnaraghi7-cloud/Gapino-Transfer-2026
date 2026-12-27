@@ -17,25 +17,60 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool _loading = true;
   String? _error;
   RealtimeChannel? _channel;
+  StreamSubscription<AuthState>? _authSubscription;
+  String? _activeUserId;
 
   @override
   void initState() {
     super.initState();
+    _activeUserId = Supabase.instance.client.auth.currentUser?.id;
     _load();
     _subscribe();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+      (state) {
+        final nextUserId = state.session?.user.id;
+        if (nextUserId == _activeUserId) return;
+        _activeUserId = nextUserId;
+        if (mounted) {
+          setState(() {
+            _items = [];
+            _error = null;
+            _loading = nextUserId != null;
+          });
+        }
+        _subscribe();
+        if (nextUserId != null) unawaited(_load());
+      },
+    );
   }
 
   Future<void> _load() async {
+    final requestedUserId = Supabase.instance.client.auth.currentUser?.id;
+    if (requestedUserId == null) {
+      if (!mounted) return;
+      setState(() {
+        _items = [];
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
     try {
       final rows = await ApiService.instance.fetchNotifications(limit: 100);
-      if (!mounted) return;
+      if (!mounted ||
+          Supabase.instance.client.auth.currentUser?.id != requestedUserId) {
+        return;
+      }
       setState(() {
         _items = rows;
         _error = null;
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted ||
+          Supabase.instance.client.auth.currentUser?.id != requestedUserId) {
+        return;
+      }
       setState(() {
         _error = error.toString().replaceFirst('Exception: ', '');
         _loading = false;
@@ -44,6 +79,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   void _subscribe() {
+    final oldChannel = _channel;
+    _channel = null;
+    if (oldChannel != null) {
+      unawaited(Supabase.instance.client.removeChannel(oldChannel));
+    }
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) return;
     _channel = Supabase.instance.client
@@ -58,16 +98,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
             value: userId,
           ),
           callback: (_) {
-            if (mounted) unawaited(_load());
+            if (mounted &&
+                Supabase.instance.client.auth.currentUser?.id == userId) {
+              unawaited(_load());
+            }
           },
         )
         .subscribe();
   }
 
   Future<void> _markRead(String id) async {
+    final requestedUserId = Supabase.instance.client.auth.currentUser?.id;
+    if (requestedUserId == null) return;
     try {
       await ApiService.instance.markNotificationRead(id);
-      if (!mounted) return;
+      if (!mounted ||
+          Supabase.instance.client.auth.currentUser?.id != requestedUserId) {
+        return;
+      }
       setState(() {
         final index = _items.indexWhere((item) => item['id']?.toString() == id);
         if (index >= 0) {
@@ -93,6 +141,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     final channel = _channel;
     if (channel != null) {
       unawaited(() async {

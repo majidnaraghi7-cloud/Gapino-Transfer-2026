@@ -123,3 +123,17 @@ Status: planning document only. This file does not apply database changes, deplo
 - See `docs/SUPABASE_SOCIAL_CUTOVER_STATUS.md` for the verified Supabase project state, seven applied migrations, current client integration, and remaining provider/media/contact blockers.
 - The app's social API adapter on `design/no-ci-completion` now targets Supabase Auth/PostgREST. The PHP API/schema remain legacy and are not the active client path for these features.
 - Phone OTP still requires an SMS provider configuration; address-book matching, media upload UI and external push delivery remain disabled.
+
+
+## Live Supabase revalidation addendum — 2026-12-27
+
+This addendum supersedes older status statements above that described personal blocking, stories/follows, Supabase social migration history, attachments, and realtime as wholly unimplemented. Those statements reflected an earlier repository snapshot and must not be used as the current release baseline.
+
+- The active Flutter client now uses Supabase Auth/PostgREST for profiles, follows, follow requests, blocks, stories, direct/group conversations, text/image messages, reports, and notifications.
+- The active Supabase project has 26 recorded remote migration metadata entries. The repository contains `supabase/migrations/README.md` with the exact version/name inventory, but not the exact SQL bodies. This remains non-replayable and is not a reproducible migration baseline.
+- Direct-message creation and message access/insertion have a server-side bilateral block predicate through `private.is_blocked_pair` and `private.is_conversation_member`. The notification trigger also suppresses notifications for blocked pairs. Shared-group block semantics remain a product decision; current group membership logic does not remove all group content for a blocked pair.
+- Public groups, group membership, group conversations, and group roles exist in the live Supabase model. The older statement that no group membership/role model exists is stale. Continue to verify each policy and workflow before calling the system production-ready.
+- Image attachments can be sent online through private Supabase Storage; offline image retry, uncertain-commit reconciliation and a complete orphan-cleanup lifecycle remain incomplete. Realtime is used for message/notification updates; OS push delivery remains absent.
+- PHP remains a separate backend trust domain. Its legacy route inventory and checkout placeholder must not be conflated with the active Supabase social path.
+
+The detailed current evidence is in `docs/MESSAGING_BLOCK_ENFORCEMENT_AND_PRIVILEGED_RPC_AUDIT.md`, `docs/CROSS_ACCOUNT_OFFLINE_OUTBOX_AND_MEDIA_AUDIT.md`, `docs/NOTIFICATION_ACCOUNT_SWITCH_AND_PUSH_GAP_AUDIT.md`, and `docs/LAUNCH_BLOCKERS_AND_PARALLEL_EXECUTION_PLAN.md`. No live database change or runtime verification was performed for this addendum.

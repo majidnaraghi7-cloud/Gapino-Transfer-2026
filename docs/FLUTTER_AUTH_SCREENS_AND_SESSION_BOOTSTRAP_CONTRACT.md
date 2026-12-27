@@ -1,5 +1,7 @@
 # Gapino — Flutter Authentication Screens and Session Bootstrap Contract
 
+> **Status correction — 2026-12-27:** This PHP-first flow and its SharedPreferences token assumptions are superseded. Current Flutter source initializes Supabase, uses Supabase phone OTP and `AuthGate`, and stores the Supabase session through `FlutterSecureAuthStorage` backed by `FlutterSecureStorage`. Do not implement the PHP-first screens/bootstrap described below as the active app flow. See `AUTH_SESSION_PHASED_IMPLEMENTATION_SPEC.md` for the current source baseline. Runtime/provider behavior remains unverified.
+
 Date: 2026-12-26
 Branch: design/no-ci-completion
 Status: design-only contract based on static source inspection. No Flutter source, API, dependency, server, or runtime change is authorized.
