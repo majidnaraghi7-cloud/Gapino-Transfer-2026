@@ -1534,6 +1534,43 @@ class GoldRewardsPage extends StatelessWidget {
       ),
     ),
     PremiumCard(
+      child: FutureBuilder<Map<String, dynamic>?>(
+        future: SupabaseWalletService.instance.myGoldSubscription(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const ListTile(
+              leading: Icon(Icons.workspace_premium, color: gold),
+              title: Text('اشتراک طلایی'),
+              subtitle: Text('وضعیت اشتراک در دسترس نیست.'),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const ListTile(
+              leading: Icon(Icons.workspace_premium, color: gold),
+              title: Text('اشتراک طلایی'),
+              subtitle: Text('در حال دریافت وضعیت...'),
+            );
+          }
+          final subscription = snapshot.data;
+          if (subscription == null) {
+            return const ListTile(
+              leading: Icon(Icons.workspace_premium, color: gold),
+              title: Text('اشتراک طلایی'),
+              subtitle: Text('اشتراک فعالی برای این حساب ثبت نشده است.'),
+            );
+          }
+          return ListTile(
+            leading: const Icon(Icons.workspace_premium, color: gold),
+            title: Text('اشتراک ${subscription['plan_key'] ?? 'طلایی'}'),
+            subtitle: Text('وضعیت: ${subscription['status'] ?? 'نامشخص'}'),
+            trailing: subscription['is_lifetime'] == true
+                ? const Text('مادام‌العمر', style: TextStyle(color: gold))
+                : null,
+          );
+        },
+      ),
+    ),
+    PremiumCard(
       child: ListTile(
         leading: const Icon(Icons.storefront, color: gold, size: 30),
         title: const Text('فروشگاه گپینو'),
