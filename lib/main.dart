@@ -2037,14 +2037,34 @@ class _GoldStorePageState extends State<GoldStorePage> {
     );
     setState(() => purchasing = true);
     try {
-      await SupabaseWalletService.instance.purchaseStoreItem(id, requestId: requestId);
+      final result = await SupabaseWalletService.instance.purchaseStoreItem(
+        id,
+        requestId: requestId,
+      );
+      final status = result['status']?.toString();
+      if (status != 'success' && status != 'already_processed') {
+        throw StateError('سرور وضعیت نهایی خرید را تأیید نکرد.');
+      }
+      if (SupabaseAuthService.instance.currentUser?.id != ownerId) {
+        throw StateError('حساب کاربری هنگام تأیید خرید تغییر کرده است.');
+      }
+      final isOwned = await SupabaseWalletService.instance.ownsStoreItem(
+        id,
+        expectedUserId: ownerId,
+      );
+      if (!isOwned) {
+        throw StateError('مالکیت کالا در موجودی سرور تأیید نشد.');
+      }
+      if (SupabaseAuthService.instance.currentUser?.id != ownerId) {
+        throw StateError('حساب کاربری هنگام تأیید مالکیت تغییر کرده است.');
+      }
       if (_pendingPurchaseRequestIds[operationKey] == requestId) {
         _pendingPurchaseRequestIds.remove(operationKey);
       }
       await _reload();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('درخواست خرید با موفقیت ثبت شد.')),
+          const SnackBar(content: Text('کالا با موفقیت به موجودی شما اضافه شد.')),
         );
       }
     } catch (_) {
