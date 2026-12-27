@@ -26,3 +26,7 @@
 3. Another sender must not be able to reserve or replay the key.
 4. Membership and authorization must be rechecked server-side.
 5. Tests must cover response loss after commit, concurrent duplicate requests, account switch, and key collision behavior.
+
+
+## Source repair correction — 2026-12-27
+A subsequent full-file read-back found that the first retry-key implementation had left a malformed/duplicated fragment in `sendTextMessage`. The service method has now been replaced as one complete tail section: it validates the optional client key, generates one when absent, and inserts that exact resolved key into `client_message_id`. The UI continues to retain the key for the same conversation/text while a request is unresolved and clears it only after a successful response. This is a source-level repair and fetch-back check only. No Dart analysis, tests, build, database constraint inspection, or server-side idempotency verification was performed. Therefore retry keys are stable at the client handoff, but duplicate prevention is not guaranteed until the Supabase schema/RPC contract is confirmed.
