@@ -290,11 +290,11 @@ def main() -> int:
                             "discoverable_by_username" in messaging)
     search_client_markers = has(discovery_source, "search_profiles", "searchProfiles", "discover_profiles")
     follow_client_markers = has(discovery_source, "follow_requests", "follower_id", "followed_id", "follow_user")
-    relationship_sql = "\\n".join(read(root, p.relative_to(root).as_posix())
+    relationship_sql = "\n".join(read(root, p.relative_to(root).as_posix())
                                    for p in sql_files
                                    if "supabase" in p.parts)
-    follow_rls = bool(re.search(r"alter\\s+table[^;]*(follow|follower)|create\\s+policy[^;]*(follow|follower)", relationship_sql, re.I | re.S))
-    follow_rpc = bool(re.search(r"create\\s+(or\\s+replace\\s+)?function[^;]*(follow|request_follow|approve_follow)", relationship_sql, re.I | re.S))
+    follow_rls = bool(re.search(r"alter\s+table[^;]*(follow|follower)|create\s+policy[^;]*(follow|follower)", relationship_sql, re.I | re.S))
+    follow_rpc = bool(re.search(r"create\s+(or\s+replace\s+)?function[^;]*(follow|request_follow|approve_follow)", relationship_sql, re.I | re.S))
     discovery_privacy_gate = (discovery_service_exists and follow_service_exists and
                               public_search_filter and search_client_markers and
                               follow_client_markers and follow_rls and follow_rpc)
