@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../services/supabase_social_content_service.dart';
 import '../services/supabase_auth_service.dart';
 import '../services/supabase_account_service.dart';
+import '../services/supabase_media_service.dart';
 
 const _socialGold = Color(0xFFD6AD55);
 const _socialPanel = Color(0xFF1A1416);
@@ -622,6 +624,7 @@ class _StoriesPageState extends State<StoriesPage> {
   Future<void> _publish() async {
     final controller = TextEditingController();
     String visibility = _visibility;
+    XFile? selectedImage;
     try {
       final values = await showDialog<Map<String, String>>(
         context: context,
@@ -632,6 +635,15 @@ class _StoriesPageState extends State<StoriesPage> {
             content: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: controller, maxLength: 500, maxLines: 4,
                 decoration: const InputDecoration(hintText: 'چه چیزی می‌خواهید به اشتراک بگذارید؟')),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88);
+                  if (picked != null) setDialogState(() => selectedImage = picked);
+                },
+                icon: const Icon(Icons.image_outlined),
+                label: Text(selectedImage == null ? 'افزودن تصویر' : 'تغییر تصویر'),
+              ),
+              if (selectedImage != null) Text('تصویر انتخاب شد: ${selectedImage!.name}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
               DropdownButtonFormField<String>(
                 initialValue: visibility,
                 decoration: const InputDecoration(labelText: 'مخاطبان'),
@@ -657,9 +669,22 @@ class _StoriesPageState extends State<StoriesPage> {
       );
       if (values == null || !mounted) return;
       setState(() => _publishing = true);
+      String? mediaPath;
+      if (selectedImage != null) {
+        final bytes = await selectedImage!.readAsBytes();
+        final mime = selectedImage!.mimeType ?? switch (selectedImage!.name.toLowerCase().split('.').last) {
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          _ => 'image/jpeg',
+        };
+        mediaPath = await SupabaseMediaService.instance.uploadStoryImage(
+          bytes: bytes, mimeType: mime, expectedOwnerId: _ownerId!,
+        );
+      }
       await SupabaseSocialContentService.instance.createTextStory(
         body: values['body'] ?? '',
         visibility: values['visibility'] ?? 'public',
+        mediaPath: mediaPath,
       );
       if (!mounted) return;
       setState(() {
@@ -720,8 +745,21 @@ class _StoriesPageState extends State<StoriesPage> {
                       backgroundColor: Color(0x33D6AD55),
                       child: Icon(Icons.auto_awesome, color: _socialGold),
                     ),
-                    title: Text(story['body']?.toString() ?? 'استوری رسانه‌ای'),
-                    subtitle: Text('انقضا: ${story['expires_at']}'),
+                    title: Text(story['body']?.toString().isNotEmpty == true ? story['body'].toString() : 'استوری تصویری'),
+                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('انقضا: ${story['expires_at']}'),
+                      if ((story['media_path']?.toString() ?? '').isNotEmpty)
+                        FutureBuilder<String>(
+                          future: SupabaseMediaService.instance.createStoryImageUrl(story['media_path'].toString()),
+                          builder: (context, mediaSnapshot) => mediaSnapshot.hasData
+                              ? Padding(padding: const EdgeInsets.only(top: 8), child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.network(mediaSnapshot.data!, height: 180, width: double.infinity, fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const Text('نمایش تصویر ممکن نیست.')),
+                                ))
+                              : const LinearProgressIndicator(),
+                        ),
+                    ]),
                     trailing: Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
