@@ -17,6 +17,12 @@ class SupabaseMediaService {
     return id;
   }
 
+  void _requireSameAccount(String expectedUserId) {
+    if (_client.auth.currentUser?.id != expectedUserId) {
+      throw StateError('حساب کاربری هنگام انجام عملیات تغییر کرده است.');
+    }
+  }
+
   String _extensionFor(String mimeType) {
     switch (mimeType.toLowerCase()) {
       case 'image/jpeg': return 'jpg';
@@ -30,16 +36,18 @@ class SupabaseMediaService {
     required Uint8List bytes,
     required String mimeType,
   }) async {
+    final ownerId = _userId;
     if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
       throw const FormatException('حجم تصویر نمایه باید حداکثر ۵ مگابایت باشد.');
     }
     final ext = _extensionFor(mimeType);
-    final path = '$_userId/avatar_${DateTime.now().microsecondsSinceEpoch}.$ext';
+    final path = '$ownerId/avatar_${DateTime.now().microsecondsSinceEpoch}.$ext';
     await _client.storage.from('avatars').uploadBinary(
       path,
       bytes,
       fileOptions: FileOptions(contentType: mimeType, upsert: false),
     );
+    _requireSameAccount(ownerId);
     return path;
   }
 
@@ -48,23 +56,37 @@ class SupabaseMediaService {
     required Uint8List bytes,
     required String mimeType,
   }) async {
+    final ownerId = _userId;
+    if (conversationId.trim().isEmpty) {
+      throw const FormatException('شناسه گفتگو معتبر نیست.');
+    }
     if (bytes.isEmpty || bytes.length > 20 * 1024 * 1024) {
       throw const FormatException('حجم پیوست باید حداکثر ۲۰ مگابایت باشد.');
     }
     final ext = _extensionFor(mimeType);
-    final path = '$conversationId/$_userId/${DateTime.now().microsecondsSinceEpoch}.$ext';
+    final path = '$conversationId/$ownerId/${DateTime.now().microsecondsSinceEpoch}.$ext';
     await _client.storage.from('chat-attachments').uploadBinary(
       path,
       bytes,
       fileOptions: FileOptions(contentType: mimeType, upsert: false),
     );
+    _requireSameAccount(ownerId);
     return path;
   }
 
-  Future<String> createChatImageUrl(String path, {int expiresInSeconds = 300}) {
-    return _client.storage.from('chat-attachments').createSignedUrl(
+  Future<String> createChatImageUrl(
+    String path, {
+    int expiresInSeconds = 300,
+  }) async {
+    final ownerId = _userId;
+    if (path.trim().isEmpty) {
+      throw const FormatException('مسیر پیوست معتبر نیست.');
+    }
+    final url = await _client.storage.from('chat-attachments').createSignedUrl(
       path,
       expiresInSeconds.clamp(60, 3600).toInt(),
     );
+    _requireSameAccount(ownerId);
+    return url;
   }
 }
