@@ -38,8 +38,13 @@ class SupabaseMessagingService {
   }
 
   Future<Map<String, dynamic>> findPublicProfileByUsername(
-    String username,
-  ) async {
+    String username, {
+    required String expectedUserId,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedUserId) {
+      throw StateError('حساب کاربری هنگام جستجوی مخاطب تغییر کرده است.');
+    }
     final handle =
         username.trim().replaceFirst(RegExp(r'^@'), '').toLowerCase();
     if (!RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(handle)) {
@@ -53,6 +58,9 @@ class SupabaseMessagingService {
         .eq('visibility', 'public')
         .eq('discoverable_by_username', true)
         .maybeSingle();
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام جستجوی مخاطب تغییر کرده است.');
+    }
     if (row == null) {
       throw const FormatException('کاربر عمومی با این نام کاربری پیدا نشد.');
     }
@@ -121,8 +129,15 @@ class SupabaseMessagingService {
         {'conversation_id': id, 'user_id': targetId, 'role': 'member'},
       ]);
     } catch (_) {
-      // Clean up only when member initialization itself failed.
-      await _client.from('conversations').delete().eq('id', id);
+      // Cleanup is safe only while the creator's original session is active.
+      // A server-side transactional RPC is still needed to prevent orphan rows.
+      if (_client.auth.currentUser?.id == creatorId) {
+        try {
+          await _client.from('conversations').delete().eq('id', id);
+        } catch (_) {
+          // Preserve the original membership-insert error.
+        }
+      }
       rethrow;
     }
     if (_client.auth.currentUser?.id != creatorId) {
