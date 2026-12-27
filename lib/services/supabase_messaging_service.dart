@@ -207,7 +207,7 @@ class SupabaseMessagingService {
     if (parts.length != 3 ||
         parts[0] != conversationId ||
         parts[1] != senderId ||
-        !RegExp(r'^[0-9]+\\.(jpg|png|webp)
+        !RegExp(r'^[0-9]+[.](jpg|png|webp)
     required String conversationId,
     required String text,
     required String expectedSenderId,
