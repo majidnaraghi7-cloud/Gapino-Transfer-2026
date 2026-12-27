@@ -2141,6 +2141,7 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage> {
   late Future<List<Map<String, dynamic>>> future;
+  final Set<String> _markingRead = <String>{};
 
   @override
   void initState() {
@@ -2148,8 +2149,32 @@ class _NotificationsPageState extends State<NotificationsPage> {
     future = SupabaseAccountService.instance.notifications();
   }
 
-  void _reload() {
-    setState(() => future = SupabaseAccountService.instance.notifications());
+  Future<void> _reload() async {
+    if (!mounted) return;
+    final next = SupabaseAccountService.instance.notifications();
+    setState(() => future = next);
+    try {
+      await next;
+    } catch (_) {
+      // FutureBuilder owns the visible load-error state.
+    }
+  }
+
+  Future<void> _markRead(String notificationId) async {
+    if (notificationId.isEmpty || _markingRead.contains(notificationId)) return;
+    setState(() => _markingRead.add(notificationId));
+    try {
+      await SupabaseAccountService.instance.markNotificationRead(notificationId);
+      if (mounted) await _reload();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('علامت‌گذاری اعلان انجام نشد؛ دوباره تلاش کنید.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _markingRead.remove(notificationId));
+    }
   }
 
   @override
@@ -2172,16 +2197,27 @@ class _NotificationsPageState extends State<NotificationsPage> {
           }
           final rows = snapshot.data ?? [];
           if (rows.isEmpty) {
-            return const Center(child: Text('اعلان تازه‌ای ندارید.'));
+            return RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  SizedBox(height: 120),
+                  Center(child: Text('اعلان تازه‌ای ندارید.')),
+                ],
+              ),
+            );
           }
           return RefreshIndicator(
-            onRefresh: () async => _reload(),
+            onRefresh: _reload,
             child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
               itemCount: rows.length,
               itemBuilder: (context, index) {
                 final row = rows[index];
                 final read = row['read_at'] != null;
+                final notificationId = row['id']?.toString() ?? '';
+                final marking = _markingRead.contains(notificationId);
                 return PremiumCard(
                   child: ListTile(
                     leading: Icon(
@@ -2190,13 +2226,18 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     ),
                     title: Text(row['title']?.toString() ?? 'اعلان گپینو'),
                     subtitle: Text(row['body']?.toString() ?? ''),
-                    trailing: read ? null : const Icon(Icons.circle, size: 9, color: gold),
-                    onTap: read ? null : () async {
-                      await SupabaseAccountService.instance.markNotificationRead(
-                        row['id'].toString(),
-                      );
-                      _reload();
-                    },
+                    trailing: marking
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : read
+                            ? null
+                            : const Icon(Icons.circle, size: 9, color: gold),
+                    onTap: read || marking || notificationId.isEmpty
+                        ? null
+                        : () => _markRead(notificationId),
                   ),
                 );
               },
