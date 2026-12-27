@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/supabase_auth_service.dart';
 import '../services/supabase_feed_service.dart';
+import '../services/supabase_account_service.dart';
 
 const _feedGold = Color(0xFFD6AD55);
 const _feedPanel = Color(0xFF1A1416);
@@ -131,6 +132,71 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
       }
     } finally {
       if (mounted) setState(() => _busyPostIds.remove(postId));
+    }
+  }
+
+  Future<void> _reportPost(String postId) async {
+    if (!_isCurrentAccount || postId.isEmpty) return;
+    final reasonController = TextEditingController();
+    final detailsController = TextEditingController();
+    try {
+      final report = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: _feedPanel,
+          title: const Text('گزارش نوشته'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: reasonController,
+                maxLength: 80,
+                decoration: const InputDecoration(labelText: 'دلیل گزارش'),
+              ),
+              TextField(
+                controller: detailsController,
+                maxLength: 1000,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'توضیحات تکمیلی (اختیاری)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'reason': reasonController.text,
+                'details': detailsController.text,
+              }),
+              child: const Text('ارسال گزارش'),
+            ),
+          ],
+        ),
+      );
+      if (report == null || !_isCurrentAccount) return;
+      await SupabaseAccountService.instance.submitReport(
+        targetType: 'post',
+        targetId: postId,
+        reason: report['reason'] ?? '',
+        details: report['details'] ?? '',
+      );
+      if (_isCurrentAccount) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('گزارش نوشته برای بررسی ارسال شد.')),
+        );
+      }
+    } catch (error) {
+      if (_isCurrentAccount) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      reasonController.dispose();
+      detailsController.dispose();
     }
   }
 
@@ -274,6 +340,12 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
                                   tooltip: 'حذف نوشته من',
                                   onPressed: () => _deletePost(id),
                                   icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                                )
+                              else
+                                IconButton(
+                                  tooltip: 'گزارش نوشته',
+                                  onPressed: () => _reportPost(id),
+                                  icon: const Icon(Icons.flag_outlined, color: Colors.white70),
                                 ),
                             ],
                           ),
