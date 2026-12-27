@@ -99,3 +99,8 @@ A track is not complete because its document exists. Each acceptance item must l
 - Replaced the complete method tail on the unified branch; the validated resolved key is now the value sent as `client_message_id`.
 - Read the updated file back from GitHub and confirmed the method closes cleanly in the fetched source text.
 - This is not a syntax/test pass. No tests, Flutter analysis, app execution, CI, build, schema change, or live Supabase action was performed. Server-side uniqueness and replay semantics remain unverified.
+
+
+- Added a best-effort pre-insert lookup for text-message retries, scoped to conversation + authenticated sender + client key; matching payload returns the existing row and mismatched payload is rejected.
+- This is sequential retry recovery only. Concurrent insert races still require a verified database uniqueness constraint and server-side idempotency contract; no such guarantee is claimed.
+- Updated source was fetched back from GitHub and inspected textually. No tests, analysis, runtime, CI, build, or live database operation was performed.
