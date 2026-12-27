@@ -134,3 +134,12 @@ Gapino has useful source-level foundations (authenticated sessions, profile sync
 - Reconciled stale historical status in `docs/PRODUCTION_GAPS_AND_MIGRATIONS.md` and `docs/REPOSITORY_TO_LIVE_DATABASE_MIGRATION_RECONCILIATION.md`: the current project has 26 remote migration metadata entries, but the repository still lacks their exact SQL bodies and a replayable baseline.
 - Checkout order creation currently requires service_role and is not executable by anon/authenticated; do not grant client execute. The PHP checkout route remains a placeholder, so provider checkout/settlement is not operational.
 - No tests, analysis, app execution, PHP/Composer commands, CI workflows, builds, live SQL writes, RPC calls, Auth changes, Storage changes, or deployments were performed.
+
+
+## Gold and privileged authorization deepening — 2026-12-27
+
+- Added `docs/PRIVILEGED_RPC_INVENTORY_AND_STEP_UP_READINESS.md`: six live private SECURITY DEFINER admin RPCs were inventoried. They deny anon execution, authorize owner/moderator roles, and use restricted search paths, but no inspected function checks MFA/AAL assurance. The moderator upsert RPCs do not write append-only audit records; the store dashboard returns sensitive order/provider/wallet data.
+- Expanded `docs/OWNER_BINDING_AND_PRIVILEGED_AUTHORIZATION_READINESS_AUDIT.md` with the precise role/ACL inventory and the difference between role authorization and MFA step-up.
+- Revalidated exact Gold function bodies and table constraints; expanded `docs/GOLD_LEDGER_AND_PURCHASE_CONSISTENCY_REVIEW.md` with payload-reuse behavior in `grant_gold`, wallet-lock/idempotency ordering, zero-price item incompatibility, and the reward-claim-without-credit path.
+- Fresh static review of `lib/main.dart` confirms the current game-facing Gold balance, reward issuance, cosmetic purchases, and ownership are still local `SharedPreferences` state. They are not integrated with the server wallet/ledger. This must be resolved before Gold or cosmetic items are presented as transferable/commercial value; a migration policy for existing local balances is required.
+- No source-side currency integration was attempted because doing so safely requires the approved account/balance migration policy and server idempotency contract. No tests, analysis, app execution, PHP/Composer, CI, builds, SQL writes, RPC calls, grants, Auth changes, or deployment were performed.
