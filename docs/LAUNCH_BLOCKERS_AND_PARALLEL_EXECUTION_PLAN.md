@@ -172,3 +172,11 @@ Added `docs/LOCAL_GAME_ECONOMY_ACCOUNT_ISOLATION_AND_SERVER_MIGRATION.md` with a
 
 - Added a source-side containment fix in `lib/features/auth_gate.dart`: the AuthGate tracks the active Supabase user UUID, immediately unmounts the previous signed-in widget subtree on user-ID change, and keys the replacement subtree by UUID. This disposes open private/group conversation pages and their realtime channels before the next account's UI is shown.
 - The existing refresh-generation guard remains. Static re-fetch confirms the code is present; no runtime tests were run. Test account A→B while a conversation is open, logout, login as B, token refresh with same user, and rapid account transitions after the explicit verification hold is lifted.
+
+
+## Local profile disclosure correction — 2026-12-27
+
+- Updated the local profile editor copy in `lib/main.dart`: its page subtitle, name-field hint and edit action now explicitly describe the values as local/device-only. This aligns the primary wording with the existing notice that the data is not synchronized or visible as the public Supabase profile.
+- This is a disclosure correction only. The local profile values remain device-wide SharedPreferences data and are still not account-isolated; the existing audit remains open. No automatic migration, deletion or upload of legacy local profile text was performed.
+- Revalidated the adjacent commerce boundary in `lib/main.dart`: the inspected Gold/cosmetic flow still calls local `GameScore.purchaseCosmetic()`; the app source does not show a connected checkout/provider purchase path. Existing commerce audits remain the authoritative design record; no subscription/payment feature was activated.
+- No tests, Flutter analysis, app execution, CI, PHP/Composer, SQL writes, RPC calls, builds or deployment were performed.
