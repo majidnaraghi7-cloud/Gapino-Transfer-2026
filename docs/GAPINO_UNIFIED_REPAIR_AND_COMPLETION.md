@@ -813,3 +813,7 @@ See [PR10 offline outbox and transactional chat contract](PR10_OFFLINE_OUTBOX_AN
 
 ## Secure-session migration gate update — 2026-12-27
 See [PR10 secure session migration state machine](PR10_SECURE_SESSION_MIGRATION_STATE_MACHINE.md) for the required interruption-safe read/validate/write/read-back/activate/delete sequence. The current bootstrap still uses Supabase Flutter defaults; no custom secure adapter or dependency is installed. Exact SDK serialization/key, lockfile and Android platform configuration remain prerequisites. The static audit now checks dependency, adapter, lockfile, migration-phase markers and Android platform presence; this is static evidence only and cannot establish successful restoration.
+
+
+## Canonical owner recovery and privilege boundary — 2026-12-27
+See [PR10_OWNER_RECOVERY_AND_PRIVILEGE_BOUNDARY.md](PR10_OWNER_RECOVERY_AND_PRIVILEGE_BOUNDARY.md). The current migration guards only UPDATE of owner UUID/name; it does not prove INSERT/DELETE/TRUNCATE protection, immutable Auth binding, complete privileged-function coverage or audited recovery. The deployed owner-bind function source was not found at the expected repository path; its behavior remains unknown. The static audit now checks a broader set of lifecycle markers and remains conservative: missing markers keep the P0 gate BLOCKED, while static presence can only yield REVIEW.
