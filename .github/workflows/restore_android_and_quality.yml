@@ -88,8 +88,12 @@ jobs:
           set -eu
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git stash push --include-untracked -m "gapino-generated-android-and-lock"
           git fetch origin unified-repair/2026-12
           git rebase origin/unified-repair/2026-12
+          if git stash list | grep -q "gapino-generated-android-and-lock"; then
+            git stash pop
+          fi
           git add android pubspec.lock
           if ! git diff --cached --quiet; then
             git commit -m "build(android): restore platform scaffold and lock dependencies"
