@@ -322,7 +322,7 @@ after insert on public.notifications
 for each row execute function private.enqueue_gapino_notification_push();
 
 create or replace function public.claim_gapino_push_deliveries(p_limit integer default 50)
-returns table(delivery_id uuid, user_id uuid, title text, body text, target_type text, target_id uuid)
+returns table(delivery_id uuid, notification_id uuid, user_id uuid, title text, body text, target_type text, target_id uuid)
 language plpgsql
 security definer
 set search_path = ''
@@ -347,7 +347,7 @@ begin
     from due where q.id=due.id
     returning q.id, q.notification_id
   )
-  select c.id, n.user_id, n.title, n.body, n.target_type, n.target_id
+  select c.id, c.notification_id, n.user_id, n.title, n.body, n.target_type, n.target_id
   from claimed c join public.notifications n on n.id=c.notification_id;
 end;
 $function$;
@@ -418,6 +418,7 @@ declare
   v_follower uuid := auth.uid();
   v_followed uuid;
   v_visibility text;
+  v_discoverable boolean;
   v_status text;
   v_username text := lower(btrim(coalesce(p_username,'')));
 begin
@@ -428,15 +429,15 @@ begin
  then
     raise exception 'Invalid username';
   end if;
-  select p.id, p.visibility into v_followed, v_visibility
+  select p.id, p.visibility, p.discoverable_by_username into v_followed, v_visibility, v_discoverable
   from public.profiles p
   where lower(p.username)=v_username
   limit 1;
   if not found or v_followed is null or v_followed=v_follower then
     raise exception 'Account not found';
   end if;
-  if v_visibility <> 'private' then
-    raise exception 'This account is not private';
+  if v_visibility <> 'private' or v_discoverable is distinct from true then
+    raise exception 'This account is not available for username discovery';
   end if;
   if private.is_blocked_pair(v_follower, v_followed) then
     raise exception 'Follow request is unavailable';
