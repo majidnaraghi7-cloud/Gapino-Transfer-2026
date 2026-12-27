@@ -118,8 +118,10 @@ class SupabaseMediaService {
     }
     final normalizedMime = mimeType.trim().toLowerCase();
     final ext = _validatedImageExtension(uploadBytes, normalizedMime);
+    // The object path is deterministic for this message operation. The same
+    // caller-created ID is later stored on the message row for reconciliation.
     final path = conversation + '/' + ownerId + '/' +
-        DateTime.now().microsecondsSinceEpoch.toString() + '.' + ext;
+        clientMessageId + '.' + ext;
     await _client.storage.from('chat-attachments').uploadBinary(
       path, uploadBytes,
       fileOptions: FileOptions(contentType: normalizedMime, upsert: false),
