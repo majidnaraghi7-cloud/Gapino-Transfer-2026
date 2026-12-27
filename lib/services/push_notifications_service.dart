@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'supabase_bootstrap.dart';
 
@@ -35,6 +36,8 @@ class PushNotificationsService {
 
   Future<void> initialize() async {
     if (_ready || !SupabaseBootstrap.isInitialized) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!(prefs.getBool('gapino_notifications') ?? true)) return;
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       FirebaseMessaging.onBackgroundMessage(gapinoFirebaseBackgroundHandler);
@@ -44,7 +47,7 @@ class PushNotificationsService {
       // No google-services.json / Firebase project yet: app remains usable.
       return;
     }
-    _authSubscription = SupabaseAuthService.instance.onAuthStateChange.listen((event) {
+    _authSubscription = SupabaseBootstrap.client.auth.onAuthStateChange.listen((event) {
       final userId = event.session?.user.id;
       if (userId != null) unawaited(_registerForUser(userId));
     });
@@ -53,7 +56,7 @@ class PushNotificationsService {
       final userId = SupabaseBootstrap.client.auth.currentUser?.id;
       if (userId != null) unawaited(_saveToken(userId, token));
     });
-    final userId = SupabaseAuthService.instance.currentUser?.id;
+    final userId = SupabaseBootstrap.client.auth.currentUser?.id;
     if (userId != null) await _registerForUser(userId);
   }
 
@@ -63,7 +66,8 @@ class PushNotificationsService {
       final settings = await FirebaseMessaging.instance.requestPermission(
         alert: true, badge: true, sound: true,
       );
-      if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+      if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+          settings.authorizationStatus != AuthorizationStatus.provisional) return;
       final token = await FirebaseMessaging.instance.getToken();
       if (token == null || token.isEmpty) return;
       _registeredToken = token;
@@ -82,6 +86,23 @@ class PushNotificationsService {
     if (SupabaseAuthService.instance.currentUser?.id != userId) return;
   }
 
+  Future<void> setEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('gapino_notifications', enabled);
+    if (!enabled) {
+      await unregisterCurrentDevice();
+      if (_ready) await FirebaseMessaging.instance.setAutoInitEnabled(false);
+      return;
+    }
+    if (!_ready) {
+      await initialize();
+    } else {
+      await FirebaseMessaging.instance.setAutoInitEnabled(true);
+      final userId = SupabaseBootstrap.client.auth.currentUser?.id;
+      if (userId != null) await _registerForUser(userId);
+    }
+  }
+
   Future<void> unregisterCurrentDevice() async {
     final userId = SupabaseAuthService.instance.currentUser?.id;
     if (!_ready || userId == null) return;
@@ -92,6 +113,7 @@ class PushNotificationsService {
         'p_token': token,
       });
       _registeredToken = null;
+      await FirebaseMessaging.instance.deleteToken();
     } catch (_) {
       // A stale token is harmless; next authenticated registration rebinds it.
     }
