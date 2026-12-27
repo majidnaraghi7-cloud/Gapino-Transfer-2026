@@ -85,3 +85,11 @@ This document does not establish that the live database lacks moderation roles o
 - **Release decision:** reporting, blocking and moderation remain incomplete user-facing capabilities. Do not claim that users can report/block through the current app or that staff can triage/resolve reports until the UI, authenticated server intake, staff-only case workflow, appeals, audit trail and authoritative RLS/grants are implemented and verified.
 - Before implementation, reconcile the live `reports` schema, target registry, policies/grants, staff roles and audit objects. Then replace client-supplied reporter identity with a narrowly granted server RPC deriving the actor from `auth.uid()`; add only the UI actions supported by the verified contract.
 - This was branch-source and repository-tree review only. No live reports, RLS, roles, staff accounts, RPCs or moderation records were inspected or changed. No tests, analyzer, app execution, CI, build, deployment or merge were performed.
+
+
+
+## Implementation status — 2026-12-27
+
+Direct conversations now expose user-facing block and report actions. Reports use the live target-type contract (`user`, `post`, `story`, `message`, `group`, `channel`); user reports populate `target_user_id`, not `target_id`. Moderator report listing and review are server-authorized, with review logic in the private schema, public invoker wrappers and an audit record. Client UPDATE on `public.reports` is revoked. A separate moderator refund review screen is also present.
+
+The UI and service code are committed; compile/runtime and role-based device tests remain pending the quality workflow.
