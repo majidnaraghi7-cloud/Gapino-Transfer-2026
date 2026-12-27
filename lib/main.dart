@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'services/supabase_account_service.dart';
 import 'services/supabase_presence_service.dart';
 import 'services/push_notifications_service.dart';
+import 'theme/gapino_theme.dart';
 import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/social_channels_pages.dart';
@@ -33,12 +34,12 @@ Future<void> main() async {
   runApp(const GapinoApp());
 }
 
-const gold = Color(0xFFD6AD55);
-const purple = Color(0xFFC8102E);
-const bg = Color(0xFF101012);
-const panel = Color(0xFF1A1416);
-const royalRed = Color(0xFF8B001B);
-const charcoal = Color(0xFF111214);
+const gold = GapinoPalette.gold;
+const purple = GapinoPalette.red;
+const bg = GapinoPalette.background;
+const panel = GapinoPalette.panel;
+const royalRed = GapinoPalette.deepRed;
+const charcoal = GapinoPalette.charcoal;
 
 Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
   tint: const Color(0xFF8B001B),
@@ -161,15 +162,7 @@ class GapinoApp extends StatelessWidget {
       builder: (context, accent, _) => MaterialApp(
       title: 'GAPINO',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: bg,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: accent,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
+      theme: GapinoThemeBuilder.build(accent),
       home: const _OutboxLifecycle(child: AuthGate()),
       ),
     );
