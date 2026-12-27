@@ -71,3 +71,12 @@ The reviewed branch snapshot has no `pubspec.lock` and no `android/` Gradle proj
 ## Explicit non-actions
 
 No `pubspec.yaml` dependency was changed. No lockfile or Android project was generated. No package resolution, scanner, Flutter analysis, tests, CI/workflow, build, deployment, live Supabase operation, or PR merge was performed.
+
+
+## Compatibility clarifications from source-level follow-up
+
+- `image_picker 1.2.4` explicitly requires Flutter 3.41 / Dart 3.11 or later; the app's current declared Dart lower bound is 3.4.0, so the constraint must be raised as part of a coordinated SDK upgrade. The package's Android support is API 24+.
+- `image_picker` Android recovery guidance recommends calling `retrieveLostData()` at startup. The current `main.dart` has no such call. Recovery must be account- and operation-bound; do not blindly upload a recovered file under whichever account is currently signed in.
+- `flutter_secure_storage 11.2.0` requires Android API 24+. Its v11 migration removed legacy cipher algorithms and options; existing data from pre-v10 formats must be migrated through the documented intermediate upgrade path before v11.2.0. Version 11.2.0 uses Flutter's compileSdk setting rather than pinning compileSdk 37.
+- A source-level review found the current bootstrap uses Supabase's default session persistence without a custom secure-storage adapter. Secure storage should not be treated as an automatic drop-in replacement or as the encrypted durable outbox itself.
+- See `docs/PR10_AUTH_MEDIA_AND_SDK_UPGRADE_READINESS.md` for the detailed callsite review and migration gates.
