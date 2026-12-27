@@ -165,9 +165,17 @@ revoke all on function private.guard_direct_message_block()
   from public, anon, authenticated;
 
 drop trigger if exists messages_guard_direct_block on public.messages;
+-- Guard only new message creation. Existing message edits/deletes have their
+-- own authorization rules and must not be coupled to auth.uid() in this trigger.
 create trigger messages_guard_direct_block
-before insert or update on public.messages
+before insert on public.messages
 for each row execute function private.guard_direct_message_block();
+
+
+-- Deployment note: the live public.get_or_create_direct_conversation(uuid)
+-- SQL wrapper delegates to private.get_or_create_direct_conversation(uuid).
+-- Replacing the private implementation therefore preserves the client RPC
+-- contract; do not create a second public RPC or change the Flutter call name.
 
 -- This proposal does not delete conversation membership or historical
 -- messages. Product decision is still required on whether blocking should
