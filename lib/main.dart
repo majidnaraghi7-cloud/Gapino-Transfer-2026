@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'services/supabase_bootstrap.dart';
+import 'services/supabase_auth_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/gapino_visual_background.dart';
 
@@ -49,7 +50,7 @@ class GapinoApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: const AuthGate(),
       ),
     );
   }
@@ -1543,4 +1544,243 @@ class ProfilePage extends StatelessWidget {
     ])),
     const SizedBox(height: 20),
   ]);
+}
+
+
+/// Keeps the application behind Supabase Auth in configured release builds.
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!SupabaseBootstrap.isConfigured) {
+      return const _SupabaseSetupRequiredPage();
+    }
+
+    return StreamBuilder(
+      stream: SupabaseAuthService.instance.onAuthStateChange,
+      builder: (context, snapshot) {
+        final signedIn = snapshot.data?.session != null ||
+            SupabaseAuthService.instance.currentSession != null;
+        if (signedIn) return const HomePage();
+        return const PhoneSignInPage();
+      },
+    );
+  }
+}
+
+class _SupabaseSetupRequiredPage extends StatelessWidget {
+  const _SupabaseSetupRequiredPage();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: bg,
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: PremiumCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(Icons.lock_outline, color: gold, size: 48),
+                SizedBox(height: 14),
+                Text(
+                  'پیکربندی اتصال امن گپینو کامل نیست',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: gold,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'نسخه انتشار باید با نشانی پروژه و کلید عمومی Supabase '
+                  'در زمان ساخت پیکربندی شود.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, height: 1.6),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class PhoneSignInPage extends StatefulWidget {
+  const PhoneSignInPage({super.key});
+
+  @override
+  State<PhoneSignInPage> createState() => _PhoneSignInPageState();
+}
+
+class _PhoneSignInPageState extends State<PhoneSignInPage> {
+  final phoneController = TextEditingController();
+  final codeController = TextEditingController();
+  bool codeSent = false;
+  bool busy = false;
+  String? errorMessage;
+
+  Future<void> _requestCode() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      busy = true;
+      errorMessage = null;
+    });
+    try {
+      await SupabaseAuthService.instance.requestPhoneOtp(
+        phoneController.text,
+      );
+      if (!mounted) return;
+      setState(() => codeSent = true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage =
+            'ارسال کد انجام نشد. شماره و تنظیمات پیامک حساب را بررسی کنید.';
+      });
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _verifyCode() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      busy = true;
+      errorMessage = null;
+    });
+    try {
+      await SupabaseAuthService.instance.verifyPhoneOtp(
+        phone: phoneController.text,
+        token: codeController.text,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage = 'کد معتبر نیست یا منقضی شده است. دوباره بررسی کنید.';
+      });
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: bg,
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'GAPINO',
+                style: TextStyle(
+                  color: gold,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 4,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'ورود امن به حساب کاربری',
+                style: TextStyle(color: Colors.white70, fontSize: 16),
+              ),
+              const SizedBox(height: 22),
+              PremiumCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: phoneController,
+                      enabled: !codeSent && !busy,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      decoration: const InputDecoration(
+                        labelText: 'شماره تلفن با کد کشور',
+                        hintText: '+989123456789',
+                        prefixIcon: Icon(Icons.phone_android),
+                      ),
+                    ),
+                    if (codeSent) ...[
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: codeController,
+                        enabled: !busy,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.center,
+                        decoration: const InputDecoration(
+                          labelText: 'کد شش‌رقمی پیامک‌شده',
+                          prefixIcon: Icon(Icons.password),
+                        ),
+                      ),
+                    ],
+                    if (errorMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.redAccent),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: busy
+                          ? null
+                          : codeSent
+                              ? _verifyCode
+                              : _requestCode,
+                      child: busy
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(codeSent ? 'تأیید و ورود' : 'دریافت کد ورود'),
+                    ),
+                    if (codeSent)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () {
+                                setState(() {
+                                  codeSent = false;
+                                  codeController.clear();
+                                  errorMessage = null;
+                                });
+                              },
+                        child: const Text('اصلاح شماره تلفن'),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'کد ورود فقط از طریق سرویس پیامک تأییدشده ارسال می‌شود.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white54, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  void dispose() {
+    phoneController.dispose();
+    codeController.dispose();
+    super.dispose();
+  }
 }
