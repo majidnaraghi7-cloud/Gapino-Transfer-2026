@@ -1,5 +1,6 @@
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -2437,14 +2438,17 @@ class GoldRewardsPage extends StatefulWidget {
 
 class _GoldRewardsPageState extends State<GoldRewardsPage>
     with WidgetsBindingObserver {
+  static const _pendingStorageKey = 'gapino.payment.pending.v1';
   final Map<String, String> _pendingCheckoutKeys = {};
   final Map<String, String> _pendingOrderIds = {};
   bool _startingCheckout = false;
+  late Future<void> _restoreFuture;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _restoreFuture = _restorePendingCheckoutState();
   }
 
   @override
@@ -2453,26 +2457,75 @@ class _GoldRewardsPageState extends State<GoldRewardsPage>
     super.dispose();
   }
 
+  Future<void> _restorePendingCheckoutState() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final raw = preferences.getString(_pendingStorageKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      for (final entry in decoded.entries) {
+        if (entry.key is! String || entry.value is! Map) continue;
+        final operationKey = entry.key as String;
+        final values = entry.value as Map;
+        final requestId = values['idempotencyKey'];
+        final orderId = values['orderId'];
+        if (!RegExp(r'^[0-9a-fA-F-]{36}:[a-zA-Z0-9_]+$').hasMatch(operationKey) ||
+            requestId is! String ||
+            !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(requestId)) {
+          continue;
+        }
+        _pendingCheckoutKeys[operationKey] = requestId;
+        if (orderId is String && orderId.isNotEmpty) {
+          _pendingOrderIds[operationKey] = orderId;
+        }
+      }
+    } catch (_) {
+      // A damaged local cache must not prevent the Gold page from opening.
+    }
+  }
+
+  Future<void> _persistPendingCheckoutState() async {
+    final values = <String, dynamic>{};
+    for (final entry in _pendingCheckoutKeys.entries) {
+      values[entry.key] = {
+        'idempotencyKey': entry.value,
+        'orderId': _pendingOrderIds[entry.key],
+      };
+    }
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_pendingStorageKey, jsonEncode(values));
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_refreshPendingCheckoutOrders());
+      unawaited(_restoreFuture.then((_) => _refreshPendingCheckoutOrders()));
       if (mounted) setState(() {});
     }
   }
 
   Future<void> _refreshPendingCheckoutOrders() async {
+    var changed = false;
     for (final entry in Map<String, String>.from(_pendingOrderIds).entries) {
       try {
         final status = await ZarinpalCheckoutService.instance.orderStatus(entry.value);
-        if (status == 'paid' || status == 'cancelled' ||
-            status == 'expired' || status == 'refunded') {
+        if (status == 'paid' || status == 'failed' ||
+            status == 'cancelled' || status == 'refunded') {
           _pendingOrderIds.remove(entry.key);
           _pendingCheckoutKeys.remove(entry.key);
+          changed = true;
         }
       } catch (_) {
         // Keep the idempotency key if status cannot be checked; never create
         // another order merely because the device temporarily lost connection.
+      }
+    }
+    if (changed) {
+      try {
+        await _persistPendingCheckoutState();
+      } catch (_) {
+        // Server-side idempotency remains the final duplicate-order safeguard.
       }
     }
     if (mounted) setState(() {});
@@ -2480,25 +2533,32 @@ class _GoldRewardsPageState extends State<GoldRewardsPage>
 
   Future<void> _startGoldCheckout(String planKey) async {
     if (_startingCheckout) return;
-    final userId = SupabaseAuthService.instance.currentUser?.id;
-    if (userId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('برای خرید اشتراک ابتدا وارد حساب شوید.')),
-      );
-      return;
-    }
-    final operationKey = '$userId:$planKey';
-    final requestId = _pendingCheckoutKeys.putIfAbsent(
-      operationKey,
-      SupabaseWalletService.instance.createRequestId,
-    );
     setState(() => _startingCheckout = true);
     try {
+      await _restoreFuture;
+      final userId = SupabaseAuthService.instance.currentUser?.id;
+      if (userId == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('برای خرید اشتراک ابتدا وارد حساب شوید.')),
+          );
+        }
+        return;
+      }
+      final operationKey = '$userId:$planKey';
+      final requestId = _pendingCheckoutKeys.putIfAbsent(
+        operationKey,
+        SupabaseWalletService.instance.createRequestId,
+      );
+      // Persist before the network call so app termination cannot lose the
+      // server idempotency key and accidentally create a second order.
+      await _persistPendingCheckoutState();
       final checkout = await ZarinpalCheckoutService.instance.startGoldCheckout(
         planKey: planKey,
         idempotencyKey: requestId,
       );
       _pendingOrderIds[operationKey] = checkout.orderId;
+      await _persistPendingCheckoutState();
       if (!mounted) return;
       final launched = await launchUrl(
         checkout.redirectUrl,
