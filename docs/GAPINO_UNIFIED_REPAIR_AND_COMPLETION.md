@@ -801,3 +801,7 @@ The active seven-track parallel queue, current evidence-based statuses, cross-tr
 ## Static audit coverage update
 
 The branch's read-only static audit now defines 21 checks, including explicit coverage for privacy export/deletion, moderation operations, observability and incident response, backup/restore evidence, accessibility/reduced motion, Android signing posture and dependency reproducibility. Migration-file presence is classified as review evidence only, not proof of a complete baseline. See [the parallel execution ledger](GAPINO_PARALLEL_EXECUTION_LEDGER.md) for the latest branch-only progress and constraints. The scanner has not been run; these checks describe its logic, not verified project outcomes.
+
+
+## Static audit coverage update — 2026-12-27
+The read-only scanner now includes a wallet client idempotency handoff finding. It inspects the presence and uniqueness of the purchase/reward/transfer service methods, checks that wallet RPC calls forward a resolved request key, and checks that Gold Store purchase UI retains and passes a per-account/item key. A marker match is only REVIEW evidence; it does not prove server-side idempotency or transaction correctness. The scanner was not executed.
