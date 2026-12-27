@@ -65,7 +65,7 @@ def main() -> int:
         [p.relative_to(root).as_posix() for p in owner_files] or ["No owner SQL found"],
         "Reconcile owner INSERT/UPDATE/DELETE paths, Auth binding, privileged RPCs and recovery against complete authoritative migrations.")
 
-    secure_dep = bool(re.search(r"^\\s*flutter_secure_storage\\s*:", manifest, re.M))
+    secure_dep = bool(re.search(r"^\s*flutter_secure_storage\s*:", manifest, re.M))
     secure_adapter = has(bootstrap, "authOptions", "localStorage")
     lockfile = (root / "pubspec.lock").is_file()
     add("secure-session-and-lockfile", "authentication",
@@ -83,7 +83,7 @@ def main() -> int:
         "A complete ordered Supabase migration baseline is required before schema-dependent changes.",
         [f"Supabase SQL files: {len(sql_files)}", f"supabase/migrations SQL files: {len(migrations)}"],
         "Reconcile the complete live migration history; never treat the legacy PHP schema as the Supabase schema.")
-    client_reporter = bool(re.search(r"""['"]reporter_id['"]\\s*:\\s*ownerId""", account))
+    client_reporter = bool(re.search(r"""['"]reporter_id['"]\s*:\s*ownerId""", account))
     add("server-derived-report-identity", "moderation-privacy", "BLOCKED" if client_reporter else "REVIEW", "P0",
         "Report submission must not trust a client-supplied reporter UUID.",
         ["Client payload includes reporter_id from ownerId" if client_reporter else "Pattern not detected; server policy still needs review"],
@@ -103,7 +103,7 @@ def main() -> int:
         ["Client multi-request flow requires source/schema review"],
         "Use an authenticated RPC to validate both participants and blocks, then create the conversation and memberships atomically.")
 
-    fresh_ids = bool(re.search(r"""p_request_id['"]?\\s*:\\s*_requestId\\(\\)""", wallet))
+    fresh_ids = bool(re.search(r"""p_request_id['"]?\s*:\s*_requestId\(\)""", wallet))
     add("wallet-operation-idempotency", "wallet-commerce", "BLOCKED" if fresh_ids else "REVIEW", "P0",
         "A fresh UUID per method call cannot identify a retry of the same user intent.",
         [f"Fresh request ID created inside RPC call: {fresh_ids}"],
@@ -128,7 +128,7 @@ def main() -> int:
         "Android platform configuration and lockfile are required for a reproducible release build.",
         [f"Android Gradle app file present: {android}", f"pubspec.lock present: {lockfile}"],
         "Verify Android platform files, pin dependency resolution and configure signing outside source control.")
-    write_workflow = bool(re.search(r"contents:\\s*write|git\\s+push", workflow_text, re.I))
+    write_workflow = bool(re.search(r"contents:\s*write|git\s+push", workflow_text, re.I))
     add("workflow-read-only-posture", "release-reliability", "BLOCKED" if write_workflow else "REVIEW", "P1",
         "Workflow permissions and write behavior require human review.",
         [f"Potential write permission or git push marker: {write_workflow}"],
