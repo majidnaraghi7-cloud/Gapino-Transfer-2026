@@ -61,7 +61,7 @@ class PushNotificationsService {
   }
 
   Future<void> _registerForUser(String userId) async {
-    if (!_ready || SupabaseAuthService.instance.currentUser?.id != userId) return;
+    if (!_ready || SupabaseBootstrap.client.auth.currentUser?.id != userId) return;
     try {
       final settings = await FirebaseMessaging.instance.requestPermission(
         alert: true, badge: true, sound: true,
@@ -78,12 +78,12 @@ class PushNotificationsService {
   }
 
   Future<void> _saveToken(String userId, String token) async {
-    if (SupabaseAuthService.instance.currentUser?.id != userId) return;
+    if (SupabaseBootstrap.client.auth.currentUser?.id != userId) return;
     await SupabaseBootstrap.client.rpc('register_gapino_push_token', params: {
       'p_token': token,
       'p_platform': _platform,
     });
-    if (SupabaseAuthService.instance.currentUser?.id != userId) return;
+    if (SupabaseBootstrap.client.auth.currentUser?.id != userId) return;
   }
 
   Future<void> setEnabled(bool enabled) async {
@@ -104,7 +104,7 @@ class PushNotificationsService {
   }
 
   Future<void> unregisterCurrentDevice() async {
-    final userId = SupabaseAuthService.instance.currentUser?.id;
+    final userId = SupabaseBootstrap.client.auth.currentUser?.id;
     if (!_ready || userId == null) return;
     try {
       final token = _registeredToken ?? await FirebaseMessaging.instance.getToken();
