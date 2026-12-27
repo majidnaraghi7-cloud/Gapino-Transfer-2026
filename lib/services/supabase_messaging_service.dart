@@ -562,6 +562,14 @@ class SupabaseMessagingService {
       );
       return result;
     } catch (error, stackTrace) {
+      if (_client.auth.currentUser?.id != senderId) {
+        // Keep the encrypted item queued for its original account.
+        return _queuedImageResult(
+          conversationId: conversationId,
+          senderId: senderId,
+          operationId: operationId,
+        );
+      }
       if (_isTransientTransportError(error)) {
         final item = await DurableMediaOutbox.instance.getImage(
           ownerId: senderId,
