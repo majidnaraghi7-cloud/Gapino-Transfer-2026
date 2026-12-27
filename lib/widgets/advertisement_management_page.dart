@@ -235,6 +235,27 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
     }
   }
 
+  Future<void> _renewCampaign(String advertisementId) async {
+    final packages = (await _packagesFuture).where((item) => item['is_active'] == true).toList();
+    if (packages.isEmpty || !mounted) {
+      _message('بسته فعالی برای تمدید وجود ندارد.');
+      return;
+    }
+    final selected = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          const ListTile(title: Text('انتخاب تعرفه تمدید')),
+          ...packages.map((item) => ListTile(
+            title: Text(item['title']?.toString() ?? 'بسته تبلیغاتی'),
+            subtitle: Text(item['duration_hours'].toString() + ' ساعت • ' + (((item['price_irr'] as num?)?.toInt() ?? 0) ~/ 10).toString() + ' تومان'),
+            onTap: () => Navigator.pop(sheetContext, item),
+          )),
+        ]),
+      ),
+    );
+    if (selected != null && mounted) await _startCampaign(advertisementId, selected);
+  }
   String _statusLabel(String value) => switch (value) {
     'draft' => 'پیش‌نویس',
     'pending_review' => 'در انتظار بررسی',
@@ -369,6 +390,9 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
                   : 'از ' + start.toLocal().toString().substring(0,16) + ' تا ' + end.toLocal().toString().substring(0,16);
               final campaignId = row['id'].toString();
               final campaignStatus = row['status']?.toString() ?? 'draft';
+              final advertisementId = row['advertisement_id']?.toString();
+              final campaignEnded = end != null && !end.isAfter(DateTime.now());
+              final canRenew = campaignStatus == 'completed' || campaignStatus == 'expired' || campaignEnded;
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -376,6 +400,8 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
                   subtitle: Text(_statusLabel(campaignStatus) + '\n' + period),
                   isThreeLine: true,
                   trailing: Wrap(spacing: 2, children: [
+                    if (canRenew && advertisementId != null)
+                      TextButton.icon(onPressed: _busy ? null : () => _renewCampaign(advertisementId), icon: const Icon(Icons.refresh, size: 18), label: const Text('تمدید')),
                     if (campaignStatus == 'active')
                       IconButton(tooltip: 'توقف موقت', onPressed: _busy ? null : () => _campaignAction(campaignId, 'pause'), icon: const Icon(Icons.pause_circle_outline)),
                     if (campaignStatus == 'paused')
