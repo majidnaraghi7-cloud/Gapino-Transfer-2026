@@ -111,3 +111,13 @@ The Supabase table inventory flags `private.gold_plan_price_history` as RLS-disa
 Supabase security issues report leaked-password protection disabled. The inspected Flutter Auth service currently uses OTP rather than password sign-in, so this is not evidence that the present OTP flow is exposed to leaked-password attacks. Enable and verify the setting if password-based sign-in is enabled or planned; continue to verify OTP provider, expiry and rate limits independently.
 
 No live data, policies, grants, triggers, migrations, Edge Functions, secrets or provider settings were changed.
+
+## 8. Live owner-bind deployment and client integration
+
+The live project exposes one active Edge Function, `owner-bind` version 1, with `verify_jwt=true`. Its source forwards the incoming caller bearer token to the authenticated owner-binding RPC and uses the publishable/anon API key; no service-role key is used. Wildcard CORS is preserved in the tracked source for parity and remains a browser-origin hardening item.
+
+The deployed function source was previously missing from the repository. It is now tracked at `supabase/functions/owner-bind/index.ts`, and `supabase/config.toml` records `verify_jwt=true`. This is source alignment only; no redeployment occurred.
+
+The reviewed Flutter Auth service and `main.dart` contain no callsite for `owner-bind` or `bind_gapino_owner_once`. The current canonical owner row is already bound, so this does not establish an ordinary login failure; it does mean owner binding/recovery is not exposed as an integrated app flow. Keep owner recovery as an operator-controlled procedure until a secure recovery UX and audit process are implemented.
+
+The live Edge Function inventory does not include `media-orphan-cleanup`; its source in the repository is not deployed. No live cleanup automation is established.
