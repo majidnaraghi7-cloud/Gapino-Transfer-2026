@@ -261,7 +261,7 @@ The live migration registry now contains 38 records. The following 12 migrations
 - `20261227123809_moderator_refund_request_queue_view_20261227`
 - `20261227123944_harden_media_claims_and_refund_recipient_20261227`
 - `20261227124004_secure_support_ticket_and_reply_workflow_20261227`
-- `20261227124120_storage_upload_claim_lock_and_chat_upsert_20261227`
+- `20261227124621_storage_upload_claim_lock_and_chat_upsert_20261227`
 
 Post-apply catalog verification confirmed the direct-message guard is BEFORE INSERT, private media cleanup claims have RLS enabled, account deletion/payment/support/audit tables have RLS enabled, and privileged moderation logic is private with invoker public wrappers.
 
