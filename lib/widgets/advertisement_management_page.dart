@@ -330,16 +330,11 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
               _field(_packageDescription, 'توضیحات'),
               _field(_packageDuration, 'مدت به روز', keyboard: TextInputType.number),
               _field(_packagePrice, 'قیمت به ریال', keyboard: TextInputType.number),
-              DropdownButtonFormField<String>(
-                value: _placement,
-                decoration: const InputDecoration(labelText: 'محل نمایش'),
-                items: const [
-                  DropdownMenuItem(value: 'feed', child: Text('صفحه اصلی')),
-                  DropdownMenuItem(value: 'discovery', child: Text('بخش جست‌وجو')),
-                  DropdownMenuItem(value: 'profile', child: Text('پروفایل')),
-                  DropdownMenuItem(value: 'business_directory', child: Text('فهرست کسب‌وکارها')),
-                ],
-                onChanged: _busy ? null : (value) => setState(() => _placement = value ?? 'feed'),
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('جایگاه نمایش'),
+                subtitle: Text('صفحه اصلی گپینو (فعلاً تنها جایگاه فعال)'),
+                leading: Icon(Icons.home, color: _adGold),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero, title: const Text('فعال‌سازی برای خرید کاربران'),
