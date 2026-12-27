@@ -61,7 +61,15 @@ class SupabaseAuthService {
     required String token,
   }) async {
     final normalized = normalizePhoneNumber(phone);
-    final code = token.trim();
+    final code = token.trim().replaceAllMapped(
+      RegExp(r'[۰-۹٠-٩]'),
+      (match) {
+        final digit = match.group(0)!.codeUnitAt(0);
+        return (digit >= 0x06F0 && digit <= 0x06F9
+            ? digit - 0x06F0
+            : digit - 0x0660).toString();
+      },
+    );
     if (!RegExp(r'^[0-9]{6}$').hasMatch(code)) {
       throw const FormatException('کد تأیید باید شش رقم باشد.');
     }
