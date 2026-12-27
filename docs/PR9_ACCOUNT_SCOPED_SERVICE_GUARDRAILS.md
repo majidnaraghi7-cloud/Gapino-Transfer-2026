@@ -153,3 +153,19 @@ This section supersedes earlier notes that a cleanup design had not yet been add
 - **Not activated:** the SQL is a proposal only; the Edge Function has not been deployed; no secret has been created; no cron job has been scheduled; and no object has been deleted. The project migration history is not fully represented in this repository, so the SQL must be reconciled before application.
 
 See `docs/PR9_MEDIA_ORPHAN_CLEANUP_RUNBOOK.md` for the activation order and explicit safety gates. No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge or release was performed.
+
+
+## Expanded media reference inventory — read-only live audit 2026-12-27
+
+The first Storage audit focused on the Flutter profile/chat buckets. A broader inventory found these live references:
+
+- `avatars`: `profiles.avatar_path`, `channels.avatar_path`, `groups.avatar_path`, `pages.avatar_path`.
+- `chat-attachments`: `messages.media_path`.
+- `post-media`: `channel_posts.media_path`, `posts.media_path`.
+- `story-media`: `stories.media_path`.
+
+All four buckets are private and versioning is DISABLED. At the audit time, all four had zero object rows and zero delete markers. This means no existing stored files were available for cleanup in those buckets during this read-only audit; it does not remove the need for a future orphan reconciler.
+
+Two current visibility-helper gaps were identified: `private.can_view_avatar_media(text)` only recognizes profile avatars, not channel/group/page avatars; `private.can_view_post_media(text)` only recognizes regular posts, not channel posts. The branch-only SQL proposal extends both helpers and adds ownership/claim checks to INSERT and UPDATE policies for every media-reference table.
+
+The Edge Function now scans all four buckets and checks all eight reference tables. The durable-claim proposal also checks all eight tables before deletion. This proposal is not applied, the Edge Function is not deployed, and no cleanup is active. The complete migration history must be recovered and reconciled first.
