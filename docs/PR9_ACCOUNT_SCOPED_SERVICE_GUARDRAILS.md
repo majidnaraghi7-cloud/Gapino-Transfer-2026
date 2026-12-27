@@ -31,3 +31,11 @@ A mutation may already have reached the server before a client detects an accoun
 - The boundary captures the authenticated UUID when the route opens, listens for Auth state transitions, and replaces the route content with an account-changed notice when the UUID differs.
 - This prevents already-loaded profile, notification, wallet-history, and store screens from remaining interactive under a different signed-in account. Messages retain their additional page/service-level checks.
 - The boundary is client-side presentation protection; it does not replace server-side RLS or authorization.
+
+## Further account-switch fixes
+
+- `SupabaseAccountService.ensureProfile` now requires the verified `expectedUserId`; profile provisioning refuses to run if the active account differs and checks again after the database request.
+- `SupabaseAuthService.verifyPhoneOtp` binds profile provisioning to the exact user returned by OTP verification. If the account changes during provisioning, it will not sign out the newly active different account. It only attempts sign-out if the current account is still the just-verified user.
+- `SupabaseMessagingService.findPublicProfileByUsername` now requires the captured expected account and rejects stale lookup results. `MessagesPage` passes its captured owner UUID.
+- Direct-conversation cleanup after a failed membership insert is attempted only while the original creator account is still active; cleanup errors no longer mask the original insert failure. This is still not transactional. A server-side RPC remains the correct solution to eliminate orphan conversation rows.
+- These source changes were statically read back from the PR branch. No tests, analysis, build, app execution, CI dispatch or live Supabase action was run.
