@@ -1437,6 +1437,7 @@ class _MessagesPageState extends State<MessagesPage> {
         conversationId: conversationId,
         bytes: imageBytes,
         mimeType: mimeType,
+        expectedOwnerId: _ownerId!,
       );
       if (!_isCurrentAccount(generation)) return;
       await SupabaseMessagingService.instance.sendImageMessage(
