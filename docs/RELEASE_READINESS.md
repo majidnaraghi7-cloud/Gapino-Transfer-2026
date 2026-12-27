@@ -266,3 +266,8 @@ Added `docs/PR9_REPORTING_AND_MODERATION_SECURITY_CONTRACT.md` with submission a
 The branch-only migration `backend/database/migrations/202612270002_protect_owner_identity.sql` blocks UPDATE changes to `private.app_owner.owner_uuid` and `owner_name`. It does not by itself protect INSERT, DELETE, TRUNCATE, delete-and-recreate, other Auth-binding fields, or every privileged routine. The full `private.app_owner` definition, owner-check helper, all privileged write paths and deployed `owner-bind` source must be reconciled before calling founder ownership immutable end-to-end.
 
 Added `docs/PR9_CANONICAL_OWNER_IDENTITY_LIFECYCLE_CONTRACT.md` defining the required single canonical record, Auth UUID binding, lifecycle protections, safe privileged-function requirements, recovery audit and acceptance criteria. No live owner/Auth data, Edge Function, secret, policy or migration was changed. Keep this as a release blocker.
+
+
+## Unified parallel execution
+
+The active seven-track repair queue and evidence-based status ledger are maintained on the `unified-repair/2026-12` branch in [`GAPINO_PARALLEL_EXECUTION_LEDGER.md`](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/blob/unified-repair/2026-12/docs/GAPINO_PARALLEL_EXECUTION_LEDGER.md). The release remains blocked until P0 gates have reproducible evidence; branch-only preparation is not production verification.
