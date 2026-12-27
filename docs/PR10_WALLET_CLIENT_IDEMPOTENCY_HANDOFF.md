@@ -55,3 +55,11 @@ The live Supabase catalog confirms authenticated-only public wrappers and privat
 Live purchase has a unique `(user_id,idempotency_key)` ledger index and performs wallet debit, inventory grant and ledger insert in one transaction. It checks idempotency before wallet locking; concurrent identical first-time requests cannot double-apply because of the unique index, but the losing request may surface a uniqueness error instead of a normalized replay response. Live coin transfer locks both wallets in deterministic order and rechecks idempotency after locking, then atomically writes paired ledger entries. Store-item gifts have a sender/idempotency unique index.
 
 These are catalog/function-definition observations only. No RPC was invoked and no purchase/reward/transfer was performed.
+
+## Branch-only store purchase confirmation update — 2026-12-27
+
+- Added `SupabaseWalletService.ownsStoreItem(itemId, expectedUserId)` to read canonical `user_items` ownership under the current account and recheck the account after the query.
+- Updated `GoldStorePage._purchase` to inspect the RPC `status`, accept only `success`/`already_processed`, confirm the same account, and verify that the purchased item exists in the server inventory before showing success.
+- The pending request ID is removed only after ownership is confirmed; ambiguous failures retain it while the page remains alive.
+- This is not durable across process death, and the server's concurrent first-request replay may still surface a unique-key error. Payment provider, receipts/refunds, and subscription entitlement lifecycle remain separate gates.
+- Branch-only source change. No tests, Flutter analysis, app execution, CI, build or live purchase was run.
