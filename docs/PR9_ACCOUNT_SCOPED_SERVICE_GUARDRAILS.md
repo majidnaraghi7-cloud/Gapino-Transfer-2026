@@ -206,3 +206,10 @@ No wallet code or live Supabase state was changed in this pass; this is a source
 The Flutter report method sends `reporter_id: ownerId` in the INSERT payload and performs a post-await account check. The post-await check prevents a stale result from being presented under a new account; it does not make the supplied reporter ID trustworthy or undo an already committed insert. The database must bind the reporter to `auth.uid()` and enforce read isolation for reporters, reported users and moderators.
 
 The client allowlist of profile/post/message/story/group/page is useful input validation but must be repeated at the server boundary together with target existence/visibility checks and rate limiting. Moderator assignment and moderation actions must not be writable by ordinary clients. See `docs/PR9_REPORTING_AND_MODERATION_SECURITY_CONTRACT.md`. No live report table or policy was queried or changed.
+
+
+## Canonical owner lifecycle scope clarification — 2026-12-27
+
+The current branch migration protects only UPDATE changes to `owner_uuid` and `owner_name`. It does not prove that the owner row cannot be deleted/recreated, duplicated, rebound through another field, or changed through an unreviewed privileged routine. The deployed `owner-bind` function source was not present at the expected repository path during this review; its behavior must not be inferred from its name.
+
+See `docs/PR9_CANONICAL_OWNER_IDENTITY_LIFECYCLE_CONTRACT.md` for the required schema evidence and full lifecycle controls. The migration remains branch-only and unapplied. No live operation was performed.
