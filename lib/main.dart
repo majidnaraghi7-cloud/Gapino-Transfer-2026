@@ -3015,6 +3015,116 @@ class _NotificationsPageState extends State<NotificationsPage> {
   ]);
 }
 
+class RefundModerationPage extends StatefulWidget {
+  const RefundModerationPage({super.key});
+
+  @override
+  State<RefundModerationPage> createState() => _RefundModerationPageState();
+}
+
+class _RefundModerationPageState extends State<RefundModerationPage> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = SupabaseAccountService.instance.listModerationRefundRequests();
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _future = SupabaseAccountService.instance.listModerationRefundRequests();
+    });
+    await _future;
+  }
+
+  Future<void> _review(String id, String status) async {
+    try {
+      await SupabaseAccountService.instance.reviewRefundRequest(
+        requestId: id,
+        status: status,
+      );
+      if (!mounted) return;
+      await _reload();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تصمیم بازپرداخت ثبت شد.')),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('رسیدگی به بازپرداخت', 'بررسی درخواست‌ها و ثبت تصمیم مدیریتی'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('دسترسی مدیران تأیید نشد یا دریافت درخواست‌ها ناموفق بود.'),
+            );
+          }
+          final requests = snapshot.data ?? const <Map<String, dynamic>>[];
+          if (requests.isEmpty) {
+            return const Center(child: Text('درخواست بازپرداختی وجود ندارد.'));
+          }
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView.builder(
+              itemCount: requests.length,
+              itemBuilder: (context, index) {
+                final request = requests[index];
+                final id = request['id']?.toString() ?? '';
+                final status = request['status']?.toString() ?? 'unknown';
+                return PremiumCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'درخواست $id',
+                        style: const TextStyle(color: gold, fontWeight: FontWeight.bold),
+                      ),
+                      Text('مبلغ: ${request['refund_amount_irr'] ?? '—'} ریال'),
+                      Text('وضعیت: $status'),
+                      Text(request['reason']?.toString() ?? ''),
+                      if (status == 'requested')
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: PopupMenuButton<String>(
+                            onSelected: (value) => _review(id, value),
+                            itemBuilder: (context) => const [
+                              PopupMenuItem(value: 'approved', child: Text('تأیید درخواست')),
+                              PopupMenuItem(value: 'rejected', child: Text('رد درخواست')),
+                            ],
+                            child: TextButton.icon(
+                              onPressed: null,
+                              icon: const Icon(Icons.fact_check, color: gold),
+                              label: const Text('ثبت تصمیم'),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  ]);
+}
+
 class ModerationConsolePage extends StatefulWidget {
   const ModerationConsolePage({super.key});
 
@@ -3393,6 +3503,18 @@ class _SettingsPageState extends State<SettingsPage> {
           builder: (_) => const Scaffold(
             backgroundColor: Colors.transparent,
             body: SafeArea(child: _GapinoRouteBackground(child: ModerationConsolePage())),
+          ),
+        )),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.assignment_return, color: gold),
+        title: const Text('رسیدگی به بازپرداخت‌ها'),
+        subtitle: const Text('بررسی و تأیید یا رد درخواست‌های مالی'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(child: _GapinoRouteBackground(child: RefundModerationPage())),
           ),
         )),
       ),
