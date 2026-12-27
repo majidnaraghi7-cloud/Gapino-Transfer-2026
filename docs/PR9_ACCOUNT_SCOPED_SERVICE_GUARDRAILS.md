@@ -179,3 +179,14 @@ A fresh read of the current branch confirms the profile picker and chat image fl
 - `MessagesPage` opens the gallery for an active conversation, uploads through `SupabaseMediaService.uploadChatImage`, inserts an image message through `SupabaseMessagingService.sendImageMessage`, and renders member-authorized signed image URLs.
 - The profile picker previously did not capture/verify the account across the asynchronous picker and upload sequence. A branch-only guard now captures the profile owner at initialization and verifies that the same account remains active before/after preview, picker, upload, and save completion. Stale callbacks no longer update the newly authenticated account's UI.
 - This is source inspection and a branch edit only. Android plugin/runtime behavior, dependency resolution, actual Storage policy execution, and end-to-end flows remain unverified because builds/tests are not authorized.
+
+
+## Messaging/media residual race inventory — 2026-12-27
+
+Fresh source inspection confirms the current message page and service are account-bound across asynchronous work. However, client guards cannot undo committed server operations:
+
+- A direct conversation is created in two requests (conversation row, then membership rows). A failure or account transition between them can leave an orphan row. Require one transactional server-side RPC before release.
+- Chat image upload and message insertion are separate requests. If upload succeeds but the account changes before message insertion or compensating deletion, the object may remain unreferenced. The server-side orphan reconciler is the intended recovery path, but it is still undeployed and its SQL proposal unapplied.
+- Text messages still lack durable offline queue/reconnect delivery and a verified idempotent retry contract.
+
+Do not represent these as solved by client-side session checks. No runtime tests, live changes, or deployment were performed.
