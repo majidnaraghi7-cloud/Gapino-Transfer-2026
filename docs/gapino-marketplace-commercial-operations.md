@@ -1,50 +1,60 @@
 # Gapino Marketplace and Commercial Operations
 
 Owner: Majid Naraghizadeh  
-Status: implementation plan; no live schema change is implied by this document.
+Status: advertising schema, secure checkout backend, moderation RPCs, and advertiser/moderator UI are implemented and deployed to the connected Supabase project. Payment provider credentials and end-to-end provider transactions remain unverified.
 
-## Existing verified foundation
+## Live database foundation
 
-The live Supabase project already contains the central `store_orders` ledger, Gold plans and subscriptions, coin packages and wallets, discount campaigns/codes/redemptions, payment receipts and provider-event ledger, refund requests/audit, social pages/channels/groups, reports, support requests, and moderation audit.
+The following migrations are present in production migration history and are mirrored in `supabase/migrations`:
 
-The existing checkout RPC currently accepts only `gold_subscription` and `coin_package`. The current checkout Edge Function enforces the same restriction. Therefore advertisement billing must not be presented as operational until the central order RPC, Edge Function, verified-payment fulfillment, refund behavior, and client UI all support it.
+- `20261227180336_secure_checkout_order_idempotency_serialization.sql`
+- `20261227180439_gapino_marketplace_advertising_foundation.sql`
+- `20261227180947_advertisement_checkout_fulfillment_and_admin.sql`
+- `20261227181026_expose_owner_status_for_ad_management_ui.sql`
+- `20261227181727_resume_pending_advertisement_campaign_checkout.sql`
+- `20261227181800_expose_current_paid_advertisement_campaigns.sql`
+- `20261227182019_restrict_ad_campaign_checkout_rpc_to_service_role.sql`
 
-## Marketplace foundation migration
+The marketplace migration creates owner-scoped business advertisements, packages, campaigns, moderation audit, and their RLS policies. The migration file was reduced to one clean transaction after a duplicate-block corruption was found in the repository copy.
 
-`supabase/migrations/20261227190000_marketplace_advertising_foundation.sql` adds:
-- Owner-managed business advertisements with draft/review/approved lifecycle.
-- Admin-managed advertising packages with duration, placement, and IRR price.
-- Campaign records with immutable package price/duration/placement snapshots and an optional unique link to a central store order.
-- Owner-scoped RLS, public visibility only for approved in-window advertisements, and service-role operational access.
+## Secure checkout and fulfillment
 
-The migration is additive and intentionally not applied to the live database. Review it against the repository's migration history and current schema before deployment.
+- Checkout creation is serialized per purchaser and idempotency key with a transaction-scoped advisory lock.
+- A retry with the same key and same product returns the original order; reuse of that key for a different product/recipient/discount is rejected.
+- The central order ledger now has an advertisement campaign order type and campaign reference.
+- The server reads price, duration, and placement from the active package and checks the approved advertisement and campaign ownership before creating the order.
+- A pending campaign checkout can be resumed after local app state is lost; it reuses the existing pending order rather than creating a duplicate.
+- The verified payment function records the receipt/event and activates the campaign in the same database transaction. Duplicate verified callbacks are idempotent.
+- The new campaign checkout RPC is executable only by `service_role`; the Edge Function authenticates the user before invoking it.
+- The Zarinpal checkout and order-creation Edge Functions were deployed as active versions 2 and 3. Zarinpal remains the only implemented provider.
 
-## Required next implementation sequence
+## Advertiser and moderator experience
 
-1. Reconcile this migration with the canonical migration history; add moderator review RPCs and audit rows before exposing moderation actions.
-2. Extend `create_checkout_order` with an advertisement order type. Derive price and duration only from an active package on the server; never accept client-supplied amount.
-3. Extend `create-checkout-order` and provider selection to accept a strict provider allowlist. Keep each provider adapter isolated.
-4. Extend verified payment fulfillment so a paid advertisement order atomically moves its campaign to scheduled/active and records the payment receipt/event exactly once.
-5. Define safe refund semantics for advertising: no automatic reversal after impressions/delivery without a policy decision; use moderator approval and provider refund confirmation.
-6. Add impression/click event ingestion with deduplication, abuse controls, and privacy-safe aggregation.
-7. Add advertiser UI for draft, review, payment, campaign status, performance, pause, and renewal.
-8. Add admin UI for package pricing, placement inventory, review queue, fraud flags, refunds, and audit history.
+The PR15 branch now contains:
+- Advertiser submission with HTTPS image/destination links and optional contact details.
+- Owner view of ad review status and campaign status.
+- Package selection and Zarinpal checkout for approved advertisements.
+- Owner-only package pricing and activation controls.
+- Moderator queue with approve/reject decisions and mandatory rejection reason.
+- Home-feed placement for campaigns only while their paid delivery window is active.
 
-## Multi-provider payment contract
+The public moderation and package-management RPC wrappers delegate to protected private functions. RLS allows advertisers to manage only their own drafts/campaigns and allows signed-in users to read only currently active paid campaign placements.
 
-Each provider adapter must implement: create payment session, verify callback server-to-server, normalize provider event ID/reference, support idempotent verification, and expose refund capability explicitly. Provider secrets stay in Edge Function secrets. Client apps receive only a validated HTTPS redirect URL and opaque order identifiers.
+## Verification performed
 
-## Operational safeguards
+- Live database migration history confirms all listed migrations.
+- The checkout idempotency behavior was exercised inside a transaction that was rolled back: same-key retry reused one order and a changed product payload was rejected.
+- Advertisement checkout and fulfillment were exercised inside a rollback-only transaction using a synthetic provider event: order creation, same-campaign retry, campaign activation, and duplicate-callback handling succeeded. No real payment was sent.
+- Owner package-management and moderator review RPCs were exercised inside a rollback-only transaction.
+- Edge Function deployments were confirmed active. Their deployment is not proof that the merchant credentials are configured or that a real provider payment succeeds.
+- Flutter quality checks are being run separately; do not describe the app as tested until the workflow reports success.
 
-- No payment is considered paid from a browser redirect alone.
-- Amount and currency are read from the locked server-side order.
-- Verify provider, amount, order, authority/reference, and event id before fulfillment.
-- Persist provider event and receipt under unique constraints.
-- Do not retry a non-idempotent provider refund automatically.
-- Never put service-role keys, merchant secrets, or signing keys in Flutter or Git.
-- Keep Sandbox and Production credentials separate.
-- Keep checkout disabled for a provider until its merchant account, callback, secrets, and end-to-end verification are confirmed.
+## Remaining operational gates
 
-## Not yet completed
+1. No advertisement packages are currently configured. The owner must create and activate real packages with approved IRR prices in the advertiser page before advertisers can buy.
+2. Zarinpal merchant/callback secrets and the sandbox payment round trip still need verification. No secret values should be copied into source control or chat.
+3. Refund handling for advertisement campaigns, campaign pause/renewal controls, and click/impression reporting remain future work.
+4. Supabase Auth leaked-password protection remains disabled and should be enabled in the Auth password-security settings.
+5. The PRs are still draft/open until their dependency-aware merge sequence is completed.
 
-This branch does not enable advertisement checkout, does not change the live database, does not deploy Edge Functions, and does not claim successful tests/builds. The Flutter analyze/test/APK/AAB restrictions remain in force unless explicitly lifted later.
+Never mark an advertisement paid from the client redirect. The server callback and verified-payment function remain the only payment authority.
