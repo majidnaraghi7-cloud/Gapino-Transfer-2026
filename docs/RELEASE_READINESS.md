@@ -234,3 +234,12 @@ The current PR9 branch already contains both media user flows; earlier wording t
 The current `MessagesPage` and messaging service have stronger account-boundary handling than the older checklist text above describes: owner UUID and session generation are captured; Auth changes invalidate the page; image/text send and new-conversation flows re-check account identity after awaits; read/history/stream results are account-bound; and image-message insertion attempts sender-authorized compensation on failure.
 
 The remaining blockers are not solved by these client guards: there is no durable offline text outbox/reconnect worker or proven idempotent retry contract; direct conversation creation is not a single server transaction; and a committed image upload can become orphaned if the session changes before message insertion/cleanup. The branch-only orphan reconciler remains undeployed and its SQL guard proposal unapplied. Runtime verification remains unauthorized and unperformed.
+
+
+## New branch-only design contracts — 2026-12-27
+
+- **Atomic direct conversations:** `docs/PR9_TRANSACTIONAL_DIRECT_CONVERSATION_RPC_CONTRACT.md` specifies a single transactional server operation, caller identity from `auth.uid()`, participant validation, pair uniqueness, idempotency, and rollback acceptance criteria. No SQL was guessed because the complete live migration history and exact table/policy definitions are not mirrored in the repository.
+- **Offline message delivery:** `docs/PR9_DURABLE_MESSAGE_OUTBOX_CONTRACT.md` specifies an owner-partitioned durable queue, stable client message UUID, server-side idempotency, bounded retry/backoff, account-switch pause, and accurate queued/uncertain/accepted UI states. No queue implementation was added because the live idempotency constraint is unverified.
+- **Secure session storage:** implementation remains deferred. No lockfile or Android platform tree is present in the repository snapshot, so the exact package resolution, legacy session key, minSdk, backup behavior and Keystore handling cannot be safely established. A new empty secure-store adapter could break existing sessions. Keep the current adapter unchanged until the read-verify-delete migration can be implemented and tested under explicit authorization.
+
+All three tracks remain release gates. No live Supabase operation, test, Flutter analysis, app execution, build, deployment, merge or release was performed.
