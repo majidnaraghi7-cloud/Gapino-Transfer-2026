@@ -576,7 +576,7 @@ class Dashboard extends StatelessWidget {
           PremiumCard(
             onTap: () => Navigator.push(context, MaterialPageRoute(
               builder: (_) => const Scaffold(
-                body: SafeArea(child: DiscoveryPage()),
+                body: SafeArea(child: _GapinoRouteBackground(child: DiscoveryPage())),
               ),
             )),
             child: Row(children: [
@@ -628,7 +628,7 @@ class DiscoveryPage extends StatelessWidget {
     Navigator.push(context, MaterialPageRoute(
       builder: (_) => Scaffold(
         backgroundColor: Colors.transparent,
-        body: SafeArea(child: _gapinoBackdrop(page)),
+        body: SafeArea(child: _GapinoRouteBackground(child: page)),
       ),
     ));
   }
@@ -4835,14 +4835,11 @@ class ProfilePage extends StatelessWidget {
         const Center(child: Text('معرفی سازنده',
           style: TextStyle(color: gold, fontSize: 19, fontWeight: FontWeight.bold))),
         const SizedBox(height: 12),
-        _profileItem(Icons.psychology, 'پژوهشگر روانشناسی بالینی'),
+        _profileItem(Icons.psychology, 'پژوهشگر روانشناسی بالینی و علوم اعصاب'),
         _profileItem(Icons.language, 'مدرس زبان انگلیسی'),
-        _profileItem(Icons.computer, 'علاقمند به حوزه فناوری و برنامه نویسی'),
-        _profileItem(Icons.music_note, 'دارای چندین مدرک تخصصی در زمینه موسیقی'),
-        _profileItem(Icons.brush, 'دارای چندین مدرک تخصصی در زمینه طراحی و خطاطی'),
-        _profileItem(Icons.edit_note, 'شاعر و نویسنده'),
+        _profileItem(Icons.computer, 'علاقمند به فناوری و برنامه نویسی'),
+        _profileItem(Icons.code, 'سازنده برنامه گپینو و انقلاب بردگان'),
         _profileItem(Icons.lightbulb_outline, 'مبتکر و صاحب اندیشه'),
-        _profileItem(Icons.code, 'طراح و برنامه نویس گپینو'),
       ],
     )),
     PremiumCard(child: Column(children: [
