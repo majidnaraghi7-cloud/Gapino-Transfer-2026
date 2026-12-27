@@ -1,0 +1,388 @@
+import 'package:flutter/material.dart';
+
+import '../services/supabase_social_content_service.dart';
+
+const _socialGold = Color(0xFFD6AD55);
+const _socialPanel = Color(0xFF1A1416);
+
+class SocialChannelsPage extends StatefulWidget {
+  const SocialChannelsPage({super.key});
+
+  @override
+  State<SocialChannelsPage> createState() => _SocialChannelsPageState();
+}
+
+class _SocialChannelsPageState extends State<SocialChannelsPage> {
+  late Future<List<Map<String, dynamic>>> _channels;
+  bool _creating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    _channels = SupabaseSocialContentService.instance.listChannels();
+  }
+
+  Future<void> _createChannel() async {
+    final name = TextEditingController();
+    final slug = TextEditingController();
+    final description = TextEditingController();
+    String visibility = 'public';
+    try {
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            backgroundColor: _socialPanel,
+            title: const Text('ساخت کانال'),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(controller: name, maxLength: 80,
+                  decoration: const InputDecoration(labelText: 'نام کانال')),
+                TextField(controller: slug, maxLength: 40,
+                  textDirection: TextDirection.ltr,
+                  decoration: const InputDecoration(labelText: 'شناسه انگلیسی کانال')),
+                TextField(controller: description, maxLength: 1000, maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'توضیحات')),
+                DropdownButtonFormField<String>(
+                  initialValue: visibility,
+                  decoration: const InputDecoration(labelText: 'دسترسی'),
+                  items: const [
+                    DropdownMenuItem(value: 'public', child: Text('عمومی')),
+                    DropdownMenuItem(value: 'private', child: Text('خصوصی')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => visibility = value);
+                  },
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context),
+                child: const Text('انصراف')),
+              FilledButton(onPressed: () => Navigator.pop(context, {
+                'name': name.text,
+                'slug': slug.text,
+                'description': description.text,
+                'visibility': visibility,
+              }), child: const Text('ایجاد')),
+            ],
+          ),
+        ),
+      );
+      if (values == null || !mounted) return;
+      setState(() => _creating = true);
+      await SupabaseSocialContentService.instance.createChannel(
+        name: values['name'] ?? '',
+        slug: values['slug'] ?? '',
+        description: values['description'] ?? '',
+        visibility: values['visibility'] ?? 'public',
+      );
+      if (!mounted) return;
+      setState(_reload);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('کانال ایجاد شد.')),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      name.dispose();
+      slug.dispose();
+      description.dispose();
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
+  Future<void> _join(String id) async {
+    try {
+      await SupabaseSocialContentService.instance.joinPublicChannel(id);
+      if (mounted) setState(_reload);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Row(children: [
+        const Expanded(child: Text('کانال‌ها',
+          style: TextStyle(color: _socialGold, fontSize: 21, fontWeight: FontWeight.w900))),
+        IconButton(onPressed: _creating ? null : _createChannel,
+          icon: const Icon(Icons.add_circle_outline, color: _socialGold),
+          tooltip: 'ساخت کانال'),
+      ]),
+    ),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _channels,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(child: TextButton(
+              onPressed: () => setState(_reload),
+              child: const Text('دریافت کانال‌ها ناموفق بود؛ تلاش دوباره'),
+            ));
+          }
+          final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+          if (rows.isEmpty) {
+            return const Center(child: Text('هنوز کانالی برای نمایش وجود ندارد.'));
+          }
+          return RefreshIndicator(
+            onRefresh: () async => setState(_reload),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final channel = rows[index];
+                final id = channel['id'].toString();
+                return Card(
+                  color: _socialPanel,
+                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: ExpansionTile(
+                    leading: const Icon(Icons.campaign_outlined, color: _socialGold),
+                    title: Text(channel['name']?.toString() ?? 'کانال'),
+                    subtitle: Text('@${channel['slug']} • ${channel['visibility'] == 'public' ? 'عمومی' : 'خصوصی'}'),
+                    children: [
+                      if ((channel['description']?.toString() ?? '').isNotEmpty)
+                        Padding(padding: const EdgeInsets.all(12),
+                          child: Text(channel['description'].toString())),
+                      FutureBuilder<String?>(
+                        future: SupabaseSocialContentService.instance.myChannelRole(id),
+                        builder: (context, roleSnapshot) {
+                          final role = roleSnapshot.data;
+                          final isManager = ['owner', 'admin', 'moderator'].contains(role);
+                          return Column(children: [
+                            if (role == null && channel['visibility'] == 'public')
+                              TextButton.icon(
+                                onPressed: () => _join(id),
+                                icon: const Icon(Icons.person_add_alt_1),
+                                label: const Text('عضویت در کانال'),
+                              ),
+                            if (isManager)
+                              TextButton.icon(
+                                onPressed: () => _composePost(id),
+                                icon: const Icon(Icons.post_add),
+                                label: const Text('انتشار پیام کانال'),
+                              ),
+                            FutureBuilder<List<Map<String, dynamic>>>(
+                              future: SupabaseSocialContentService.instance.listChannelPosts(id),
+                              builder: (context, postSnapshot) {
+                                if (postSnapshot.connectionState == ConnectionState.waiting) {
+                                  return const Padding(padding: EdgeInsets.all(12),
+                                    child: LinearProgressIndicator());
+                                }
+                                if (postSnapshot.hasError) {
+                                  return const Padding(padding: EdgeInsets.all(12),
+                                    child: Text('دریافت پیام‌های کانال ممکن نیست.'));
+                                }
+                                final posts = postSnapshot.data ?? [];
+                                if (posts.isEmpty) {
+                                  return const Padding(padding: EdgeInsets.all(12),
+                                    child: Text('هنوز پیامی در این کانال منتشر نشده است.'));
+                                }
+                                return Column(children: posts.map((post) => ListTile(
+                                  leading: const Icon(Icons.article_outlined, color: _socialGold),
+                                  title: Text(post['body']?.toString() ?? ''),
+                                  subtitle: Text(post['created_at']?.toString() ?? ''),
+                                )).toList());
+                              },
+                            ),
+                          ]);
+                        },
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  ]);
+
+  Future<void> _composePost(String channelId) async {
+    final controller = TextEditingController();
+    try {
+      final body = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: _socialPanel,
+          title: const Text('پیام کانال'),
+          content: TextField(controller: controller, maxLength: 4000,
+            minLines: 3, maxLines: 6,
+            decoration: const InputDecoration(hintText: 'متن پیام را بنویسید')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context),
+              child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(context, controller.text),
+              child: const Text('انتشار')),
+          ],
+        ),
+      );
+      if (body == null) return;
+      await SupabaseSocialContentService.instance.publishChannelPost(
+        channelId: channelId, body: body,
+      );
+      if (mounted) setState(_reload);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+}
+
+class StoriesPage extends StatefulWidget {
+  const StoriesPage({super.key});
+
+  @override
+  State<StoriesPage> createState() => _StoriesPageState();
+}
+
+class _StoriesPageState extends State<StoriesPage> {
+  late Future<List<Map<String, dynamic>>> _stories;
+  bool _publishing = false;
+  String _visibility = 'public';
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    _stories = SupabaseSocialContentService.instance.listActiveStories();
+  }
+
+  Future<void> _publish() async {
+    final controller = TextEditingController();
+    String visibility = _visibility;
+    try {
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            backgroundColor: _socialPanel,
+            title: const Text('استوری متنی جدید'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: controller, maxLength: 500, maxLines: 4,
+                decoration: const InputDecoration(hintText: 'چه چیزی می‌خواهید به اشتراک بگذارید؟')),
+              DropdownButtonFormField<String>(
+                initialValue: visibility,
+                decoration: const InputDecoration(labelText: 'مخاطبان'),
+                items: const [
+                  DropdownMenuItem(value: 'public', child: Text('عمومی')),
+                  DropdownMenuItem(value: 'followers', child: Text('دنبال‌کنندگان')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setDialogState(() => visibility = value);
+                },
+              ),
+            ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context),
+                child: const Text('انصراف')),
+              FilledButton(onPressed: () => Navigator.pop(context, {
+                'body': controller.text,
+                'visibility': visibility,
+              }), child: const Text('انتشار ۲۴ ساعته')),
+            ],
+          ),
+        ),
+      );
+      if (values == null || !mounted) return;
+      setState(() => _publishing = true);
+      await SupabaseSocialContentService.instance.createTextStory(
+        body: values['body'] ?? '',
+        visibility: values['visibility'] ?? 'public',
+      );
+      if (!mounted) return;
+      setState(() {
+        _visibility = values['visibility'] ?? 'public';
+        _reload();
+      });
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      controller.dispose();
+      if (mounted) setState(() => _publishing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Row(children: [
+        const Expanded(child: Text('استوری‌ها',
+          style: TextStyle(color: _socialGold, fontSize: 21, fontWeight: FontWeight.w900))),
+        IconButton(onPressed: _publishing ? null : _publish,
+          icon: const Icon(Icons.add_circle_outline, color: _socialGold),
+          tooltip: 'استوری جدید'),
+      ]),
+    ),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _stories,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(child: TextButton(
+              onPressed: () => setState(_reload),
+              child: const Text('دریافت استوری‌ها ناموفق بود؛ تلاش دوباره'),
+            ));
+          }
+          final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+          if (rows.isEmpty) {
+            return const Center(child: Text('استوری فعالی وجود ندارد.'));
+          }
+          return RefreshIndicator(
+            onRefresh: () async => setState(_reload),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final story = rows[index];
+                return Card(
+                  color: _socialPanel,
+                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0x33D6AD55),
+                      child: Icon(Icons.auto_awesome, color: _socialGold),
+                    ),
+                    title: Text(story['body']?.toString() ?? 'استوری رسانه‌ای'),
+                    subtitle: Text('انقضا: ${story['expires_at']}'),
+                    trailing: story['media_path'] == null
+                        ? const Icon(Icons.text_fields, color: _socialGold)
+                        : const Icon(Icons.perm_media, color: _socialGold),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  ]);
+}
