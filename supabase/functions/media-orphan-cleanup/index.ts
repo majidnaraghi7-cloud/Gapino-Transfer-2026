@@ -40,15 +40,6 @@ function json(body: Record<string, unknown>, status = 200) {
   });
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
 function isUuid(value: string): boolean {
   return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/.test(value);
 }
@@ -178,10 +169,8 @@ function deletionEnabled(bucket: BucketName): boolean {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const configuredSecret = Deno.env.get("MEDIA_CLEANUP_SECRET") ?? "";
-  const suppliedSecret = req.headers.get("x-media-cleanup-secret") ?? "";
-  if (configuredSecret.length < 32 ||
-      !constantTimeEqual(configuredSecret, suppliedSecret)) {
+  const authorization = req.headers.get("Authorization") ?? "";
+  if (!authorization.startsWith("Bearer ")) {
     return json({ error: "Unauthorized" }, 401);
   }
 
@@ -203,8 +192,24 @@ Deno.serve(async (req: Request) => {
   const maxDeletes = Math.max(1, Math.min(requestedLimit, DEFAULT_MAX_DELETES));
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = getServiceKey();
-  if (!supabaseUrl || !serviceKey) {
+  const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ??
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  if (!supabaseUrl || !serviceKey || !publicKey) {
     return json({ error: "Server configuration incomplete" }, 503);
+  }
+
+  const caller = createClient(supabaseUrl, publicKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data: userData, error: userError } = await caller.auth.getUser();
+  if (userError || !userData.user) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+  const { data: canCleanup, error: accessError } =
+    await caller.rpc("can_run_media_cleanup");
+  if (accessError || canCleanup !== true) {
+    return json({ error: "Owner access required" }, 403);
   }
 
   const admin = createClient(supabaseUrl, serviceKey, {
