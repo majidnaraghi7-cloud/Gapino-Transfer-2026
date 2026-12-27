@@ -404,3 +404,5 @@ A track is not complete because its document exists. Each acceptance item must l
 - Updated GoldStore UI to require `success` or `already_processed`, then confirm the same account and canonical inventory ownership before showing a success message. The in-memory request ID is cleared only after ownership is confirmed.
 - This removes the prior false-success path for a non-throwing but non-fulfilling RPC result. Durable idempotency, concurrent replay normalization, real-money receipts/refunds and entitlement lifecycle remain release gates.
 - Branch-only source update; no tests, analyzer, app execution, CI, build or live purchase.
+
+- Read-only live policy check confirms `public.user_items` SELECT is limited to `user_id = auth.uid()`, supporting the account-scoped ownership verification added to the store UI. No inventory records were read or changed.
