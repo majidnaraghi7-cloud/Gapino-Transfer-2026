@@ -61,6 +61,7 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   bool _flushing = false;
+  bool _flushAgain = false;
 
   @override
   void initState() {
@@ -96,7 +97,11 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
   }
 
   Future<void> _flushQueues() async {
-    if (!SupabaseBootstrap.isInitialized || _flushing) return;
+    if (!SupabaseBootstrap.isInitialized) return;
+    if (_flushing) {
+      _flushAgain = true;
+      return;
+    }
     final ownerId = SupabaseAuthService.instance.currentUser?.id;
     if (ownerId == null) return;
     _flushing = true;
@@ -113,6 +118,10 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
       // The encrypted queues persist and will retry on the next resume/tick.
     } finally {
       _flushing = false;
+      if (_flushAgain) {
+        _flushAgain = false;
+        scheduleMicrotask(() => unawaited(_flushQueues()));
+      }
     }
   }
 
