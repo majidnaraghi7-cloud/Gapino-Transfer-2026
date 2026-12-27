@@ -5,7 +5,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'supabase_auth_service.dart';
 import 'supabase_bootstrap.dart';
 
 @pragma('vm:entry-point')
@@ -51,7 +50,7 @@ class PushNotificationsService {
     });
     _tokenSubscription = FirebaseMessaging.instance.onTokenRefresh.listen((token) {
       _registeredToken = token;
-      final userId = SupabaseAuthService.instance.currentUser?.id;
+      final userId = SupabaseBootstrap.client.auth.currentUser?.id;
       if (userId != null) unawaited(_saveToken(userId, token));
     });
     final userId = SupabaseAuthService.instance.currentUser?.id;
