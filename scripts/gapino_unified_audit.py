@@ -203,17 +203,23 @@ def main() -> int:
          f"Authoritative migration request-ID uniqueness marker: {wallet_server_idempotency}"],
         "Persist owner-scoped immutable operation intents until resolution; add server actor/operation/request/payload idempotency and atomic ledger replay only after reconciling the authoritative migration history.")
 
-    payment_sources = files(root, "supabase/functions", (".ts",))
+    payment_sources = (files(root, "supabase/functions", (".ts",)) +
+                       files(root, "backend", (".php", ".ts", ".js")))
     payment_source_text = "\n".join(read(root, p.relative_to(root).as_posix()) for p in payment_sources)
     payment_source_paths = [p.relative_to(root).as_posix() for p in payment_sources
-                            if any(word in p.as_posix().lower() for word in ("payment", "receipt", "billing", "purchase"))]
+                            if any(word in p.as_posix().lower() for word in ("payment", "receipt", "billing", "purchase", "webhook"))]
     payment_schema_markers = {
         "payment_orders": bool(re.search(r"create\s+table[^;]*payment_orders", wallet_migration_text, re.I | re.S)),
         "provider_transaction_unique": bool(re.search(r"provider_transaction_id[^;]*unique|unique[^;]*provider_transaction_id", wallet_migration_text, re.I | re.S)),
         "refund_events": bool(re.search(r"create\s+table[^;]*(refund|chargeback)", wallet_migration_text, re.I | re.S)),
     }
-    provider_verification = has(payment_source_text, "verifyPurchase", "verify_purchase", "purchaseToken") and has(
-        payment_source_text, "webhook", "signature", "signedPayload")
+    payment_source_lower = payment_source_text.lower()
+    provider_api_verification = any(term in payment_source_lower for term in
+                                    ("verifypurchase", "verify_purchase", "purchasetoken", "verifyreceipt"))
+    signed_event_verification = (("webhook" in payment_source_lower and
+                                  ("signature" in payment_source_lower or "signedpayload" in payment_source_lower)) or
+                                 "signedpayload" in payment_source_lower)
+    provider_verification = provider_api_verification and signed_event_verification
     payment_backend_ready = bool(payment_source_paths) and provider_verification and all(payment_schema_markers.values())
     add("trusted-payment-receipts", "wallet-commerce",
         "REVIEW" if payment_backend_ready else "BLOCKED", "P0",
