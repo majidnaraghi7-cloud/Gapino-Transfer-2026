@@ -1,5 +1,7 @@
+// Checkout and marketplace integration quality-gate refresh.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -10,12 +12,17 @@ import 'services/supabase_bootstrap.dart';
 import 'services/supabase_auth_service.dart';
 import 'services/supabase_messaging_service.dart';
 import 'services/supabase_wallet_service.dart';
+import 'services/zarinpal_checkout_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'services/supabase_account_service.dart';
 import 'services/supabase_presence_service.dart';
 import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/social_channels_pages.dart';
 import 'widgets/gapino_visual_background.dart';
+import 'widgets/advertisement_management_page.dart';
+import 'widgets/advertisement_moderation_page.dart';
+import 'widgets/promoted_advertisements_section.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -557,6 +564,7 @@ class Dashboard extends StatelessWidget {
               ),
             ]),
           ])),
+          const PromotedAdvertisementsSection(),
           PremiumCard(
             onTap: () => Navigator.push(context, MaterialPageRoute(
               builder: (_) => const Scaffold(
@@ -1384,109 +1392,11 @@ class _KnowledgePageState extends State<KnowledgePage> {
   }
 }
 
-class AdCenterPage extends StatefulWidget {
+class AdCenterPage extends StatelessWidget {
   const AdCenterPage({super.key});
 
   @override
-  State<AdCenterPage> createState() => _AdCenterPageState();
-}
-
-class _AdCenterPageState extends State<AdCenterPage> {
-  final titleController = TextEditingController();
-  final descriptionController = TextEditingController();
-  final imageController = TextEditingController();
-  final contactController = TextEditingController();
-  String selectedSlot = 'ساعات پرترافیک (۱۸ تا ۲۳)';
-  int durationHours = 1;
-  static const slots = {
-    'ساعات کم‌تقاضا (۲۳ تا ۸)': 0.7,
-    'ساعات معمولی (۸ تا ۱۸)': 1.0,
-    'ساعات پرترافیک (۱۸ تا ۲۳)': 1.5,
-  };
-
-  @override
-  void dispose() {
-    titleController.dispose();
-    descriptionController.dispose();
-    imageController.dispose();
-    contactController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final multiplier = slots[selectedSlot]!;
-    return ListView(children: [
-      const PageTitle('تبلیغات گپینو', 'معرفی کسب‌وکار، خدمات، محصولات و ایده‌ها'),
-      PremiumCard(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('نمونه آگهی تصویری', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
-          const SizedBox(height: 12),
-          if (imageController.text.trim().startsWith('https://') || imageController.text.trim().startsWith('http://'))
-            ClipRRect(borderRadius: BorderRadius.circular(14),
-              child: Image.network(imageController.text.trim(), height: 170, width: double.infinity, fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox(height: 100, child: Center(child: Text('تصویر بارگذاری نشد'))))),
-          if (imageController.text.trim().isEmpty)
-            Container(height: 150, width: double.infinity,
-              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(14)),
-              child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.add_photo_alternate_outlined, color: gold, size: 42),
-                SizedBox(height: 8), Text('تصویر تبلیغاتی آگهی'),
-              ])),
-          const SizedBox(height: 12),
-          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان شغل، کسب‌وکار یا موضوع')),
-          TextField(controller: descriptionController, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات و مفاهیم آگهی')),
-          TextField(controller: imageController, onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'نشانی تصویر آگهی (URL)')),
-          TextField(controller: contactController, decoration: const InputDecoration(labelText: 'راه ارتباطی تبلیغ‌دهنده')),
-        ],
-      )),
-      PremiumCard(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('زمان‌بندی و تعرفه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            value: selectedSlot,
-            decoration: const InputDecoration(labelText: 'بازه زمانی نمایش'),
-            items: slots.keys.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-            onChanged: (v) => setState(() => selectedSlot = v ?? selectedSlot),
-          ),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<int>(
-            value: durationHours,
-            decoration: const InputDecoration(labelText: 'مدت نمایش (ساعت)'),
-            items: List.generate(24, (i) => i + 1).map((h) => DropdownMenuItem(value: h, child: Text('$h ساعت'))).toList(),
-            onChanged: (v) => setState(() => durationHours = v ?? 1),
-          ),
-          const SizedBox(height: 10),
-          Text('ضریب نمونه این بازه: ${multiplier.toStringAsFixed(1)} برابر تعرفه پایه در ساعت',
-            style: const TextStyle(color: gold)),
-          const Text('مبلغ نهایی پس از تعیین تعرفه پایه و ضرایب توسط مدیریت نمایش داده می‌شود.',
-            style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
-          Text('مجموع ضریب برای $durationHours ساعت: ${(multiplier * durationHours).toStringAsFixed(1)}'),
-        ],
-      )),
-      PremiumCard(child: Column(children: [
-        const Text('ثبت درخواست تبلیغ', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        const Text('در نسخه نهایی، درخواست پس از بررسی مدیر و پرداخت هزینه منتشر می‌شود.'),
-        const SizedBox(height: 12),
-        SizedBox(width: double.infinity, child: FilledButton.icon(
-          onPressed: () {
-            if (titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
-              return;
-            }
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فرم نمونه تکمیل شد؛ اتصال ثبت سفارش به سرور در مرحله بعد انجام می‌شود.')));
-          },
-          icon: const Icon(Icons.send),
-          label: const Text('بررسی پیش‌نمایش آگهی'),
-        )),
-      ])),
-    ]);
-  }
+  Widget build(BuildContext context) => const AdvertisementManagementPage();
 }
 
 class MessagesPage extends StatefulWidget {
@@ -2426,8 +2336,159 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
   }
 }
 
-class GoldRewardsPage extends StatelessWidget {
+class GoldRewardsPage extends StatefulWidget {
   const GoldRewardsPage({super.key});
+
+  @override
+  State<GoldRewardsPage> createState() => _GoldRewardsPageState();
+}
+
+class _GoldRewardsPageState extends State<GoldRewardsPage>
+    with WidgetsBindingObserver {
+  static const _pendingStorageKey = 'gapino.payment.pending.v1';
+  final Map<String, String> _pendingCheckoutKeys = {};
+  final Map<String, String> _pendingOrderIds = {};
+  bool _startingCheckout = false;
+  late Future<void> _restoreFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _restoreFuture = _restorePendingCheckoutState();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _restorePendingCheckoutState() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final raw = preferences.getString(_pendingStorageKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      for (final entry in decoded.entries) {
+        if (entry.key is! String || entry.value is! Map) continue;
+        final operationKey = entry.key as String;
+        final values = entry.value as Map;
+        final requestId = values['idempotencyKey'];
+        final orderId = values['orderId'];
+        if (!RegExp(r'^[0-9a-fA-F-]{36}:[a-zA-Z0-9_]+$').hasMatch(operationKey) ||
+            requestId is! String ||
+            !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(requestId)) {
+          continue;
+        }
+        _pendingCheckoutKeys[operationKey] = requestId;
+        if (orderId is String && orderId.isNotEmpty) {
+          _pendingOrderIds[operationKey] = orderId;
+        }
+      }
+    } catch (_) {
+      // A damaged local cache must not prevent the Gold page from opening.
+    }
+  }
+
+  Future<void> _persistPendingCheckoutState() async {
+    final values = <String, dynamic>{};
+    for (final entry in _pendingCheckoutKeys.entries) {
+      values[entry.key] = {
+        'idempotencyKey': entry.value,
+        'orderId': _pendingOrderIds[entry.key],
+      };
+    }
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_pendingStorageKey, jsonEncode(values));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_restoreFuture.then((_) => _refreshPendingCheckoutOrders()));
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _refreshPendingCheckoutOrders() async {
+    var changed = false;
+    for (final entry in Map<String, String>.from(_pendingOrderIds).entries) {
+      try {
+        final status = await ZarinpalCheckoutService.instance.orderStatus(entry.value);
+        if (status == 'paid' || status == 'failed' ||
+            status == 'cancelled' || status == 'refunded') {
+          _pendingOrderIds.remove(entry.key);
+          _pendingCheckoutKeys.remove(entry.key);
+          changed = true;
+        }
+      } catch (_) {
+        // Keep the idempotency key if status cannot be checked; never create
+        // another order merely because the device temporarily lost connection.
+      }
+    }
+    if (changed) {
+      try {
+        await _persistPendingCheckoutState();
+      } catch (_) {
+        // Server-side idempotency remains the final duplicate-order safeguard.
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _startGoldCheckout(String planKey) async {
+    if (_startingCheckout) return;
+    setState(() => _startingCheckout = true);
+    try {
+      await _restoreFuture;
+      final userId = SupabaseAuthService.instance.currentUser?.id;
+      if (userId == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('برای خرید اشتراک ابتدا وارد حساب شوید.')),
+          );
+        }
+        return;
+      }
+      final operationKey = '$userId:$planKey';
+      final requestId = _pendingCheckoutKeys.putIfAbsent(
+        operationKey,
+        SupabaseWalletService.instance.createRequestId,
+      );
+      // Persist before the network call so app termination cannot lose the
+      // server idempotency key and accidentally create a second order.
+      await _persistPendingCheckoutState();
+      final checkout = await ZarinpalCheckoutService.instance.startGoldCheckout(
+        planKey: planKey,
+        idempotencyKey: requestId,
+      );
+      _pendingOrderIds[operationKey] = checkout.orderId;
+      await _persistPendingCheckoutState();
+      if (!mounted) return;
+      final launched = await launchUrl(
+        checkout.redirectUrl,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) throw StateError('مرورگر برای بازکردن درگاه در دسترس نیست.');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('پرداخت را در زرین‌پال تکمیل کنید؛ فعال‌سازی فقط پس از تأیید سرور انجام می‌شود.'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('شروع پرداخت انجام نشد: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _startingCheckout = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => ListView(children: [
@@ -2577,15 +2638,26 @@ class GoldRewardsPage extends StatelessWidget {
                     : key == 'gold_lifetime' ? 'مادام‌العمر' : key;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
+                  onTap: _startingCheckout ? null : () => _startGoldCheckout(key),
                   leading: const Icon(Icons.workspace_premium, color: gold),
                   title: Text(label),
                   subtitle: Text(days == null ? 'بدون انقضای زمانی' : '$days روز اعتبار'),
-                  trailing: Text('$price $currency',
-                    style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$price $currency',
+                        style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                      const SizedBox(width: 8),
+                      _startingCheckout
+                          ? const SizedBox(width: 16, height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.open_in_browser, color: gold, size: 18),
+                    ],
+                  ),
                 );
               }),
               const Text(
-                'نمایش طرح‌ها به معنی آماده‌بودن دریافت وجه نیست؛ سفارش تا اتصال و تأیید امن درگاه در وضعیت انتظار باقی می‌ماند.',
+                'با انتخاب هر طرح، درخواست پرداخت از سرور ایجاد و به درگاه زرین‌پال هدایت می‌شوید. فعال‌سازی اشتراک فقط پس از تأیید سرور انجام می‌شود.',
                 style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6),
               ),
             ],
@@ -3577,6 +3649,19 @@ class _ModerationConsolePageState extends State<ModerationConsolePage> {
   @override
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('مرکز رسیدگی', 'گزارش‌های تخلف و تصمیم‌های مدیران مجاز'),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(child: AdvertisementModerationPage()),
+          ),
+        )),
+        icon: const Icon(Icons.campaign, color: gold),
+        label: const Text('بررسی آگهی‌های کسب‌وکار'),
+      )),
+    ),
     Expanded(
       child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _reportsFuture,
