@@ -135,3 +135,12 @@ The ad center is still a five-slot local draft editor. The target workflow must 
 
 ### Stage 6 — privileged operation contract
 See docs/PRIVILEGED_RPC_AUTHORIZATION_AND_AUDIT_MATRIX.md. Every privileged function must be inventoried by caller, object ownership, role requirement, AAL/step-up requirement, rate limit, audit event and failure behavior. SECURITY DEFINER functions must pin a safe search path, minimize grants, validate the authenticated subject internally, and avoid trusting client-supplied actor/owner/role fields. No live policy, grant or RPC mutation was performed.
+
+
+### Stage 6 — live RPC catalog findings (read-only)
+- Inspected current application SECURITY DEFINER function definitions, ACLs and selected table privileges. All inspected app private functions pinned search_path to pg_catalog, pg_temp; authenticated has private schema USAGE while anon does not. The API exposed-schema allowlist was not established, so RPC Data API reachability remains unresolved.
+- Confirmed moderator authorization uses JWT app_metadata role claims; token freshness/revocation must be addressed. Inspected owner-binding and admin RPC bodies do not enforce AAL2/step-up.
+- Confirmed admin_store_dashboard returns broad recent order, gift and wallet details, including provider_reference and user-linked fields; least-privilege redesign is required.
+- Confirmed payload-binding gaps in reward/purchase/gift idempotency; transfer_wallet_coins rechecks under deterministic locks but does not compare recipient/amount on replay.
+- Supabase security issue report flags leaked-password protection disabled and RLS-enabled/no-policy tables. The public discount tables have no direct anon/authenticated SELECT/INSERT/UPDATE grants; these linter notices alone do not prove direct exposure.
+- Evidence and remediation backlog: docs/LIVE_SUPABASE_RPC_CATALOG_REVIEW_2026-12-27.md. Read-only only; no RPC was invoked and no live database change occurred.
