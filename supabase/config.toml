@@ -1,0 +1,4 @@
+project_id = "jibcjtvvzkixdcxzpzkm"
+
+[functions.media-orphan-cleanup]
+verify_jwt = false

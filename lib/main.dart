@@ -3,10 +3,21 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
+import 'services/supabase_bootstrap.dart';
+import 'services/supabase_auth_service.dart';
+import 'services/supabase_messaging_service.dart';
+import 'services/supabase_wallet_service.dart';
+import 'services/supabase_account_service.dart';
+import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/gapino_visual_background.dart';
 
-void main() => runApp(const GapinoApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseBootstrap.initializeIfConfigured();
+  runApp(const GapinoApp());
+}
 
 const gold = Color(0xFFD6AD55);
 const purple = Color(0xFFC8102E);
@@ -44,7 +55,7 @@ class GapinoApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: const AuthGate(),
       ),
     );
   }
@@ -58,38 +69,100 @@ class GameScore {
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final Set<String> unlockedStages = {'all|1'};
 
-  static Future<void> loadCoins() async {
+  // Local game progress is isolated by the authenticated Supabase user UUID.
+  // Legacy installation-wide keys are intentionally left untouched and are
+  // never assigned to whichever account happens to sign in first.
+  static String? _accountId;
+  static int _generation = 0;
+
+  static String _coinsKey(String accountId) => 'gapino_coins_$accountId';
+  static String _stagesKey(String accountId) => 'gapino_unlocked_stages_$accountId';
+
+  static bool _isCurrent(String accountId, int generation) =>
+      _accountId == accountId && _generation == generation;
+
+  static void _resetInMemory() {
+    total = 0;
+    best = 0;
+    played = 0;
+    coins = 120;
+    coinBalance.value = 120;
+    unlockedStages
+      ..clear()
+      ..add('all|1');
+  }
+
+  static void clearAccount() {
+    if (_accountId == null) return;
+    _accountId = null;
+    _generation++;
+    _resetInMemory();
+  }
+
+  static Future<void> bindAccount(String accountId) async {
+    if (_accountId == accountId) return;
+
+    _accountId = accountId;
+    final generation = ++_generation;
+    _resetInMemory();
+
     final prefs = await SharedPreferences.getInstance();
-    coins = prefs.getInt('gapino_coins') ?? 120;
+    if (!_isCurrent(accountId, generation)) return;
+
+    coins = prefs.getInt(_coinsKey(accountId)) ?? 120;
+    unlockedStages.addAll(
+      prefs.getStringList(_stagesKey(accountId)) ?? const [],
+    );
     coinBalance.value = coins;
-    unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
+    final accountId = _accountId;
+    if (accountId == null) return false;
+
+    final generation = _generation;
     final key = '$game|$stage';
     if (unlockedStages.contains(key) || stage == 1) return true;
     if (coins < amount) return false;
+
     coins -= amount;
     unlockedStages.add(key);
     coinBalance.value = coins;
+
+    final savedCoins = coins;
+    final savedStages = unlockedStages.toList();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('gapino_coins', coins);
-    await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
-    return true;
+    if (!_isCurrent(accountId, generation)) return false;
+
+    await prefs.setInt(_coinsKey(accountId), savedCoins);
+    if (!_isCurrent(accountId, generation)) return false;
+    await prefs.setStringList(_stagesKey(accountId), savedStages);
+    return _isCurrent(accountId, generation);
   }
 
   static void add(int points) {
+    final accountId = _accountId;
+    if (accountId == null) return;
+
+    final generation = _generation;
     total += points;
     played++;
     if (total > best) best = total;
     coins += max(1, points ~/ 10);
     coinBalance.value = coins;
-    SharedPreferences.getInstance().then((prefs) => prefs.setInt('gapino_coins', coins));
+
+    final savedCoins = coins;
+    SharedPreferences.getInstance().then((prefs) async {
+      if (!_isCurrent(accountId, generation)) return;
+      await prefs.setInt(_coinsKey(accountId), savedCoins);
+    });
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final String userId;
+
+  const HomePage({super.key, required this.userId});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -102,7 +175,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     GameScore.coinBalance.addListener(_coinsChanged);
-    GameScore.loadCoins();
+    GameScore.bindAccount(widget.userId);
   }
 
   void _coinsChanged() {
@@ -168,7 +241,67 @@ class _GapinoRouteBackground extends StatelessWidget {
   const _GapinoRouteBackground({required this.child});
 
   @override
-  Widget build(BuildContext context) => _gapinoBackdrop(child);
+  Widget build(BuildContext context) =>
+      _AccountSessionBoundary(child: _gapinoBackdrop(child));
+}
+
+/// Prevents a route opened by one account from remaining interactive after an
+/// authentication transition. Server-side RLS remains the security boundary.
+class _AccountSessionBoundary extends StatefulWidget {
+  final Widget child;
+  const _AccountSessionBoundary({required this.child});
+
+  @override
+  State<_AccountSessionBoundary> createState() =>
+      _AccountSessionBoundaryState();
+}
+
+class _AccountSessionBoundaryState extends State<_AccountSessionBoundary> {
+  late final String? _ownerId;
+  StreamSubscription<dynamic>? _authSubscription;
+  bool _invalidated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownerId = SupabaseBootstrap.isConfigured
+        ? SupabaseBootstrap.client.auth.currentUser?.id
+        : null;
+    if (_ownerId == null) {
+      _invalidated = true;
+      return;
+    }
+    _authSubscription =
+        SupabaseBootstrap.client.auth.onAuthStateChange.listen((_) {
+      final currentId = SupabaseBootstrap.client.auth.currentUser?.id;
+      if (currentId != _ownerId && mounted && !_invalidated) {
+        setState(() => _invalidated = true);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_invalidated) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'حساب کاربری تغییر کرده است. این صفحه را ببندید و دوباره وارد بخش موردنظر شوید.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, height: 1.7),
+          ),
+        ),
+      );
+    }
+    return widget.child;
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
 }
 
 class PageTitle extends StatelessWidget {
@@ -1217,40 +1350,391 @@ class MessagesPage extends StatefulWidget {
 
 class _MessagesPageState extends State<MessagesPage> {
   final controller = TextEditingController();
-  final messages = <String>[
-    'به گپینو خوش آمدید! این بخش فعلاً محلی است.',
-  ];
+  late Future<List<Map<String, dynamic>>> conversationsFuture;
+  late final String? _ownerId;
+  StreamSubscription<dynamic>? _authSubscription;
+  String? activeConversationId;
+  bool sending = false;
+  bool uploadingImage = false;
+  bool _accountChanged = false;
+  int _sessionGeneration = 0;
 
-  void send() {
-    final value = controller.text.trim();
-    if (value.isEmpty) return;
-    setState(() {
-      messages.add(value);
-      controller.clear();
+  bool _isCurrentAccount(int generation) =>
+      mounted &&
+      !_accountChanged &&
+      generation == _sessionGeneration &&
+      _ownerId != null &&
+      SupabaseAuthService.instance.currentUser?.id == _ownerId;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownerId = SupabaseAuthService.instance.currentUser?.id;
+    conversationsFuture =
+        SupabaseMessagingService.instance.listMyConversations();
+    _authSubscription =
+        SupabaseAuthService.instance.onAuthStateChange.listen((event) {
+      final nextId = event.session?.user.id;
+      if (nextId == _ownerId || _accountChanged) return;
+      _sessionGeneration++;
+      if (mounted) {
+        setState(() {
+          _accountChanged = true;
+          activeConversationId = null;
+        });
+      }
     });
   }
 
-  @override
-  Widget build(BuildContext context) => Column(children: [
-    const PageTitle('پیام‌ها', 'گفت‌وگوی آزمایشی روی همین دستگاه'),
-    Expanded(child: ListView(
-      children: messages.map((m) => PremiumCard(child: Text(m))).toList(),
-    )),
-    Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(children: [
-        Expanded(child: TextField(
-          controller: controller,
-          decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'),
-        )),
-        IconButton(onPressed: send,
-          icon: const Icon(Icons.send, color: gold)),
+  void _refreshConversations() {
+    if (_accountChanged || _ownerId == null ||
+        SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
+    setState(() {
+      conversationsFuture =
+          SupabaseMessagingService.instance.listMyConversations();
+    });
+  }
+
+  Future<void> _sendImage() async {
+    final conversationId = activeConversationId;
+    final generation = _sessionGeneration;
+    if (conversationId == null || sending || uploadingImage ||
+        !_isCurrentAccount(generation)) return;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 2048,
+        maxHeight: 2048,
+      );
+      if (picked == null || !_isCurrentAccount(generation)) return;
+      final name = picked.name.toLowerCase();
+      final mimeType = name.endsWith('.png')
+          ? 'image/png'
+          : name.endsWith('.webp')
+              ? 'image/webp'
+              : name.endsWith('.jpg') || name.endsWith('.jpeg')
+                  ? 'image/jpeg'
+                  : null;
+      if (mimeType == null) {
+        throw const FormatException('فقط تصاویر JPG، PNG و WebP پشتیبانی می‌شوند.');
+      }
+      setState(() => uploadingImage = true);
+      final path = await SupabaseMediaService.instance.uploadChatImage(
+        conversationId: conversationId,
+        bytes: await picked.readAsBytes(),
+        mimeType: mimeType,
+      );
+      if (!_isCurrentAccount(generation)) return;
+      await SupabaseMessagingService.instance.sendImageMessage(
+        conversationId: conversationId,
+        mediaPath: path,
+        expectedSenderId: _ownerId!,
+      );
+    } catch (error) {
+      if (_isCurrentAccount(generation)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ارسال تصویر ناموفق بود: ${error.toString().replaceFirst('Exception: ', '')}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => uploadingImage = false);
+    }
+  }
+
+  Future<void> _send() async {
+    final body = controller.text.trim();
+    final conversationId = activeConversationId;
+    final generation = _sessionGeneration;
+    if (body.isEmpty || conversationId == null || sending ||
+        !_isCurrentAccount(generation)) return;
+    setState(() => sending = true);
+    try {
+      await SupabaseMessagingService.instance.sendTextMessage(
+        conversationId: conversationId,
+        text: body,
+        expectedSenderId: _ownerId!,
+      );
+      if (_isCurrentAccount(generation)) controller.clear();
+    } catch (_) {
+      if (_isCurrentAccount(generation)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('ارسال پیام انجام نشد؛ اتصال و عضویت گفتگو را بررسی کنید.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  Future<void> _startConversation() async {
+    final usernameController = TextEditingController();
+    try {
+      final username = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: const Color(0xFF182235),
+          title: const Text('گفتگوی جدید'),
+          content: TextField(
+            controller: usernameController,
+            autofocus: true,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(
+              labelText: 'نام کاربری عمومی مخاطب',
+              prefixText: '@',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                usernameController.text.trim(),
+              ),
+              child: const Text('ادامه'),
+            ),
+          ],
+        ),
+      );
+      final generation = _sessionGeneration;
+      if (username == null || username.trim().isEmpty ||
+          !_isCurrentAccount(generation)) return;
+      final profile = await SupabaseMessagingService.instance
+          .findPublicProfileByUsername(
+            username,
+            expectedUserId: _ownerId!,
+          );
+      if (!_isCurrentAccount(generation)) return;
+      final conversationId = await SupabaseMessagingService.instance
+          .createDirectConversation(
+            profile['id'].toString(),
+            expectedCreatorId: _ownerId!,
+          );
+      if (!_isCurrentAccount(generation)) return;
+      setState(() {
+        activeConversationId = conversationId;
+        conversationsFuture =
+            SupabaseMessagingService.instance.listMyConversations();
+      });
+    } catch (error) {
+      if (_isCurrentAccount(_sessionGeneration)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      usernameController.dispose();
+    }
+  }
+
+  Widget _conversationList() => FutureBuilder<List<Map<String, dynamic>>>(
+    future: conversationsFuture,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (snapshot.hasError) {
+        return Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('برای مشاهده پیام‌ها وارد حساب شوید یا اتصال را بررسی کنید.'),
+            TextButton(onPressed: _refreshConversations,
+              child: const Text('تلاش دوباره')),
+          ]),
+        );
+      }
+      final items = snapshot.data ?? [];
+      if (items.isEmpty) {
+        return const Center(
+          child: Text(
+            'هنوز گفتگوی فعالی ندارید. پس از ایجاد گفتگوی خصوصی، آن را اینجا خواهید دید.',
+            textAlign: TextAlign.center,
+          ),
+        );
+      }
+      return RefreshIndicator(
+        onRefresh: () async => _refreshConversations(),
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+            final id = item['id']?.toString() ?? '';
+            final kind = item['kind']?.toString() ?? 'direct';
+            return PremiumCard(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0x33D4AF37),
+                  child: Icon(Icons.forum, color: gold),
+                ),
+                title: Text(kind == 'group' ? 'گفتگوی گروهی' : 'گفتگوی خصوصی'),
+                subtitle: Text(id.length > 8 ? id.substring(0, 8) : id),
+                trailing: const Icon(Icons.chevron_left, color: gold),
+                onTap: () => setState(() => activeConversationId = id),
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
+
+  Widget _messageView() {
+    final id = activeConversationId!;
+    return Column(children: [
+      Row(children: [
+        IconButton(
+          onPressed: () => setState(() => activeConversationId = null),
+          icon: const Icon(Icons.arrow_back, color: gold),
+        ),
+        const Expanded(
+          child: Text('گفتگوی گپینو',
+            style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+        ),
       ]),
+      Expanded(
+        child: StreamBuilder<List<Map<String, dynamic>>>(
+          stream: SupabaseMessagingService.instance.watchMessages(id),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Center(child: Text('دریافت پیام‌ها با خطا روبه‌رو شد.'));
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final rows = snapshot.data!;
+            if (rows.isEmpty) {
+              return const Center(child: Text('هنوز پیامی در این گفتگو نیست.'));
+            }
+            return ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                final mine = row['sender_id'] ==
+                    SupabaseAuthService.instance.currentUser?.id;
+                return Align(
+                  alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 5),
+                    padding: const EdgeInsets.all(12),
+                    constraints: const BoxConstraints(maxWidth: 300),
+                    decoration: BoxDecoration(
+                      color: mine ? const Color(0x443D8B65) : const Color(0x332D3B50),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: row['message_type'] == 'image' &&
+                            (row['media_path']?.toString().isNotEmpty ?? false)
+                        ? FutureBuilder<String>(
+                            future: SupabaseMediaService.instance.createChatImageUrl(
+                              row['media_path'].toString(),
+                              conversationId: id,
+                            ),
+                            builder: (context, imageSnapshot) {
+                              if (imageSnapshot.hasError) {
+                                return const Text('تصویر در دسترس نیست.');
+                              }
+                              if (!imageSnapshot.hasData) {
+                                return const SizedBox(
+                                  width: 180, height: 140,
+                                  child: Center(child: CircularProgressIndicator()),
+                                );
+                              }
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.network(
+                                  imageSnapshot.data!,
+                                  width: 220, height: 220, fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const Text('بارگذاری تصویر ناموفق بود.'),
+                                ),
+                              );
+                            },
+                          )
+                        : Text(row['body']?.toString() ?? ''),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              minLines: 1,
+              maxLines: 4,
+              decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'),
+              onSubmitted: (_) => _send(),
+            ),
+          ),
+          IconButton(
+            tooltip: 'ارسال تصویر',
+            onPressed: sending || uploadingImage ? null : _sendImage,
+            icon: uploadingImage
+                ? const SizedBox(width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.image_outlined, color: gold),
+          ),
+          IconButton(
+            onPressed: sending || uploadingImage ? null : _send,
+            icon: sending
+                ? const SizedBox(width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.send, color: gold),
+          ),
+        ]),
+      ),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_accountChanged || _ownerId == null ||
+        SupabaseAuthService.instance.currentUser?.id != _ownerId) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'حساب کاربری تغییر کرده است. برای جلوگیری از نمایش اطلاعات حساب قبلی، این صفحه را ببندید و دوباره وارد پیام‌ها شوید.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    return Column(children: [
+    const PageTitle('پیام‌ها', 'گفتگوهای متصل به حساب کاربری'),
+    if (activeConversationId == null)
+      Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: TextButton.icon(
+            onPressed: _startConversation,
+            icon: const Icon(Icons.add_comment, color: gold),
+            label: const Text('گفتگوی جدید'),
+          ),
+        ),
+      ),
+    Expanded(
+      child: activeConversationId == null
+          ? _conversationList()
+          : _messageView(),
     ),
   ]);
+  }
 
   @override
   void dispose() {
+    _sessionGeneration++;
+    _authSubscription?.cancel();
     controller.dispose();
     super.dispose();
   }
@@ -1262,17 +1746,116 @@ class GoldRewardsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('گلد و جوایز', 'موجودی، امتیازها و فعالیت‌های تشویقی گپینو'),
-    PremiumCard(child: ValueListenableBuilder<int>(
-      valueListenable: GameScore.coinBalance,
-      builder: (_, coins, __) => Row(children: [
-        const Icon(Icons.diamond, color: gold, size: 34),
-        const SizedBox(width: 14),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('موجودی گلد', style: TextStyle(color: Colors.white70)),
-          Text('$coins', style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w900)),
-        ])),
-      ]),
-    )),
+    PremiumCard(
+      child: FutureBuilder<int>(
+        future: SupabaseWalletService.instance.balance(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const ListTile(
+              leading: Icon(Icons.diamond, color: gold, size: 34),
+              title: Text('کیف پول گلد'),
+              subtitle: Text('برای مشاهده موجودی وارد حساب شوید یا اتصال را بررسی کنید.'),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const ListTile(
+              leading: Icon(Icons.diamond, color: gold, size: 34),
+              title: Text('دریافت موجودی کیف پول...'),
+              trailing: SizedBox(
+                width: 20, height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            );
+          }
+          return ListTile(
+            leading: const Icon(Icons.diamond, color: gold, size: 34),
+            title: const Text('موجودی واقعی گلد'),
+            subtitle: const Text('موجودی ثبت‌شده در سرور گپینو'),
+            trailing: Text(
+              snapshot.data.toString(),
+              style: const TextStyle(
+                color: gold, fontSize: 25, fontWeight: FontWeight.w900,
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+    PremiumCard(
+      child: ValueListenableBuilder<int>(
+        valueListenable: GameScore.coinBalance,
+        builder: (_, coins, __) => ListTile(
+          leading: const Icon(Icons.sports_esports, color: Colors.white70),
+          title: const Text('امتیاز محلی بازی‌ها'),
+          subtitle: const Text('این امتیاز روی دستگاه ذخیره می‌شود و پول یا موجودی قابل خرید نیست.'),
+          trailing: Text(
+            '$coins',
+            style: const TextStyle(color: Colors.white70, fontSize: 20),
+          ),
+        ),
+      ),
+    ),
+    PremiumCard(
+      child: FutureBuilder<Map<String, dynamic>?>(
+        future: SupabaseWalletService.instance.myGoldSubscription(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const ListTile(
+              leading: Icon(Icons.workspace_premium, color: gold),
+              title: Text('اشتراک طلایی'),
+              subtitle: Text('وضعیت اشتراک در دسترس نیست.'),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const ListTile(
+              leading: Icon(Icons.workspace_premium, color: gold),
+              title: Text('اشتراک طلایی'),
+              subtitle: Text('در حال دریافت وضعیت...'),
+            );
+          }
+          final subscription = snapshot.data;
+          if (subscription == null) {
+            return const ListTile(
+              leading: Icon(Icons.workspace_premium, color: gold),
+              title: Text('اشتراک طلایی'),
+              subtitle: Text('اشتراک فعالی برای این حساب ثبت نشده است.'),
+            );
+          }
+          return ListTile(
+            leading: const Icon(Icons.workspace_premium, color: gold),
+            title: Text('اشتراک ${subscription['plan_key'] ?? 'طلایی'}'),
+            subtitle: Text('وضعیت: ${subscription['status'] ?? 'نامشخص'}'),
+            trailing: subscription['is_lifetime'] == true
+                ? const Text('مادام‌العمر', style: TextStyle(color: gold))
+                : null,
+          );
+        },
+      ),
+    ),
+    PremiumCard(
+      child: ListTile(
+        leading: const Icon(Icons.receipt_long, color: gold),
+        title: const Text('تاریخچه تراکنش‌ها'),
+        subtitle: const Text('گردش رسمی گلد ثبت‌شده در سرور'),
+        trailing: const Icon(Icons.chevron_left, color: gold),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: GoldTransactionsPage())),
+        ))),
+      ),
+    ),
+    PremiumCard(
+      child: ListTile(
+        leading: const Icon(Icons.storefront, color: gold, size: 30),
+        title: const Text('فروشگاه گپینو'),
+        subtitle: const Text('اقلام دیجیتال و خرید با موجودی سرور'),
+        trailing: const Icon(Icons.chevron_left, color: gold),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: GoldStorePage())),
+        ))),
+      ),
+    ),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('کسب امتیاز و جایزه', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
@@ -1287,6 +1870,563 @@ class GoldRewardsPage extends StatelessWidget {
         label: const Text('ورود به مسابقه‌های دانستنی'),
       )),
     ])),
+  ]);
+}
+
+class GoldTransactionsPage extends StatefulWidget {
+  const GoldTransactionsPage({super.key});
+
+  @override
+  State<GoldTransactionsPage> createState() => _GoldTransactionsPageState();
+}
+
+class _GoldTransactionsPageState extends State<GoldTransactionsPage> {
+  late Future<List<Map<String, dynamic>>> future;
+
+  @override
+  void initState() {
+    super.initState();
+    future = SupabaseWalletService.instance.transactions();
+  }
+
+  void _reload() {
+    setState(() => future = SupabaseWalletService.instance.transactions());
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('تراکنش‌های گلد', 'سوابق ثبت‌شده در کیف پول سرور'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(onPressed: _reload,
+                child: const Text('دریافت تراکنش‌ها ناموفق بود؛ تلاش دوباره')),
+            );
+          }
+          final rows = snapshot.data ?? [];
+          if (rows.isEmpty) {
+            return const Center(child: Text('تراکنشی برای نمایش وجود ندارد.'));
+          }
+          return RefreshIndicator(
+            onRefresh: () async => _reload(),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                final amount = (row['amount'] as num?)?.toInt() ?? 0;
+                final positive = amount >= 0;
+                return PremiumCard(
+                  child: ListTile(
+                    leading: Icon(
+                      positive ? Icons.add_circle_outline : Icons.remove_circle_outline,
+                      color: positive ? Colors.greenAccent : Colors.orangeAccent,
+                    ),
+                    title: Text(row['description']?.toString().isNotEmpty == true
+                        ? row['description'].toString()
+                        : row['transaction_type']?.toString() ?? 'تراکنش'),
+                    subtitle: Text(row['created_at']?.toString() ?? ''),
+                    trailing: Text(
+                      '${positive ? '+' : ''}$amount',
+                      style: TextStyle(
+                        color: positive ? Colors.greenAccent : Colors.orangeAccent,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  ]);
+}
+
+class GoldStorePage extends StatefulWidget {
+  const GoldStorePage({super.key});
+
+  @override
+  State<GoldStorePage> createState() => _GoldStorePageState();
+}
+
+class _GoldStorePageState extends State<GoldStorePage> {
+  late Future<List<Map<String, dynamic>>> itemsFuture;
+  bool purchasing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    itemsFuture = SupabaseWalletService.instance.activeStoreItems();
+  }
+
+  Future<void> _reload() async {
+    if (!mounted) return;
+    final next = SupabaseWalletService.instance.activeStoreItems();
+    setState(() => itemsFuture = next);
+    // Let FutureBuilder render any load error; a refresh gesture should still
+    // finish cleanly and must not turn a successful purchase into a false error.
+    try {
+      await next;
+    } catch (_) {}
+  }
+
+  Future<void> _purchase(Map<String, dynamic> item) async {
+    final id = item['id']?.toString() ?? '';
+    if (id.isEmpty || purchasing) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF182235),
+        title: const Text('تأیید خرید'),
+        content: Text(
+          'آیا می‌خواهید «${item['title']}» را با ${item['price_gold']} گلد خریداری کنید؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأیید خرید'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => purchasing = true);
+    try {
+      await SupabaseWalletService.instance.purchaseStoreItem(id);
+      await _reload();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('درخواست خرید با موفقیت ثبت شد.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('خرید انجام نشد؛ موجودی و وضعیت کالا را بررسی کنید.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => purchasing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('فروشگاه گپینو', 'خرید اقلام دیجیتال با کیف پول سرور'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: itemsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(onPressed: _reload,
+                child: const Text('فروشگاه بارگذاری نشد؛ تلاش دوباره')),
+            );
+          }
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) {
+            return const Center(child: Text('در حال حاضر کالای فعالی در فروشگاه نیست.'));
+          }
+          return RefreshIndicator(
+            onRefresh: () async => _reload(),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return PremiumCard(
+                  child: ListTile(
+                    leading: const Icon(Icons.card_giftcard, color: gold, size: 30),
+                    title: Text(item['title']?.toString() ?? 'کالای گپینو'),
+                    subtitle: Text(
+                      '${item['description']?.toString() ?? ''}\n${item['price_gold']} گلد',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: IconButton(
+                      tooltip: 'خرید کالا',
+                      onPressed: purchasing ? null : () => _purchase(item),
+                      icon: const Icon(Icons.shopping_cart_checkout, color: gold),
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  ]);
+}
+
+class ProfileEditPage extends StatefulWidget {
+  const ProfileEditPage({super.key});
+
+  @override
+  State<ProfileEditPage> createState() => _ProfileEditPageState();
+}
+
+class _ProfileEditPageState extends State<ProfileEditPage> {
+  final displayName = TextEditingController();
+  final username = TextEditingController();
+  final bio = TextEditingController();
+  late Future<Map<String, dynamic>> profileFuture;
+  bool loaded = false;
+  bool saving = false;
+  bool uploadingAvatar = false;
+  String? avatarUrl;
+  late final String? _ownerId;
+  bool discoverableByUsername = false;
+  String visibility = 'public';
+
+  @override
+  void initState() {
+    super.initState();
+    _ownerId = SupabaseAuthService.instance.currentUser?.id;
+    profileFuture = SupabaseAccountService.instance.myProfile();
+    _loadAvatarPreview();
+  }
+
+  bool _isCurrentProfileAccount() =>
+      mounted &&
+      _ownerId != null &&
+      SupabaseAuthService.instance.currentUser?.id == _ownerId;
+
+  Future<void> _loadAvatarPreview() async {
+    try {
+      final profile = await profileFuture;
+      if (!_isCurrentProfileAccount()) return;
+      final path = profile['avatar_path']?.toString() ?? '';
+      if (path.isEmpty) return;
+      final url = await SupabaseMediaService.instance.createAvatarImageUrl(path);
+      if (_isCurrentProfileAccount()) setState(() => avatarUrl = url);
+    } catch (_) {
+      // A missing avatar or denied Storage policy is shown as the fallback icon.
+    }
+  }
+
+  Future<void> _pickAvatar() async {
+    if (saving || uploadingAvatar || !_isCurrentProfileAccount()) return;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 2048,
+        maxHeight: 2048,
+      );
+      if (picked == null || !_isCurrentProfileAccount()) return;
+      final name = picked.name.toLowerCase();
+      final mimeType = name.endsWith('.png')
+          ? 'image/png'
+          : name.endsWith('.webp')
+              ? 'image/webp'
+              : name.endsWith('.jpg') || name.endsWith('.jpeg')
+                  ? 'image/jpeg'
+                  : null;
+      if (mimeType == null) {
+        throw const FormatException('فقط تصاویر JPG، PNG و WebP پشتیبانی می‌شوند.');
+      }
+      setState(() => uploadingAvatar = true);
+      final path = await SupabaseAccountService.instance.updateAvatar(
+        bytes: await picked.readAsBytes(),
+        mimeType: mimeType,
+      );
+      if (!_isCurrentProfileAccount()) return;
+      final url = await SupabaseMediaService.instance.createAvatarImageUrl(path);
+      if (_isCurrentProfileAccount()) {
+        setState(() {
+          avatarUrl = url;
+          profileFuture = SupabaseAccountService.instance.myProfile();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تصویر پروفایل به‌روزرسانی شد.')),
+        );
+      }
+    } catch (error) {
+      if (_isCurrentProfileAccount()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تغییر تصویر انجام نشد: ${error.toString().replaceFirst('Exception: ', '')}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => uploadingAvatar = false);
+    }
+  }
+
+  Future<void> _save() async {
+    if (saving || !_isCurrentProfileAccount()) return;
+    setState(() => saving = true);
+    try {
+      await SupabaseAccountService.instance.updateMyProfile(
+        displayName: displayName.text,
+        username: username.text,
+        bio: bio.text,
+        discoverableByUsername: discoverableByUsername,
+        visibility: visibility,
+      );
+      if (_isCurrentProfileAccount()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('پروفایل ذخیره شد.')),
+        );
+      }
+    } catch (error) {
+      if (_isCurrentProfileAccount()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('ویرایش پروفایل', 'اطلاعات نمایشی حساب کاربری'),
+    Expanded(
+      child: FutureBuilder<Map<String, dynamic>>(
+        future: profileFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return const Center(child: Text('دریافت پروفایل ناموفق بود.'));
+          }
+          final data = snapshot.data!;
+          if (!loaded) {
+            displayName.text = data['display_name']?.toString() ?? '';
+            username.text = data['username']?.toString() ?? '';
+            bio.text = data['bio']?.toString() ?? '';
+            discoverableByUsername = data['discoverable_by_username'] == true;
+            visibility = data['visibility']?.toString() == 'private' ? 'private' : 'public';
+            loaded = true;
+          }
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            PremiumCard(child: Column(children: [
+              CircleAvatar(
+                radius: 48,
+                backgroundColor: const Color(0x33D4AF37),
+                backgroundImage: avatarUrl == null ? null : NetworkImage(avatarUrl!),
+                child: avatarUrl == null
+                    ? const Icon(Icons.person, color: gold, size: 48)
+                    : null,
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: saving || uploadingAvatar ? null : _pickAvatar,
+                icon: uploadingAvatar
+                    ? const SizedBox(width: 16, height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.add_a_photo),
+                label: Text(uploadingAvatar ? 'در حال بارگذاری تصویر...' : 'انتخاب یا تغییر تصویر پروفایل'),
+              ),
+              const Text('حداکثر ۵ مگابایت؛ JPG، PNG یا WebP',
+                style: TextStyle(color: Colors.white54, fontSize: 11)),
+            ])),
+            PremiumCard(child: Column(children: [
+              TextField(
+                controller: displayName,
+                enabled: !saving && !uploadingAvatar,
+                maxLength: 80,
+                decoration: const InputDecoration(labelText: 'نام نمایشی'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: username,
+                enabled: !saving && !uploadingAvatar,
+                maxLength: 24,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'نام کاربری عمومی',
+                  prefixText: '@',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: bio,
+                enabled: !saving && !uploadingAvatar,
+                maxLength: 500,
+                minLines: 3,
+                maxLines: 5,
+                decoration: const InputDecoration(labelText: 'درباره من'),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: visibility,
+                decoration: const InputDecoration(labelText: 'نمایش پروفایل'),
+                items: const [
+                  DropdownMenuItem(value: 'public', child: Text('عمومی')),
+                  DropdownMenuItem(value: 'private', child: Text('خصوصی')),
+                ],
+                onChanged: saving || uploadingAvatar ? null : (value) {
+                  if (value != null) setState(() => visibility = value);
+                },
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: discoverableByUsername,
+                onChanged: saving || uploadingAvatar || visibility == 'private' ? null : (value) {
+                  setState(() => discoverableByUsername = value ?? false);
+                },
+                title: const Text('قابل جستجو با نام کاربری'),
+                subtitle: const Text('فقط در حالت پروفایل عمومی فعال است؛ دیگران می‌توانند با نام کاربری شما گفتگوی جدید شروع کنند.'),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: saving || uploadingAvatar ? null : _save,
+                  child: saving
+                      ? const CircularProgressIndicator(strokeWidth: 2)
+                      : const Text('ذخیره تغییرات'),
+                ),
+              ),
+            ])),
+          ]);
+        },
+      ),
+    ),
+  ]);
+
+  @override
+  void dispose() {
+    displayName.dispose();
+    username.dispose();
+    bio.dispose();
+    super.dispose();
+  }
+}
+
+class NotificationsPage extends StatefulWidget {
+  const NotificationsPage({super.key});
+
+  @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  late Future<List<Map<String, dynamic>>> future;
+  final Set<String> _markingRead = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    future = SupabaseAccountService.instance.notifications();
+  }
+
+  Future<void> _reload() async {
+    if (!mounted) return;
+    final next = SupabaseAccountService.instance.notifications();
+    setState(() => future = next);
+    try {
+      await next;
+    } catch (_) {
+      // FutureBuilder owns the visible load-error state.
+    }
+  }
+
+  Future<void> _markRead(String notificationId) async {
+    if (notificationId.isEmpty || _markingRead.contains(notificationId)) return;
+    setState(() => _markingRead.add(notificationId));
+    try {
+      await SupabaseAccountService.instance.markNotificationRead(notificationId);
+      if (mounted) await _reload();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('علامت‌گذاری اعلان انجام نشد؛ دوباره تلاش کنید.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _markingRead.remove(notificationId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('اعلان‌ها', 'رویدادها و پیام‌های حساب کاربری'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: _reload,
+                child: const Text('دریافت اعلان‌ها ناموفق بود؛ تلاش دوباره'),
+              ),
+            );
+          }
+          final rows = snapshot.data ?? [];
+          if (rows.isEmpty) {
+            return RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  SizedBox(height: 120),
+                  Center(child: Text('اعلان تازه‌ای ندارید.')),
+                ],
+              ),
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                final read = row['read_at'] != null;
+                final notificationId = row['id']?.toString() ?? '';
+                final marking = _markingRead.contains(notificationId);
+                return PremiumCard(
+                  child: ListTile(
+                    leading: Icon(
+                      read ? Icons.notifications_none : Icons.notifications_active,
+                      color: read ? Colors.white54 : gold,
+                    ),
+                    title: Text(row['title']?.toString() ?? 'اعلان گپینو'),
+                    subtitle: Text(row['body']?.toString() ?? ''),
+                    trailing: marking
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : read
+                            ? null
+                            : const Icon(Icons.circle, size: 9, color: gold),
+                    onTap: read || marking || notificationId.isEmpty
+                        ? null
+                        : () => _markRead(notificationId),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
   ]);
 }
 
@@ -1449,6 +2589,26 @@ class ProfilePage extends StatelessWidget {
     PremiumCard(child: Column(children: [
       ListTile(
         contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.manage_accounts, color: gold),
+        title: const Text('ویرایش پروفایل'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: ProfileEditPage())),
+        ))),
+      ),
+      const Divider(color: Colors.white12),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.notifications_active, color: gold),
+        title: const Text('اعلان‌ها'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: NotificationsPage())),
+        ))),
+      ),
+      const Divider(color: Colors.white12),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.campaign, color: gold),
         title: const Text('مرکز تبلیغات'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: AdCenterPage()))))),
@@ -1536,6 +2696,269 @@ class ProfilePage extends StatelessWidget {
       const Text('PLAY • LEARN • GROW',
         style: TextStyle(letterSpacing: 2, color: gold, fontWeight: FontWeight.bold)),
     ])),
+    PremiumCard(
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.logout, color: Colors.redAccent),
+        title: const Text(
+          'خروج امن از حساب',
+          style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold),
+        ),
+        onTap: () async {
+          try {
+            await SupabaseAuthService.instance.signOut();
+          } catch (_) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('خروج از حساب انجام نشد. دوباره تلاش کنید.')),
+              );
+            }
+          }
+        },
+      ),
+    ),
     const SizedBox(height: 20),
   ]);
+}
+
+
+/// Keeps the application behind Supabase Auth in configured release builds.
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!SupabaseBootstrap.isConfigured) {
+      return const _SupabaseSetupRequiredPage();
+    }
+
+    return StreamBuilder(
+      stream: SupabaseAuthService.instance.onAuthStateChange,
+      builder: (context, snapshot) {
+        final userId = snapshot.data?.session?.user.id ??
+            SupabaseAuthService.instance.currentSession?.user.id;
+        if (userId != null) {
+          return HomePage(key: ValueKey<String>(userId), userId: userId);
+        }
+        GameScore.clearAccount();
+        return const PhoneSignInPage();
+      },
+    );
+  }
+}
+
+class _SupabaseSetupRequiredPage extends StatelessWidget {
+  const _SupabaseSetupRequiredPage();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: bg,
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: PremiumCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(Icons.lock_outline, color: gold, size: 48),
+                SizedBox(height: 14),
+                Text(
+                  'پیکربندی اتصال امن گپینو کامل نیست',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: gold,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'نسخه انتشار باید با نشانی پروژه و کلید عمومی Supabase '
+                  'در زمان ساخت پیکربندی شود.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, height: 1.6),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class PhoneSignInPage extends StatefulWidget {
+  const PhoneSignInPage({super.key});
+
+  @override
+  State<PhoneSignInPage> createState() => _PhoneSignInPageState();
+}
+
+class _PhoneSignInPageState extends State<PhoneSignInPage> {
+  final phoneController = TextEditingController();
+  final codeController = TextEditingController();
+  bool codeSent = false;
+  bool busy = false;
+  String? errorMessage;
+
+  Future<void> _requestCode() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      busy = true;
+      errorMessage = null;
+    });
+    try {
+      await SupabaseAuthService.instance.requestPhoneOtp(
+        phoneController.text,
+      );
+      if (!mounted) return;
+      setState(() => codeSent = true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage =
+            'ارسال کد انجام نشد. شماره و تنظیمات پیامک حساب را بررسی کنید.';
+      });
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _verifyCode() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      busy = true;
+      errorMessage = null;
+    });
+    try {
+      await SupabaseAuthService.instance.verifyPhoneOtp(
+        phone: phoneController.text,
+        token: codeController.text,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage = 'کد معتبر نیست یا منقضی شده است. دوباره بررسی کنید.';
+      });
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: bg,
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'GAPINO',
+                style: TextStyle(
+                  color: gold,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 4,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'ورود امن به حساب کاربری',
+                style: TextStyle(color: Colors.white70, fontSize: 16),
+              ),
+              const SizedBox(height: 22),
+              PremiumCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: phoneController,
+                      enabled: !codeSent && !busy,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      decoration: const InputDecoration(
+                        labelText: 'شماره تلفن با کد کشور',
+                        hintText: '09123456789 یا +989123456789',
+                        prefixIcon: Icon(Icons.phone_android),
+                      ),
+                    ),
+                    if (codeSent) ...[
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: codeController,
+                        enabled: !busy,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.center,
+                        decoration: const InputDecoration(
+                          labelText: 'کد شش‌رقمی پیامک‌شده',
+                          prefixIcon: Icon(Icons.password),
+                        ),
+                      ),
+                    ],
+                    if (errorMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.redAccent),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: busy
+                          ? null
+                          : codeSent
+                              ? _verifyCode
+                              : _requestCode,
+                      child: busy
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(codeSent ? 'تأیید و ورود' : 'دریافت کد ورود'),
+                    ),
+                    if (codeSent)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () {
+                                setState(() {
+                                  codeSent = false;
+                                  codeController.clear();
+                                  errorMessage = null;
+                                });
+                              },
+                        child: const Text('اصلاح شماره تلفن'),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'کد ورود فقط از طریق سرویس پیامک تأییدشده ارسال می‌شود.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white54, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  void dispose() {
+    phoneController.dispose();
+    codeController.dispose();
+    super.dispose();
+  }
 }

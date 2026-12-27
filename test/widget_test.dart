@@ -1,29 +1,22 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gapino/main.dart';
 
 void main() {
-  testWidgets('Gapino app loads its six main navigation sections', (WidgetTester tester) async {
-    await tester.pumpWidget(const GapinoApp());
-    await tester.pumpAndSettle();
+  testWidgets(
+    'Gapino requires Supabase configuration before showing account features',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const GapinoApp());
+      await tester.pumpAndSettle();
 
-    final navigation = find.byType(NavigationBar);
-    expect(find.byType(GapinoApp), findsOneWidget);
-    expect(navigation, findsOneWidget);
-
-    for (final label in const [
-      'خانه',
-      'بازی‌ها',
-      'گلد و جوایز',
-      'پروفایل',
-      'تنظیمات',
-      'تم‌ها',
-    ]) {
+      expect(find.byType(GapinoApp), findsOneWidget);
       expect(
-        find.descendant(of: navigation, matching: find.text(label)),
+        find.text('پیکربندی اتصال امن گپینو کامل نیست'),
         findsOneWidget,
-        reason: 'Expected the navigation bar to contain "$label".',
       );
-    }
-  });
+      expect(
+        find.text('نسخه انتشار باید با نشانی پروژه و کلید عمومی Supabase در زمان ساخت پیکربندی شود.'),
+        findsOneWidget,
+      );
+    },
+  );
 }

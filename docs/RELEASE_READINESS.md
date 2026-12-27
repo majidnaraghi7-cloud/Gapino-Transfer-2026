@@ -1,0 +1,273 @@
+# Gapino Release Readiness
+
+**Target:** Android production release  
+**Status:** BLOCKED — not release-ready  
+**Assessment date:** 2026-12-27  
+**Branch:** `release-readiness/2026-12`
+
+This document records verified release gates. It is intentionally conservative: a feature is not marked complete merely because a database table or an unfinished UI exists.
+
+## Release blockers
+
+## Changes started on the release branch
+
+- Added the stable Supabase Flutter v2 client dependency (minimum Dart SDK raised to 3.4, compatible with the existing project baseline).
+- App startup now initializes Supabase when `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are supplied as build-time defines; the app can still open without them, but Supabase-backed features remain unavailable.
+- Added a Supabase phone OTP service using the official Auth SDK. OTP delivery depends on a real SMS provider configured in Supabase Auth.
+- These changes are foundation work only: the existing screens and `ApiService` still use the legacy API and have not yet been migrated to Supabase. No database mutation, build, test, or deployment was performed.
+- Added an initial Supabase messaging repository for listing the signed-in user's conversations, loading messages, listening to message changes, and sending text messages. It relies on the existing membership RLS checks and never accepts a sender UUID from the UI. The existing MessagesPage is still local-only until the UI is migrated and the flow is exercised against an authenticated test account.
+
+
+### CRITICAL — live database exposure finding
+- [ ] The Supabase table inventory reports `private.gold_plan_price_history` with RLS disabled. The Supabase advisor classifies this as critical and warns that anon/authenticated client roles may access its rows. Do not assume the private schema name alone makes this safe.
+- [ ] Before enabling RLS, define the intended access model. Current schema shows a `changed_by` foreign key to `auth.users`; price history should normally be readable only through a trusted owner/admin path and never writable directly by clients.
+- [ ] Review grants and all RPC/function paths, then enable RLS and add the narrowly scoped policy or revoke direct client grants as appropriate. The suggested statement alone is not a complete fix because enabling RLS without a policy can block legitimate access.
+
+
+### P0 — Architecture and data integrity
+- [ ] Select one production identity and data authority. Current Flutter client calls a legacy PHP REST API; the live Supabase project has a different schema and identity model.
+- [ ] Replace or formally retire the legacy PHP database contract. Its `users`, `otp_codes`, `rooms`, legacy message columns, and `subscriptions` contract do not match the live Supabase schema.
+- [ ] Define a single authentication contract. Do not send the legacy HS256 token to Supabase/PostgREST as if it were a Supabase Auth access token.
+- [ ] Migrate user identity and message history with explicit mapping, reconciliation, rollback, and duplicate handling before switching production traffic.
+- [ ] Keep the service-role/secret key exclusively on trusted server infrastructure.
+- [ ] Review the active `owner-bind` Edge Function: it forwards the caller's bearer token to the owner-binding RPC, has JWT verification enabled, and currently allows wildcard CORS. Confirm the trusted mobile/web origin policy and verify end-to-end identity binding before release.
+
+### P0 — Authentication and account security
+- [ ] Enable Supabase leaked-password protection and configure password policy.
+- [ ] Implement verified phone/email enrollment using a supported provider; do not return OTPs to production clients.
+- [ ] Apply rate limits by phone, IP, and abuse signals; make OTP consumption atomic and single-use.
+- [ ] Implement session refresh/revocation, logout invalidation, device/session management, and blocked-account enforcement.
+- [ ] Store mobile credentials in platform-backed secure storage; remove long-lived bearer tokens from ordinary preferences.
+- [ ] Complete account deletion, recovery, and privacy/export flows.
+
+### P0 — Authorization and ownership
+- [ ] Protect the canonical founder identity from reassignment at database level.
+- [ ] Audit every public RPC wrapper and its private implementation for grants, role checks, fixed search_path, input validation, and safe error handling.
+- [ ] Verify that moderator/admin privileges come only from trusted app metadata or server-side role records, never user-editable metadata.
+- [ ] Review all exposed tables, views, functions, and default privileges. RLS without a policy is not a substitute for a documented access model.
+- [ ] Add automated authorization tests for cross-user reads/writes, blocked users, conversation membership, group membership, and moderator actions.
+
+### P0 — Core social features
+- [ ] Replace the local-only MessagesPage with the production messaging repository.
+- [ ] Connect sign-in, profile, follow/block, conversations, groups, channels, posts, comments, notifications, and reports to the same identity authority.
+- [ ] Verify membership-based read/write rules and Realtime authorization for each conversation.
+- [ ] Make offline queue durable, bounded, encrypted where appropriate, attachment-aware, and idempotent; handle retry/backoff and permanent failures.
+- [ ] Add pagination, cursor-based synchronization, delivery state, message edit/delete rules, and abuse controls.
+
+### P0 — Payments, wallet, Gold, and store
+- [ ] Keep all balances and entitlements server-authoritative; local game coins must never be treated as purchased currency.
+- [ ] Complete provider checkout, signed webhook verification, amount/currency validation, replay protection, and idempotent fulfillment.
+- [ ] Add reconciliation for pending/failed/refunded/disputed orders.
+- [ ] Verify atomicity and concurrency behavior for wallet transfers, reward claims, store purchases, discount redemptions, and subscription grants.
+- [ ] Add immutable financial ledger constraints and admin audit records.
+- [ ] Do not enable purchase UI until a real provider and end-to-end verification are operational.
+
+### P0 — Storage and moderation
+- [ ] Verify upload, download, replacement/upsert, and delete policies for each private bucket.
+- [ ] Enforce object path ownership and conversation/group membership on every operation.
+- [ ] Use short-lived signed URLs where appropriate; validate MIME type, size, and content server-side.
+- [ ] Complete report review, moderation audit, appeal, retention, and escalation workflows.
+- [ ] Add abuse prevention for spam, impersonation, harassment, and malicious uploads.
+
+### P1 — Android release engineering
+- [ ] Confirm Android platform project files and Gradle configuration are present and reproducible.
+- [ ] Pin Flutter/Dart and Android build toolchain versions; commit dependency lockfiles.
+- [ ] Verify every declared asset exists at the exact path and generate launcher icons from the approved source.
+- [ ] Set production application ID, version/build number, signing configuration, minimum/target SDK, permissions, network security policy, and release obfuscation/symbol handling.
+- [ ] Keep signing keys and service credentials in protected CI secrets, never in Git.
+- [ ] Add CI stages for formatting, static analysis, unit/widget tests, dependency audit, Android release build, and artifact provenance.
+- [ ] Add crash reporting, privacy-safe telemetry, health monitoring, alerting, and rollback procedure.
+- [ ] Prepare store listing, privacy policy, terms, data safety declarations, support contact, age/content rating, and regional compliance review.
+
+### P1 — Performance and reliability
+- [ ] Add indexes only after query-plan and representative workload review; do not remove currently unused indexes solely from advisor output.
+- [ ] Establish pagination limits, payload limits, request timeouts, bounded retries, and connection pooling.
+- [ ] Measure cold start, memory, frame stability, battery/network use, API latency, and database query latency on representative Android devices.
+- [ ] Validate backup retention, point-in-time recovery availability, restore procedure, and migration rollback.
+- [ ] Add load, soak, failure-injection, and concurrent financial-operation tests before public launch.
+
+## Verified implementation facts
+
+- Flutter currently uses `ApiService` with a configurable legacy HTTP base URL and stores its token/user using `SharedPreferences`.
+- The Flutter messaging screen currently displays local in-memory messages; it is not connected to the API.
+- The Flutter client exposes a local coin balance and stage unlocks through `SharedPreferences`; this is not a production wallet.
+- The PHP API depends on legacy tables such as `users` and `otp_codes`, and its schema file defines a legacy data model.
+- The live Supabase project has a different public schema and uses Supabase Auth identity/RLS. These two models have not been shown to interoperate.
+- The live project has 26 recorded migrations at the time of assessment.
+- Supabase security advisors report leaked-password protection disabled and four RLS-enabled tables without policies (`private.app_owner`, `public.discount_campaigns`, `public.discount_codes`, `public.discount_redemptions`). Direct grants and privileged RPC access must be reviewed together.
+- Supabase performance advisors report 53 unused indexes. No index removal is authorized by this report.
+- Four Storage buckets are private; policy coverage must be verified for all CRUD/upsert paths.
+- The Android Gradle/manifest files and dependency lockfile were not found at the checked repository paths during this assessment. Repository structure must be inspected before assuming a reproducible Android release build exists.
+
+## Required release sequence
+
+1. Approve the target architecture and canonical identity source.
+2. Build and review the migration plan on an isolated development database.
+3. Implement authentication, authorization, and data migration.
+4. Integrate Flutter screens with the production repositories and remove mock/local-only purchase and messaging behavior.
+5. Complete storage, moderation, payment, and notification integrations.
+6. Add CI, tests, observability, backup/restore, and release signing.
+7. Execute security, functional, performance, recovery, and device-compatibility gates.
+8. Release to a closed testing track; expand rollout only after telemetry and support readiness are acceptable.
+
+## Safety rules for release work
+
+- Never commit credentials, OTPs, JWTs, service-role keys, signing keys, or production user data.
+- Never run schema mutations against production as part of exploratory work.
+- Never claim a build, test, migration, or payment integration passed without an actual recorded result.
+- Treat any unverified feature as incomplete and keep purchase/production claims disabled until end-to-end verification.
+
+
+## Seven-track implementation update
+
+### 1. Founder identity and ownership
+- Existing private owner binding remains unchanged; the owner identity must continue to be validated by Supabase Auth and server-side owner checks.
+- Added a branch-only migration trigger that prevents changes to the canonical owner UUID and owner name. It is NOT applied to production.
+- No owner UUID, email, or account identifier is exposed in this report.
+- Phone OTP alone is not treated as proof of founder ownership; the existing verified-email owner-binding rule remains authoritative.
+
+### 2. Authentication and account security
+- Added Supabase phone OTP sign-in, an authenticated app gate, and sign-out. Iranian local/international phone formats and Persian/Arabic digits in OTP codes are normalized.
+- Newly verified accounts provision their own `profiles` row under the existing self-insert RLS policy.
+- Removed the unused Flutter `ApiService` that persisted legacy PHP JWTs in SharedPreferences; a repository-wide check of the Flutter source files found no remaining imports or references. The standalone PHP backend and its legacy schema still require retirement or a deliberate migration plan. Secure Supabase session-storage review remains open.
+
+### 3. Database permissions and security
+- Added a release-branch migration to enable RLS on `private.gold_plan_price_history`.
+- Read-only inspection confirmed the table is owned by postgres, has no direct anon/authenticated grants, and is written by the postgres-owned SECURITY DEFINER owner-guarded price-change routine.
+- The migration is committed but NOT applied to the live database. No production SQL was executed.
+
+### 4. Messaging and social features
+- Replaced the local-only MessagesPage with Supabase conversation listing, realtime message display, and authenticated text sending.
+- Added username-based public profile lookup and a new-chat dialog; direct-conversation creation checks profile visibility and two-way blocks before inserting members.
+- The existing offline outbox and legacy room messaging are not yet migrated to Supabase; attachment UI and push notifications remain outstanding.
+
+### 5. Wallet, Gold subscription, and store
+- Added server-authoritative wallet balance and transaction history reads, reward claim, coin transfer, store catalog, store purchase, coin package, and Gold subscription access methods.
+- The Gold screen now displays server wallet balance separately from device-local game points.
+- Real payment checkout and signed provider webhook verification remain unavailable; coin packages are catalog data only and cannot be purchased through an unverified flow.
+
+### 6. Media, profiles, notifications, and moderation
+- Added private avatar and chat-image upload helpers using user-owned storage paths and current bucket limits.
+- Added profile provisioning, profile read/update/avatar, report submission, notification listing, and notification read operations.
+- Profile editor now lets users set public/private visibility and opt into public username discovery.
+- Added profile editor and notifications screens. Upload and moderation flows have not been exercised against test accounts.
+
+### 7. Reliability and release readiness
+- Changed the APK workflow to manual dispatch only so code updates do not automatically start analysis, tests, or APK generation without explicit authorization.
+- GitHub Actions had already started PR build/test runs before this workflow change. The latest run reached Flutter analysis successfully, failed at the existing widget test, and skipped APK generation; the widget test was updated to reflect the new unauthenticated startup gate. These runs were triggered automatically by the pre-existing PR workflow, not manually. No further automatic runs are enabled on this branch.
+- Android platform files and `pubspec.lock` are not present in the repository baseline; the existing workflow generates Android files dynamically. Reproducible release signing, CI verification, backup/restore, and production load tests remain open.
+
+
+- Store UI is now connected to the active item catalog and purchase RPC with explicit confirmation; real-money checkout remains disabled.
+
+- Founder identity immutability migration: `backend/database/migrations/202612270002_protect_owner_identity.sql` (branch-only, not applied).
+
+
+## Current branch correction — 2026-12-27 follow-up
+
+This addendum supersedes earlier implementation-status bullets above where they conflict with the current PR9 source.
+
+- PR9 now has an active Supabase Auth gate and Supabase-backed messaging, wallet, profile, notification, report, and media service code. This does **not** mean those flows are production-verified; test-account validation remains blocked by the explicit no-test/no-build authorization gate.
+- The standalone PHP REST API under `backend/` remains a separate legacy trust and schema domain. Its `backend/database/schema.sql` is **not** the complete schema for the active Supabase Flutter services. See `docs/PR9_SUPABASE_SCHEMA_CONTRACT_GAP.md`.
+- Account-switch protections now cover local GameScore isolation, MessagesPage, messaging service reads/writes, profile/account service methods, wallet service methods, media service methods, OTP profile provisioning, and nested route presentation. These are client-side defense-in-depth; server-side RLS and authorization remain authoritative.
+- The secure Supabase session-storage adapter is not implemented. The branch still has no Android platform files and no `pubspec.lock`; exact dependency resolution, session-key migration, Android Keystore and backup behavior must be reconciled before changing session persistence. See `docs/PR9_SECURE_SESSION_STORAGE_COMPATIBILITY_GATE.md`.
+- Offline message delivery/retry is not implemented. The Supabase idempotency constraint and same-payload replay behavior have not been verified from the complete Supabase migration SQL. Do not infer this from the legacy PHP schema.
+- The ZIP extraction workflow is now read-only and artifact-only; it no longer pushes extracted contents to `main`. See `docs/PR9_GITHUB_WORKFLOW_SAFETY.md`.
+- The Supabase client/schema contract is incomplete in the repository. Table names, selected columns, RPC parameters, Storage buckets, grants and RLS must be compared against the exact live migration history before integration tests or any live change.
+- PR #9 remains draft/open/unmerged. The branch has not been tested or built in this follow-up. No live Supabase change, CI dispatch, deployment, merge or release was performed.
+
+
+### Migration and Storage audit correction — 2026-12-27
+
+The repository-only follow-up found no complete replayable Supabase migration chain and no versioned Storage bucket policies for `avatars` or `chat-attachments`. The two branch-only SQL migrations cover narrow changes only: RLS enablement for the private Gold price history table and UPDATE immutability for two owner identity columns. They do not prove complete owner lifecycle protection, canonical Auth-binding immutability, or Storage authorization. The legacy PHP schema remains a separate database contract. These are explicit release blockers; see `docs/PR9_SUPABASE_SCHEMA_CONTRACT_GAP.md` for evidence and required disposition. No live Supabase operation or runtime verification was performed for this follow-up.
+
+## Media implementation and live Storage audit update — 2026-12-27
+
+The current PR9 branch now includes profile-image gallery selection/replacement, private signed-URL preview, conversation image selection/upload, image-message insertion and signed-URL rendering. It also attempts policy-authorized compensating deletion when avatar metadata updates or image-message inserts fail, and removes the previous avatar after a successful replacement.
+
+Read-only inspection of the configured Supabase project confirmed the `avatars` and `chat-attachments` buckets are private and have active owner-folder, profile-visibility and conversation-membership policies for the relevant operations. The exact policy/helper audit is recorded in `docs/PR9_ACCOUNT_SCOPED_SERVICE_GUARDRAILS.md`.
+
+**Remaining release blocker:** no media-cleanup Edge Function or scheduled orphan reconciler exists in the project (the only deployed Edge Function found is `owner-bind`). Client compensation cannot clean objects left by app termination, network loss or revoked conversation membership. A server-side reconciler with reference checks, a retention window and controlled service-role access remains required before media cleanup can be called fully reliable.
+
+The image-picker dependency is declared, but dependency resolution, Android plugin wiring, end-to-end testing and actual runtime Storage/message operations have not been tested. No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge or release was performed.
+
+## Server-side media orphan cleanup — branch implementation, not activated (2026-12-27)
+
+This addendum supersedes the earlier statement that no server cleanup design existed; the function and safety proposal are now present in PR9, but are **not deployed or active**.
+
+- Added `supabase/functions/media-orphan-cleanup/index.ts`: private-bucket scan, 30-day retention, strict generated-path allowlist, dry-run by default, per-bucket deletion flags off by default, maximum 50 delete attempts per invocation, and fail-closed handling for reference/list/claim/delete errors.
+- Added `supabase/proposals/202612270001_media_cleanup_claims_and_reference_guards.sql`: proposed transaction-scoped advisory locks and durable tombstones shared by the cleanup RPC and profile/message RLS checks. The proposal guards profile INSERT/UPDATE and message INSERT/UPDATE against re-referencing claimed objects. It also checks private bucket status and rejects versioned buckets. **It has not been applied.**
+- Added `supabase/operations/media_orphan_cleanup_schedule.sql.example` and `docs/PR9_MEDIA_ORPHAN_CLEANUP_RUNBOOK.md`.
+- Read-only live inspection confirms both buckets are private and report `versioning_status = 'DISABLED'`. `supabase_vault` is installed; `pg_cron` and `pg_net` are not installed. Only `owner-bind` is deployed; `media-orphan-cleanup` is not deployed.
+- The scheduler template starts in dry-run mode. A real scheduled cleanup requires extension enablement, secret configuration, reviewed SQL application, function deployment, and inspection of dry-run reports.
+- The complete live 26-migration history is still absent from the repository. The proposal cannot be safely applied until reconciled with that history and current policies.
+
+No live migration, function deployment, secret creation, extension enablement, cron scheduling, object deletion, test, Flutter analysis, app execution, CI dispatch, build, merge or release was performed. All Supabase inspection in this follow-up was read-only.
+
+
+## Complete media inventory correction — 2026-12-27
+
+The earlier media notes described only the two buckets used by the current Flutter media UI. A broader read-only live schema audit found four private buckets and eight reference tables:
+
+- `avatars`: `profiles`, `channels`, `groups`, `pages`.
+- `chat-attachments`: `messages`.
+- `post-media`: `channel_posts`, `posts`.
+- `story-media`: `stories`.
+
+All four buckets report private visibility and versioning DISABLED. A live read-only count query found zero objects and zero delete markers in all four buckets at the audit time. The existing avatar visibility helper was profile-only and the post-media visibility helper was posts-only; the SQL proposal extends both to include channel/group/page avatars and channel-post media.
+
+The branch cleanup Edge Function and SQL proposal now scan and guard all four buckets and all eight reference tables. The proposal remains unapplied and the function undeployed. The migration history is incomplete in the repository; no live cleanup is active. The earlier statement that media cleanup was limited to two buckets is superseded by this inventory correction.
+
+
+## Profile/chat media UI status correction — 2026-12-27
+
+The current PR9 branch already contains both media user flows; earlier wording that profile image selection and chat image sending were not implemented is superseded by direct source inspection.
+
+- Profile: gallery selection, client-side image sizing, JPG/PNG/WebP filtering, 5 MiB service limit, private-bucket upload, profile metadata update, signed preview, success/error state.
+- Chat: gallery selection in an active conversation, JPG/PNG/WebP filtering, 20 MiB service limit, private-bucket upload, image-message insertion, and signed image rendering.
+- A newly found account-switch race in profile editing has been guarded in `lib/main.dart`: async profile preview/picker/upload/save callbacks are bound to the account that opened the page.
+- This does not certify runtime compatibility. Image-picker Android behavior, package resolution, live Storage policies, and end-to-end operation still require authorized verification. The server-side orphan cleanup and policy proposal remain unactivated release gates.
+
+
+## Messaging reliability correction — current branch source review 2026-12-27
+
+The current `MessagesPage` and messaging service have stronger account-boundary handling than the older checklist text above describes: owner UUID and session generation are captured; Auth changes invalidate the page; image/text send and new-conversation flows re-check account identity after awaits; read/history/stream results are account-bound; and image-message insertion attempts sender-authorized compensation on failure.
+
+The remaining blockers are not solved by these client guards: there is no durable offline text outbox/reconnect worker or proven idempotent retry contract; direct conversation creation is not a single server transaction; and a committed image upload can become orphaned if the session changes before message insertion/cleanup. The branch-only orphan reconciler remains undeployed and its SQL guard proposal unapplied. Runtime verification remains unauthorized and unperformed.
+
+
+## New branch-only design contracts — 2026-12-27
+
+- **Atomic direct conversations:** `docs/PR9_TRANSACTIONAL_DIRECT_CONVERSATION_RPC_CONTRACT.md` specifies a single transactional server operation, caller identity from `auth.uid()`, participant validation, pair uniqueness, idempotency, and rollback acceptance criteria. No SQL was guessed because the complete live migration history and exact table/policy definitions are not mirrored in the repository.
+- **Offline message delivery:** `docs/PR9_DURABLE_MESSAGE_OUTBOX_CONTRACT.md` specifies an owner-partitioned durable queue, stable client message UUID, server-side idempotency, bounded retry/backoff, account-switch pause, and accurate queued/uncertain/accepted UI states. No queue implementation was added because the live idempotency constraint is unverified.
+- **Secure session storage:** implementation remains deferred. No lockfile or Android platform tree is present in the repository snapshot, so the exact package resolution, legacy session key, minSdk, backup behavior and Keystore handling cannot be safely established. A new empty secure-store adapter could break existing sessions. Keep the current adapter unchanged until the read-verify-delete migration can be implemented and tested under explicit authorization.
+
+All three tracks remain release gates. No live Supabase operation, test, Flutter analysis, app execution, build, deployment, merge or release was performed.
+
+
+## Wallet correctness and retry safety gate — 2026-12-27
+
+A source review found that Gold wallet reads and mutations are account-bound on the client, but request UUIDs are generated anew on each method call. A retry after an uncertain timeout therefore does not reuse the original request identifier. Until the live RPC implementation is reconciled, purchases, reward claims and transfers must not be described as retry-idempotent or proven exactly-once.
+
+Added `docs/PR9_WALLET_LEDGER_AND_PURCHASE_IDEMPOTENCY_CONTRACT.md` defining atomic ledger/balance updates, server-derived ownership, concurrency-safe transfers, reward uniqueness, same-ID/same-payload replay, conflict behavior, provider-side paid receipt verification, and the required evidence before implementation. This is design-only; no wallet client code, SQL, RPC, payment integration, live balance or ledger data was changed.
+
+No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge or release was performed.
+
+
+## Reporting and moderation security gate — 2026-12-27
+
+A source review found that report submission currently includes a client-supplied `reporter_id`. The client fills it from the current session, but this is not sufficient protection against a modified client. The authoritative database policy/function must derive or verify reporter identity from `auth.uid()`, validate target authorization, isolate report visibility, restrict moderator roles and audit every moderation action.
+
+Added `docs/PR9_REPORTING_AND_MODERATION_SECURITY_CONTRACT.md` with submission authorization, privacy, least-privilege moderation, abuse controls, data minimization, schema evidence and acceptance criteria. This is design-only; no RLS, report data, moderation code or live Supabase setting was changed. Keep report submission and moderation authorization as release gates until the live schema and policies are reconciled.
+
+
+## Canonical owner identity lifecycle review — 2026-12-27
+
+The branch-only migration `backend/database/migrations/202612270002_protect_owner_identity.sql` blocks UPDATE changes to `private.app_owner.owner_uuid` and `owner_name`. It does not by itself protect INSERT, DELETE, TRUNCATE, delete-and-recreate, other Auth-binding fields, or every privileged routine. The full `private.app_owner` definition, owner-check helper, all privileged write paths and deployed `owner-bind` source must be reconciled before calling founder ownership immutable end-to-end.
+
+Added `docs/PR9_CANONICAL_OWNER_IDENTITY_LIFECYCLE_CONTRACT.md` defining the required single canonical record, Auth UUID binding, lifecycle protections, safe privileged-function requirements, recovery audit and acceptance criteria. No live owner/Auth data, Edge Function, secret, policy or migration was changed. Keep this as a release blocker.
+
+
+## Unified parallel execution
+
+The active seven-track repair queue and evidence-based status ledger are maintained on the `unified-repair/2026-12` branch in [`GAPINO_PARALLEL_EXECUTION_LEDGER.md`](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/blob/unified-repair/2026-12/docs/GAPINO_PARALLEL_EXECUTION_LEDGER.md). The release remains blocked until P0 gates have reproducible evidence; branch-only preparation is not production verification.
