@@ -41,3 +41,17 @@ Before changing PR #9 source:
 ## Explicit non-actions
 
 No secure-storage dependency, adapter, session migration, Android platform file, manifest, backup rule, lockfile, Auth setting, live database, CI workflow, test, Flutter analysis, app execution, APK build, deployment or merge was changed or run in this audit.
+
+## Updated SDK and dependency findings — 2026-12-27
+
+- Current repository declaration remains `supabase_flutter: ^2.15.4`, `shared_preferences: ^2.3.2`, Dart SDK floor `>=3.4.0`; no lockfile is present in the branch tree.
+- The current pub.dev listing identifies stable v2.18.6 and v3.0.0 development prereleases. Supabase's v3 breaking-change announcement describes a major API migration; do not adopt v3 prereleases in this release branch.
+- The v2 API exposes `FlutterAuthClientOptions(localStorage: ...)` and the `LocalStorage` interface with `initialize`, `accessToken`, `hasAccessToken`, `persistSession`, and `removePersistedSession`. The package README confirms that the default is SharedPreferences and shows a custom `flutter_secure_storage` adapter.
+- The current PR8 adapter is not copied. The exact resolved package version, dependency constraints, platform setup and default persisted-session key must be verified from the exact resolved package source before writing a migration.
+- The repository tree still contains no `android/` platform files. Android minSdk, manifest, backup/data-extraction rules, Gradle plugin and Keystore behavior therefore cannot be assessed from this branch.
+- **Decision:** keep secure-storage implementation deferred. Do not add a new empty storage adapter, which could make existing users appear signed out. A future migration must read the old SharedPreferences value, validate/decode it, write to secure storage, read it back and compare it, then only after successful verification remove the legacy value. On secure-store failure, preserve the old session and surface a recoverable error; do not silently fall back to plaintext for new writes.
+- Official references:
+  - https://pub.dev/packages/supabase_flutter
+  - https://pub.dev/documentation/supabase_flutter/latest/supabase_flutter/FlutterAuthClientOptions-class.html
+  - https://pub.dev/documentation/supabase_flutter/latest/supabase_flutter/LocalStorage-class.html
+  - https://supabase.com/changelog/supabase-flutter-v3
