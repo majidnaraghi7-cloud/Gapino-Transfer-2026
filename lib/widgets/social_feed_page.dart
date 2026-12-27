@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+
+import '../services/supabase_auth_service.dart';
+import '../services/supabase_feed_service.dart';
+
+const _feedGold = Color(0xFFD6AD55);
+const _feedPanel = Color(0xFF1A1416);
+
+class SocialFeedPage extends StatefulWidget {
+  const SocialFeedPage({super.key});
+
+  @override
+  State<SocialFeedPage> createState() => _SocialFeedPageState();
+}
+
+class _SocialFeedPageState extends State<SocialFeedPage> {
+  late final String? _ownerId;
+  late Future<List<Map<String, dynamic>>> _posts;
+  bool _creating = false;
+  final Set<String> _busyPostIds = <String>{};
+
+  bool get _isCurrentAccount =>
+      mounted &&
+      _ownerId != null &&
+      SupabaseAuthService.instance.currentUser?.id == _ownerId;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownerId = SupabaseAuthService.instance.currentUser?.id;
+    _reload();
+  }
+
+  void _reload() {
+    _posts = SupabaseFeedService.instance.listFeedPosts();
+  }
+
+  Future<void> _composePost() async {
+    if (!_isCurrentAccount || _creating) return;
+    final controller = TextEditingController();
+    var visibility = 'public';
+    try {
+      final draft = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            backgroundColor: _feedPanel,
+            title: const Text('نوشته جدید'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: controller,
+                    maxLength: 4000,
+                    minLines: 3,
+                    maxLines: 7,
+                    decoration: const InputDecoration(
+                      hintText: 'چه چیزی می‌خواهید با دیگران به اشتراک بگذارید؟',
+                    ),
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue: visibility,
+                    decoration: const InputDecoration(labelText: 'مخاطبان'),
+                    items: const [
+                      DropdownMenuItem(value: 'public', child: Text('عمومی')),
+                      DropdownMenuItem(value: 'followers', child: Text('دنبال‌کنندگان')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => visibility = value);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'در این نسخه نوشته‌ها متنی هستند و دیدگاه‌گذاری هنوز فعال نیست.',
+                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('انصراف'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, {
+                  'body': controller.text,
+                  'visibility': visibility,
+                }),
+                child: const Text('انتشار'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (draft == null || !_isCurrentAccount) return;
+      setState(() => _creating = true);
+      await SupabaseFeedService.instance.createTextPost(
+        body: draft['body'] ?? '',
+        visibility: draft['visibility'] ?? 'public',
+      );
+      if (!_isCurrentAccount) return;
+      setState(_reload);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('نوشته منتشر شد.')),
+      );
+    } catch (error) {
+      if (_isCurrentAccount) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      controller.dispose();
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
+  Future<void> _toggleLike(String postId) async {
+    if (!_isCurrentAccount || postId.isEmpty || _busyPostIds.contains(postId)) return;
+    setState(() => _busyPostIds.add(postId));
+    try {
+      await SupabaseFeedService.instance.toggleLike(postId);
+      if (_isCurrentAccount) setState(_reload);
+    } catch (error) {
+      if (_isCurrentAccount) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyPostIds.remove(postId));
+    }
+  }
+
+  Future<void> _deletePost(String postId) async {
+    if (!_isCurrentAccount || postId.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _feedPanel,
+        title: const Text('حذف نوشته'),
+        content: const Text('این نوشته از خوراک کاربران حذف خواهد شد.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !_isCurrentAccount) return;
+    try {
+      await SupabaseFeedService.instance.deleteMyPost(postId);
+      if (_isCurrentAccount) setState(_reload);
+    } catch (error) {
+      if (_isCurrentAccount) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'خوراک گپینو',
+                style: TextStyle(color: _feedGold, fontSize: 21, fontWeight: FontWeight.w900),
+              ),
+            ),
+            IconButton(
+              onPressed: _creating || !_isCurrentAccount ? null : _composePost,
+              icon: const Icon(Icons.add_circle_outline, color: _feedGold),
+              tooltip: 'نوشته جدید',
+            ),
+          ],
+        ),
+      ),
+      Expanded(
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _posts,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(
+                child: TextButton(
+                  onPressed: () => setState(_reload),
+                  child: const Text('دریافت نوشته‌ها ناموفق بود؛ تلاش دوباره'),
+                ),
+              );
+            }
+            final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+            if (rows.isEmpty) {
+              return RefreshIndicator(
+                onRefresh: () async => setState(_reload),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [
+                    SizedBox(height: 110),
+                    Center(child: Text('هنوز نوشته‌ای برای نمایش وجود ندارد.')),
+                  ],
+                ),
+              );
+            }
+            return RefreshIndicator(
+              onRefresh: () async => setState(_reload),
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 24),
+                itemCount: rows.length,
+                itemBuilder: (context, index) {
+                  final post = rows[index];
+                  final id = post['id']?.toString() ?? '';
+                  final authorId = post['author_id']?.toString();
+                  final profile = post['profiles'] is Map
+                      ? Map<String, dynamic>.from(post['profiles'] as Map)
+                      : const <String, dynamic>{};
+                  final name = profile['display_name']?.toString() ?? 'کاربر گپینو';
+                  final username = profile['username']?.toString();
+                  final likes = post['post_likes'] is List
+                      ? (post['post_likes'] as List)
+                      : const [];
+                  final liked = likes.any(
+                    (item) => item is Map && item['user_id']?.toString() == _ownerId,
+                  );
+                  final busy = _busyPostIds.contains(id);
+                  final created = DateTime.tryParse(post['created_at']?.toString() ?? '');
+                  final dateLabel = created == null
+                      ? ''
+                      : created.toLocal().toString().substring(0, 16);
+                  return Card(
+                    color: _feedPanel,
+                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const CircleAvatar(
+                                backgroundColor: Color(0x33D6AD55),
+                                child: Icon(Icons.person, color: _feedGold),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    Text(
+                                      username == null || username.isEmpty ? dateLabel : '@$username • $dateLabel',
+                                      style: const TextStyle(color: Colors.white54, fontSize: 11),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (authorId == _ownerId)
+                                IconButton(
+                                  tooltip: 'حذف نوشته من',
+                                  onPressed: () => _deletePost(id),
+                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SelectableText(post['body']?.toString() ?? ''),
+                          const Divider(color: Colors.white12, height: 22),
+                          Row(
+                            children: [
+                              IconButton(
+                                onPressed: busy ? null : () => _toggleLike(id),
+                                icon: Icon(
+                                  liked ? Icons.favorite : Icons.favorite_border,
+                                  color: liked ? Colors.redAccent : _feedGold,
+                                ),
+                              ),
+                              Text(likes.length.toString() + ' پسند'),
+                              const Spacer(),
+                              Text(
+                                post['visibility'] == 'followers' ? 'دنبال‌کنندگان' : 'عمومی',
+                                style: const TextStyle(color: Colors.white54, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ),
+    ],
+  );
+}
