@@ -112,3 +112,9 @@ A track is not complete because its document exists. Each acceptance item must l
 - Fetched the updated source back from GitHub and inspected the method counts, RPC argument usage, and final file ending.
 - Gold Store purchase still passes its retained per-account/item key. Reward and transfer call sites have not been integrated with retained keys.
 - No tests, Flutter analysis, app execution, CI, build, RPC call, or live Supabase operation was performed. Server-side idempotency and wallet transaction safety remain release blockers.
+
+
+### Static audit expansion — wallet retry-key handoff — 2026-12-27
+- Added a static audit finding that checks for exactly one purchase, reward-claim, and transfer method; checks forwarding of the resolved request ID to wallet RPC calls; and checks the Gold Store's retained purchase-key handoff.
+- The finding remains REVIEW even when markers are present because static source inspection cannot establish server-side uniqueness, atomic replay, or live RPC behavior.
+- The scanner was fetched back and its new patterns inspected. It was **not run**, consistent with the no-execution restriction.
