@@ -156,3 +156,14 @@ The proposal adds a shared pair-level transaction lock to direct conversation cr
 - Wallet rewards: live `public.claim_reward` and private implementation exist, and the Flutter service has a `claimReward` method. No verified user-facing callsite was found in the reviewed UI.
 - Store purchase: live RPC exists and service calls it; UI result/ownership confirmation remains insufficient.
 - Group conversations: live transactional RPC exists; branch callsite reconciliation remains open.
+
+## 12. Live Edge Function inventory and source-control alignment
+
+The live Supabase Edge Function inventory currently contains exactly one active function: `owner-bind`, version 1, with `verify_jwt=true`. Its live source forwards the incoming caller Authorization bearer token to `public.bind_gapino_owner_once`, using the publishable key (or anon-key fallback), and does not use a service-role credential. It returns generic failure messages. CORS currently allows every origin; narrow this to explicit browser origins if browser invocation is required. CORS is not an authorization boundary.
+
+The branch previously contained only `media-orphan-cleanup` source/config and did not contain the deployed `owner-bind` source. The live `media-orphan-cleanup` function is **not deployed** in the current Edge Function inventory. This means the cleanup code/proposal in GitHub is not an active production cleanup service; no scheduled cleanup should be claimed.
+
+Branch-only source alignment performed:
+- Added `supabase/functions/owner-bind/index.ts` matching the currently deployed source.
+- Added `[functions.owner-bind] verify_jwt = true` to `supabase/config.toml`.
+- No Edge Function was deployed or changed in Supabase. The wildcard CORS setting is preserved to match live behavior and remains a hardening item.
