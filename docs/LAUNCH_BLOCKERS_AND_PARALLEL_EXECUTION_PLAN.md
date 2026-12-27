@@ -143,3 +143,10 @@ Gapino has useful source-level foundations (authenticated sessions, profile sync
 - Revalidated exact Gold function bodies and table constraints; expanded `docs/GOLD_LEDGER_AND_PURCHASE_CONSISTENCY_REVIEW.md` with payload-reuse behavior in `grant_gold`, wallet-lock/idempotency ordering, zero-price item incompatibility, and the reward-claim-without-credit path.
 - Fresh static review of `lib/main.dart` confirms the current game-facing Gold balance, reward issuance, cosmetic purchases, and ownership are still local `SharedPreferences` state. They are not integrated with the server wallet/ledger. This must be resolved before Gold or cosmetic items are presented as transferable/commercial value; a migration policy for existing local balances is required.
 - No source-side currency integration was attempted because doing so safely requires the approved account/balance migration policy and server idempotency contract. No tests, analysis, app execution, PHP/Composer, CI, builds, SQL writes, RPC calls, grants, Auth changes, or deployment were performed.
+
+
+## Local game-economy account isolation finding — 2026-12-27
+
+Static review of `lib/main.dart` found that `GameScore` stores coins, Gold history, cosmetic ownership/equipment, achievements, and game progress under device-wide SharedPreferences keys without a Supabase user UUID namespace or an auth-state listener to clear/reload this static state. This creates a cross-account data-bleed risk on shared devices, in addition to the already documented fact that game coins/rewards/purchases are local-only and not integrated with Supabase wallet/ledger.
+
+Added `docs/LOCAL_GAME_ECONOMY_ACCOUNT_ISOLATION_AND_SERVER_MIGRATION.md` with a phased design. Recommended safe default: preserve existing local progress only as non-transferable legacy progress, do not auto-credit untrusted local coins or cosmetics to server Gold, scope account-owned local data by immutable Auth UUID, invalidate stale writes on account switch, and make server wallet/reward/purchase RPCs authoritative before enabling commercial value. No Dart source or live database was changed in this pass.
