@@ -1,0 +1,56 @@
+-- OPERATOR TEMPLATE ONLY — do not run until the Edge Function and the
+-- reference-guard proposal have been reviewed and deployed.
+--
+-- Current project audit (2026-12-27):
+--   * supabase_vault is enabled.
+--   * pg_cron and pg_net are NOT enabled.
+-- Enable those two extensions in Supabase Dashboard > Database > Extensions.
+--
+-- Store the same high-entropy secret in Edge Function secrets as
+-- MEDIA_CLEANUP_SECRET and in Vault below. Do not commit the real value.
+-- Keep MEDIA_CLEANUP_AVATAR_DELETE_ENABLED and
+-- MEDIA_CLEANUP_CHAT_DELETE_ENABLED unset/false until the proposal migration
+-- is reviewed and applied, and a dry-run report is inspected.
+--
+-- Replace both placeholders locally before running:
+select vault.create_secret(
+  'https://jibcjtvvzkixdcxzpzkm.supabase.co',
+  'gapino_project_url'
+);
+
+select vault.create_secret(
+  'REPLACE_WITH_THE_SAME_RANDOM_SECRET_CONFIGURED_ON_THE_EDGE_FUNCTION',
+  'gapino_media_cleanup_secret'
+);
+
+-- Start with a daily dry-run only. This endpoint uses its own secret header,
+-- so the Edge Function config sets verify_jwt=false. Never expose the secret
+-- to the mobile application or browser.
+select cron.schedule(
+  'gapino-media-orphan-cleanup-dry-run',
+  '17 3 * * *',
+  $job$
+  select net.http_post(
+    url := (
+      select decrypted_secret
+      from vault.decrypted_secrets
+      where name = 'gapino_project_url'
+    ) || '/functions/v1/media-orphan-cleanup',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-media-cleanup-secret', (
+        select decrypted_secret
+        from vault.decrypted_secrets
+        where name = 'gapino_media_cleanup_secret'
+      )
+    ),
+    body := '{"dryRun":true,"maxDeletes":50}'::jsonb
+  );
+  $job$
+);
+
+-- After review and a successful dry-run, replace the scheduled job with a
+-- delete-enabled invocation only after BOTH bucket-specific server flags are
+-- deliberately enabled. Keep the 30-day retention and 50-delete daily cap.
+-- Do not enable chat cleanup until messages_insert_member and
+-- messages_update_sender guards are applied and verified.
