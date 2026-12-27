@@ -53,13 +53,8 @@ class SecureSessionLocalStorage extends LocalStorage {
         );
       }
     } else if (secureValue != null && legacyValue != null) {
-      // The secure copy is authoritative only after it passes validation.
-      await _secure.delete(key: persistSessionKey);
-      await _secure.write(key: persistSessionKey, value: secureValue);
-      final verified = await _secure.read(key: persistSessionKey);
-      if (verified != secureValue) {
-        throw StateError('اعتبارسنجی مجدد نشست امن ناموفق بود.');
-      }
+      // The secure copy is already validated; keep it intact and remove only
+      // the stale plaintext duplicate below.
     }
 
     final finalSecureValue = await _secure.read(key: persistSessionKey);
