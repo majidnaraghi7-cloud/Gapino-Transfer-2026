@@ -298,3 +298,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - Chat image upload still lacks caller-supplied stable operation identity and durable picker recovery. Supabase Flutter 2.18.5 includes a realtime reconnect-on-pause fix; upgrade must preserve auth stream and realtime lifecycle behavior.
 - Corrected compatibility notes: image_picker 1.2.4 requires Flutter 3.41/Dart 3.11; flutter_secure_storage 11.x requires Android API 24 and has a significant cipher migration gate. No package or app source changes were made.
 - Source-only review and documentation. No tests, dependency resolution, Flutter analysis, CI, build, live backend or merge.
+
+
+### Ambiguous media-write safety correction — 2026-12-27
+- In `lib/services/supabase_account_service.dart`, removed immediate avatar-object deletion from the catch path after a profile metadata update throws. The DB update can have committed despite a lost response; retain the object until reference-aware reconciliation.
+- In `lib/services/supabase_messaging_service.dart`, removed immediate chat-image deletion from the catch path after message insert throws for the same ambiguous-commit reason.
+- Commits: `e8de62aeb578d22e8a8e00ea1e6016ca84f0da2c` and `a82e58c048867ca27db2f19894d23fe87c661358`. Both files were fetched back and the exact replacement snippets verified.
+- These are branch-only safety corrections; no tests, Flutter analysis, CI, build, live backend or merge were performed. Runtime behavior remains unverified.
