@@ -1548,9 +1548,8 @@ class _MessagesPageState extends State<MessagesPage> {
                                   .instance.listMyConversations();
                             });
                           } catch (error) {
-                            if (!dialogContext.mounted ||
-                                !_isCurrentAccount(generation)) return;
-                            ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            if (!mounted || !_isCurrentAccount(generation)) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(error.toString().replaceFirst(
                                   'Exception: ',
@@ -1638,9 +1637,8 @@ class _MessagesPageState extends State<MessagesPage> {
                         .listMyConversations();
                   });
                 } catch (error) {
-                  if (dialogContext.mounted &&
-                      _isCurrentAccount(generation)) {
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  if (mounted && _isCurrentAccount(generation)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(error.toString().replaceFirst(
                           'Exception: ',
