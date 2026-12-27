@@ -39,3 +39,10 @@ A mutation may already have reached the server before a client detects an accoun
 - `SupabaseMessagingService.findPublicProfileByUsername` now requires the captured expected account and rejects stale lookup results. `MessagesPage` passes its captured owner UUID.
 - Direct-conversation cleanup after a failed membership insert is attempted only while the original creator account is still active; cleanup errors no longer mask the original insert failure. This is still not transactional. A server-side RPC remains the correct solution to eliminate orphan conversation rows.
 - These source changes were statically read back from the PR branch. No tests, analysis, build, app execution, CI dispatch or live Supabase action was run.
+
+
+## Mutation acknowledgement hardening
+
+- Profile edits and avatar metadata updates now request the updated profile `id` and require exactly one returned row (`select('id').single()`). A zero-row update can no longer be silently presented as a successful profile save.
+- The client still cannot prove that a Storage upload and profile metadata update are one atomic operation. If metadata update fails after an avatar upload, an unreferenced private object may remain; safe cleanup depends on the actual bucket delete policy and is not attempted speculatively.
+- No database schema, Storage policy, live data, or runtime behavior was changed outside this branch. No tests, analysis, app execution, CI dispatch, or build was run.
