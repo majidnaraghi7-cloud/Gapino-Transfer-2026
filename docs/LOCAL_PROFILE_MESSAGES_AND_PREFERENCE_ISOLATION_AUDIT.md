@@ -95,3 +95,24 @@ No local data was read, migrated, deleted or uploaded. No tests, Flutter analysi
 All five local draft fields across all five slots now use account-suffixed preference keys based on the authenticated Supabase user UUID. This reduces cross-account exposure for new draft reads and writes. Legacy unsuffixed values remain untouched and are not automatically assigned to an account. The drafts remain local-only; this change does not create an advertiser workflow or publish ads.
 
 GameScore data remains a separate unresolved device-wide data set and must not be mechanically migrated or credited to server Gold.
+
+## Async account-switch race review — 2026-12-27
+
+A follow-up source inspection found an important limitation in the current account-scoped local preference implementation. The key helper `_accountPreferenceKey(key)` resolves `Supabase.instance.client.auth.currentUser?.id` at the instant each call is made. Several page operations call it only after an asynchronous wait:
+
+- Advertising draft load/save obtains SharedPreferences before resolving the account key; save and rollback resolve the key repeatedly across multiple awaits.
+- Local message load/save/delete/clear obtains SharedPreferences before resolving the key.
+- Local profile load/save obtains SharedPreferences before resolving the key; profile rollback also resolves the key repeatedly.
+
+If the auth identity changes while one of these operations is pending, the old page operation may resume and resolve the *new* current UUID. Although AuthGate removes the previous widget subtree, disposal alone does not cancel an already-running Future. The `mounted` checks protect many UI updates, but they do not prevent every storage operation that occurs before those checks. In particular, repeated key resolution during save/rollback can cross account namespaces.
+
+### Required correction
+
+- Capture the authenticated UUID once when each state object is created (or at the beginning of each operation before its first await).
+- Build every key for that operation from the captured UUID, not from a fresh read of `currentUser`.
+- Keep the captured UUID fixed through all writes and rollback paths.
+- After every await, verify the widget is still mounted and the active auth UUID still matches the captured owner before mutating UI state. Storage writes already begun must remain bound to the captured owner's key.
+- For page instances that may outlive the session, invalidate their operation generation on dispose and reject stale completions.
+- Apply the same pattern to advertising drafts, local profile, and local messages before treating their account isolation as fully hardened.
+
+The earlier account-scoping work prevents normal cross-account key sharing, but this asynchronous identity-switch edge case remains open. No source code was changed for this race in this pass; no tests, Flutter analysis, app execution, CI or builds were run.
