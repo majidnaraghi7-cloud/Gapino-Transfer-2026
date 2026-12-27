@@ -2833,7 +2833,9 @@ class PhoneSignInPage extends StatefulWidget {
 
 class _PhoneSignInPageState extends State<PhoneSignInPage> {
   final phoneController = TextEditingController();
+  final emailController = TextEditingController();
   final codeController = TextEditingController();
+  bool useEmail = false;
   bool codeSent = false;
   bool busy = false;
   String? errorMessage;
@@ -2845,9 +2847,11 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
       errorMessage = null;
     });
     try {
-      await SupabaseAuthService.instance.requestPhoneOtp(
-        phoneController.text,
-      );
+      if (useEmail) {
+        await SupabaseAuthService.instance.requestEmailOtp(emailController.text);
+      } else {
+        await SupabaseAuthService.instance.requestPhoneOtp(phoneController.text);
+      }
       if (!mounted) return;
       setState(() => codeSent = true);
     } catch (_) {
@@ -2868,10 +2872,17 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
       errorMessage = null;
     });
     try {
-      await SupabaseAuthService.instance.verifyPhoneOtp(
-        phone: phoneController.text,
-        token: codeController.text,
-      );
+      if (useEmail) {
+        await SupabaseAuthService.instance.verifyEmailOtp(
+          email: emailController.text,
+          token: codeController.text,
+        );
+      } else {
+        await SupabaseAuthService.instance.verifyPhoneOtp(
+          phone: phoneController.text,
+          token: codeController.text,
+        );
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -2911,17 +2922,43 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextField(
-                      controller: phoneController,
-                      enabled: !codeSent && !busy,
-                      keyboardType: TextInputType.phone,
-                      textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(
-                        labelText: 'شماره تلفن با کد کشور',
-                        hintText: '09123456789 یا +989123456789',
-                        prefixIcon: Icon(Icons.phone_android),
+                    if (!codeSent) ...[
+                      SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment<bool>(
+                            value: false,
+                            label: Text('شماره تلفن'),
+                            icon: Icon(Icons.phone_android),
+                          ),
+                          ButtonSegment<bool>(
+                            value: true,
+                            label: Text('ایمیل'),
+                            icon: Icon(Icons.email_outlined),
+                          ),
+                        ],
+                        selected: {useEmail},
+                        onSelectionChanged: busy
+                            ? null
+                            : (selection) => setState(() {
+                                  useEmail = selection.first;
+                                  errorMessage = null;
+                                }),
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: useEmail ? emailController : phoneController,
+                        enabled: !busy,
+                        keyboardType: useEmail
+                            ? TextInputType.emailAddress
+                            : TextInputType.phone,
+                        textDirection: TextDirection.ltr,
+                        decoration: InputDecoration(
+                          labelText: useEmail ? 'نشانی ایمیل' : 'شماره تلفن با کد کشور',
+                          hintText: useEmail ? 'name@example.com' : '09123456789 یا +989123456789',
+                          prefixIcon: Icon(useEmail ? Icons.email_outlined : Icons.phone_android),
+                        ),
+                      ),
+                    ],
                     if (codeSent) ...[
                       const SizedBox(height: 14),
                       TextField(
@@ -2994,6 +3031,7 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
   @override
   void dispose() {
     phoneController.dispose();
+    emailController.dispose();
     codeController.dispose();
     super.dispose();
   }
