@@ -43,6 +43,7 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
     if (!_isCurrentAccount || _creating) return;
     final controller = TextEditingController();
     var visibility = 'public';
+    XFile? selectedImage;
     try {
       final draft = await showDialog<Map<String, String>>(
         context: context,
