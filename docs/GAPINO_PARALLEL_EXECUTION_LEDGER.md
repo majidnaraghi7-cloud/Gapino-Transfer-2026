@@ -215,3 +215,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - No provider configuration, checkout, live transaction, wallet balance, ledger row, database schema, test, Flutter analysis, app execution, CI dispatch, build, deployment or merge was changed or performed.
 
 - Follow-up audit hardening: payment source scanning now covers both `supabase/functions` and legacy `backend` PHP/JS/TS sources, and receipt verification requires both provider verification and signed-event markers plus migration-backed order/transaction/refund schema markers. Fetch-back confirmed the source text. No scanner execution.
+
+
+### Store ownership, entitlements and inventory — 2026-12-27
+- Added `docs/PR10_STORE_OWNERSHIP_ENTITLEMENTS_AND_INVENTORY_SECURITY.md` defining permanent, consumable, timed, cosmetic and transferable SKU semantics; atomic debit+purchase+grant; idempotency; owner-scoped inventory reads; use/equip/consume; refund/revocation; abuse/concurrency controls and acceptance scenarios.
+- Source review: active catalog and `purchase_store_item` client call exist. No dedicated inventory/entitlement service or inventory UI callsite found in inspected branch. Store page ignores returned RPC map and shows success when RPC returns without throwing; server failure semantics remain unknown.
+- Added `store-ownership-and-inventory` static audit gate. Corrected regex escaping and fetched back. Scanner not run.
+- No schema, ownership row, item grant, purchase, wallet balance, tests, Flutter analysis, app execution, CI dispatch, build, deployment, live Supabase change or merge.
