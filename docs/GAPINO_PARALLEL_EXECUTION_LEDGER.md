@@ -142,3 +142,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - Strengthened the static audit to require dependency + custom adapter + lockfile + migration phase markers + Android platform directory before treating secure-session readiness as REVIEW. Missing prerequisites keep it BLOCKED.
 - Current branch still lacks the secure-storage dependency, lockfile, custom adapter and Android platform directory. No source adapter or dependency was added because the exact legacy storage key/serializer and platform baseline cannot be established.
 - No test, Flutter analysis, app execution, CI dispatch, build, live Supabase operation, deployment, merge or release was performed.
+
+
+### Canonical owner lifecycle and recovery — 2026-12-27
+- Added [PR10_OWNER_RECOVERY_AND_PRIVILEGE_BOUNDARY.md](PR10_OWNER_RECOVERY_AND_PRIVILEGE_BOUNDARY.md), separating Auth principal, canonical owner binding and founder presentation, with new-device, account-switch and two-person break-glass recovery controls.
+- Source review confirmed the branch migration `202612270002_protect_owner_identity.sql` guards only UPDATE changes to `owner_uuid` and `owner_name`. It is not complete row lifecycle protection and remains unapplied.
+- The deployed `owner-bind` Edge Function source was not found at the expected repository path; no assumptions were made about its implementation.
+- Static owner audit now requires markers for INSERT, UPDATE, DELETE, TRUNCATE privilege review, `auth.uid()` binding, owner-check helper and audit path. It cannot prove live enforcement and never reports production verification.
+- No live owner/Auth data, Edge Function, secret, policy, trigger, migration, test, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
