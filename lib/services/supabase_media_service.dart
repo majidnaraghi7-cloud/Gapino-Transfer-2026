@@ -57,8 +57,12 @@ class SupabaseMediaService {
   Future<String> uploadAvatar({
     required Uint8List bytes,
     required String mimeType,
+    required String expectedOwnerId,
   }) async {
     final ownerId = _userId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری پیش از بارگذاری تصویر نمایه تغییر کرده است.');
+    }
     final uploadBytes = Uint8List.fromList(bytes);
     if (uploadBytes.isEmpty || uploadBytes.length > 5 * 1024 * 1024) {
       throw const FormatException('حجم تصویر نمایه باید حداکثر ۵ مگابایت باشد.');
@@ -97,8 +101,12 @@ class SupabaseMediaService {
     required String conversationId,
     required Uint8List bytes,
     required String mimeType,
+    required String expectedOwnerId,
   }) async {
     final ownerId = _userId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری پیش از بارگذاری تصویر گفتگو تغییر کرده است.');
+    }
     final uploadBytes = Uint8List.fromList(bytes);
     final conversation = conversationId.trim();
     if (!_isUuid(conversation)) {
