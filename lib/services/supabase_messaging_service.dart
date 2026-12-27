@@ -99,54 +99,20 @@ class SupabaseMessagingService {
       throw const FormatException('حساب مخاطب پیدا نشد یا قابل دسترسی نیست.');
     }
 
-    final blocked = await _client
-        .from('blocks')
-        .select('blocker_id')
-        .or(
-          'and(blocker_id.eq.$creatorId,blocked_id.eq.$targetId),'
-          'and(blocker_id.eq.$targetId,blocked_id.eq.$creatorId)',
-        )
-        .limit(1);
+    // The live conversations_add_creator trigger creates the caller's
+    // owner membership automatically. Do not insert both memberships from
+    // the client: doing so conflicts with the trigger-created primary key.
+    // The RPC performs creation and membership writes in one transaction.
+    final result = await _client.rpc(
+      'get_or_create_direct_conversation',
+      params: {'p_peer_id': targetId},
+    );
     if (_client.auth.currentUser?.id != creatorId) {
       throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
     }
-    if (blocked.isNotEmpty) {
-      throw const FormatException('به دلیل تنظیمات مسدودسازی، گفتگو ممکن نیست.');
-    }
-
-    final conversation = await _client
-        .from('conversations')
-        .insert({
-          'created_by': creatorId,
-          'kind': 'direct',
-          'group_id': null,
-        })
-        .select('id')
-        .single();
-    if (_client.auth.currentUser?.id != creatorId) {
-      throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
-    }
-    final id = conversation['id'].toString();
-
-    try {
-      await _client.from('conversation_members').insert([
-        {'conversation_id': id, 'user_id': creatorId, 'role': 'member'},
-        {'conversation_id': id, 'user_id': targetId, 'role': 'member'},
-      ]);
-    } catch (_) {
-      // Cleanup is safe only while the creator's original session is active.
-      // A server-side transactional RPC is still needed to prevent orphan rows.
-      if (_client.auth.currentUser?.id == creatorId) {
-        try {
-          await _client.from('conversations').delete().eq('id', id);
-        } catch (_) {
-          // Preserve the original membership-insert error.
-        }
-      }
-      rethrow;
-    }
-    if (_client.auth.currentUser?.id != creatorId) {
-      throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
+    final id = result?.toString() ?? '';
+    if (id.isEmpty) {
+      throw StateError('سرور شناسه گفتگوی معتبری برنگرداند.');
     }
     return id;
   }
