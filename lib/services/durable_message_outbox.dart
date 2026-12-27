@@ -102,7 +102,7 @@ class DurableMessageOutbox {
       if (item['kind'] != 'text' || item['state'] != 'queued') return false;
       final due = DateTime.tryParse(item['next_attempt_at']?.toString() ?? '');
       return due == null || !due.isAfter(now);
-    }).take(limit.clamp(1, 50)).toList();
+    }).take(limit.clamp(1, 50).toInt()).toList();
   }
 
   Future<void> markRetry({
@@ -114,9 +114,9 @@ class DurableMessageOutbox {
     final items = await _read(ownerId);
     final index = items.indexWhere((item) => item['operation_id'] == operationId);
     if (index < 0) return;
-    final boundedAttempts = attemptCount.clamp(1, 12);
+    final boundedAttempts = attemptCount.clamp(1, 12).toInt();
     final baseSeconds = 2 * (1 << (boundedAttempts - 1));
-    final delaySeconds = baseSeconds.clamp(2, 3600);
+    final delaySeconds = baseSeconds.clamp(2, 3600).toInt();
     items[index]
       ..['state'] = 'queued'
       ..['attempt_count'] = boundedAttempts
