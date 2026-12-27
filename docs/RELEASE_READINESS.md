@@ -217,3 +217,13 @@ The earlier media notes described only the two buckets used by the current Flutt
 All four buckets report private visibility and versioning DISABLED. A live read-only count query found zero objects and zero delete markers in all four buckets at the audit time. The existing avatar visibility helper was profile-only and the post-media visibility helper was posts-only; the SQL proposal extends both to include channel/group/page avatars and channel-post media.
 
 The branch cleanup Edge Function and SQL proposal now scan and guard all four buckets and all eight reference tables. The proposal remains unapplied and the function undeployed. The migration history is incomplete in the repository; no live cleanup is active. The earlier statement that media cleanup was limited to two buckets is superseded by this inventory correction.
+
+
+## Profile/chat media UI status correction — 2026-12-27
+
+The current PR9 branch already contains both media user flows; earlier wording that profile image selection and chat image sending were not implemented is superseded by direct source inspection.
+
+- Profile: gallery selection, client-side image sizing, JPG/PNG/WebP filtering, 5 MiB service limit, private-bucket upload, profile metadata update, signed preview, success/error state.
+- Chat: gallery selection in an active conversation, JPG/PNG/WebP filtering, 20 MiB service limit, private-bucket upload, image-message insertion, and signed image rendering.
+- A newly found account-switch race in profile editing has been guarded in `lib/main.dart`: async profile preview/picker/upload/save callbacks are bound to the account that opened the page.
+- This does not certify runtime compatibility. Image-picker Android behavior, package resolution, live Storage policies, and end-to-end operation still require authorized verification. The server-side orphan cleanup and policy proposal remain unactivated release gates.
