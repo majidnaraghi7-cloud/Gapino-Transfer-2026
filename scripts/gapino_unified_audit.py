@@ -265,6 +265,57 @@ def main() -> int:
          f"Purchase response captured for validation: {purchase_result_checked}"],
         "Implement an owner-scoped inventory read and atomic server-side purchase+grant transaction only after reconciling deployed migrations, SKU semantics, RLS, unique grant constraints and RPC response contract. Make the UI distinguish owned, pending, failed, consumed, expired and revoked states.")
 
+    all_dart_text = "\n".join(read(root, p.relative_to(root).as_posix())
+                              for p in files(root, "lib", (".dart",)))
+    reward_claim_ui = "claimReward(" in all_dart_text and "claimReward(" in main_dart
+    reward_rpc_sql = bool(re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+[^;]*claim_reward",
+        wallet_migration_text, re.I | re.S))
+    reward_claim_schema = bool(re.search(
+        r"create\\s+table[^;]*(reward_claims|user_reward_claims)",
+        wallet_migration_text, re.I | re.S))
+    reward_claim_unique = bool(re.search(
+        r"unique[^;]*(user_id|claimant_id)[^;]*(reward_key|campaign_id)|(reward_key|campaign_id)[^;]*unique",
+        wallet_migration_text, re.I | re.S))
+    reward_request_persisted = has(all_dart_text, "EncryptedWalletOutbox",
+                                   "WalletPendingOperationStore", "persistWalletRequest")
+    add("reward-claim-security", "wallet-commerce",
+        "REVIEW" if reward_claim_ui and reward_rpc_sql and reward_claim_schema and reward_claim_unique and reward_request_persisted else "BLOCKED",
+        "P0",
+        "Reward issuance must be server-eligible, unique per campaign/account and idempotent; a client method alone cannot prove a claim or credit is safe.",
+        [f"Reward claim UI/caller integration: {reward_claim_ui}",
+         f"Authoritative claim_reward SQL function: {reward_rpc_sql}",
+         f"Reward claim schema marker: {reward_claim_schema}",
+         f"Per-account/campaign uniqueness marker: {reward_claim_unique}",
+         f"Durable pending request storage: {reward_request_persisted}"],
+        "Implement server-derived eligibility, atomic claim+ledger grant, per-campaign uniqueness, durable retry keys, rate limits and audit only after migration reconciliation.")
+
+    transfer_ui = "transferCoins(" in all_dart_text and "transferCoins(" in main_dart
+    transfer_rpc_sql = bool(re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+[^;]*transfer_wallet_coins",
+        wallet_migration_text, re.I | re.S))
+    transfer_schema = bool(re.search(
+        r"create\\s+table[^;]*(wallet_transfers|coin_transfers)",
+        wallet_migration_text, re.I | re.S))
+    transfer_atomicity = (has(wallet_migration_text, "transfer_wallet_coins") and
+                          has(wallet_migration_text, "for update", "advisory_xact_lock") and
+                          has(wallet_migration_text, "gold_transactions", "wallet_ledger"))
+    transfer_request_unique = bool(re.search(
+        r"(unique\\s*\\([^)]*request_id|request_id[^;]*unique|unique[^;]*request_id)",
+        wallet_migration_text, re.I | re.S))
+    transfer_request_persisted = reward_request_persisted
+    add("gold-transfer-security", "wallet-commerce",
+        "REVIEW" if transfer_ui and transfer_rpc_sql and transfer_schema and transfer_atomicity and transfer_request_unique and transfer_request_persisted else "BLOCKED",
+        "P0",
+        "Gold transfer requires an authenticated sender, atomic debit+credit, replay protection, recipient policy and immutable paired ledger entries.",
+        [f"Transfer UI/caller integration: {transfer_ui}",
+         f"Authoritative transfer RPC: {transfer_rpc_sql}",
+         f"Transfer record schema: {transfer_schema}",
+         f"Atomicity/locking/ledger markers: {transfer_atomicity}",
+         f"Unique request key marker: {transfer_request_unique}",
+         f"Durable pending request storage: {transfer_request_persisted}"],
+        "Implement authenticated recipient validation, atomic paired ledger entries, request-key payload binding, server-side velocity limits, privacy-safe errors and reconciliation before enabling transfers.")
+
     cleanup_files = [p for p in sql_files if "media_cleanup" in p.name.lower()]
     add("media-reference-cleanup", "media-profile", "REVIEW" if cleanup_files else "BLOCKED", "P1",
         "Orphan cleanup design must be reconciled with all references and Storage policies before activation.",
