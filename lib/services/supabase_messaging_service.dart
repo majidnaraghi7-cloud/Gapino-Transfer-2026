@@ -25,6 +25,10 @@ class SupabaseMessagingService {
     return user.id;
   }
 
+  /// Generates a client message key that callers can retain across retries.
+  String createClientMessageId() =>
+      '${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}';
+
   Future<List<Map<String, dynamic>>> listMyConversations() async {
     final userId = _currentUserId;
     final rows = await _client
@@ -222,7 +226,7 @@ class SupabaseMessagingService {
         'body': '',
         'message_type': 'image',
         'media_path': mediaPath,
-        'client_message_id': clientMessageId,
+        'client_message_id': messageKey,
       }).select(
         'id, conversation_id, sender_id, body, media_path, message_type, '
         'created_at, client_message_id',
@@ -255,6 +259,7 @@ class SupabaseMessagingService {
     required String conversationId,
     required String text,
     required String expectedSenderId,
+    String? clientMessageId,
   }) async {
     final body = text.trim();
     if (body.isEmpty || body.length > 5000) {
@@ -265,9 +270,29 @@ class SupabaseMessagingService {
     if (senderId != expectedSenderId) {
       throw StateError('حساب کاربری هنگام ارسال پیام تغییر کرده است.');
     }
-    final clientMessageId =
-        '${DateTime.now().microsecondsSinceEpoch}_'
-        '${Random.secure().nextInt(1 << 32)}';
+    final messageKey = clientMessageId ?? createClientMessageId();
+    if (!RegExp(r'^[0-9]{10,20}_[0-9]{1,10}
+        .insert({
+          'conversation_id': conversationId,
+          'sender_id': senderId,
+          'body': body,
+          'message_type': 'text',
+          'client_message_id': clientMessageId,
+        })
+        .select(
+          'id, conversation_id, sender_id, body, message_type, '
+          'created_at, client_message_id',
+        )
+        .single();
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری پس از ارسال پیام تغییر کرده است.');
+    }
+    return Map<String, dynamic>.from(row);
+  }
+}
+).hasMatch(messageKey)) {
+      throw const FormatException('شناسه پیام معتبر نیست.');
+    }
 
     final row = await _client
         .from('messages')
