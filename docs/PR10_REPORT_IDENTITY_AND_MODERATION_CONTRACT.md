@@ -59,3 +59,7 @@ A prior live read-only inspection is not a substitute for the complete ordered m
 ## Current status
 
 **Open / P0 security contract.** This document records the required design and the confirmed client-side identity field. It does not claim the server is currently vulnerable, because the deployed RLS policies, grants, triggers, and table constraints have not been reconciled here. It does not claim a fix has been implemented.
+
+
+## Staff roles and case workflow supplement — 2026-12-27
+See [PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md](PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md) for the proposed separation of member, moderator, senior moderator, administrator and canonical owner capabilities; server-controlled case transitions; conflict-of-interest controls; append-only audit events; and required schema/RLS prerequisites. No role model or moderation RPC was inferred or added.
