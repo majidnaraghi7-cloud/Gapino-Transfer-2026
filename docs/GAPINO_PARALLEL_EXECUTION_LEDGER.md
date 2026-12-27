@@ -392,3 +392,8 @@ A track is not complete because its document exists. Each acceptance item must l
 - Live owner-bind source was absent from branch. Added exact live source at `supabase/functions/owner-bind/index.ts` and recorded `verify_jwt=true` in `supabase/config.toml`. Branch-only; not deployed.
 - `media-orphan-cleanup` is present in repository source/config but absent from live Edge Function inventory. No production cleanup function or schedule is established; do not claim orphan cleanup is active.
 - Wildcard CORS in owner-bind preserved for source parity and flagged for explicit-origin hardening if browser invocation is required.
+
+### Owner-bind client integration note — 2026-12-27
+
+- Read-only source search found no `owner-bind` Edge Function or `bind_gapino_owner_once` callsite in Flutter Auth service or `main.dart`. The live owner row is already bound, so normal login is not thereby shown broken; owner binding/recovery remains an operator-controlled flow, not an integrated user-facing feature.
+- Live Edge Function source was copied into the branch and its JWT verification setting recorded. No deployment was performed.
