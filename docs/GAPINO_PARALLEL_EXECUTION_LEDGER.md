@@ -104,3 +104,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - Added a best-effort pre-insert lookup for text-message retries, scoped to conversation + authenticated sender + client key; matching payload returns the existing row and mismatched payload is rejected.
 - This is sequential retry recovery only. Concurrent insert races still require a verified database uniqueness constraint and server-side idempotency contract; no such guarantee is claimed.
 - Updated source was fetched back from GitHub and inspected textually. No tests, analysis, runtime, CI, build, or live database operation was performed.
+
+
+### Wallet service source integrity correction — 2026-12-27
+- Full-file inspection found malformed/duplicated fragments left by earlier wallet retry-key edits.
+- Replaced the complete method tail. Exactly one request-ID resolver and one each of purchase, reward-claim, and transfer methods remain; all three pass the resolved request ID to their RPC parameter.
+- Fetched the updated source back from GitHub and inspected the method counts, RPC argument usage, and final file ending.
+- Gold Store purchase still passes its retained per-account/item key. Reward and transfer call sites have not been integrated with retained keys.
+- No tests, Flutter analysis, app execution, CI, build, RPC call, or live Supabase operation was performed. Server-side idempotency and wallet transaction safety remain release blockers.
