@@ -125,3 +125,17 @@ The full live definitions of `private.grant_gold`, `private.purchase_store_item`
 6. Before applying anything, capture exact live definitions, grants, constraints, indexes, dependencies, and a backup/rollback plan. The repository still lacks the exact historical migration SQL stream, so do not claim a replayable migration baseline or invent migration versions.
 
 No DDL, DML, RPC invocation, transaction simulation, or production mutation was performed during this revalidation.
+
+
+## Flutter-to-server Gold integration boundary — 2026-12-27
+
+A fresh static read of the active review-branch `lib/main.dart` confirms that the game-facing Gold balance is still local-only:
+
+- `GameScore.loadCoins()` reads `gapino_coins`, history, owned cosmetics, and equipped styles from `SharedPreferences`.
+- `GameScore.add(int points)` increments the local coin count and immediately updates the UI, then starts a local history write and local progress save. The public reward boundary accepts no stable event/session ID and does not call the Supabase reward RPC.
+- `GameScore.purchaseCosmetic()` deducts the local balance and persists ownership/history through separate `SharedPreferences` writes with compensating rollback. It does not call the live `private.purchase_store_item`/public wrapper and does not create server-side `user_items` ownership.
+- `GameScore._saveProgress()` also writes the local `gapino_coins` and `gapino_owned_cosmetics` cache. This can overwrite or diverge from any future server-synced state unless migration ownership is clearly defined.
+
+**Release implication:** the live Supabase wallet/ledger and the current in-app game currency are separate systems. Do not describe the current local coin balance as server-authoritative, transferable, secure against device-local modification, or commercially redeemable. Before connecting the two, define a migration policy for existing local balances and ownership, decide whether old local balances are reset/converted/kept as non-monetary progress, and make the server ledger authoritative for every reward and purchase. Avoid a partial hybrid where both local and server balances can independently grant spendable value.
+
+No local currency behavior was changed in this pass because replacing it safely requires a complete account migration, offline policy, reward idempotency contract, and UX decision. No runtime tests or database writes were performed.
