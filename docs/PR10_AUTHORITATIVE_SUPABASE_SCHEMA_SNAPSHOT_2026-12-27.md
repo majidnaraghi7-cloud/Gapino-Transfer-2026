@@ -164,3 +164,16 @@ Not performed:
 - No PR was merged and no store release was submitted.
 
 **Current release status remains BLOCKED.**
+
+
+## 8. Cross-branch historical SQL recovery sweep — 2026-12-27
+
+A recursive Git tree inspection was performed across all 29 repository branches. No branch contained a SQL file set matching the 26 deployed registry version/name pairs, and no historical `supabase/migrations/` directory containing those 26 bodies was found. Other branches do contain older `backend/database/migrations/` files (legacy series such as `001_add_supabase_identity_mapping.sql`, `002_private_groups.sql` through `009_gold_group_benefit.sql`, and branch-specific `010_*` / `011_*` files). Those older files do not map to the current 26 registry entries and must not be imported as if they were the deployed history. The only SQL files matching the current repair branch's recent work remain the two 2026-12-27 candidates listed above.
+
+The live RPC source was also read directly from PostgreSQL:
+- `public.get_or_create_direct_conversation(uuid)` is a SQL wrapper that delegates to `private.get_or_create_direct_conversation(uuid)`.
+- Flutter's `SupabaseMessagingService.createDirectConversation` calls the public wrapper by its correct RPC name. The issue is therefore **not a client/RPC name mismatch**.
+- The current private implementation checks only that a profile exists and that the pair is not blocked; it does not enforce `visibility = 'public'` and `discoverable_by_username = true`, and its block check occurs before the advisory lock.
+- The proposal replaces the private implementation, preserving the public wrapper contract. Its message guard has been narrowed to `BEFORE INSERT` only so existing message edits are not coupled to the new-message block check.
+
+**Recovery conclusion:** the 26 migrations are already recorded as deployed in the live database. The missing item is their original source history in Git. Re-applying the 26 migrations is not the next step; recovering the exact archive/deployment checkout is. Until that source appears, maintain a separately labelled current-state baseline and do not manufacture historical files.
