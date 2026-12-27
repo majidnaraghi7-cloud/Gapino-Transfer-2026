@@ -1683,6 +1683,123 @@ class _GoldStorePageState extends State<GoldStorePage> {
   ]);
 }
 
+class ProfileEditPage extends StatefulWidget {
+  const ProfileEditPage({super.key});
+
+  @override
+  State<ProfileEditPage> createState() => _ProfileEditPageState();
+}
+
+class _ProfileEditPageState extends State<ProfileEditPage> {
+  final displayName = TextEditingController();
+  final username = TextEditingController();
+  final bio = TextEditingController();
+  late Future<Map<String, dynamic>> profileFuture;
+  bool loaded = false;
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    profileFuture = SupabaseAccountService.instance.myProfile();
+  }
+
+  Future<void> _save() async {
+    if (saving) return;
+    setState(() => saving = true);
+    try {
+      await SupabaseAccountService.instance.updateMyProfile(
+        displayName: displayName.text,
+        username: username.text,
+        bio: bio.text,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('پروفایل ذخیره شد.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('ویرایش پروفایل', 'اطلاعات نمایشی حساب کاربری'),
+    Expanded(
+      child: FutureBuilder<Map<String, dynamic>>(
+        future: profileFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return const Center(child: Text('دریافت پروفایل ناموفق بود.'));
+          }
+          final data = snapshot.data!;
+          if (!loaded) {
+            displayName.text = data['display_name']?.toString() ?? '';
+            username.text = data['username']?.toString() ?? '';
+            bio.text = data['bio']?.toString() ?? '';
+            loaded = true;
+          }
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            PremiumCard(child: Column(children: [
+              TextField(
+                controller: displayName,
+                maxLength: 80,
+                decoration: const InputDecoration(labelText: 'نام نمایشی'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: username,
+                maxLength: 24,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'نام کاربری عمومی',
+                  prefixText: '@',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: bio,
+                maxLength: 500,
+                minLines: 3,
+                maxLines: 5,
+                decoration: const InputDecoration(labelText: 'درباره من'),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: saving ? null : _save,
+                  child: saving
+                      ? const CircularProgressIndicator(strokeWidth: 2)
+                      : const Text('ذخیره تغییرات'),
+                ),
+              ),
+            ])),
+          ]);
+        },
+      ),
+    ),
+  ]);
+
+  @override
+  void dispose() {
+    displayName.dispose();
+    username.dispose();
+    bio.dispose();
+    super.dispose();
+  }
+}
+
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
 
@@ -1916,6 +2033,16 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
     PremiumCard(child: Column(children: [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.manage_accounts, color: gold),
+        title: const Text('ویرایش پروفایل'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: ProfileEditPage())),
+        ))),
+      ),
+      const Divider(color: Colors.white12),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.notifications_active, color: gold),
