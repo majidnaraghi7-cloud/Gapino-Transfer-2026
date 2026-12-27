@@ -867,9 +867,12 @@ class ApiService {
     Uint8List bytes, {
     required String extension,
     required String contentType,
+    required String ownerId,
   }) async {
-    final userId = _ownerId;
-    if (userId == null) throw Exception('ابتدا وارد حساب شوید.');
+    if (_ownerId != ownerId) {
+      throw StateError('نشست حساب پیش از بارگذاری تصویر تغییر کرده است.');
+    }
+    final userId = ownerId;
     final ext = extension.toLowerCase().replaceFirst('.', '');
     const allowed = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'};
     if (!allowed.containsKey(ext) || allowed[ext] != contentType) {
@@ -902,7 +905,17 @@ class ApiService {
   }) async {
     final userId = _ownerId;
     if (userId == null) throw Exception('ابتدا وارد حساب شوید.');
-    final path = await uploadChatImage(conversationId, bytes, extension: extension, contentType: contentType);
+    final path = await uploadChatImage(
+      conversationId,
+      bytes,
+      extension: extension,
+      contentType: contentType,
+      ownerId: userId,
+    );
+    // Keep the upload and message row bound to the same captured owner.
+    // If the session changed during upload, do not attempt the insert under
+    // another account's session.
+    _ensureSameAuthUser(userId);
     final clientId = DateTime.now().microsecondsSinceEpoch.toString() + '_image';
     try {
       await _client.from('messages').insert({
@@ -914,7 +927,9 @@ class ApiService {
         'client_message_id': clientId,
       });
     } catch (_) {
-      await _client.storage.from('chat-attachments').remove([path]);
+      // An insert transport error may be an uncertain post-commit outcome.
+      // Do not delete the object here: a committed message may reference it.
+      // Orphan cleanup requires a later server-side reconciliation process.
       rethrow;
     }
   }
