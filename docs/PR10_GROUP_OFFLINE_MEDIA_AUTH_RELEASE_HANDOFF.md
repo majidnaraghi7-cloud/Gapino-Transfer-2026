@@ -4,12 +4,12 @@
 **Branch:** `unified-repair/2026-12`  
 **Evidence type:** GitHub source read-back plus previously recorded read-only live Supabase findings. No tests, analysis, app execution, CI, build, or production mutation.
 
-## 1. Group conversation feature — current client gap
+## 1. Group conversation feature — branch implementation status
 
 Source inspection of `lib/services/supabase_messaging_service.dart`, `lib/main.dart`, and repository code search found:
-- The messaging service exposes conversation listing, direct conversation creation, message loading/streaming, and text/image sending.
-- A branch-only `createOrGetGroupConversation` client method has now been added and read back from GitHub; it calls the live RPC and validates the returned conversation against the requested group.
-- The reviewed `MessagesPage` still has no group creation/list/invitation/member-management UI. No group UI completion is claimed.
+- The messaging service exposes conversation listing, direct conversation creation, message loading/streaming, text/image sending, and the group methods `createGroup`, `listVisibleGroups`, `joinPublicGroup`, and `createOrGetGroupConversation`.
+- `MessagesPage` now exposes a Groups action, lists groups visible under RLS, creates private groups, and opens group conversations through the verified RPC contract. Selecting a public group delegates joining to the server-side group RPC path.
+- Source read-back confirms this UI is present in `lib/main.dart`; this is not compile, runtime, authorization, or end-to-end test evidence.
 
 **Read-only live contract inspection completed (2026-12-27):**
 - Public wrapper and private implementation both expose `get_or_create_group_conversation(p_group_id uuid) returns uuid`; private implementation is SECURITY DEFINER with an empty search_path.
@@ -18,7 +18,7 @@ Source inspection of `lib/services/supabase_messaging_service.dart`, `lib/main.d
 - Branch-only client change: `SupabaseMessagingService.createOrGetGroupConversation(groupId, expectedCreatorId: ...)` now calls the exact RPC, checks account continuity, and confirms the returned conversation belongs to the requested group. It does not write membership rows directly.
 - Read-back verified after commit `8d6c7895536ab8032161d1dfda7907bfc4d8fc99`.
 
-**Still incomplete:** no group creation/list/invite/member-management/conversation-entry UI was found in the reviewed Flutter path. Before implementing that UI, inspect exact group creation requirements and the remaining group RPCs, decide invitation/removal/leave semantics, and cover account-switch and moderation behavior. Do not treat the service method alone as a complete group-chat feature.
+**Still incomplete:** invitation links, member administration, leave/removal, moderation controls, and full account-switch/RLS verification are not implemented or verified. The current UI supports private group creation and entry into visible groups; public-group joining is performed through the server RPC path. Do not treat source presence as release verification.
 
 ## 2. Durable offline messaging — confirmed dependency gap
 
@@ -46,9 +46,9 @@ The inspected Auth service supports phone/email OTP request, verification, profi
 
 1. Freeze scope and establish the canonical release branch/PR ancestry; preserve PR10 as Draft until dependency reconciliation.
 2. Recover all 26 authoritative live migration sources and reconcile them with current schema, grants, policies, functions and triggers.
-3. In parallel, finish source inventory for group UI, auth lifecycle, media references, moderation, wallet and Android platform inputs.
+3. In parallel, finish group invitation/member lifecycle contracts, auth lifecycle, media references, moderation, wallet and Android platform inputs.
 4. Implement schema-dependent server contracts only from reconciled authoritative definitions: direct/group chat privacy and block guards, report actor derivation, wallet replay/fulfillment, media cleanup claims.
-5. Implement corresponding client workflows: group chat, durable outbox, image retry, block/report UX, auth recovery and entitlement confirmation.
+5. Complete the remaining client workflows: group invitation/member lifecycle, durable outbox, image retry, block/report UX, auth recovery and entitlement confirmation.
 6. Add automated unit/integration/security tests and controlled Supabase test-environment fixtures; test account isolation, RLS, replay, concurrency, block behavior, media reference races, migration rollback and recovery.
 7. Restore reproducible Android project inputs, pin Flutter/Gradle/JDK/dependencies, configure owner-controlled signing outside source, and produce release artifacts only after explicit build authorization.
 8. Complete privacy disclosures, terms, moderation contact/appeals, data deletion/export, telemetry redaction, backup/restore drill, incident response and rollback plan.
@@ -58,7 +58,7 @@ The inspected Auth service supports phone/email OTP request, verification, profi
 ## 6. Current hard blockers and truthful status
 
 - Full authoritative 26-migration source history is missing from the repository.
-- Group chat creation UI/client integration is not evidenced.
+- Group UI is present in source (list, private creation, conversation opening); invitations, member lifecycle, moderation and runtime verification remain open.
 - Durable encrypted offline outbox is not implemented.
 - Image send does not expose a caller-retained idempotency key.
 - Media cleanup function is not deployed and its claim RPC/schedule are not verified.
@@ -80,9 +80,9 @@ The inspected Auth service supports phone/email OTP request, verification, profi
 - Added `createGroup`, `listVisibleGroups`, and `joinPublicGroup` to `SupabaseMessagingService` on the unified repair branch.
 - Group creation supplies the authenticated `owner_id` and relies on the database owner trigger for initial owner membership; no client-side owner membership write is performed.
 - Group listing relies on the live `groups` SELECT RLS policy. Public joining inserts only the caller as an active regular `member`; private invitations, manager promotion, owner transfer, leave/removal and moderation controls are intentionally not implemented because no complete supported contract was established.
-- The updated service was fetched back from GitHub and the four expected group methods were found. This is source read-back only, not Dart analysis, runtime or RLS verification. The Flutter Messages UI still needs integration.
+- The updated service was fetched back from GitHub and the four expected group methods were found. This is source read-back only, not Dart analysis, runtime or RLS verification. MessagesPage group UI is now wired but remains untested.
 
 ### Group UI connection — 2026-12-27
 - `MessagesPage` now exposes a Groups action beside new direct conversation. It lists groups visible under the live groups SELECT policy, opens a group conversation through `get_or_create_group_conversation`, and creates private groups through the RLS-protected `groups` insert followed by the same RPC.
 - The UI does not create invitation links, promote roles, remove members, or expose private groups to non-members. Public group joining is delegated to the RPC's server-side public-group membership path.
-- GitHub source write completed; static read-back and compile/test verification are still pending. No test, analyze, runtime or CI was run.
+- GitHub source write and static read-back completed; compile/test verification is still pending. No test, analyze, runtime or CI was run.
