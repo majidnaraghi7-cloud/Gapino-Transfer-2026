@@ -130,3 +130,8 @@ A track is not complete because its document exists. Each acceptance item must l
 - Records that text retry keys are memory-only at the chat page, image send currently creates its key inside the service and uploads separately, and direct conversation creation is a two-request sequence.
 - Defines encrypted account-scoped outbox requirements, stable idempotency, retry state machine, image upload recovery, and a single transactional server operation for direct conversations.
 - Design only. No local persistence dependency, SQL/RPC, source behavior, or live database was changed. No tests, analysis, runtime, CI, or build was performed.
+
+
+### Offline messaging contract reference
+- Detailed implementation requirements: [PR10 offline outbox and transactional chat contract](PR10_OFFLINE_OUTBOX_AND_TRANSACTIONAL_CHAT_CONTRACT.md).
+- Current branch remains blocked on durable encrypted outbox persistence, image-send idempotency, and atomic direct-conversation creation.
