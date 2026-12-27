@@ -66,6 +66,7 @@ Deno.serve(async (req: Request) => {
       orderType: body.orderType,
       planKey: body.planKey,
       coinPackageId: body.coinPackageId,
+      advertisementCampaignId: body.advertisementCampaignId,
       recipientId: body.recipientId,
       discountCode: body.discountCode,
       idempotencyKey: body.idempotencyKey,
