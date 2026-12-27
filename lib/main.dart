@@ -1399,13 +1399,18 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
   void _flushOutbox() {
     final ownerId = _ownerId;
     if (ownerId == null || !_isCurrentAccount(_sessionGeneration)) return;
-    SupabaseMessagingService.instance
-        .flushPendingTextMessages(expectedOwnerId: ownerId)
-        .then((_) {
-          if (mounted && _isCurrentAccount(_sessionGeneration)) setState(() {});
-        }).catchError((_) {
-          // The encrypted queue remains durable; a later timer/resume retries.
-        });
+    Future.wait([
+      SupabaseMessagingService.instance.flushPendingTextMessages(
+        expectedOwnerId: ownerId,
+      ),
+      SupabaseMessagingService.instance.flushPendingMediaMessages(
+        expectedOwnerId: ownerId,
+      ),
+    ]).then((_) {
+      if (mounted && _isCurrentAccount(_sessionGeneration)) setState(() {});
+    }).catchError((_) {
+      // Encrypted queues remain durable; a later timer/resume retries.
+    });
   }
 
   @override
@@ -1458,18 +1463,19 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
         throw const FormatException('حجم تصویر باید حداکثر ۲۰ مگابایت باشد.');
       }
       setState(() => uploadingImage = true);
-      final path = await SupabaseMediaService.instance.uploadChatImage(
+      final result = await SupabaseMessagingService.instance.sendImageMessageQueued(
         conversationId: conversationId,
         bytes: imageBytes,
         mimeType: mimeType,
-        expectedOwnerId: ownerId,
-      );
-      if (!_isCurrentAccount(generation)) return;
-      await SupabaseMessagingService.instance.sendImageMessage(
-        conversationId: conversationId,
-        mediaPath: path,
         expectedSenderId: ownerId,
       );
+      if (result['delivery_state'] == 'queued' && _isCurrentAccount(generation)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تصویر به‌صورت رمزگذاری‌شده در صف ذخیره شد و پس از اتصال دوباره ارسال می‌شود.'),
+          ),
+        );
+      }
     } catch (error) {
       if (_isCurrentAccount(generation)) {
         ScaffoldMessenger.of(context).showSnackBar(
