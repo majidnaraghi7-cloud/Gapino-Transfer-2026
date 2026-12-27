@@ -224,10 +224,14 @@ class SupabaseAdvertisementService {
   }
 
   Future<void> trackEvent(String campaignId, String eventType) async {
-    await _client.rpc('track_advertisement_event', params: {
-      'p_campaign_id': campaignId,
-      'p_event_type': eventType,
-    });
+    try {
+      await _client.rpc('track_advertisement_event', params: {
+        'p_campaign_id': campaignId,
+        'p_event_type': eventType,
+      });
+    } catch (_) {
+      // Analytics must never interrupt feed rendering or destination navigation.
+    }
   }
 
   String? _nullable(String? value) {
