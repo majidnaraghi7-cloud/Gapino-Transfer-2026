@@ -215,7 +215,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
       _packageTitle.text = package['title']?.toString() ?? '';
       _packageDescription.text = package['description']?.toString() ?? '';
       _packageDuration.text = package['duration_hours']?.toString() ?? '24';
-      _packagePrice.text = package['price_irr']?.toString() ?? '';
+      _packagePrice.text = (((package['price_irr'] as num?)?.toInt() ?? 0) ~/ 10).toString();
       _placement = package['placement']?.toString() ?? 'feed';
       _packageActive = package['is_active'] == true;
     });
