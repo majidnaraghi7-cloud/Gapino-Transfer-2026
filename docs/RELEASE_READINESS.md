@@ -339,3 +339,5 @@ All evidence above is read-only. No SQL, migration, grant, policy, trigger, func
 - The wallet service exposes an account-guarded `ownsStoreItem` query. The in-memory idempotency key is cleared only after inventory ownership is confirmed.
 - This improves client fulfillment evidence but does not establish durable request-key storage across process death, normalized concurrent replay, real-money payment verification, receipts/refunds, or subscription fulfillment. Do not enable paid purchases based on this change alone.
 - Branch-only source change; no tests, analysis, app execution, CI, build or live purchase was performed.
+
+- Read-only live policy inspection confirms `user_items` has authenticated SELECT restricted to `user_id = auth.uid()`, supporting the new post-purchase ownership check without cross-account inventory access. Runtime verification remains pending.
