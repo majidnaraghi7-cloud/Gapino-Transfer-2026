@@ -107,7 +107,10 @@ create policy post_comments_delete_author on public.post_comments
 -- Account deletion: add a grace period and explicit worker outcomes.
 alter table private.account_deletion_requests
   add column if not exists scheduled_for timestamptz,
-  add column if not exists failure_reason text;
+  add column if not exists failure_reason text,
+  add column if not exists ready_to_delete boolean not null default false,
+  add column if not exists retention_reviewed_at timestamptz,
+  add column if not exists retention_review_note text;
 update private.account_deletion_requests
 set scheduled_for = requested_at + interval '14 days'
 where scheduled_for is null;
@@ -132,7 +135,7 @@ begin
   with due as (
     select r.id
     from private.account_deletion_requests r
-    where r.status='pending' and r.scheduled_for <= now()
+    where r.status='pending' and r.scheduled_for <= now() and r.ready_to_delete is true and r.retention_reviewed_at is not null
       and not exists (
         select 1 from public.store_orders o
         where o.purchaser_id=r.user_id and o.status='pending'
@@ -400,5 +403,82 @@ as $function$
 $function$;
 revoke all on function public.record_verified_refund(uuid,text,text,text,bigint,text) from public, anon, authenticated;
 grant execute on function public.record_verified_refund(uuid,text,text,text,bigint,text) to service_role;
+
+
+-- Private-profile follow requests must not expose private profile rows to strangers.
+-- The SECURITY DEFINER function reveals only the result state and uses the existing
+-- follows trigger to enqueue the recipient's in-app notification.
+create or replace function public.request_gapino_private_follow(p_username text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_follower uuid := auth.uid();
+  v_followed uuid;
+  v_visibility text;
+  v_status text;
+  v_username text := lower(btrim(coalesce(p_username,'')));
+begin
+  if v_follower is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if v_username !~ '^[a-z0-9_]{3,24}
+ then
+    raise exception 'Invalid username';
+  end if;
+  select p.id, p.visibility into v_followed, v_visibility
+  from public.profiles p
+  where lower(p.username)=v_username
+  limit 1;
+  if not found or v_followed is null or v_followed=v_follower then
+    raise exception 'Account not found';
+  end if;
+  if v_visibility <> 'private' then
+    raise exception 'This account is not private';
+  end if;
+  if private.is_blocked_pair(v_follower, v_followed) then
+    raise exception 'Follow request is unavailable';
+  end if;
+  insert into public.follows(follower_id, followed_id, status)
+  values(v_follower, v_followed, 'pending')
+  on conflict(follower_id, followed_id) do nothing;
+  select f.status into v_status
+  from public.follows f
+  where f.follower_id=v_follower and f.followed_id=v_followed;
+  return coalesce(v_status, 'pending');
+end;
+$function$;
+revoke all on function public.request_gapino_private_follow(text) from public, anon;
+grant execute on function public.request_gapino_private_follow(text) to authenticated;
+
+-- An operator must resolve financial/retention blockers and document the review
+-- before the deletion worker is allowed to remove an Auth user.
+create or replace function public.mark_gapino_account_deletion_ready(
+  p_request_id uuid, p_review_note text
+) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' then
+    raise exception 'Service role required' using errcode='42501';
+  end if;
+  if p_request_id is null or char_length(btrim(coalesce(p_review_note,''))) < 20 then
+    raise exception 'A retention review note of at least 20 characters is required';
+  end if;
+  update private.account_deletion_requests
+  set ready_to_delete=true,
+      retention_reviewed_at=now(),
+      retention_review_note=left(btrim(p_review_note),1000),
+      updated_at=now()
+  where id=p_request_id and status='pending' and scheduled_for<=now();
+  if not found then raise exception 'Deletion request is not due or is not pending'; end if;
+end;
+$function$;
+revoke all on function public.mark_gapino_account_deletion_ready(uuid,text) from public, anon, authenticated;
+grant execute on function public.mark_gapino_account_deletion_ready(uuid,text) to service_role;
 
 commit;
