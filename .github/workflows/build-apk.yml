@@ -20,7 +20,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          ANDROID_ORG: ${{ vars.ANDROID_ORG }}
+          ANDROID_ORG: com.gapino
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
             echo "Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY repository secrets."
@@ -31,7 +31,7 @@ jobs:
             *) echo "SUPABASE_URL must be an HTTPS Supabase project URL."; exit 1 ;;
           esac
           if ! printf '%s' "$ANDROID_ORG" | grep -Eq '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$'; then
-            echo "Set repository variable ANDROID_ORG to the approved reverse-domain Android organization."
+            echo "Expected Android application ID: com.gapino.app (org com.gapino, project app)."
             exit 1
           fi
 
@@ -52,7 +52,7 @@ jobs:
           ANDROID_ORG: ${{ vars.ANDROID_ORG }}
         run: |
           if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
-            flutter create --platforms=android --org "$ANDROID_ORG" --project-name gapino .
+            flutter create --platforms=android --org "$ANDROID_ORG" --project-name app .
           fi
 
       - name: Install dependencies
