@@ -1,169 +1,121 @@
-
-🎮 GAPINO
+# 🎮 GAPINO
 
 Connect • Play • Challenge
 
 Gapino – Premium Social & Gaming Experience
 
-"Version" (https://img.shields.io/badge/Version-0.9.0-blue)
-"Platform" (https://img.shields.io/badge/Platform-Android-green)
-"Framework" (https://img.shields.io/badge/Framework-Flutter-02569B)
-"Status" (https://img.shields.io/badge/Development-Active-orange)
+![Version](https://img.shields.io/badge/Version-0.9.0-blue)
+![Platform](https://img.shields.io/badge/Platform-Android-green)
+![Framework](https://img.shields.io/badge/Framework-Flutter-02569B)
+![Status](https://img.shields.io/badge/Development-Active-orange)
 
 ---
 
-🌟 About Gapino
+## Current release status
 
-Gapino is a modern social and entertainment application designed to combine communication, interactive games, knowledge challenges, and an engaging user experience in one platform.
+**Gapino is under active development and is not yet a production/store-ready release.** Source code and UI for several Supabase-backed features exist, but production authorization, provider configuration, durable offline delivery, payments, Android release signing, and runtime verification remain open gates. Do not interpret a visible screen or client method as proof that its end-to-end service is operational.
 
-The application focuses on a premium visual identity, intuitive navigation, and a growing collection of entertaining and intellectual activities.
+The current GitHub Actions APK workflow is manual-only and intended for an **internal debug-signed APK**. It is not a Bazaar/Myket release workflow and has not been dispatched as part of this status update. No build, test, Flutter analysis, live backend change, deployment, merge or store publication is claimed.
 
-✨ Main Features
+See [Release Readiness](docs/RELEASE_READINESS.md), [Store Release Matrix](docs/STORE_RELEASE_MATRIX.md), and the [Parallel Execution Ledger](docs/GAPINO_PARALLEL_EXECUTION_LEDGER.md) for current blockers and evidence requirements.
 
-🎨 Premium User Interface
+---
 
-- Modern and premium visual design.
-- Clean and intuitive navigation.
-- Consistent visual identity.
+## About Gapino
+
+Gapino is a social and entertainment application designed to bring communication, interactive games, knowledge challenges, and an engaging user experience together in one platform.
+
+The application is being developed with a premium visual identity, intuitive navigation, and a growing collection of entertainment and intellectual activities.
+
+## Main areas under development
+
+### Premium user interface
+
+- Modern visual design and navigation.
+- Consistent Gapino branding.
 - Responsive layouts for Android devices.
-- Custom Gapino branding and application icon.
+- Custom application artwork and launcher identity.
 
-🎯 Games & Entertainment
+### Games and entertainment
 
-Gapino includes a collection of standalone games designed to provide an enjoyable and challenging experience.
+The repository contains standalone game modules and UI for several categories, including:
 
-Current planned and established game categories:
+- General knowledge.
+- Tic-Tac-Toe.
+- Word guessing.
+- Visual memory.
+- Rock Paper Scissors.
 
-- General Knowledge (Danestaniha)
-- Tic-Tac-Toe
-- Word Guessing
-- Visual Memory
-- Rock Paper Scissors
+Game coverage, content quality, and the planned 500-question knowledge bank still require product review and release verification.
 
-🧠 Knowledge Challenge
+### Knowledge challenge
 
-The knowledge section is designed to include an expanded question bank of 500 questions, with challenging and varied topics.
+The knowledge section is planned to include a larger question bank with varied topics and difficulty levels. The target of 500 questions is a roadmap item, not a claim that the full bank is already complete.
 
-The goal is to provide:
+### Communication
 
-- More diverse questions.
-- Different difficulty levels.
-- Intellectual challenges.
-- Improved replayability.
+Supabase-backed authentication, profile, messaging, notification, report, and media source components are present in the current branch. They remain subject to live schema/RLS reconciliation and authorized runtime verification.
 
-💬 Communication
+**Reliable offline message delivery, push notifications, complete block/report enforcement, and production-ready private messaging are not currently certified.** Do not rely on these as available production guarantees.
 
-Gapino's communication features are designed to support social interaction.
+## Technology
 
-The project includes development work around:
+- Flutter and Dart.
+- Android.
+- Supabase client integration.
+- GitHub and GitHub Actions.
 
-- Messaging interface.
-- Online communication architecture.
-- Offline functionality where supported by the implemented components.
+The repository also contains a legacy PHP backend. Its schema is a separate legacy contract and must not be assumed to match the active Flutter/Supabase data model.
 
-Online messaging requires a functioning backend and network connection.
+## Project structure
 
-🛠 Technology Stack
+```text
+assets/                  Application images and resources
+backend/                 Legacy backend components
+docs/                    Release, security and implementation contracts
+lib/                     Flutter application source
+scripts/                 Read-only audit tooling
+supabase/                Edge Function source and SQL proposals
+.github/workflows/       Manual/internal automation workflows
+pubspec.yaml             Flutter package manifest
+```
 
-- Flutter
-- Dart
-- Android
-- GitHub
-- GitHub Actions
-- Backend integration
+## Android build and release status
 
-📁 Project Structure
+- Application ID: `com.gapino.app` (fixed).
+- The checked-in workflow is a manual internal debug-signed APK workflow only.
+- Android platform/Gradle files and a dependency lockfile are not currently present in the checked branch snapshot; the workflow's generated Android template is not yet a reproducible owner-controlled release configuration.
+- No persistent production signing key is configured by the current workflow.
+- No signed production APK/AAB or store submission artifact is currently certified.
 
-gapino_v2/
-│
-├── assets/
-│   └── Images and application resources
-│
-├── backend/
-│   └── Backend components
-│
-├── lib/
-│   └── Application source code
-│
-├── .github/
-│   └── workflows/
-│       └── Android build automation
-│
-├── pubspec.yaml
-└── README.md
+A store release requires restoration and review of the Android platform project, pinned Flutter/Android toolchain and dependency lock, persistent owner-controlled signing, release CI, tests and device verification, privacy/support disclosures, and separate Bazaar/Myket packaging checks. Never commit keystores, passwords, tokens, or service credentials.
 
-🚀 Build Instructions
+Do not use the internal workflow artifact as a store submission.
 
-Requirements
+## Development roadmap
 
-- Flutter SDK (Stable)
-- Dart SDK
-- Java JDK 17
-- Android SDK
+- [x] Establish Flutter project structure and core application resources.
+- [x] Add Supabase Auth and service-layer foundations.
+- [x] Add source components for profiles, messaging, wallet, notifications, reports and media.
+- [ ] Reconcile the complete live Supabase schema, RLS, grants, RPCs and Storage policies.
+- [ ] Complete secure session migration and account lifecycle/recovery.
+- [ ] Implement durable offline message outbox and verified server idempotency.
+- [ ] Complete block/report/moderation enforcement and staff workflows.
+- [ ] Complete wallet/store entitlement and payment verification, or keep purchase features disabled.
+- [ ] Complete push delivery and privacy-safe notification token lifecycle, or exclude push claims from launch.
+- [ ] Restore reproducible Android release inputs and owner-controlled signing.
+- [ ] Run authorized functional, security, performance and device verification.
+- [ ] Complete closed testing and store submission preparation.
 
-Install Dependencies
+## Creator
 
-flutter pub get
+**Designed and Developed by**
 
-Analyze Project
-
-flutter analyze
-
-Prepare Android Platform
-
-If Android platform files are missing:
-
-flutter create --platforms=android --org com.gapino --project-name app .
-
-Build Release APK
-
-The production Android application ID is `com.gapino.app`. Keep this identifier unchanged for all future updates.
-
-A publishable release also requires a privately stored Android signing keystore and its credentials. Never commit the keystore or passwords to this repository. The current workflow does not yet configure production signing.
-
-flutter build apk --release
-
-The generated APK is normally located at:
-
-build/app/outputs/flutter-apk/app-release.apk
-
-🔄 Automated Build
-
-The project uses GitHub Actions to support automated Android builds.
-
-The intended workflow:
-
-1. Extract Gapino Project.
-2. Prepare Flutter environment.
-3. Install dependencies.
-4. Analyze the source code.
-5. Build Android APK.
-6. Publish APK as a workflow artifact.
-
-📌 Development Roadmap
-
-- [x] Establish Flutter project structure.
-- [x] Create core application resources.
-- [x] Develop initial game modules.
-- [ ] Expand knowledge database to 500 questions.
-- [ ] Improve game complexity and replayability.
-- [ ] Complete messaging integration.
-- [ ] Verify offline functionality.
-- [ ] Complete Android release testing.
-- [ ] Publish stable APK.
-
-👨‍💻 Creator
-
-Designed and Developed by
-
-Majid Naraghizadeh
-
-Gapino – A new experience in communication, knowledge and entertainment.
+**Majid Naraghizadeh**
 
 ---
 
-Project: Gapino
-Repository: gapino_v2
-Version: 0.9.0
-Platform: Android
+Project: Gapino  
+Version: 0.9.0  
+Platform: Android  
 Application ID: `com.gapino.app`
