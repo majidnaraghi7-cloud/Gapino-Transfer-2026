@@ -114,3 +114,13 @@ No inventory service, UI, schema, SQL, RPC, ownership row, purchase, grant, refu
 - No complete current Supabase migration chain, deployed `purchase_store_item` body, purchase-result schema, inventory/entitlement relation, owner-scoped read policy, or source-purchase uniqueness constraint was found in the repository snapshot. Do not invent table/function names or add speculative client queries before reconciling the live catalog and RPC contracts under an explicitly authorized read-only review.
 - **Release decision:** keep store purchase/ownership as a P0 release gate. Do not advertise durable item ownership or report confirmed item delivery until the server returns a canonical operation result and the app can independently read the resulting owner-scoped entitlement/inventory record. If the first release does not need digital purchases, the safer MVP scope is to hide/disable purchase actions rather than present unverified delivery.
 - This cross-check was limited to branch source and tracked SQL. No live Supabase catalog/RPC/RLS was inspected or modified; no SQL, RPC, test, analyzer, app execution, CI, build, deployment or merge was performed.
+
+## Branch-only purchase confirmation correction — 2026-12-27
+
+The wallet service now exposes `ownsStoreItem(itemId, expectedUserId)`, which reads the caller's canonical `user_items` row and rechecks the same authenticated account after the request. The store UI now:
+- inspects the RPC result status and accepts only `success` or `already_processed`;
+- verifies the authenticated account has not changed;
+- confirms the requested item is present in the server-owned inventory before displaying a success message;
+- retains the in-memory request key when the RPC response or ownership confirmation is ambiguous.
+
+This closes the prior UI behavior that treated any non-throwing RPC response as successful delivery. It does **not** solve durable idempotency across page/process death, concurrent purchase replay normalization, payment-provider receipt verification, or broader store entitlement lifecycle. It is branch-source work only; no tests/build/runtime or live purchase was performed.
