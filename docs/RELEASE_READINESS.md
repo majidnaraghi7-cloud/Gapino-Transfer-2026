@@ -395,7 +395,7 @@ Live Supabase now has 37 migration registry entries. All 11 newly applied migrat
 
 ### Current quality gate
 
-Android scaffold and lockfile are committed. Flutter 3.50.4 analysis previously found only 15 informational deprecation notices (no compile errors); the quality workflow was changed to keep infos non-fatal while errors/warnings remain fatal. The current workflow run is still pending/in progress; widget tests and Android emulator smoke test have not yet been confirmed successful. No release APK/AAB has been built or signed.
+Android scaffold and lockfile are committed. Flutter 3.50.4 analysis previously found only 15 informational deprecation notices (no compile errors); the quality workflow was changed to keep infos non-fatal while errors/warnings remain fatal. The latest workflow run is pending behind an earlier in-progress run; widget tests passed on a previous source snapshot, but the current image-outbox/auth changes still need fresh analysis, tests and Android emulator smoke verification. No release APK/AAB has been built or signed.
 
 ### Remaining hard blockers
 
@@ -403,6 +403,9 @@ Android scaffold and lockfile are committed. Flutter 3.50.4 analysis previously 
 2. Supabase Auth leaked-password protection remains disabled; the available connector does not expose the Auth security configuration mutation.
 3. Payment provider selection, merchant account credentials and provider-specific signed webhook/refund integration are not configured.
 4. Account deletion queue exists, but a reviewed retention policy and deletion worker are still required before claiming full deletion.
-5. Durable outbox currently covers text messages only; media bytes need encrypted local-file persistence and replay.
+5. Durable outbox now covers text and image messages; encrypted media replay still needs fresh workflow and real-device process-death/network-transition verification.
 6. Physical-device testing on a real Android handset remains unavailable from this GitHub Actions environment.
 7. Legal drafts need the responsible legal entity, contact details, market/age policy, retention schedule and professional review.
+
+
+Storage upload policies now consult the cleanup-claim lock for all four private buckets, and chat image upserts use a stable object name. The media queue is AES-256-GCM encrypted and account-scoped; no media object has been deleted.
