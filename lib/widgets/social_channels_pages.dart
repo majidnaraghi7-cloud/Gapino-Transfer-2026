@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/supabase_social_content_service.dart';
 import '../services/supabase_auth_service.dart';
+import '../services/supabase_account_service.dart';
 
 const _socialGold = Color(0xFFD6AD55);
 const _socialPanel = Color(0xFF1A1416);
@@ -366,6 +367,73 @@ class _StoriesPageState extends State<StoriesPage> {
     }
   }
 
+  Future<void> _reportStory(String storyId) async {
+    if (storyId.isEmpty || _ownerId == null ||
+        SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
+    final reasonController = TextEditingController();
+    final detailsController = TextEditingController();
+    try {
+      final report = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: _socialPanel,
+          title: const Text('گزارش استوری'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: reasonController,
+                maxLength: 80,
+                decoration: const InputDecoration(labelText: 'دلیل گزارش'),
+              ),
+              TextField(
+                controller: detailsController,
+                maxLength: 1000,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'توضیحات تکمیلی (اختیاری)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'reason': reasonController.text,
+                'details': detailsController.text,
+              }),
+              child: const Text('ارسال گزارش'),
+            ),
+          ],
+        ),
+      );
+      if (report == null || !mounted ||
+          SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
+      await SupabaseAccountService.instance.submitReport(
+        targetType: 'story',
+        targetId: storyId,
+        reason: report['reason'] ?? '',
+        details: report['details'] ?? '',
+      );
+      if (mounted && SupabaseAuthService.instance.currentUser?.id == _ownerId) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('گزارش استوری برای بررسی ارسال شد.')),
+        );
+      }
+    } catch (error) {
+      if (mounted && SupabaseAuthService.instance.currentUser?.id == _ownerId) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      reasonController.dispose();
+      detailsController.dispose();
+    }
+  }
+
   Future<void> _publish() async {
     final controller = TextEditingController();
     String visibility = _visibility;
@@ -480,6 +548,12 @@ class _StoriesPageState extends State<StoriesPage> {
                             tooltip: 'حذف استوری من',
                             onPressed: () => _deleteStory(story['id']?.toString() ?? ''),
                             icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                          )
+                        else
+                          IconButton(
+                            tooltip: 'گزارش استوری',
+                            onPressed: () => _reportStory(story['id']?.toString() ?? ''),
+                            icon: const Icon(Icons.flag_outlined, color: Colors.white70),
                           ),
                       ],
                     ),
