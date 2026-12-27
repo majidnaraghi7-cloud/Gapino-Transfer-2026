@@ -909,3 +909,12 @@ The proposed architecture and package-selection criteria are documented in `docs
 The required direction is an encrypted local database for durable outbox records, app-private attachment staging, Android Keystore-protected encryption key, strict owner partitioning, explicit logout/key-loss behavior, and backup exclusions. Key loss must fail closed; never silently generate a replacement key and overwrite an existing encrypted queue.
 
 This is an architecture decision gate only. No package, Android configuration, database, key lifecycle, or outbox code has been implemented or tested.
+
+
+## 21. Legacy archive recovery assessment
+
+The branch contains `Gapino_v0.9_OfflineQueue_Source.zip` (Git blob SHA `83d23253ba85243ff06e308c9c35bc56f80a7879`, 960,593 bytes). Its ZIP central directory was inspected without extracting or executing its contents. It has 26 entries, including an older Flutter source snapshot (`lib/main.dart`, `lib/api_service.dart`, `pubspec.yaml`), assets, a separate PHP backend/schema, and legacy workflow files.
+
+The archive contains no `pubspec.lock`, `android/` project, Gradle wrapper/configuration, or encrypted local-storage implementation. It therefore does not recover the exact dependency/platform baseline required for a safe encrypted outbox package decision. The PHP backend/schema must remain distinct from the current Supabase backend and cannot establish current Supabase migrations, RLS, RPC contracts, or grants. No archive files should be transplanted into the current branch without a full source-level reconciliation.
+
+This was ZIP metadata inspection only. No files were extracted or executed; no scanner, tests, Flutter analysis, CI, build, deployment, live Supabase operation, or merge was performed.
