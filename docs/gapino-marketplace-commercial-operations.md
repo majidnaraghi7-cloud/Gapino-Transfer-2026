@@ -65,7 +65,7 @@ Never mark an advertisement paid from the client redirect. The server callback a
 
 ## Security review notes
 
-- The security advisor flags `private.advertisement_moderation_audit` because RLS is disabled. Read-only privilege inspection confirmed that `anon` has no `private` schema usage, and `authenticated` has no SELECT/INSERT/UPDATE/DELETE privilege on this table; `service_role` and the database owner are the only roles with table privileges. No direct client access was observed.
-- RLS was not enabled automatically because enabling it without a deliberate policy can block the protected moderation function's intended audit write path. The advisor's baseline SQL is `ALTER TABLE "private"."advertisement_moderation_audit" ENABLE ROW LEVEL SECURITY;`; decide on the appropriate policy before applying it.
-- The security advisor also reports Supabase Auth leaked-password protection disabled. This remains an account-level setting and was not changed.
-- The four marketplace foreign-key indexing warnings were addressed by the 20261227182445 migration.
+- `private.advertisement_moderation_audit` has RLS disabled. Read-only privilege inspection confirmed that `anon` has no `private` schema usage, and `authenticated` has no SELECT/INSERT/UPDATE/DELETE privilege on this table; `service_role` and the database owner are the only roles with table privileges. No direct client access was observed.
+- RLS was not enabled automatically because enabling it without a deliberate policy can block the protected moderation function's intended audit write path. The SQL to enable it is `ALTER TABLE "private"."advertisement_moderation_audit" ENABLE ROW LEVEL SECURITY;`; decide on the appropriate policy before applying it.
+- The remaining Supabase security warning is Auth leaked-password protection disabled. This account-level setting was not changed.
+- Marketplace foreign-key indexing warnings were addressed by the 20261227182445 migration, and multiple permissive marketplace SELECT policies were consolidated by the 20261227182919 migration.
