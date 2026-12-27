@@ -102,3 +102,12 @@ Method: static inspection of current branch source and existing audit notes. Thi
 5. Consolidate blockers, test authorization checklist, backup/rollback plan, and release criteria.
 
 All parallel source changes must fetch the current file SHA immediately before each write, serialize writes to the same file, then re-fetch and verify. No test, runtime, build, CI, PHP execution, production database mutation, or deployment was performed for this audit.
+
+### Stage 3 source correction — 2026-12-27
+
+A narrow source-only correction was made in `lib/api_service.dart`:
+- `sendPrivateImage` now passes its captured owner UUID into `uploadChatImage`; the upload helper rejects a mismatched active session and writes the object path under that captured owner.
+- After upload, the sender session is checked again before inserting the message row.
+- The catch path no longer deletes the uploaded object on every insert exception. An exception can represent an uncertain post-commit outcome; preserving the object avoids breaking a message row that may already reference it.
+
+This intentionally prefers a possible orphaned object over deleting media referenced by a committed message. A safe server-side orphan reconciliation/retention policy is still required. Image offline retry and stable idempotent reconciliation remain unimplemented. No tests, analysis, runtime, CI or build were run.
