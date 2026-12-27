@@ -1,0 +1,51 @@
+# Gapino — shortest safe path to first Android release
+
+Date: 2026-12-27
+Branch: `unified-repair/2026-12`
+Status: execution plan and source-only progress; NOT release approval.
+
+## Objective
+
+Reach a small, stable, privacy-safe first public release by closing launch-blocking defects before adding optional features. Do not broaden scope while a P0/P1 release gate is open. Parallelize independent preparation, but respect the dependency order below.
+
+## Critical path
+
+1. **Recover source-of-truth backend history (P0).** Obtain the complete authoritative 26-entry Supabase migration source set from the project owner/backups. Compare exact order, schema, grants, RLS, triggers and RPC signatures. Never synthesize missing history.
+2. **Close identity and privacy contracts (P0).** Reconcile direct-message visibility/block enforcement and report identity against the full migration history. Implement server-side fixes only after the contract and exact migration baseline are reviewed.
+3. **Make core messaging usable (P0).** Finish group UI/member lifecycle within verified RLS/RPC capabilities; implement durable offline outbox only after encrypted storage and server idempotency are proven. Do not advertise offline delivery until process-death replay is verified.
+4. **Close authentication lifecycle (P0).** Restore Android baseline first; then decide secure session storage migration, OTP throttling/provider limits, recovery, contact change, account deletion/export and session revocation.
+5. **Constrain media lifecycle (P1).** Reconcile object-reference schema and cleanup claims; keep cleanup dry-run-only until server guards and deletion behavior are tested. No cleanup deployment or deletion before approval.
+6. **Make store/wallet safe (P1).** Preserve server ownership verification; add provider receipt verification, refund/revocation and subscription lifecycle only for the payment provider actually selected. Do not sell items until fulfillment is end-to-end verified.
+7. **Restore Android project reproducibility (P0).** Recover the original Android Gradle project, wrapper, manifest, SDK settings, app links and signing configuration. The current repair tree inspection found no `android/`, `pubspec.lock` or Gradle files; do not fabricate a release project from guessed versions.
+8. **Legal and operations minimum (P1).** Finalize privacy notice, terms, support contact, retention/deletion, moderation process, incident response and store declarations. Block public launch if required declarations are incomplete.
+9. **Run release QA (P0).** Only after explicit authorization: unit/widget/integration tests, RLS/security tests, OTP/account-switch, messaging, image upload, offline/replay, accessibility, performance and physical Android-device regression. Capture reproducible CI logs.
+10. **Release and verify (P0).** Resolve stacked PR base/branch ancestry; review all changes; obtain explicit merge/build/deploy/store-submission approval; produce signed AAB/APK; verify package ID, signing certificate, versioning and artifact hash; submit and monitor staged rollout.
+
+## Workstream status
+
+| Workstream | Source-only progress | Remaining release gate |
+|---|---|---|
+| Owner identity and authorization | Existing owner-bind source/config reconciled; no deployment | Verify owner auth end-to-end and server-side controls |
+| Authentication | Existing OTP/session code reviewed | Android baseline, secure session migration, recovery and rate limits |
+| Database/RLS | Read-only inspection and proposals documented | Recover and reconcile all 26 authoritative migrations |
+| Messaging/groups | Direct RPC path and group service methods; MessagesPage group entry, listing, private creation and conversation opening added | Compile/test; invitations, member management, block/report UX; server privacy guard |
+| Offline delivery | Durable outbox state machine documented | Encrypted durable store, replay worker, idempotent server contract and process-death tests |
+| Media | Private buckets and cleanup function source reviewed | Reference claims/guards, dry-run evidence and explicit deployment approval |
+| Wallet/store | Client ownership confirmation and RPC semantics reviewed | Provider receipts, refunds/revocations, subscription lifecycle and integration tests |
+| Android | Repository tree inspected | Recover real Android/Gradle project and signing setup |
+| Legal/operations | Required documents identified | Final policies, support and operational ownership |
+| QA/release | Release gates documented | Authorized tests, reproducible signed build, review and store submission |
+
+## Shortening rules
+
+- Freeze non-launch features and visual extras until P0/P1 gates close.
+- Prefer one authoritative server operation over client-side multi-step writes.
+- Reuse existing RPCs only after exact argument, return, grant and RLS contracts are verified.
+- Do not add dependencies until the real Flutter/Android SDK baseline and lockfile are restored.
+- Keep PRs small and reviewable; no merge of the current Draft PR without explicit approval.
+- A source read-back is not a compile, test, security proof, deployment or release.
+- Record blockers once in this file and link the owning handoff instead of duplicating investigations.
+
+## Authorization boundary
+
+This plan does not authorize live Supabase mutations, migrations, function deployment, CI dispatch, Flutter analyze/tests, app execution, APK/AAB builds, PR merge, signing, store submission or release. Obtain explicit approval before each such high-impact action.
