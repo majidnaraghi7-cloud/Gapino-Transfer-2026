@@ -84,3 +84,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - The Gold Store page now retains a pending purchase key in memory, scoped to the current authenticated user and item, and reuses it after an ambiguous failure while the page remains alive. It clears the key only after the RPC returns success.
 - Added [wallet client idempotency handoff](PR10_WALLET_CLIENT_IDEMPOTENCY_HANDOFF.md) documenting the scope and limits.
 - This is not durable across app/page restarts and does not prove server RPC replay safety. Server idempotency, ledger atomicity, uniqueness scope, and payload conflict handling remain blocked on authoritative migration/RPC reconciliation. No SQL or live wallet data/configuration changed; no tests/analyze/build/workflow were run.
+
+
+### Messaging client retry-key handoff — 2026-12-27
+
+- `sendTextMessage` now accepts a validated caller-supplied `clientMessageId`; the service exposes a key generator and persists the resolved key in the existing `messages.client_message_id` field.
+- The message composer retains a pending key in memory for the exact conversation + trimmed text, reuses it after an ambiguous failure, and clears it after success. It also clears the composer only when the submitted text is still present, preserving any newer draft typed during the request.
+- Added [messaging client retry-key handoff](PR10_MESSAGING_CLIENT_RETRY_KEY_HANDOFF.md).
+- This is not a durable offline outbox and does not establish server deduplication. Unique constraints, replay semantics, RLS and full migration history remain unresolved. Image sending is not covered. No live DB changes or runtime verification were performed.
