@@ -1881,10 +1881,15 @@ class _GoldStorePageState extends State<GoldStorePage> {
     itemsFuture = SupabaseWalletService.instance.activeStoreItems();
   }
 
-  void _reload() {
-    setState(() {
-      itemsFuture = SupabaseWalletService.instance.activeStoreItems();
-    });
+  Future<void> _reload() async {
+    if (!mounted) return;
+    final next = SupabaseWalletService.instance.activeStoreItems();
+    setState(() => itemsFuture = next);
+    // Let FutureBuilder render any load error; a refresh gesture should still
+    // finish cleanly and must not turn a successful purchase into a false error.
+    try {
+      await next;
+    } catch (_) {}
   }
 
   Future<void> _purchase(Map<String, dynamic> item) async {
@@ -1914,7 +1919,7 @@ class _GoldStorePageState extends State<GoldStorePage> {
     setState(() => purchasing = true);
     try {
       await SupabaseWalletService.instance.purchaseStoreItem(id);
-      _reload();
+      await _reload();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('درخواست خرید با موفقیت ثبت شد.')),
