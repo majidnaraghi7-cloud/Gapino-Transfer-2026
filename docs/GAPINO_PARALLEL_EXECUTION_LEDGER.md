@@ -222,3 +222,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - Source review: active catalog and `purchase_store_item` client call exist. No dedicated inventory/entitlement service or inventory UI callsite found in inspected branch. Store page ignores returned RPC map and shows success when RPC returns without throwing; server failure semantics remain unknown.
 - Added `store-ownership-and-inventory` static audit gate. Corrected regex escaping and fetched back. Scanner not run.
 - No schema, ownership row, item grant, purchase, wallet balance, tests, Flutter analysis, app execution, CI dispatch, build, deployment, live Supabase change or merge.
+
+
+### Reward claims and Gold transfers — 2026-12-27
+- Added `docs/PR10_REWARD_CLAIMS_AND_GOLD_TRANSFERS_SECURITY.md` covering campaign eligibility, atomic reward claim+grant, one-time limits, sender/recipient authorization, paired debit-credit ledger entries, durable request IDs, privacy, abuse controls, reversals and acceptance scenarios.
+- Source review: service wrappers exist for `claim_reward` and `transfer_wallet_coins`; no call sites/UI integration found in reviewed Dart files. Service generates a new request UUID when caller omits one; no durable request persistence evidenced. Repository SQL search found no RPC/schema definitions in branch snapshot.
+- Added `reward-claim-security` and `gold-transfer-security` audit gates; regex escaping corrected and fetch-back inspected. Scanner not run.
+- No balances, claims, transfers, SQL, policies, tests, Flutter analysis, app execution, CI dispatch, build, deployment, live Supabase change or merge.
