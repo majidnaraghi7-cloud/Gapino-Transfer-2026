@@ -63,3 +63,11 @@ A mutation may already have reached the server before a client detects an accoun
 - Pull-to-refresh now awaits the catalog request rather than completing the indicator immediately. Fetch errors remain visible through `FutureBuilder` and are not allowed to reclassify an already successful purchase as a failed purchase.
 - Purchase RPC request IDs remain per invocation. Automatic retry/outbox behavior is intentionally not added until the authoritative Supabase RPC idempotency contract and replay semantics are verified.
 - Source-only change; no runtime validation, tests, Flutter analysis, CI dispatch, build, or live backend operation was performed.
+
+
+## Notification interaction lifecycle
+
+- Notification mark-read actions are now de-duplicated per notification while a request is in flight, with a visible per-row progress indicator.
+- Failed mark-read requests are caught and surfaced to the user rather than escaping as unhandled asynchronous errors.
+- Notification list refresh now awaits the fetch, including the empty-list state, and checks `mounted` before updating widget state. FutureBuilder remains responsible for presenting fetch errors.
+- The route is still protected by the shared account-session boundary; backend RLS remains authoritative. No schema or live policy assumptions were added.
