@@ -194,6 +194,79 @@ class SupabaseMessagingService {
         });
   }
 
+  Future<Map<String, dynamic>> sendImageMessage({
+    required String conversationId,
+    required String mediaPath,
+    required String expectedSenderId,
+  }) async {
+    final senderId = _currentUserId;
+    if (senderId != expectedSenderId) {
+      throw StateError('حساب کاربری هنگام ارسال تصویر تغییر کرده است.');
+    }
+    final parts = mediaPath.split('/');
+    if (parts.length != 3 ||
+        parts[0] != conversationId ||
+        parts[1] != senderId ||
+        !RegExp(r'^[0-9]+\\.(jpg|png|webp)
+    required String conversationId,
+    required String text,
+    required String expectedSenderId,
+  }) async {
+    final body = text.trim();
+    if (body.isEmpty || body.length > 5000) {
+      throw const FormatException('متن پیام باید بین ۱ تا ۵۰۰۰ نویسه باشد.');
+    }
+
+    final senderId = _currentUserId;
+    if (senderId != expectedSenderId) {
+      throw StateError('حساب کاربری هنگام ارسال پیام تغییر کرده است.');
+    }
+    final clientMessageId =
+        '${DateTime.now().microsecondsSinceEpoch}_'
+        '${Random.secure().nextInt(1 << 32)}';
+
+    final row = await _client
+        .from('messages')
+        .insert({
+          'conversation_id': conversationId,
+          'sender_id': senderId,
+          'body': body,
+          'message_type': 'text',
+          'client_message_id': clientMessageId,
+        })
+        .select(
+          'id, conversation_id, sender_id, body, message_type, '
+          'created_at, client_message_id',
+        )
+        .single();
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری پس از ارسال پیام تغییر کرده است.');
+    }
+    return Map<String, dynamic>.from(row);
+  }
+}
+).hasMatch(parts[2])) {
+      throw const FormatException('مسیر تصویر ارسالی معتبر نیست.');
+    }
+    final clientMessageId =
+        '${DateTime.now().microsecondsSinceEpoch}_'
+        '${Random.secure().nextInt(1 << 32)}';
+    final row = await _client.from('messages').insert({
+      'conversation_id': conversationId,
+      'sender_id': senderId,
+      'message_type': 'image',
+      'media_path': mediaPath,
+      'client_message_id': clientMessageId,
+    }).select(
+      'id, conversation_id, sender_id, body, media_path, message_type, '
+      'created_at, client_message_id',
+    ).single();
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری پس از ارسال تصویر تغییر کرده است.');
+    }
+    return Map<String, dynamic>.from(row);
+  }
+
   Future<Map<String, dynamic>> sendTextMessage({
     required String conversationId,
     required String text,
