@@ -17,7 +17,6 @@ class AdvertisementManagementPage extends StatefulWidget {
 
 class _AdvertisementManagementPageState extends State<AdvertisementManagementPage>
     with WidgetsBindingObserver {
-  static const _legacyPendingStorageKey = 'gapino.ad.checkout.pending.v1';
   late final String? _ownerId;
   String get _pendingStorageKey => 'gapino.ad.checkout.pending.v2.${_ownerId ?? 'signed_out'}';
   final _title = TextEditingController();
