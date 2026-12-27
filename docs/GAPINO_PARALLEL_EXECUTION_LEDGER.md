@@ -118,3 +118,8 @@ A track is not complete because its document exists. Each acceptance item must l
 - Added a static audit finding that checks for exactly one purchase, reward-claim, and transfer method; checks forwarding of the resolved request ID to wallet RPC calls; and checks the Gold Store's retained purchase-key handoff.
 - The finding remains REVIEW even when markers are present because static source inspection cannot establish server-side uniqueness, atomic replay, or live RPC behavior.
 - The scanner was fetched back and its new patterns inspected. It was **not run**, consistent with the no-execution restriction.
+
+
+### Static audit coverage — wallet retry-key handoff — 2026-12-27
+- Expanded the read-only scanner to inspect the wallet purchase, reward, and transfer method signatures, the three RPC request-key handoffs, and the Gold Store retained purchase key.
+- Static marker presence is REVIEW evidence only; it cannot prove server-side atomic replay or live schema correctness. The scanner remains unexecuted under the current restriction.
