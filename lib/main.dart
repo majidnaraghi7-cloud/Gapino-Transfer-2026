@@ -3506,6 +3506,8 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
   bool codeSent = false;
   bool busy = false;
   String? errorMessage;
+  int _resendCooldown = 0;
+  Timer? _resendTimer;
 
   Future<void> _requestCode() async {
     FocusScope.of(context).unfocus();
@@ -3521,11 +3523,51 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
       }
       if (!mounted) return;
       setState(() => codeSent = true);
+      _startResendCooldown();
     } catch (_) {
       if (!mounted) return;
       setState(() {
         errorMessage =
             'ارسال کد انجام نشد. اطلاعات ورود و تنظیمات سرویس احراز هویت را بررسی کنید.';
+      });
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void _startResendCooldown() {
+    _resendTimer?.cancel();
+    setState(() => _resendCooldown = 60);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        _resendCooldown = (_resendCooldown - 1).clamp(0, 60);
+        if (_resendCooldown == 0) timer.cancel();
+      });
+    });
+  }
+
+  Future<void> _resendCode() async {
+    if (busy || _resendCooldown > 0) return;
+    setState(() {
+      busy = true;
+      errorMessage = null;
+    });
+    try {
+      if (useEmail) {
+        await SupabaseAuthService.instance.resendEmailOtp(emailController.text);
+      } else {
+        await SupabaseAuthService.instance.resendPhoneOtp(phoneController.text);
+      }
+      if (!mounted) return;
+      _startResendCooldown();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage = 'ارسال مجدد انجام نشد؛ محدودیت ارسال یا تنظیمات سرویس را بررسی کنید.';
       });
     } finally {
       if (mounted) setState(() => busy = false);
@@ -3666,19 +3708,30 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
                             )
                           : Text(codeSent ? 'تأیید و ورود' : 'دریافت کد ورود'),
                     ),
-                    if (codeSent)
+                    if (codeSent) ...[
+                      TextButton(
+                        onPressed: busy || _resendCooldown > 0 ? null : _resendCode,
+                        child: Text(
+                          _resendCooldown > 0
+                              ? 'ارسال مجدد کد ($_resendCooldown)'
+                              : 'ارسال مجدد کد',
+                        ),
+                      ),
                       TextButton(
                         onPressed: busy
                             ? null
                             : () {
+                                _resendTimer?.cancel();
                                 setState(() {
                                   codeSent = false;
                                   codeController.clear();
                                   errorMessage = null;
+                                  _resendCooldown = 0;
                                 });
                               },
                         child: Text(useEmail ? 'اصلاح نشانی ایمیل' : 'اصلاح شماره تلفن'),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -3699,6 +3752,7 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
   void dispose() {
     phoneController.dispose();
     emailController.dispose();
+    _resendTimer?.cancel();
     codeController.dispose();
     super.dispose();
   }
