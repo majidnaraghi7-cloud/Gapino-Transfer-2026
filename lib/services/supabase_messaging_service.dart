@@ -35,6 +35,56 @@ class SupabaseMessagingService {
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
+  Future<String> createDirectConversation(String recipientId) async {
+    final creatorId = _currentUserId;
+    final targetId = recipientId.trim();
+    if (targetId.isEmpty || targetId == creatorId) {
+      throw const FormatException('شناسه مخاطب معتبر نیست.');
+    }
+
+    final profile = await _client
+        .from('profiles')
+        .select('id')
+        .eq('id', targetId)
+        .maybeSingle();
+    if (profile == null) {
+      throw const FormatException('حساب مخاطب پیدا نشد یا قابل دسترسی نیست.');
+    }
+
+    final blocked = await _client
+        .from('blocks')
+        .select('blocker_id')
+        .or('and(blocker_id.eq.$creatorId,blocked_id.eq.$targetId),'
+            'and(blocker_id.eq.$targetId,blocked_id.eq.$creatorId)')
+        .limit(1);
+    if (blocked.isNotEmpty) {
+      throw const FormatException('به دلیل تنظیمات مسدودسازی، گفتگو ممکن نیست.');
+    }
+
+    final conversation = await _client
+        .from('conversations')
+        .insert({
+          'created_by': creatorId,
+          'kind': 'direct',
+          'group_id': null,
+        })
+        .select('id')
+        .single();
+    final id = conversation['id'].toString();
+
+    try {
+      await _client.from('conversation_members').insert([
+        {'conversation_id': id, 'user_id': creatorId, 'role': 'member'},
+        {'conversation_id': id, 'user_id': targetId, 'role': 'member'},
+      ]);
+      return id;
+    } catch (_) {
+      // The creator may delete an incompletely initialized direct conversation.
+      await _client.from('conversations').delete().eq('id', id);
+      rethrow;
+    }
+  }
+
   Future<List<Map<String, dynamic>>> loadMessages(
     String conversationId, {
     int limit = 50,
