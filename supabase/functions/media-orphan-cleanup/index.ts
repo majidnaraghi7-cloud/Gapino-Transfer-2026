@@ -1,16 +1,37 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 
-type BucketName = "avatars" | "chat-attachments";
+type BucketName = "avatars" | "chat-attachments" | "post-media" | "story-media";
 type Candidate = {
   bucket: BucketName;
   path: string;
   createdAt: Date;
 };
 
+const BUCKETS: BucketName[] = [
+  "avatars",
+  "chat-attachments",
+  "post-media",
+  "story-media",
+];
 const PAGE_SIZE = 100;
-const MAX_SCANNED_OBJECTS = 20_000;
+const MAX_SCANNED_OBJECTS_PER_BUCKET = 20_000;
 const DEFAULT_MAX_DELETES = 50;
 const RETENTION_DAYS = 30;
+
+const REFERENCES: Record<BucketName, Array<[string, string]>> = {
+  avatars: [
+    ["profiles", "avatar_path"],
+    ["channels", "avatar_path"],
+    ["groups", "avatar_path"],
+    ["pages", "avatar_path"],
+  ],
+  "chat-attachments": [["messages", "media_path"]],
+  "post-media": [
+    ["channel_posts", "media_path"],
+    ["posts", "media_path"],
+  ],
+  "story-media": [["stories", "media_path"]],
+};
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -28,12 +49,33 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+function isUuid(value: string): boolean {
+  return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/.test(value);
+}
+
 function isValidObjectPath(bucket: BucketName, path: string): boolean {
-  const uuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}";
+  const segments = path.split("/");
+  if (segments.some((part) => !part || part === "." || part === "..")) return false;
+
   if (bucket === "avatars") {
-    return new RegExp(`^${uuid}/avatar_[0-9]+\\.(jpg|png|webp)$`).test(path);
+    return segments.length === 2 &&
+      isUuid(segments[0]) &&
+      /^avatar_[0-9]+\.(jpg|png|webp)$/i.test(segments[1]);
   }
-  return new RegExp(`^${uuid}/${uuid}/[0-9]+\\.(jpg|png|webp)$`).test(path);
+  if (bucket === "chat-attachments") {
+    return segments.length === 3 &&
+      isUuid(segments[0]) &&
+      isUuid(segments[1]) &&
+      /^[0-9]+\.(jpg|png|webp)$/i.test(segments[2]);
+  }
+
+  // Post/story paths are owner-prefixed and may contain nested media folders.
+  // Keep the accepted character set narrow; only image/video formats in the
+  // live bucket allowlist are considered for cleanup.
+  return segments.length >= 2 &&
+    isUuid(segments[0]) &&
+    segments.slice(1).every((part) => /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(part)) &&
+    /\.(jpg|jpeg|png|webp|mp4)$/i.test(segments[segments.length - 1]);
 }
 
 function getServiceKey(): string | null {
@@ -61,7 +103,6 @@ async function listBucket(
   const folders = [""];
   const visited = new Set<string>();
   let scanned = 0;
-  let truncated = false;
 
   while (folders.length > 0) {
     const folder = folders.shift()!;
@@ -80,9 +121,12 @@ async function listBucket(
       const items = data ?? [];
       for (const item of items) {
         scanned++;
-        if (scanned > MAX_SCANNED_OBJECTS) {
-          truncated = true;
-          return { candidates, scanned: MAX_SCANNED_OBJECTS, truncated };
+        if (scanned > MAX_SCANNED_OBJECTS_PER_BUCKET) {
+          return {
+            candidates,
+            scanned: MAX_SCANNED_OBJECTS_PER_BUCKET,
+            truncated: true,
+          };
         }
 
         const path = folder ? `${folder}/${item.name}` : item.name;
@@ -105,19 +149,30 @@ async function listBucket(
     }
   }
 
-  return { candidates, scanned, truncated };
+  return { candidates, scanned, truncated: false };
 }
 
 async function isReferenced(
   admin: ReturnType<typeof createClient>,
   candidate: Candidate,
 ): Promise<boolean> {
-  const table = candidate.bucket === "avatars" ? "profiles" : "messages";
-  const column = candidate.bucket === "avatars" ? "avatar_path" : "media_path";
-  const { data, error } = await admin.from(table).select("id")
-    .eq(column, candidate.path).limit(1);
-  if (error) throw new Error("Reference check failed");
-  return (data?.length ?? 0) > 0;
+  for (const [table, column] of REFERENCES[candidate.bucket]) {
+    const { data, error } = await admin.from(table).select("id")
+      .eq(column, candidate.path).limit(1);
+    if (error) throw new Error(`Reference check failed for ${table}`);
+    if ((data?.length ?? 0) > 0) return true;
+  }
+  return false;
+}
+
+function deletionEnabled(bucket: BucketName): boolean {
+  const flagByBucket: Record<BucketName, string> = {
+    avatars: "MEDIA_CLEANUP_AVATAR_DELETE_ENABLED",
+    "chat-attachments": "MEDIA_CLEANUP_CHAT_DELETE_ENABLED",
+    "post-media": "MEDIA_CLEANUP_POST_DELETE_ENABLED",
+    "story-media": "MEDIA_CLEANUP_STORY_DELETE_ENABLED",
+  };
+  return Deno.env.get(flagByBucket[bucket]) === "true";
 }
 
 Deno.serve(async (req: Request) => {
@@ -146,9 +201,6 @@ Deno.serve(async (req: Request) => {
   const dryRun = body.dryRun !== false;
   const requestedLimit = Number.isInteger(body.maxDeletes) ? body.maxDeletes! : DEFAULT_MAX_DELETES;
   const maxDeletes = Math.max(1, Math.min(requestedLimit, DEFAULT_MAX_DELETES));
-  const avatarDeleteEnabled = Deno.env.get("MEDIA_CLEANUP_AVATAR_DELETE_ENABLED") === "true";
-  const chatDeleteEnabled = Deno.env.get("MEDIA_CLEANUP_CHAT_DELETE_ENABLED") === "true";
-
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = getServiceKey();
   if (!supabaseUrl || !serviceKey) {
@@ -161,9 +213,12 @@ Deno.serve(async (req: Request) => {
 
   try {
     const cutoff = new Date(Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000);
-    const avatarScan = await listBucket(admin, "avatars", cutoff);
-    const chatScan = await listBucket(admin, "chat-attachments", cutoff);
-    const candidates = [...avatarScan.candidates, ...chatScan.candidates]
+    const scans = {} as Record<BucketName, { candidates: Candidate[]; scanned: number; truncated: boolean }>;
+    for (const bucket of BUCKETS) {
+      scans[bucket] = await listBucket(admin, bucket, cutoff);
+    }
+
+    const candidates = BUCKETS.flatMap((bucket) => scans[bucket].candidates)
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
     let referenced = 0;
@@ -188,15 +243,12 @@ Deno.serve(async (req: Request) => {
       }
       eligible++;
 
-      const bucketEnabled = candidate.bucket === "avatars"
-        ? avatarDeleteEnabled
-        : chatDeleteEnabled;
-      if (dryRun || !bucketEnabled) continue;
+      if (dryRun || !deletionEnabled(candidate.bucket)) continue;
       deleteAttempts++;
 
-      // This RPC takes a transaction-scoped advisory lock shared with the
-      // profile/message RLS checks, then creates a durable tombstone only if
-      // the object is still old and unreferenced. It fails closed if absent.
+      // This RPC takes a transaction-scoped advisory lock shared with every
+      // table policy that can reference this bucket, then creates a durable
+      // tombstone only if the object is still old and unreferenced.
       const { data: canDelete, error: claimError } = await admin.rpc(
         "claim_media_cleanup_path",
         {
@@ -214,12 +266,21 @@ Deno.serve(async (req: Request) => {
       const { error: removeError } = await admin.storage
         .from(candidate.bucket).remove([candidate.path]);
       if (removeError) {
-        // Keep the durable claim. The next scheduled run can retry deletion,
-        // while client writes remain unable to re-reference this object.
+        // Keep the durable claim so later runs can retry without allowing
+        // another table to re-reference the object.
         failed++;
         continue;
       }
       deleted++;
+    }
+
+    const scanned = {} as Record<BucketName, number>;
+    const truncated = {} as Record<BucketName, boolean>;
+    const deletionFlags = {} as Record<BucketName, boolean>;
+    for (const bucket of BUCKETS) {
+      scanned[bucket] = scans[bucket].scanned;
+      truncated[bucket] = scans[bucket].truncated;
+      deletionFlags[bucket] = deletionEnabled(bucket);
     }
 
     return json({
@@ -227,14 +288,8 @@ Deno.serve(async (req: Request) => {
       dryRun,
       retentionDays: RETENTION_DAYS,
       maxDeletes,
-      scanned: {
-        avatars: avatarScan.scanned,
-        chatAttachments: chatScan.scanned,
-      },
-      truncated: {
-        avatars: avatarScan.truncated,
-        chatAttachments: chatScan.truncated,
-      },
+      scanned,
+      truncated,
       candidates: candidates.length,
       referenced,
       eligible,
@@ -242,10 +297,7 @@ Deno.serve(async (req: Request) => {
       deleteAttempts,
       deleted,
       failed,
-      deletionEnabled: {
-        avatars: avatarDeleteEnabled,
-        chatAttachments: chatDeleteEnabled,
-      },
+      deletionEnabled: deletionFlags,
     });
   } catch {
     return json({ error: "Cleanup scan failed; no further deletion attempted" }, 503);
