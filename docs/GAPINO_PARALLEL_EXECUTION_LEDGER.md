@@ -190,3 +190,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - Existing unapplied media SQL proposal maps post-media to `posts`/`channel_posts` and story-media to `stories`; it adds parent media-path guards and proposed avatar/post visibility helper changes, but has no comments/reactions policy and does not prove live enforcement.
 - Added static audit gate for feed/story services, client call markers, post/channel-post media visibility, story media audience helper and comment/reaction SQL markers. Scanner not run.
 - No live data, policies, Storage configuration, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+### Discovery, search, follow and recommendations — 2026-12-27
+- Added `docs/PR10_DISCOVERY_SEARCH_FOLLOW_AND_RECOMMENDATIONS_SECURITY.md` defining privacy-aware search projections, discoverability, follow request/approval states, follower-list privacy, safe recommendation signals, block serialization, cache invalidation and acceptance scenarios.
+- Confirmed branch behavior: own-profile privacy settings exist; public username lookup requires public visibility and `discoverable_by_username` and returns a limited projection for direct-chat initiation.
+- No dedicated discovery/follow services or UI call sites were found. Complete deployed follow schema, RLS, indexes, RPCs and recommendation jobs are not represented in authoritative migrations in this branch snapshot.
+- Added static audit gate for discovery/follow services, client integration, follow RLS and transactional RPC markers. Scanner not run.
+- No live data, policies, ranking jobs, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
