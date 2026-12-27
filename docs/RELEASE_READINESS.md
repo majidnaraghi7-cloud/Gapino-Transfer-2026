@@ -152,6 +152,6 @@ This document records verified release gates. It is intentionally conservative: 
 
 ### 7. Reliability and release readiness
 - Changed the APK workflow to manual dispatch only so code updates do not automatically start analysis, tests, or APK generation without explicit authorization.
-- GitHub Actions had already started PR build/test runs before this workflow change; those runs were not initiated manually. Their results must be reviewed separately.
+- GitHub Actions had already started PR build/test runs before this workflow change. The latest run reached Flutter analysis successfully, failed at the existing widget test, and skipped APK generation; the widget test was updated to reflect the new unauthenticated startup gate. These runs were triggered automatically by the pre-existing PR workflow, not manually. No further automatic runs are enabled on this branch.
 - Android platform files and `pubspec.lock` are not present in the repository baseline; the existing workflow generates Android files dynamically. Reproducible release signing, CI verification, backup/restore, and production load tests remain open.
 
