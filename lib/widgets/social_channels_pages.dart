@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/supabase_social_content_service.dart';
+import '../services/supabase_auth_service.dart';
 
 const _socialGold = Color(0xFFD6AD55);
 const _socialPanel = Color(0xFF1A1416);
@@ -320,15 +321,49 @@ class _StoriesPageState extends State<StoriesPage> {
   late Future<List<Map<String, dynamic>>> _stories;
   bool _publishing = false;
   String _visibility = 'public';
+  late final String? _ownerId;
 
   @override
   void initState() {
     super.initState();
+    _ownerId = SupabaseAuthService.instance.currentUser?.id;
     _reload();
   }
 
   void _reload() {
     _stories = SupabaseSocialContentService.instance.listActiveStories();
+  }
+
+  Future<void> _deleteStory(String storyId) async {
+    if (_ownerId == null || SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _socialPanel,
+        title: const Text('حذف استوری'),
+        content: const Text('این استوری از فهرست کاربران حذف خواهد شد.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted ||
+        SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
+    try {
+      await SupabaseSocialContentService.instance.deleteStory(storyId);
+      if (!mounted || SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
+      setState(_reload);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('استوری حذف شد.')),
+      );
+    } catch (error) {
+      if (mounted && SupabaseAuthService.instance.currentUser?.id == _ownerId) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
   }
 
   Future<void> _publish() async {
@@ -434,9 +469,20 @@ class _StoriesPageState extends State<StoriesPage> {
                     ),
                     title: Text(story['body']?.toString() ?? 'استوری رسانه‌ای'),
                     subtitle: Text('انقضا: ${story['expires_at']}'),
-                    trailing: story['media_path'] == null
-                        ? const Icon(Icons.text_fields, color: _socialGold)
-                        : const Icon(Icons.perm_media, color: _socialGold),
+                    trailing: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        story['media_path'] == null
+                            ? const Icon(Icons.text_fields, color: _socialGold)
+                            : const Icon(Icons.perm_media, color: _socialGold),
+                        if (_ownerId != null && story['author_id']?.toString() == _ownerId)
+                          IconButton(
+                            tooltip: 'حذف استوری من',
+                            onPressed: () => _deleteStory(story['id']?.toString() ?? ''),
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                          ),
+                      ],
+                    ),
                   ),
                 );
               },
