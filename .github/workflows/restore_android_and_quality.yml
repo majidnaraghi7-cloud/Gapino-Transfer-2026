@@ -88,6 +88,8 @@ jobs:
           set -eu
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin unified-repair/2026-12
+          git rebase origin/unified-repair/2026-12
           git add android pubspec.lock
           if ! git diff --cached --quiet; then
             git commit -m "build(android): restore platform scaffold and lock dependencies"
