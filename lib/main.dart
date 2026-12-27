@@ -67,38 +67,100 @@ class GameScore {
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final Set<String> unlockedStages = {'all|1'};
 
-  static Future<void> loadCoins() async {
+  // Local game progress is isolated by the authenticated Supabase user UUID.
+  // Legacy installation-wide keys are intentionally left untouched and are
+  // never assigned to whichever account happens to sign in first.
+  static String? _accountId;
+  static int _generation = 0;
+
+  static String _coinsKey(String accountId) => 'gapino_coins_$accountId';
+  static String _stagesKey(String accountId) => 'gapino_unlocked_stages_$accountId';
+
+  static bool _isCurrent(String accountId, int generation) =>
+      _accountId == accountId && _generation == generation;
+
+  static void _resetInMemory() {
+    total = 0;
+    best = 0;
+    played = 0;
+    coins = 120;
+    coinBalance.value = 120;
+    unlockedStages
+      ..clear()
+      ..add('all|1');
+  }
+
+  static void clearAccount() {
+    if (_accountId == null) return;
+    _accountId = null;
+    _generation++;
+    _resetInMemory();
+  }
+
+  static Future<void> bindAccount(String accountId) async {
+    if (_accountId == accountId) return;
+
+    _accountId = accountId;
+    final generation = ++_generation;
+    _resetInMemory();
+
     final prefs = await SharedPreferences.getInstance();
-    coins = prefs.getInt('gapino_coins') ?? 120;
+    if (!_isCurrent(accountId, generation)) return;
+
+    coins = prefs.getInt(_coinsKey(accountId)) ?? 120;
+    unlockedStages.addAll(
+      prefs.getStringList(_stagesKey(accountId)) ?? const [],
+    );
     coinBalance.value = coins;
-    unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
+    final accountId = _accountId;
+    if (accountId == null) return false;
+
+    final generation = _generation;
     final key = '$game|$stage';
     if (unlockedStages.contains(key) || stage == 1) return true;
     if (coins < amount) return false;
+
     coins -= amount;
     unlockedStages.add(key);
     coinBalance.value = coins;
+
+    final savedCoins = coins;
+    final savedStages = unlockedStages.toList();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('gapino_coins', coins);
-    await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
-    return true;
+    if (!_isCurrent(accountId, generation)) return false;
+
+    await prefs.setInt(_coinsKey(accountId), savedCoins);
+    if (!_isCurrent(accountId, generation)) return false;
+    await prefs.setStringList(_stagesKey(accountId), savedStages);
+    return _isCurrent(accountId, generation);
   }
 
   static void add(int points) {
+    final accountId = _accountId;
+    if (accountId == null) return;
+
+    final generation = _generation;
     total += points;
     played++;
     if (total > best) best = total;
     coins += max(1, points ~/ 10);
     coinBalance.value = coins;
-    SharedPreferences.getInstance().then((prefs) => prefs.setInt('gapino_coins', coins));
+
+    final savedCoins = coins;
+    SharedPreferences.getInstance().then((prefs) async {
+      if (!_isCurrent(accountId, generation)) return;
+      await prefs.setInt(_coinsKey(accountId), savedCoins);
+    });
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final String userId;
+
+  const HomePage({super.key, required this.userId});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -111,7 +173,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     GameScore.coinBalance.addListener(_coinsChanged);
-    GameScore.loadCoins();
+    GameScore.bindAccount(widget.userId);
   }
 
   void _coinsChanged() {
@@ -2332,9 +2394,12 @@ class AuthGate extends StatelessWidget {
     return StreamBuilder(
       stream: SupabaseAuthService.instance.onAuthStateChange,
       builder: (context, snapshot) {
-        final signedIn = snapshot.data?.session != null ||
-            SupabaseAuthService.instance.currentSession != null;
-        if (signedIn) return const HomePage();
+        final userId = snapshot.data?.session?.user.id ??
+            SupabaseAuthService.instance.currentSession?.user.id;
+        if (userId != null) {
+          return HomePage(key: ValueKey<String>(userId), userId: userId);
+        }
+        GameScore.clearAccount();
         return const PhoneSignInPage();
       },
     );
