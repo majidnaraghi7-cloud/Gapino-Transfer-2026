@@ -76,3 +76,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - The contract requires the server to derive reporter identity from `auth.uid()`, validates targets/rate limits server-side, separates user submission from staff moderation, and defines abuse/privacy acceptance evidence.
 - This is a design contract only. The repository branch has no authoritative ordered `supabase/migrations` baseline; exact report schema, RLS, grants, target key types, and moderation roles remain unresolved. No guessed RPC was wired into the client and no live schema was changed.
 - Track 6 remains **Partial / P0–P1**; report identity remains an open P0 release gate until schema reconciliation, implementation, and isolated verification.
+
+
+### Wallet client retry-key handoff — 2026-12-27
+
+- `SupabaseWalletService` now accepts an optional caller-supplied UUID idempotency key for store purchases, reward claims, and transfers; supplied keys are validated and forwarded unchanged. Existing callers remain source-compatible and retain random-per-call behavior unless they provide a key.
+- The Gold Store page now retains a pending purchase key in memory, scoped to the current authenticated user and item, and reuses it after an ambiguous failure while the page remains alive. It clears the key only after the RPC returns success.
+- Added [wallet client idempotency handoff](PR10_WALLET_CLIENT_IDEMPOTENCY_HANDOFF.md) documenting the scope and limits.
+- This is not durable across app/page restarts and does not prove server RPC replay safety. Server idempotency, ledger atomicity, uniqueness scope, and payload conflict handling remain blocked on authoritative migration/RPC reconciliation. No SQL or live wallet data/configuration changed; no tests/analyze/build/workflow were run.
