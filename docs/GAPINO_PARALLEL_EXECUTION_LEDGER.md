@@ -258,3 +258,11 @@ A track is not complete because its document exists. Each acceptance item must l
 **Next branch-safe work:** maintain the operation-identity and reconciliation contract, add static audit gates for image operation identity and replay payload binding, and reconcile source references across the unified criteria. Do not add a plaintext SharedPreferences queue or choose an encrypted database until the exact Flutter lockfile/platform baseline is restored.
 
 **Blocked dependencies:** full ordered deployed migrations/schema/RLS/grants; encrypted local database and secure-key lifecycle decision; stable server idempotency RPC/constraints; authorized isolated acceptance tests. No scanner, tests, Flutter analysis, CI, build or live Supabase operation was run.
+
+
+### Durable message outbox state-machine contract — 2026-12-27
+- Added `docs/PR10_DURABLE_MESSAGE_OUTBOX_STATE_MACHINE.md` defining durable per-owner operation identity, state transitions (`queued`, `uploading_media`, `outcome_unknown`, `accepted`, `retry_wait`, `needs_auth`, `blocked`), bounded retry, payload binding, image upload reconciliation, privacy, and required acceptance scenarios.
+- Contract explicitly forbids deleting uploaded media after an ambiguous insert exception and requires a server-side reference-aware cleanup claim.
+- This is a design artifact only. No package selected, dependency added, client outbox implemented, RPC/migration changed, or runtime behavior verified.
+- Existing source still generates image storage paths from timestamps and image message IDs after upload; caller-retained operation identity remains a blocker. Text retry identity remains in-memory only.
+- No scanner, tests, Flutter analysis, CI, build, deployment, live Supabase operation or merge performed.
