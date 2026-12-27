@@ -214,6 +214,7 @@ class SupabaseMessagingService {
     final clientMessageId =
         '${DateTime.now().microsecondsSinceEpoch}_'
         '${Random.secure().nextInt(1 << 32)}';
+    late final Map<String, dynamic> inserted;
     try {
       final row = await _client.from('messages').insert({
         'conversation_id': conversationId,
@@ -226,10 +227,7 @@ class SupabaseMessagingService {
         'id, conversation_id, sender_id, body, media_path, message_type, '
         'created_at, client_message_id',
       ).single();
-      if (_client.auth.currentUser?.id != senderId) {
-        throw StateError('حساب کاربری پس از ارسال تصویر تغییر کرده است.');
-      }
-      return Map<String, dynamic>.from(row);
+      inserted = Map<String, dynamic>.from(row);
     } catch (error, stackTrace) {
       if (_client.auth.currentUser?.id == senderId) {
         try {
@@ -245,6 +243,12 @@ class SupabaseMessagingService {
       }
       Error.throwWithStackTrace(error, stackTrace);
     }
+    // Do not delete the object if the insert succeeded but the session changed:
+    // the committed message still references this media path.
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری پس از ارسال تصویر تغییر کرده است.');
+    }
+    return inserted;
   }
 
   Future<Map<String, dynamic>> sendTextMessage({
