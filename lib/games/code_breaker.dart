@@ -159,7 +159,7 @@ class _CodeBreakerPageState extends State<CodeBreakerPage> {
               decoration: BoxDecoration(
                 color: panel,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: gold.withOpacity(0.35)),
+                border: Border.all(color: gold.withValues(alpha: 0.35)),
               ),
               child: Column(
                 children: [
