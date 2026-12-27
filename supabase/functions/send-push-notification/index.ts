@@ -1,5 +1,19 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 
+function secretKey(): string | null {
+  const plural = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (plural) {
+    try {
+      const parsed = JSON.parse(plural) as Record<string, string>;
+      if (typeof parsed.default === "string" && parsed.default.length > 20) return parsed.default;
+    } catch { return null; }
+  }
+  const singular = Deno.env.get("SUPABASE_SECRET_KEY");
+  if (singular && singular.length > 20) return singular;
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  return legacy && legacy.length > 20 ? legacy : null;
+}
+
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-gapino-internal-secret",
@@ -61,7 +75,7 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Forbidden" }, { status: 403, headers: cors });
   }
   const serviceUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceKey = secretKey();
   const projectId = Deno.env.get("FIREBASE_PROJECT_ID");
   const accountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
   if (!serviceUrl || !serviceKey || !projectId || !accountJson) {
