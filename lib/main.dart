@@ -2795,7 +2795,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !_isCurrentOwner) return;
     setState(() => _savingMessage = true);
     try {
       final prefs = await SharedPreferences.getInstance();
