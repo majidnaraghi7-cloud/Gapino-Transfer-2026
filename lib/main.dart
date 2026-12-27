@@ -1695,6 +1695,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   late Future<Map<String, dynamic>> profileFuture;
   bool loaded = false;
   bool saving = false;
+  bool discoverableByUsername = false;
+  String visibility = 'public';
 
   @override
   void initState() {
@@ -1710,6 +1712,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         displayName: displayName.text,
         username: username.text,
         bio: bio.text,
+        discoverableByUsername: discoverableByUsername,
+        visibility: visibility,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1745,6 +1749,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
             displayName.text = data['display_name']?.toString() ?? '';
             username.text = data['username']?.toString() ?? '';
             bio.text = data['bio']?.toString() ?? '';
+            discoverableByUsername = data['discoverable_by_username'] == true;
+            visibility = data['visibility']?.toString() == 'private' ? 'private' : 'public';
             loaded = true;
           }
           return ListView(padding: const EdgeInsets.all(16), children: [
@@ -1771,6 +1777,27 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 minLines: 3,
                 maxLines: 5,
                 decoration: const InputDecoration(labelText: 'درباره من'),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: visibility,
+                decoration: const InputDecoration(labelText: 'نمایش پروفایل'),
+                items: const [
+                  DropdownMenuItem(value: 'public', child: Text('عمومی')),
+                  DropdownMenuItem(value: 'private', child: Text('خصوصی')),
+                ],
+                onChanged: saving ? null : (value) {
+                  if (value != null) setState(() => visibility = value);
+                },
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: discoverableByUsername,
+                onChanged: saving ? null : (value) {
+                  setState(() => discoverableByUsername = value ?? false);
+                },
+                title: const Text('قابل جستجو با نام کاربری'),
+                subtitle: const Text('برای شروع گفتگوی جدید، دیگران بتوانند نام کاربری عمومی شما را پیدا کنند.'),
               ),
               const SizedBox(height: 12),
               SizedBox(
