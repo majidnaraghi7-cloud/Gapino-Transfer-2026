@@ -104,3 +104,24 @@ Consequently, if a client reuses one request ID for a different reward key in th
 6. Only after the separate runtime-verification hold is lifted, test concurrent same-key retries, different-payload key reuse, free-item purchase, insufficient balance, and rollback.
 
 No SQL mutation, RPC invocation, grant change, migration, or transaction test was performed.
+
+
+## Exact-function revalidation addendum — 2026-12-27
+
+The full live definitions of `private.grant_gold`, `private.purchase_store_item`, `private.claim_reward`, and `private.ensure_wallet` were retrieved again, together with the exact table constraints. This confirms and sharpens the prior findings:
+
+- `gold_transactions` has `UNIQUE (user_id, idempotency_key)`, `CHECK (amount <> 0)`, and nonnegative `balance_after`; `wallet_accounts` has one row per user and nonnegative balance; `user_items` has `PRIMARY KEY (user_id,item_id)`; `reward_claims` has `UNIQUE (user_id,reward_id,period_key)` and requires positive `gold_amount`; `store_items.price_gold` allows zero.
+- `private.grant_gold` checks only the user/key pair before `ensure_wallet` and `SELECT ... FOR UPDATE`; on a hit it returns the old `balance_after` without comparing `p_amount`, transaction type, description, or reference. A reused key with a different credit payload is therefore silently treated as the earlier grant. Under concurrent same-key requests the unique ledger constraint prevents duplicate rows, but the losing request can raise a unique violation instead of returning the canonical result.
+- `private.purchase_store_item` checks the key before loading the item or locking the wallet, then checks ownership after the wallet lock. It does not bind the key to `p_item_id` and does not re-check after locking. Its zero-price branch is incompatible with the nonzero ledger constraint as already described.
+- `private.claim_reward` creates the unique period claim before calling `grant_gold`. Because the claim does not store the request ID, a reused ID that already exists in the user's ledger can cause the helper to return an unrelated earlier balance without raising; the new reward claim then commits without its credit. This differs from an exception path, where PostgreSQL transaction rollback would undo the claim.
+
+### Migration-design requirements (proposal only; not applied)
+
+1. Introduce a durable idempotency record keyed by `(user_id, request_id)` with operation name, canonical payload (or collision-resistant payload hash plus canonical fields), completion status, and stable response. A duplicate key with a different operation or payload must raise a clear conflict.
+2. Acquire the wallet row lock before the final idempotency decision, then re-check under the lock. Keep the unique constraint as the final guard. For operations that can exist before a wallet, establish and document a single lock order.
+3. Make reward claim + ledger credit + wallet balance update one atomic transaction, with the request ID bound to the reward key and amount before the claim insert.
+4. For a zero-cost item, grant `user_items` ownership without a zero-amount row in `gold_transactions`; if needed, record a separate non-financial acquisition event.
+5. Return the original stable result for same-key/same-payload retries; reject same-key/different-payload requests. Define a safe migration policy for old ledger keys that lack payload metadata.
+6. Before applying anything, capture exact live definitions, grants, constraints, indexes, dependencies, and a backup/rollback plan. The repository still lacks the exact historical migration SQL stream, so do not claim a replayable migration baseline or invent migration versions.
+
+No DDL, DML, RPC invocation, transaction simulation, or production mutation was performed during this revalidation.
