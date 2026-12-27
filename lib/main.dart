@@ -1660,17 +1660,15 @@ class _GoldStorePageState extends State<GoldStorePage> {
                   child: ListTile(
                     leading: const Icon(Icons.card_giftcard, color: gold, size: 30),
                     title: Text(item['title']?.toString() ?? 'کالای گپینو'),
-                    subtitle: Text(item['description']?.toString() ?? ''),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('${item['price_gold']} گلد',
-                          style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
-                        TextButton(
-                          onPressed: purchasing ? null : () => _purchase(item),
-                          child: const Text('خرید'),
-                        ),
-                      ],
+                    subtitle: Text(
+                      '${item['description']?.toString() ?? ''}\n${item['price_gold']} گلد',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: IconButton(
+                      tooltip: 'خرید کالا',
+                      onPressed: purchasing ? null : () => _purchase(item),
+                      icon: const Icon(Icons.shopping_cart_checkout, color: gold),
                     ),
                   ),
                 );
