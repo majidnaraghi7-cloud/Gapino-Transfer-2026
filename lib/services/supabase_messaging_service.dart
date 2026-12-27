@@ -226,7 +226,7 @@ class SupabaseMessagingService {
         'body': '',
         'message_type': 'image',
         'media_path': mediaPath,
-        'client_message_id': messageKey,
+        'client_message_id': clientMessageId,
       }).select(
         'id, conversation_id, sender_id, body, media_path, message_type, '
         'created_at, client_message_id',
@@ -277,7 +277,7 @@ class SupabaseMessagingService {
           'sender_id': senderId,
           'body': body,
           'message_type': 'text',
-          'client_message_id': clientMessageId,
+          'client_message_id': messageKey,
         })
         .select(
           'id, conversation_id, sender_id, body, message_type, '
