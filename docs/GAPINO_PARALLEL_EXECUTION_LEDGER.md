@@ -289,3 +289,12 @@ A track is not complete because its document exists. Each acceptance item must l
 - Corrected an earlier unsupported patch-level assertion: official evidence reviewed confirms Flutter 3.50 paired with Dart 3.14, but does not establish Flutter 3.50.4. No such patch is approved.
 - The matrix prohibits using shared_preferences for durable outbox or financial idempotency state and flags the breaking Firebase Messaging v17 registration migration.
 - Documentation-only. No pubspec, lockfile, Android files, dependency resolution, tests, CI, build, live backend, or merge changes.
+
+
+### Auth/media callsite review — 2026-12-27
+- Added `docs/PR10_AUTH_MEDIA_AND_SDK_UPGRADE_READINESS.md` after fetching current branch versions of the auth, account, media, bootstrap and main application source files.
+- Findings: `image_picker 1.2.4` requires Flutter 3.41/Dart 3.11 and the app currently has no `retrieveLostData()` startup recovery; phone OTP client service has no cooldown (server-side rate limiting must be authoritative); report insert sends a client-supplied reporter_id that must be bound to auth.uid() by RLS/server logic; profile provisioning depends on authoritative RLS/schema.
+- Avatar update immediately attempts to delete a newly uploaded object when profile metadata update throws. Because the database result may be ambiguous, this can delete media after a committed reference; retain and reconcile ambiguous objects, then use reference-aware cleanup claims.
+- Chat image upload still lacks caller-supplied stable operation identity and durable picker recovery. Supabase Flutter 2.18.5 includes a realtime reconnect-on-pause fix; upgrade must preserve auth stream and realtime lifecycle behavior.
+- Corrected compatibility notes: image_picker 1.2.4 requires Flutter 3.41/Dart 3.11; flutter_secure_storage 11.x requires Android API 24 and has a significant cipher migration gate. No package or app source changes were made.
+- Source-only review and documentation. No tests, dependency resolution, Flutter analysis, CI, build, live backend or merge.
