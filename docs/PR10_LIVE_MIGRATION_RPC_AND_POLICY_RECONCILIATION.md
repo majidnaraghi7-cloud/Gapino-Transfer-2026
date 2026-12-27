@@ -1,0 +1,138 @@
+# Gapino live migration, RPC and policy reconciliation
+
+**Assessment date:** 2026-12-27  
+**Repository:** `majidnaraghi7-cloud/Gapino-Transfer-2026`  
+**Branch:** `unified-repair/2026-12`  
+**Scope:** read-only Supabase catalog/function/policy inspection and branch-source comparison. No live mutation, SQL migration, test, Flutter analysis, app execution, CI dispatch, build, deployment or merge.
+
+## 1. Migration history: definitive source drift
+
+The live `supabase_migrations.schema_migrations` registry contains these 26 records, ordered by the recorded version:
+
+| Version | Recorded name |
+|---|---|
+| 20261226140245 | 20261226160000_social_block_enforcement |
+| 20261226140407 | 20261226143000_social_api_primitives |
+| 20261226140703 | 20261226150000_group_membership_and_story_updates |
+| 20261226141157 | 20261226153000_linter_and_rpc_hardening |
+| 20261226141318 | 20261226160000_private_username_discovery |
+| 20261226141332 | 20261226163000_follow_request_api |
+| 20261226141930 | 20261226170000_social_notifications |
+| 20261226142730 | 20261226173000_media_upload_validation |
+| 20261226142746 | 20261226174000_media_extension_policy_fix |
+| 20261226154758 | prevent_group_owner_id_privilege_escalation |
+| 20261226154947 | revoke_excess_client_table_privileges |
+| 20261226155025 | secure_postgres_public_default_privileges |
+| 20261226155131 | revoke_client_execute_on_private_trigger_functions |
+| 20261226181042 | add_gapino_owner_authorization |
+| 20261226190548 | gold_plan_catalog_and_subscription_guards |
+| 20261226190603 | gold_subscription_entitlement_helper |
+| 20261226190622 | harden_owner_binding_and_gold_permissions |
+| 20261226193030 | finalize_gold_founder_store_commerce_foundation |
+| 20261226193248 | secure_coin_gifts_and_store_admin_rpcs |
+| 20261226193311 | add_item_gifting_and_coin_package_admin |
+| 20261226193332 | add_owner_store_management_dashboard_rpc |
+| 20261226193603 | add_discount_redemption_ledger_and_order_snapshots |
+| 20261226193749 | add_secure_checkout_order_creation_rpc |
+| 20261226194530 | add_owner_adjustable_lifetime_gold_plan |
+| 20261226194827 | secure_owner_gold_price_function_wrapper |
+| 20261226200558 | add_missing_foreign_key_indexes |
+
+The branch tree has **no `supabase/migrations/` directory**. It contains only two SQL files under `backend/database/migrations/` plus a separate proposal:
+- `backend/database/migrations/202612270001_enable_rls_gold_plan_price_history.sql`
+- `backend/database/migrations/202612270002_protect_owner_identity.sql`
+- `supabase/proposals/202612270001_media_cleanup_claims_and_reference_guards.sql`
+
+These files do not reconstruct the 26 live migrations. The registry stores version/name metadata, not the original SQL text. Do not synthesize historical migration files from current catalog state and pretend they are the original source. Obtain the authoritative migration SQL/source archive or reconstruct a separately reviewed baseline from a full schema/function/policy/storage export. Reconcile checksums and deployment history before enabling CLI migration workflows or applying any new migration.
+
+## 2. Live schema inventory and RLS posture
+
+Read-only table inventory returned 33 public base tables and 2 private base tables (plus managed Auth/Realtime/Storage/Vault schemas).
+
+- All 33 public application tables currently have RLS enabled.
+- `private.app_owner` has RLS enabled and no policies; the ordinary client roles have no direct table CRUD privileges.
+- `private.gold_plan_price_history` is the one application table found with RLS disabled. It has no direct anon/authenticated table CRUD privileges in the inspected catalog snapshot. Treat this as a real defense-in-depth and schema-hygiene issue, but do not claim a confirmed direct client data leak from the evidence collected.
+- `public.discount_campaigns`, `public.discount_codes`, and `public.discount_redemptions` have RLS enabled and no policies. The inspected anon/authenticated roles have no direct CRUD grants on these tables. Their access appears intended to be through narrow privileged RPCs; verify that intended architecture and avoid broad policies simply to silence the linter.
+
+Selected live policies:
+- Blocks: authenticated users can insert/delete only rows where they are the blocker; participants can read the block relation.
+- Profiles: self insert/update; reads are constrained by visibility/follow relationship and bilateral block exclusion.
+- Conversations: creator-scoped insert/delete and member-scoped select; conversation membership has its own role/membership policies.
+- Messages: insert requires `sender_id = auth.uid()` and conversation membership; select requires membership; update is sender-scoped and retains membership check.
+- Reports: insert requires `reporter_id = auth.uid()`; reporter and moderators can read their permitted cases; updates require moderator authorization and audit metadata triggers.
+- Notifications: read/update are recipient-scoped; blocked actors are filtered from notification reads.
+
+## 3. Important live messaging finding: a client/server creation mismatch
+
+Live trigger `conversations_add_creator` runs AFTER INSERT on `public.conversations` and calls `private.bootstrap_conversation()`. That trigger automatically inserts the creator into `conversation_members` with role `owner`.
+
+The current branch's `SupabaseMessagingService.createDirectConversation()` then inserts **both** the creator and recipient into `conversation_members` without `ON CONFLICT`. Since the creator row has already been inserted by the trigger and `conversation_members` has primary key `(conversation_id,user_id)`, the creator membership insert conflicts. The client catches the failure and attempts to delete the conversation. Based on the current live trigger plus branch code, direct conversation creation is therefore expected to fail at this duplicate membership step. This is a source/catalog-derived deterministic mismatch, not a runtime test claim.
+
+A better server path already exists:
+- `public.get_or_create_direct_conversation(p_peer_id uuid)` is executable by authenticated and not anon.
+- Its private SECURITY DEFINER implementation derives the actor from `auth.uid()`, rejects self/invalid peer, checks a block in either direction, serializes the pair with a transaction advisory lock, reuses an existing direct conversation, creates the conversation, lets the trigger create the owner membership, then inserts only the peer membership. The operation is transactional.
+- The current Flutter method does **not** call this RPC; it performs a client-side profile lookup, block lookup, conversation insert and two membership inserts.
+
+**Release action (branch code only, pending implementation/review):** replace the multi-request direct conversation creation with the existing RPC, preserve the expected-account guard before/after the call, and verify that the returned UUID is used as the conversation ID. Do not change the live RPC or trigger.
+
+The live group RPC `public.get_or_create_group_conversation(p_group_id uuid)` also exists and is authenticated-only. It checks group existence, admits public-group membership or requires active membership for private groups, creates/reuses the group conversation, and adds the caller membership. The branch's group-chat callsites still need explicit reconciliation.
+
+## 4. Messaging authorization, Realtime and blocking
+
+- `messages` has a unique index on `(sender_id, client_message_id)`, matching the intended server-side duplicate-key guard for client message retries.
+- The `supabase_realtime` publication includes `messages`, `conversation_members`, `conversations`, `blocks`, `notifications`, `profiles`, and other social tables. Publication membership alone is not proof of row visibility; RLS and Realtime authorization must still be validated with authorized tests.
+- Inserting a block invokes `private.cleanup_social_links_on_block()`, which deletes follows in both directions. The live `private.is_blocked_pair()` helper checks both directions.
+- Messaging UI/service still lacks a complete block/unblock management surface in the reviewed branch. Database block primitives are present; do not describe the user-facing block feature as complete.
+- The current client direct-conversation path bypasses the existing transactional RPC even though the server RPC is available.
+
+## 5. Wallet, store and reward RPC reconciliation
+
+Live RPC catalog confirms authenticated-only public wrappers for:
+- `purchase_store_item(p_item_id, p_request_id)`
+- `claim_reward(p_reward_key, p_request_id)`
+- `transfer_wallet_coins(p_recipient_id, p_amount, p_request_id)`
+- `transfer_store_item(p_recipient_id, p_item_id, p_request_id)`
+- owner/moderator store and discount administration functions.
+
+The earlier source review statement that a reward RPC definition was not found must be qualified: the live public `claim_reward` wrapper and private SECURITY DEFINER implementation **do exist**. The Flutter wallet service also has a `claimReward` method. However, the reviewed main UI has no confirmed claim/transfer callsites, so the end-user feature remains unexposed/unverified.
+
+Positive live server controls:
+- Purchase derives purchaser from `auth.uid()`, checks active item, locks the wallet row, checks balance and existing ownership, updates balance, inserts inventory and ledger in one transaction. `gold_transactions` has unique `(user_id,idempotency_key)`.
+- Purchase checks idempotency before locking the wallet. The unique constraint prevents duplicate ledger application, but two concurrent identical first-time requests can race and the loser may receive a uniqueness error rather than a normalized `already_processed` response. A retry after commit can return `already_processed`. Treat graceful concurrent replay as a P1 hardening item.
+- Reward claim is protected by unique `(user_id,reward_id,period_key)`; the reward grant is server-side and uses the ledger.
+- Coin transfer derives sender from `auth.uid()`, rejects invalid/self recipient and non-positive amount, rejects blocked pairs, creates/locks both wallets in deterministic UUID order, rechecks idempotency after locks, atomically updates both balances, and writes paired ledger entries.
+- Store-item transfer rejects self/blocked/invalid recipient, uses a sender-scoped idempotency key and performs inventory removal/grant in one transaction. The `store_gifts(sender_id,idempotency_key)` unique index backs replay protection.
+
+Remaining app-side release gates:
+- Purchase UI still discards the RPC result map and reports success after a non-throwing call; it does not verify canonical ownership/entitlement after the RPC.
+- Wallet service request IDs can be generated by the service, but persistence across page disposal/process death is not yet demonstrated in the UI call path.
+- Store ownership query/read API is absent from the reviewed service, so delivery cannot be confirmed from the client.
+- Do not expose reward/transfer UI or enable paid purchases until canonical responses, durable request IDs, ownership reads and payment/receipt integration are complete.
+
+## 6. Private Storage and Realtime publication
+
+Live Storage buckets:
+- `avatars`: private, 5 MiB limit, JPEG/PNG/WebP.
+- `chat-attachments`: private, 20 MiB limit; bucket metadata permits images, MP4 and PDF.
+- `post-media`: private, 15 MiB limit; image and MP4 metadata.
+- `story-media`: private, 15 MiB limit; image and MP4 metadata.
+
+Policies are authenticated-only:
+- Avatar objects are readable by owner and by users allowed through `private.can_view_avatar_media(name)`; upload/delete are owner-folder scoped.
+- Chat attachments are readable by conversation members; uploads require the conversation ID folder, caller UUID folder, membership, allowed image extension/MIME and size metadata; delete is sender-folder and membership scoped.
+- Post/story objects have owner-folder read/delete and visibility-helper read policies; upload is owner-folder scoped and validates image extension/MIME/size. Current upload policies are image-only even where bucket metadata allows video/PDF, so broader media support must not be advertised.
+- All four buckets are private. This is positive evidence, but the cleanup proposal/function lifecycle remains a separate release gate.
+
+## 7. Immediate branch-only implementation priorities
+
+1. **P0:** fix direct conversation creation to call the existing transactional RPC instead of the trigger-conflicting two-member insert.
+2. **P0:** reconcile and preserve the 26 live migrations as an authoritative source artifact; do not fabricate original migration SQL from catalog state.
+3. **P0:** correct store UI success semantics and add a canonical ownership/entitlement read path before enabling purchase fulfillment.
+4. **P1:** harden concurrent purchase idempotency response normalization.
+5. **P1:** reconcile group-chat UI with the existing group RPC and live group membership semantics.
+6. **P1:** complete block/report UI and moderation case workflow, keeping server enforcement authoritative.
+7. **P1:** validate Realtime authorization, all Storage policy behavior, and cleanup lifecycle with explicitly authorized tests.
+
+## 8. Non-claims and execution boundary
+
+This document is based on live catalog reads, function definitions, policy definitions, publication membership, migration registry metadata, and branch source inspection. It does not prove runtime success, end-to-end authorization, push delivery, payment provider integration, or store readiness. No live objects/settings/data were changed; no SQL migration was applied; no tests, Flutter analysis, app execution, CI, build, deployment, merge or release was performed.
