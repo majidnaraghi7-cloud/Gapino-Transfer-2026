@@ -213,3 +213,5 @@ A track is not complete because its document exists. Each acceptance item must l
 - Gold Store's internal item purchase uses a page-memory request key; the service forwards optional request IDs for purchase/reward/transfer, but reward/transfer callers need explicit keys and server idempotency remains unverified.
 - Strengthened audit gates for durable owner-scoped wallet intent, provider receipt verification, unique payment schema, refund events and reconciliation. Regex/newline escaping was corrected and fetched back. Scanner not run.
 - No provider configuration, checkout, live transaction, wallet balance, ledger row, database schema, test, Flutter analysis, app execution, CI dispatch, build, deployment or merge was changed or performed.
+
+- Follow-up audit hardening: payment source scanning now covers both `supabase/functions` and legacy `backend` PHP/JS/TS sources, and receipt verification requires both provider verification and signed-event markers plus migration-backed order/transaction/refund schema markers. Fetch-back confirmed the source text. No scanner execution.
