@@ -16,6 +16,14 @@ import 'features/real_room_page.dart';
 import 'features/real_conversation_page.dart';
 import 'widgets/gapino_visual_background.dart';
 
+String _accountPreferenceKey(String key) {
+  final userId = Supabase.instance.client.auth.currentUser?.id;
+  if (userId == null || userId.isEmpty) {
+    throw StateError('An authenticated account is required for account-owned local data.');
+  }
+  return '${key}_${userId}';
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
@@ -2659,7 +2667,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
-      final saved = prefs.getStringList('gapino_local_messages');
+      final saved = prefs.getStringList(_accountPreferenceKey('gapino_local_messages'));
       setState(() {
         messages
           ..clear()
@@ -2689,7 +2697,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     try {
       final nextMessages = [...messages, value];
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_local_messages', nextMessages);
+      final saved = await prefs.setStringList(_accountPreferenceKey('gapino_local_messages'), nextMessages);
       if (!mounted) return;
       if (!saved) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -2734,7 +2742,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     try {
       final nextMessages = [...messages]..removeAt(index);
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_local_messages', nextMessages);
+      final saved = await prefs.setStringList(_accountPreferenceKey('gapino_local_messages'), nextMessages);
       if (!saved) throw Exception('local message was not deleted');
       if (mounted) {
         setState(() {
@@ -2773,7 +2781,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     setState(() => _savingMessage = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList('gapino_local_messages', const []);
+      final saved = await prefs.setStringList(_accountPreferenceKey('gapino_local_messages'), const []);
       if (!saved) throw Exception('local messages were not cleared');
       if (mounted) setState(messages.clear);
     } catch (_) {
@@ -3896,8 +3904,8 @@ class _ProfilePageState extends State<ProfilePage> {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
-        _displayName = prefs.getString('gapino_profile_display_name') ?? 'عضو گپینو';
-        _bio = prefs.getString('gapino_profile_bio') ?? 'هنوز توضیحی برای پروفایل ثبت نشده است.';
+        _displayName = prefs.getString(_accountPreferenceKey('gapino_profile_display_name')) ?? 'عضو گپینو';
+        _bio = prefs.getString(_accountPreferenceKey('gapino_profile_bio')) ?? 'هنوز توضیحی برای پروفایل ثبت نشده است.';
         _profileLoaded = true;
       });
     } catch (_) {
@@ -3936,20 +3944,20 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() => _profileSaving = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final previousName = prefs.getString('gapino_profile_display_name');
-      final previousBio = prefs.getString('gapino_profile_bio');
-      final nameSaved = await prefs.setString('gapino_profile_display_name', nextName);
-      final bioSaved = nameSaved && await prefs.setString('gapino_profile_bio', nextBio);
+      final previousName = prefs.getString(_accountPreferenceKey('gapino_profile_display_name'));
+      final previousBio = prefs.getString(_accountPreferenceKey('gapino_profile_bio'));
+      final nameSaved = await prefs.setString(_accountPreferenceKey('gapino_profile_display_name'), nextName);
+      final bioSaved = nameSaved && await prefs.setString(_accountPreferenceKey('gapino_profile_bio'), nextBio);
       if (!nameSaved || !bioSaved) {
         if (previousName == null) {
-          await prefs.remove('gapino_profile_display_name');
+          await prefs.remove(_accountPreferenceKey('gapino_profile_display_name'));
         } else {
-          await prefs.setString('gapino_profile_display_name', previousName);
+          await prefs.setString(_accountPreferenceKey('gapino_profile_display_name'), previousName);
         }
         if (previousBio == null) {
-          await prefs.remove('gapino_profile_bio');
+          await prefs.remove(_accountPreferenceKey('gapino_profile_bio'));
         } else {
-          await prefs.setString('gapino_profile_bio', previousBio);
+          await prefs.setString(_accountPreferenceKey('gapino_profile_bio'), previousBio);
         }
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
