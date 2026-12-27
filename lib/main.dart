@@ -2202,6 +2202,18 @@ class GoldRewardsPage extends StatelessWidget {
     ),
     PremiumCard(
       child: ListTile(
+        leading: const Icon(Icons.receipt, color: gold),
+        title: const Text('سفارش‌ها و بازپرداخت‌ها'),
+        subtitle: const Text('پیگیری وضعیت پرداخت و ثبت درخواست بازپرداخت'),
+        trailing: const Icon(Icons.chevron_left, color: gold),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: OrderHistoryPage())),
+        ))),
+      ),
+    ),
+    PremiumCard(
+      child: ListTile(
         leading: const Icon(Icons.storefront, color: gold, size: 30),
         title: const Text('فروشگاه گپینو'),
         subtitle: const Text('اقلام دیجیتال و خرید با موجودی سرور'),
@@ -2226,6 +2238,191 @@ class GoldRewardsPage extends StatelessWidget {
         label: const Text('ورود به مسابقه‌های دانستنی'),
       )),
     ])),
+  ]);
+}
+
+class OrderHistoryPage extends StatefulWidget {
+  const OrderHistoryPage({super.key});
+
+  @override
+  State<OrderHistoryPage> createState() => _OrderHistoryPageState();
+}
+
+class _OrderHistoryPageState extends State<OrderHistoryPage> {
+  late Future<List<Map<String, dynamic>>> _ordersFuture;
+  late Future<List<Map<String, dynamic>>> _refundsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _ordersFuture = SupabaseWalletService.instance.myOrders();
+    _refundsFuture = SupabaseWalletService.instance.myRefundRequests();
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _ordersFuture = SupabaseWalletService.instance.myOrders();
+      _refundsFuture = SupabaseWalletService.instance.myRefundRequests();
+    });
+    await Future.wait([_ordersFuture, _refundsFuture]);
+  }
+
+  Future<void> _requestRefund(Map<String, dynamic> order) async {
+    final reasonController = TextEditingController();
+    try {
+      final reason = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('درخواست بازپرداخت'),
+          content: TextField(
+            controller: reasonController,
+            maxLength: 500,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'دلیل درخواست (حداقل ۳ نویسه)',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                reasonController.text.trim(),
+              ),
+              child: const Text('ثبت درخواست'),
+            ),
+          ],
+        ),
+      );
+      if (reason == null || !mounted) return;
+      if (reason.length < 3) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('دلیل درخواست باید حداقل ۳ نویسه باشد.')),
+        );
+        return;
+      }
+      final result = await SupabaseWalletService.instance.requestOrderRefund(
+        orderId: order['id'].toString(),
+        reason: reason,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('درخواست بازپرداخت: ${result['status'] ?? 'requested'}'),
+        ),
+      );
+      await _reload();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      reasonController.dispose();
+    }
+  }
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'pending': return 'در انتظار پرداخت';
+      case 'paid': return 'پرداخت تأییدشده';
+      case 'failed': return 'ناموفق';
+      case 'refunded': return 'بازپرداخت‌شده';
+      case 'cancelled': return 'لغوشده';
+      case 'requested': return 'درخواست ثبت‌شده';
+      case 'approved': return 'تأیید بازپرداخت';
+      case 'processing': return 'در حال پردازش';
+      case 'completed': return 'تکمیل‌شده';
+      case 'rejected': return 'ردشده';
+      default: return status;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('سفارش‌ها و بازپرداخت‌ها', 'رسیدهای تأییدشده و وضعیت درخواست‌ها'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _ordersFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return const Center(child: Text('تاریخچه سفارش‌ها در دسترس نیست.'));
+          }
+          final orders = snapshot.data ?? const <Map<String, dynamic>>[];
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                if (orders.isEmpty)
+                  const PremiumCard(child: Text('هنوز سفارشی ثبت نشده است.')),
+                ...orders.map((order) {
+                  final status = order['status']?.toString() ?? 'unknown';
+                  final amount = order['amount_irr']?.toString() ?? '—';
+                  final orderId = order['id']?.toString() ?? '';
+                  return PremiumCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          order['order_type']?.toString() ?? 'سفارش',
+                          style: const TextStyle(color: gold, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Text('مبلغ: $amount ریال'),
+                        Text('وضعیت: ${_statusLabel(status)}'),
+                        if (order['paid_at'] != null)
+                          Text('زمان پرداخت: ${order['paid_at']}'),
+                        if (status == 'paid' && orderId.isNotEmpty)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () => _requestRefund(order),
+                              icon: const Icon(Icons.assignment_return, color: gold),
+                              label: const Text('درخواست بازپرداخت'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                }),
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _refundsFuture,
+                  builder: (context, refundSnapshot) {
+                    if (refundSnapshot.connectionState == ConnectionState.waiting) {
+                      return const SizedBox.shrink();
+                    }
+                    final refunds = refundSnapshot.data ?? const <Map<String, dynamic>>[];
+                    if (refunds.isEmpty) return const SizedBox.shrink();
+                    return PremiumCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('درخواست‌های بازپرداخت', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 8),
+                          ...refunds.map((refund) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(_statusLabel(refund['status']?.toString() ?? 'unknown')),
+                            subtitle: Text(refund['reason']?.toString() ?? ''),
+                            trailing: Text('${refund['refund_amount_irr'] ?? '—'} ریال'),
+                          )),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
   ]);
 }
 
