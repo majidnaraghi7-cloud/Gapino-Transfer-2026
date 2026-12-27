@@ -89,13 +89,19 @@ create policy business_ads_select_visible_or_owner
 drop policy if exists business_ads_insert_owner_draft on public.business_advertisements;
 create policy business_ads_insert_owner_draft
   on public.business_advertisements for insert to authenticated
-  with check (owner_id = (select auth.uid()) and status = 'draft');
+  with check (
+    owner_id = (select auth.uid()) and status = 'draft'
+    and reviewed_by is null and reviewed_at is null and moderation_note is null
+  );
 
 drop policy if exists business_ads_update_owner_draft on public.business_advertisements;
 create policy business_ads_update_owner_draft
   on public.business_advertisements for update to authenticated
   using (owner_id = (select auth.uid()) and status in ('draft','rejected'))
-  with check (owner_id = (select auth.uid()) and status in ('draft','pending_review'));
+  with check (
+    owner_id = (select auth.uid()) and status in ('draft','pending_review')
+    and reviewed_by is null and reviewed_at is null and moderation_note is null
+  );
 
 drop policy if exists advertisement_packages_select_active on public.advertisement_packages;
 create policy advertisement_packages_select_active
@@ -114,13 +120,37 @@ create policy advertisement_campaigns_insert_owner_draft
     owner_id = (select auth.uid())
     and status = 'draft'
     and payment_order_id is null
+    and exists (
+      select 1 from public.business_advertisements a
+      where a.id = advertisement_id and a.owner_id = (select auth.uid())
+    )
+    and exists (
+      select 1 from public.advertisement_packages p
+      where p.id = package_id and p.is_active
+        and p.price_irr = price_snapshot_irr
+        and p.duration_days = duration_days_snapshot
+        and p.placement = placement_snapshot
+    )
   );
 
 drop policy if exists advertisement_campaigns_update_owner_draft on public.advertisement_campaigns;
 create policy advertisement_campaigns_update_owner_draft
   on public.advertisement_campaigns for update to authenticated
   using (owner_id = (select auth.uid()) and status = 'draft')
-  with check (owner_id = (select auth.uid()) and status = 'draft' and payment_order_id is null);
+  with check (
+    owner_id = (select auth.uid()) and status = 'draft' and payment_order_id is null
+    and exists (
+      select 1 from public.business_advertisements a
+      where a.id = advertisement_id and a.owner_id = (select auth.uid())
+    )
+    and exists (
+      select 1 from public.advertisement_packages p
+      where p.id = package_id and p.is_active
+        and p.price_irr = price_snapshot_irr
+        and p.duration_days = duration_days_snapshot
+        and p.placement = placement_snapshot
+    )
+  );
 
 grant select, insert, update on public.business_advertisements to authenticated;
 grant select on public.advertisement_packages to authenticated;
