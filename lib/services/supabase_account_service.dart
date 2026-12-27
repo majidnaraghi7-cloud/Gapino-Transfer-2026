@@ -24,8 +24,11 @@ class SupabaseAccountService {
     }
   }
 
-  Future<void> ensureProfile() async {
+  Future<void> ensureProfile({required String expectedUserId}) async {
     final ownerId = _userId;
+    if (ownerId != expectedUserId) {
+      throw StateError('حساب کاربری هنگام آماده‌سازی پروفایل تغییر کرده است.');
+    }
     await _client.from('profiles').upsert(
       {'id': ownerId},
       onConflict: 'id',
