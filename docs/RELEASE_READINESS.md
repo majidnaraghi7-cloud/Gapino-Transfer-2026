@@ -243,3 +243,12 @@ The remaining blockers are not solved by these client guards: there is no durabl
 - **Secure session storage:** implementation remains deferred. No lockfile or Android platform tree is present in the repository snapshot, so the exact package resolution, legacy session key, minSdk, backup behavior and Keystore handling cannot be safely established. A new empty secure-store adapter could break existing sessions. Keep the current adapter unchanged until the read-verify-delete migration can be implemented and tested under explicit authorization.
 
 All three tracks remain release gates. No live Supabase operation, test, Flutter analysis, app execution, build, deployment, merge or release was performed.
+
+
+## Wallet correctness and retry safety gate — 2026-12-27
+
+A source review found that Gold wallet reads and mutations are account-bound on the client, but request UUIDs are generated anew on each method call. A retry after an uncertain timeout therefore does not reuse the original request identifier. Until the live RPC implementation is reconciled, purchases, reward claims and transfers must not be described as retry-idempotent or proven exactly-once.
+
+Added `docs/PR9_WALLET_LEDGER_AND_PURCHASE_IDEMPOTENCY_CONTRACT.md` defining atomic ledger/balance updates, server-derived ownership, concurrency-safe transfers, reward uniqueness, same-ID/same-payload replay, conflict behavior, provider-side paid receipt verification, and the required evidence before implementation. This is design-only; no wallet client code, SQL, RPC, payment integration, live balance or ledger data was changed.
+
+No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge or release was performed.
