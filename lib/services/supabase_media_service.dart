@@ -120,7 +120,20 @@ class SupabaseMediaService {
     final ext = _validatedImageExtension(uploadBytes, normalizedMime);
     final messageKey = clientMessageId?.trim();
     if (messageKey != null &&
-        !RegExp(r'^[0-9]{20,32}
+        !RegExp(r'^[0-9]{20,32}$').hasMatch(messageKey)) {
+      throw const FormatException('شناسه عملیات تصویر معتبر نیست.');
+    }
+    final fileName = (messageKey ??
+        DateTime.now().microsecondsSinceEpoch.toString()) + '.' + ext;
+    final path = conversation + '/' + ownerId + '/' + fileName;
+    await _client.storage.from('chat-attachments').uploadBinary(
+      path,
+      uploadBytes,
+      fileOptions: FileOptions(
+        contentType: normalizedMime,
+        upsert: messageKey != null,
+      ),
+    );
     _requireSameAccount(ownerId);
     return path;
   }
