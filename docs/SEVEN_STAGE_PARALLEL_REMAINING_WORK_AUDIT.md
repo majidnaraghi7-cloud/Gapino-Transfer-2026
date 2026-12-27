@@ -24,7 +24,7 @@ Method: static inspection of current branch source and existing audit notes. Thi
 
 **Next source work:** capture immutable owner UUID and operation generation before the first await; use explicit-owner key helpers for all storage and rollback; reject stale UI completions; bind service methods to captured owner where appropriate.
 
-**Status:** risk documented; source race not yet fixed.
+**Status:** captured-owner source correction implemented for local profile, local messages and ad drafts; regression testing remains unauthorized and pending. GameScore remains a separate unresolved account-isolation risk.
 
 ## Stage 2 — GameScore and local economy
 
@@ -87,7 +87,7 @@ Method: static inspection of current branch source and existing audit notes. Thi
 
 ## Stage 7 — Release readiness and operational proof
 
-**Current blockers:** no authorized test/analyze/build run; incomplete push, marketplace and image retry paths; unresolved account-switch races; local GameScore still not account-isolated; legacy migration policy intentionally conservative; server payment and moderation lifecycle incomplete.
+**Current blockers:** no authorized test/analyze/build run; incomplete push, marketplace and image retry paths; unresolved GameScore account-switch/state races; local profile/messages/ad-draft preference operations now use captured-owner namespaces; legacy migration policy intentionally conservative; server payment and moderation lifecycle incomplete.
 
 **Required before release authorization:** source review; authorized static analysis and automated tests; account-switch and uncertain-commit regression tests; backend security review; backup/restore and rollback rehearsal; provider sandbox verification; privacy and store compliance review; signed release build and staged rollout plan.
 
