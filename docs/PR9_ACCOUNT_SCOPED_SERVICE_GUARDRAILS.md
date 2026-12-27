@@ -119,3 +119,23 @@ A mutation may already have reached the server before a client detects an accoun
 - **Not completed / release blocker:** reliable deletion of replaced or orphaned media is not implemented. Client-side deletion is unsafe until the exact Storage DELETE policies and a server-authorized lifecycle are verified. The correct follow-up is a server-side cleanup queue/RPC or Edge Function that verifies the current profile/message reference and ownership before deleting, with retention and retry handling.
 - **Not verified:** the live Storage bucket policies, conversation-membership rules, message table constraints, and actual Supabase schema were not inspected because live Supabase access remains gated. The Flutter picker dependency is declared but dependency resolution/lockfile generation and Android plugin integration have not been tested.
 - No tests, Flutter analysis, app execution, CI dispatch, build, live Supabase/Storage operation, deployment, merge, or release was performed.
+
+
+## Verified live Storage policies and media cleanup follow-up — read-only audit
+
+Read-only inspection of the configured Supabase project confirmed:
+
+- `avatars` and `chat-attachments` are both private buckets. Avatar limit is 5 MiB and its allowed MIME list is JPEG/PNG/WebP. Chat attachment limit is 20 MiB; its allowed MIME list includes JPEG/PNG/WebP plus other types not yet exposed by this image-only UI.
+- Avatar Storage policies present: owner-folder INSERT, owner-folder SELECT, profile-visibility-aware SELECT via `private.can_view_avatar_media(name)`, and owner-folder DELETE.
+- Chat attachment policies present: INSERT requires the path's second segment to equal `auth.uid()`, the first segment to identify a conversation in which the caller is a member, an allowed image extension/MIME and the 20 MiB cap; SELECT requires `private.is_conversation_member(first_path_segment::uuid)`; DELETE requires the object sender to equal `auth.uid()` and the caller to remain a conversation member.
+- The live `private.is_conversation_member(uuid)` helper checks membership in `conversation_members`, validates the conversation, applies group membership rules and blocks a direct-conversation member when a blocked peer is present. The avatar visibility helper checks the profile's currently referenced `avatar_path`, public/accepted-follow visibility, and block state.
+- The live `messages` table has a non-null `body` column, but its `messages_body_or_media` constraint permits a blank body when `media_path` is set. Image-message inserts now explicitly send an empty body to satisfy the actual schema.
+- The live RLS policies are authoritative; client path checks are only input validation. The UI now permits recipients to request signed URLs for another sender's object in the active conversation, and Storage SELECT decides whether that request is allowed.
+
+### Cleanup implementation
+
+- Avatar replacement now reads the previous path, uploads the new object, updates the profile row, then attempts to delete the previous object using the verified owner-folder DELETE policy. If the profile update fails after upload, it attempts compensating deletion of the new object while the original account remains active.
+- If an image-message insert fails after upload, the client attempts compensating deletion using the verified chat sender DELETE policy. This is safe only while the same sender session remains active and the sender remains a conversation member.
+- **Residual reliability gap:** client-side compensation cannot guarantee cleanup after app termination, device loss, network interruption, or a revoked conversation membership. A scheduled server-side orphan reconciler with reference checks and retention is still required before describing cleanup as fully reliable. No such job was deployed or added without a reviewed server execution environment and a confirmed migration workflow.
+- The Supabase project currently reports 26 database migrations. The repository branch still does not contain the full corresponding Supabase migration chain; the live policy inspection is recorded here as an audit result, not a claim that the repository can recreate the live database.
+- This audit used read-only migration/table/policy/function-definition queries. No live schema, policy, bucket, object, or row was modified.
