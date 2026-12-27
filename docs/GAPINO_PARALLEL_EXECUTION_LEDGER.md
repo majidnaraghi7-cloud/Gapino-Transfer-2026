@@ -198,3 +198,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - No dedicated discovery/follow services or UI call sites were found. Complete deployed follow schema, RLS, indexes, RPCs and recommendation jobs are not represented in authoritative migrations in this branch snapshot.
 - Added static audit gate for discovery/follow services, client integration, follow RLS and transactional RPC markers. Scanner not run.
 - No live data, policies, ranking jobs, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+### Account lifecycle, deletion and data rights — 2026-12-27
+- Added `docs/PR10_ACCOUNT_LIFECYCLE_DELETION_AND_DATA_RIGHTS.md` covering lifecycle states, session revocation, deletion orchestration, data inventory, export access, retention exceptions, secure-session migration dependency and acceptance scenarios.
+- Source review: `SupabaseAuthService` exposes ordinary sign-out; reviewed auth/account services do not evidence account deletion, deactivation, data export or global session revocation. Bootstrap still has no app-defined secure LocalStorage adapter.
+- Added static audit gate for deletion/export/revoke service markers, server deletion RPC marker and lifecycle contract. Regex was fetched back and corrected. Scanner not run.
+- No live Auth accounts, user data, provider settings, database schema, Storage objects, backups, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge were changed or performed.
