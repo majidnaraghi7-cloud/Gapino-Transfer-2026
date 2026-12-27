@@ -1,7 +1,7 @@
-name: Prepare Gapino Internal APK (Debug-Signed)
+name: Build Gapino Internal Debug APK
 
-# Manual-only internal artifact. This workflow is NOT a store-release workflow.
-# It deliberately does not run tests or Flutter Analyze; those require separate approval.
+# Manual-only internal testing artifact. This workflow deliberately does not
+# run Flutter Analyze or tests and is not a store-release workflow.
 on:
   workflow_dispatch:
 
@@ -10,14 +10,14 @@ permissions:
 
 jobs:
   build:
-    name: Prepare debug-signed internal APK
+    name: Build installable debug APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Validate release configuration
+      - name: Validate build configuration
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -50,7 +50,7 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate Android platform files
+      - name: Ensure Android platform files exist
         env:
           ANDROID_ORG: com.gapino
         run: |
@@ -66,12 +66,12 @@ jobs:
             echo "Android app Gradle file was not generated."
             exit 1
           fi
-          if ! grep -Eq 'applicationId[[:space:]]*(=)?[[:space:]]*["\x27]com\.gapino\.app["\x27]' "$GRADLE_FILE"; then
+          if ! grep -Eq 'applicationId[[:space:]]*(=)?[[:space:]]*["\\x27]com\\.gapino\\.app["\\x27]' "$GRADLE_FILE"; then
             echo "Generated Android applicationId does not match approved ID com.gapino.app."
             exit 1
           fi
 
-      - name: Install dependencies
+      - name: Resolve dependencies
         run: flutter pub get
 
       - name: Generate launcher icon
@@ -82,14 +82,14 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          flutter build apk --release \
+          flutter build apk --debug \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
       - name: Upload internal APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gapino-android-internal-debug-signed-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: gapino-android-internal-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
