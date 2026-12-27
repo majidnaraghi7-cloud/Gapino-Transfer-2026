@@ -150,6 +150,82 @@ class SupabaseSocialContentService {
     _requireSameAccount(ownerId);
   }
 
+
+  Future<List<Map<String, dynamic>>> listChannelMembers(String channelId) async {
+    final ownerId = _userId;
+    final rows = await _client
+        .from('channel_members')
+        .select('channel_id, user_id, role, status, joined_at, profiles!channel_members_user_id_fkey(display_name, username)')
+        .eq('channel_id', channelId)
+        .order('joined_at', ascending: true)
+        .limit(500);
+    _requireSameAccount(ownerId);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> leaveChannel(String channelId) async {
+    final ownerId = _userId;
+    final membership = await myChannelMembership(channelId);
+    if (membership == null) throw StateError('عضویت فعالی برای خروج پیدا نشد.');
+    if (membership['role'] == 'owner') {
+      throw StateError('مالک کانال نمی‌تواند با خروج ساده کانال را بدون مالک بگذارد.');
+    }
+    final rows = await _client
+        .from('channel_members')
+        .delete()
+        .eq('channel_id', channelId)
+        .eq('user_id', ownerId)
+        .select('channel_id');
+    _requireSameAccount(ownerId);
+    if (rows.isEmpty) throw StateError('خروج از کانال انجام نشد.');
+  }
+
+  Future<void> removeChannelMember({
+    required String channelId,
+    required String memberId,
+  }) async {
+    final ownerId = _userId;
+    if (memberId == ownerId) {
+      throw StateError('برای خروج خودتان از گزینه خروج استفاده کنید.');
+    }
+    final rows = await _client
+        .from('channel_members')
+        .delete()
+        .eq('channel_id', channelId)
+        .eq('user_id', memberId)
+        .select('user_id');
+    _requireSameAccount(ownerId);
+    if (rows.isEmpty) throw StateError('عضو حذف نشد؛ سطح دسترسی مدیر را بررسی کنید.');
+  }
+
+  Future<void> updateChannelMember({
+    required String channelId,
+    required String memberId,
+    String? role,
+    String? status,
+  }) async {
+    final ownerId = _userId;
+    const roles = {'admin', 'moderator', 'subscriber'};
+    const statuses = {'active', 'muted', 'banned'};
+    if (memberId == ownerId ||
+        (role != null && !roles.contains(role)) ||
+        (status != null && !statuses.contains(status)) ||
+        (role == null && status == null)) {
+      throw const FormatException('تغییر نقش یا وضعیت عضو معتبر نیست.');
+    }
+    final patch = <String, dynamic>{};
+    if (role != null) patch['role'] = role;
+    if (status != null) patch['status'] = status;
+    final rows = await _client
+        .from('channel_members')
+        .update(patch)
+        .eq('channel_id', channelId)
+        .eq('user_id', memberId)
+        .select('user_id');
+    _requireSameAccount(ownerId);
+    if (rows.isEmpty) throw StateError('تغییر عضو انجام نشد؛ دسترسی مدیر را بررسی کنید.');
+  }
+
   Future<List<Map<String, dynamic>>> listChannelPosts(
     String channelId,
   ) async {
