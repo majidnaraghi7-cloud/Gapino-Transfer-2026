@@ -83,8 +83,10 @@ Never mark an advertisement paid from the client redirect. The server callback a
 - Campaign pause stores the remaining seconds; resume restores only the unused paid time. Stop ends delivery immediately without automatically issuing a refund.
 - Feed impressions and destination clicks are recorded through authenticated RPCs, with at most one impression and one click per signed-in account per campaign per UTC day. Reports expose total impressions, clicks and CTR to the campaign owner.
 - Renewal remains a new campaign checkout on the same approved advertisement; a one-tap renewal workflow and refunds are not implemented.
-- Database migrations: `20261227190020_advertising_hour_packages_campaign_controls_analytics.sql` and `20261227190625_advertisement_metrics_foreign_key_indexes.sql`. These files mirror the live migrations applied during the work.
+- Database migrations: `20261227190020_advertising_hour_packages_campaign_controls_analytics.sql` and `20261227190625_advertisement_metrics_foreign_key_indexes.sql`, and `20261227190918_advertisement_campaign_stop_schedule_guard.sql`. These files mirror the live migrations applied during the work.
 - The package amounts are configured in IRR; user-facing labels convert them to toman by dividing by ten.
 
 - The post-migration performance advisor identified two missing foreign-key indexes for the new metrics tables; both were added in migration `20261227190625`.
 - Security advisor still reports intentional `SECURITY DEFINER` RPC entry points for campaign metrics, tracking and owner campaign controls. Each validates `auth.uid()`, campaign ownership or active campaign state, and uses an empty search path. The Auth leaked-password-protection warning remains unresolved.
+
+- Rollback-only live SQL verification passed for all three packages: checkout amounts matched 45,000,000 / 90,000,000 / 150,000,000 IRR and verified-payment fulfillment activated campaigns for exactly 12 / 24 / 32 hours. A second rollback-only test passed owner package editing, daily event deduplication, metrics totals, pause with remaining-time preservation, resume, and stop. All synthetic rows and payment records were rolled back; no real payment was sent.
