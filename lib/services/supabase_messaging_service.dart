@@ -203,21 +203,205 @@ class SupabaseMessagingService {
     required String conversationId,
     required String mediaPath,
     required String expectedSenderId,
+    required String clientMessageId,
   }) async {
     final senderId = _currentUserId;
     if (senderId != expectedSenderId) {
       throw StateError('حساب کاربری هنگام ارسال تصویر تغییر کرده است.');
     }
+    if (!RegExp(r'^[0-9]{10,20}_[0-9]{1,10}
+    // Do not delete the object if the insert succeeded but the session changed:
+    // the committed message still references this media path.
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری پس از ارسال تصویر تغییر کرده است.');
+    }
+    return inserted;
+  }
+
+  Future<Map<String, dynamic>> sendTextMessage({
+    required String conversationId,
+    required String text,
+    required String expectedSenderId,
+    String? clientMessageId,
+  }) async {
+    final body = text.trim();
+    if (body.isEmpty || body.length > 5000) {
+      throw const FormatException('متن پیام باید بین ۱ تا ۵۰۰۰ نویسه باشد.');
+    }
+
+    final senderId = _currentUserId;
+    if (senderId != expectedSenderId) {
+      throw StateError('حساب کاربری هنگام ارسال پیام تغییر کرده است.');
+    }
+
+    final messageKey = clientMessageId ?? createClientMessageId();
+    if (!RegExp(r'^[0-9]{10,20}_[0-9]{1,10}$').hasMatch(messageKey)) {
+      throw const FormatException('شناسه پیام معتبر نیست.');
+    }
+
+    // Best-effort recovery for a retry after the previous insert committed
+    // but its response was lost. A database unique constraint is still needed
+    // to close concurrent-request races.
+    final existing = await _client
+        .from('messages')
+        .select(
+          'id, conversation_id, sender_id, body, message_type, '
+          'created_at, client_message_id',
+        )
+        .eq('conversation_id', conversationId)
+        .eq('sender_id', senderId)
+        .eq('client_message_id', messageKey)
+        .maybeSingle();
+
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری هنگام بررسی پیام تغییر کرده است.');
+    }
+    if (existing != null) {
+      if (existing['body'] != body || existing['message_type'] != 'text') {
+        throw const FormatException(
+          'شناسه پیام قبلاً برای محتوای دیگری استفاده شده است.',
+        );
+      }
+      return Map<String, dynamic>.from(existing);
+    }
+
+    final row = await _client
+        .from('messages')
+        .insert({
+          'conversation_id': conversationId,
+          'sender_id': senderId,
+          'body': body,
+          'message_type': 'text',
+          'client_message_id': messageKey,
+        })
+        .select(
+          'id, conversation_id, sender_id, body, message_type, '
+          'created_at, client_message_id',
+        )
+        .single();
+
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری پس از ارسال پیام تغییر کرده است.');
+    }
+    return Map<String, dynamic>.from(row);
+  }
+}
+).hasMatch(clientMessageId)) {
+      throw const FormatException('شناسه عملیات تصویر معتبر نیست.');
+    }
     final parts = mediaPath.split('/');
     if (parts.length != 3 ||
         parts[0] != conversationId ||
         parts[1] != senderId ||
-        !RegExp(r'^[0-9]+[.](jpg|png|webp)$').hasMatch(parts[2])) {
-      throw const FormatException('مسیر تصویر ارسالی معتبر نیست.');
+        !RegExp(r'^[0-9]{10,20}_[0-9]{1,10}[.](jpg|png|webp)
+    // Do not delete the object if the insert succeeded but the session changed:
+    // the committed message still references this media path.
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری پس از ارسال تصویر تغییر کرده است.');
     }
-    final clientMessageId =
-        '${DateTime.now().microsecondsSinceEpoch}_'
-        '${Random.secure().nextInt(1 << 32)}';
+    return inserted;
+  }
+
+  Future<Map<String, dynamic>> sendTextMessage({
+    required String conversationId,
+    required String text,
+    required String expectedSenderId,
+    String? clientMessageId,
+  }) async {
+    final body = text.trim();
+    if (body.isEmpty || body.length > 5000) {
+      throw const FormatException('متن پیام باید بین ۱ تا ۵۰۰۰ نویسه باشد.');
+    }
+
+    final senderId = _currentUserId;
+    if (senderId != expectedSenderId) {
+      throw StateError('حساب کاربری هنگام ارسال پیام تغییر کرده است.');
+    }
+
+    final messageKey = clientMessageId ?? createClientMessageId();
+    if (!RegExp(r'^[0-9]{10,20}_[0-9]{1,10}$').hasMatch(messageKey)) {
+      throw const FormatException('شناسه پیام معتبر نیست.');
+    }
+
+    // Best-effort recovery for a retry after the previous insert committed
+    // but its response was lost. A database unique constraint is still needed
+    // to close concurrent-request races.
+    final existing = await _client
+        .from('messages')
+        .select(
+          'id, conversation_id, sender_id, body, message_type, '
+          'created_at, client_message_id',
+        )
+        .eq('conversation_id', conversationId)
+        .eq('sender_id', senderId)
+        .eq('client_message_id', messageKey)
+        .maybeSingle();
+
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری هنگام بررسی پیام تغییر کرده است.');
+    }
+    if (existing != null) {
+      if (existing['body'] != body || existing['message_type'] != 'text') {
+        throw const FormatException(
+          'شناسه پیام قبلاً برای محتوای دیگری استفاده شده است.',
+        );
+      }
+      return Map<String, dynamic>.from(existing);
+    }
+
+    final row = await _client
+        .from('messages')
+        .insert({
+          'conversation_id': conversationId,
+          'sender_id': senderId,
+          'body': body,
+          'message_type': 'text',
+          'client_message_id': messageKey,
+        })
+        .select(
+          'id, conversation_id, sender_id, body, message_type, '
+          'created_at, client_message_id',
+        )
+        .single();
+
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری پس از ارسال پیام تغییر کرده است.');
+    }
+    return Map<String, dynamic>.from(row);
+  }
+}
+)
+            .hasMatch(parts[2]) ||
+        parts[2].split('.').first != clientMessageId) {
+      throw const FormatException('مسیر تصویر ارسالی با شناسه عملیات مطابقت ندارد.');
+    }
+
+    Future<Map<String, dynamic>?> findExisting() async {
+      final row = await _client
+          .from('messages')
+          .select(
+            'id, conversation_id, sender_id, body, media_path, message_type, '
+            'created_at, client_message_id',
+          )
+          .eq('conversation_id', conversationId)
+          .eq('sender_id', senderId)
+          .eq('client_message_id', clientMessageId)
+          .maybeSingle();
+      if (_client.auth.currentUser?.id != senderId) {
+        throw StateError('حساب کاربری هنگام بازیابی پیام تصویر تغییر کرده است.');
+      }
+      if (row == null) return null;
+      if (row['media_path'] != mediaPath || row['message_type'] != 'image') {
+        throw const FormatException(
+          'شناسه عملیات قبلاً برای تصویر دیگری استفاده شده است.',
+        );
+      }
+      return Map<String, dynamic>.from(row);
+    }
+
+    final existing = await findExisting();
+    if (existing != null) return existing;
+
     late final Map<String, dynamic> inserted;
     try {
       final row = await _client.from('messages').insert({
@@ -233,10 +417,15 @@ class SupabaseMessagingService {
       ).single();
       inserted = Map<String, dynamic>.from(row);
     } catch (error, stackTrace) {
-      // The insert may have committed even if its response was lost.
-      // Do not delete media on an ambiguous client exception: a committed
-      // messages.media_path may already reference this object. Leave it for
-      // reference-aware server reconciliation and cleanup.
+      // The insert may have committed even if its response was lost. Resolve
+      // only an exact same-operation/same-object match; preserve the original
+      // error if no committed row can be found.
+      try {
+        final recovered = await findExisting();
+        if (recovered != null) return recovered;
+      } catch (_) {
+        // Preserve the original insert failure for the caller.
+      }
       Error.throwWithStackTrace(error, stackTrace);
     }
     // Do not delete the object if the insert succeeded but the session changed:
