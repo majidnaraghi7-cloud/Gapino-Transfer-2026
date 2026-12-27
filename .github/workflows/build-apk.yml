@@ -1,19 +1,38 @@
-name: Build Gapino Internal Debug APK
+name: Build Gapino Preview APK
 
-# Manual-only internal testing artifact. This workflow deliberately does not
-# run Flutter Analyze or tests and is not a store-release workflow.
+# Manual-only preview artifact. It is not a production or store-release workflow.
 on:
   workflow_dispatch:
+    inputs:
+      confirm_preview_build:
+        description: "I authorize creation of an internal preview APK for Gapino."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: gapino-preview-build
+  cancel-in-progress: false
+
 jobs:
   build:
-    name: Build installable debug APK
+    name: Build internal preview APK
     runs-on: ubuntu-latest
 
     steps:
+      - name: Require explicit preview-build authorization
+        env:
+          CONFIRM_PREVIEW_BUILD: ${{ inputs.confirm_preview_build }}
+        run: |
+          set -eu
+          if [ "$CONFIRM_PREVIEW_BUILD" != "true" ]; then
+            echo "Preview build not authorized. Re-run manually and confirm the preview-build input."
+            exit 1
+          fi
+
       - name: Checkout source
         uses: actions/checkout@v4
 
@@ -77,7 +96,7 @@ jobs:
       - name: Generate launcher icon
         run: dart run flutter_launcher_icons
 
-      - name: Build debug-signed internal APK
+      - name: Build debug-signed preview APK
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -86,10 +105,10 @@ jobs:
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-      - name: Upload internal APK artifact
+      - name: Upload preview APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gapino-android-internal-debug-apk
+          name: gapino-android-preview-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
