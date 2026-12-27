@@ -1,0 +1,34 @@
+name: Gapino Unified Read-only Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gapino-unified-readonly-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run static repository audit
+        run: |
+          python scripts/gapino_unified_audit.py --root . --output artifacts/gapino-unified-audit
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-unified-audit
+          path: artifacts/gapino-unified-audit/
+          if-no-files-found: warn
+          retention-days: 14
