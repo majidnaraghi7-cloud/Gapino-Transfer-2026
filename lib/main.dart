@@ -2322,12 +2322,12 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
       final loadedStatuses = <String>[];
       final loadedDurations = <int>[];
       for (var i = 0; i < 5; i++) {
-        loadedTitles.add(prefs.getString('gapino_ad_${i}_title') ?? '');
-        loadedDescriptions.add(prefs.getString('gapino_ad_${i}_description') ?? '');
-        loadedContacts.add(prefs.getString('gapino_ad_${i}_contact') ?? '');
-        final savedStatus = prefs.getString('gapino_ad_${i}_status') ?? 'پیش‌نویس';
+        loadedTitles.add(prefs.getString(_accountPreferenceKey('gapino_ad_${i}_title')) ?? '');
+        loadedDescriptions.add(prefs.getString(_accountPreferenceKey('gapino_ad_${i}_description')) ?? '');
+        loadedContacts.add(prefs.getString(_accountPreferenceKey('gapino_ad_${i}_contact')) ?? '');
+        final savedStatus = prefs.getString(_accountPreferenceKey('gapino_ad_${i}_status')) ?? 'پیش‌نویس';
         loadedStatuses.add(savedStatus == 'آمادهٔ بازبینی' ? 'ذخیره‌شده محلی' : savedStatus);
-        final duration = prefs.getInt('gapino_ad_${i}_duration') ?? 24;
+        final duration = prefs.getInt(_accountPreferenceKey('gapino_ad_${i}_duration')) ?? 24;
         loadedDurations.add([6, 12, 24, 48, 72].contains(duration) ? duration : 24);
       }
       if (!mounted) return;
@@ -2361,43 +2361,43 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
     setState(() => _savingDraft = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final oldTitle = prefs.getString('gapino_ad_${index}_title');
-      final oldDescription = prefs.getString('gapino_ad_${index}_description');
-      final oldContact = prefs.getString('gapino_ad_${index}_contact');
-      final oldStatus = prefs.getString('gapino_ad_${index}_status');
-      final oldDuration = prefs.getInt('gapino_ad_${index}_duration');
+      final oldTitle = prefs.getString(_accountPreferenceKey('gapino_ad_${index}_title'));
+      final oldDescription = prefs.getString(_accountPreferenceKey('gapino_ad_${index}_description'));
+      final oldContact = prefs.getString(_accountPreferenceKey('gapino_ad_${index}_contact'));
+      final oldStatus = prefs.getString(_accountPreferenceKey('gapino_ad_${index}_status'));
+      final oldDuration = prefs.getInt(_accountPreferenceKey('gapino_ad_${index}_duration'));
       try {
-        if (!await prefs.setString('gapino_ad_${index}_title', titles[index].text.trim())) {
+        if (!await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_title'), titles[index].text.trim())) {
           throw Exception('title save failed');
         }
-        if (!await prefs.setString('gapino_ad_${index}_description', descriptions[index].text.trim())) {
+        if (!await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_description'), descriptions[index].text.trim())) {
           throw Exception('description save failed');
         }
-        if (!await prefs.setString('gapino_ad_${index}_contact', contacts[index].text.trim())) {
+        if (!await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_contact'), contacts[index].text.trim())) {
           throw Exception('contact save failed');
         }
-        if (!await prefs.setString('gapino_ad_${index}_status', 'ذخیره‌شده محلی')) {
+        if (!await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_status'), 'ذخیره‌شده محلی')) {
           throw Exception('status save failed');
         }
-        if (!await prefs.setInt('gapino_ad_${index}_duration', durations[index])) {
+        if (!await prefs.setInt(_accountPreferenceKey('gapino_ad_${index}_duration'), durations[index])) {
           throw Exception('duration save failed');
         }
       } catch (_) {
         final titleRestored = oldTitle == null
-            ? await prefs.remove('gapino_ad_${index}_title')
-            : await prefs.setString('gapino_ad_${index}_title', oldTitle);
+            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_title'))
+            : await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_title'), oldTitle);
         final descriptionRestored = oldDescription == null
-            ? await prefs.remove('gapino_ad_${index}_description')
-            : await prefs.setString('gapino_ad_${index}_description', oldDescription);
+            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_description'))
+            : await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_description'), oldDescription);
         final contactRestored = oldContact == null
-            ? await prefs.remove('gapino_ad_${index}_contact')
-            : await prefs.setString('gapino_ad_${index}_contact', oldContact);
+            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_contact'))
+            : await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_contact'), oldContact);
         final statusRestored = oldStatus == null
-            ? await prefs.remove('gapino_ad_${index}_status')
-            : await prefs.setString('gapino_ad_${index}_status', oldStatus);
+            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_status'))
+            : await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_status'), oldStatus);
         final durationRestored = oldDuration == null
-            ? await prefs.remove('gapino_ad_${index}_duration')
-            : await prefs.setInt('gapino_ad_${index}_duration', oldDuration);
+            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_duration'))
+            : await prefs.setInt(_accountPreferenceKey('gapino_ad_${index}_duration'), oldDuration);
         final restored = titleRestored && descriptionRestored &&
             contactRestored && statusRestored && durationRestored;
         if (!restored) throw Exception('draft rollback failed');
