@@ -20,3 +20,10 @@ void main() {
     },
   );
 }
+
+
+void questionBankTests() {
+  test('Knowledge question bank contains exactly 500 entries', () {
+    expect(QuestionBank.all, hasLength(500));
+  });
+}
