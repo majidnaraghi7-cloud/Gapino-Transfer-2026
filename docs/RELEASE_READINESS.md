@@ -1,0 +1,102 @@
+# Gapino Release Readiness
+
+**Target:** Android production release  
+**Status:** BLOCKED — not release-ready  
+**Assessment date:** 2026-12-27  
+**Branch:** `release-readiness/2026-12`
+
+This document records verified release gates. It is intentionally conservative: a feature is not marked complete merely because a database table or an unfinished UI exists.
+
+## Release blockers
+
+### P0 — Architecture and data integrity
+- [ ] Select one production identity and data authority. Current Flutter client calls a legacy PHP REST API; the live Supabase project has a different schema and identity model.
+- [ ] Replace or formally retire the legacy PHP database contract. Its `users`, `otp_codes`, `rooms`, legacy message columns, and `subscriptions` contract do not match the live Supabase schema.
+- [ ] Define a single authentication contract. Do not send the legacy HS256 token to Supabase/PostgREST as if it were a Supabase Auth access token.
+- [ ] Migrate user identity and message history with explicit mapping, reconciliation, rollback, and duplicate handling before switching production traffic.
+- [ ] Keep the service-role/secret key exclusively on trusted server infrastructure.
+
+### P0 — Authentication and account security
+- [ ] Enable Supabase leaked-password protection and configure password policy.
+- [ ] Implement verified phone/email enrollment using a supported provider; do not return OTPs to production clients.
+- [ ] Apply rate limits by phone, IP, and abuse signals; make OTP consumption atomic and single-use.
+- [ ] Implement session refresh/revocation, logout invalidation, device/session management, and blocked-account enforcement.
+- [ ] Store mobile credentials in platform-backed secure storage; remove long-lived bearer tokens from ordinary preferences.
+- [ ] Complete account deletion, recovery, and privacy/export flows.
+
+### P0 — Authorization and ownership
+- [ ] Protect the canonical founder identity from reassignment at database level.
+- [ ] Audit every public RPC wrapper and its private implementation for grants, role checks, fixed search_path, input validation, and safe error handling.
+- [ ] Verify that moderator/admin privileges come only from trusted app metadata or server-side role records, never user-editable metadata.
+- [ ] Review all exposed tables, views, functions, and default privileges. RLS without a policy is not a substitute for a documented access model.
+- [ ] Add automated authorization tests for cross-user reads/writes, blocked users, conversation membership, group membership, and moderator actions.
+
+### P0 — Core social features
+- [ ] Replace the local-only MessagesPage with the production messaging repository.
+- [ ] Connect sign-in, profile, follow/block, conversations, groups, channels, posts, comments, notifications, and reports to the same identity authority.
+- [ ] Verify membership-based read/write rules and Realtime authorization for each conversation.
+- [ ] Make offline queue durable, bounded, encrypted where appropriate, attachment-aware, and idempotent; handle retry/backoff and permanent failures.
+- [ ] Add pagination, cursor-based synchronization, delivery state, message edit/delete rules, and abuse controls.
+
+### P0 — Payments, wallet, Gold, and store
+- [ ] Keep all balances and entitlements server-authoritative; local game coins must never be treated as purchased currency.
+- [ ] Complete provider checkout, signed webhook verification, amount/currency validation, replay protection, and idempotent fulfillment.
+- [ ] Add reconciliation for pending/failed/refunded/disputed orders.
+- [ ] Verify atomicity and concurrency behavior for wallet transfers, reward claims, store purchases, discount redemptions, and subscription grants.
+- [ ] Add immutable financial ledger constraints and admin audit records.
+- [ ] Do not enable purchase UI until a real provider and end-to-end verification are operational.
+
+### P0 — Storage and moderation
+- [ ] Verify upload, download, replacement/upsert, and delete policies for each private bucket.
+- [ ] Enforce object path ownership and conversation/group membership on every operation.
+- [ ] Use short-lived signed URLs where appropriate; validate MIME type, size, and content server-side.
+- [ ] Complete report review, moderation audit, appeal, retention, and escalation workflows.
+- [ ] Add abuse prevention for spam, impersonation, harassment, and malicious uploads.
+
+### P1 — Android release engineering
+- [ ] Confirm Android platform project files and Gradle configuration are present and reproducible.
+- [ ] Pin Flutter/Dart and Android build toolchain versions; commit dependency lockfiles.
+- [ ] Verify every declared asset exists at the exact path and generate launcher icons from the approved source.
+- [ ] Set production application ID, version/build number, signing configuration, minimum/target SDK, permissions, network security policy, and release obfuscation/symbol handling.
+- [ ] Keep signing keys and service credentials in protected CI secrets, never in Git.
+- [ ] Add CI stages for formatting, static analysis, unit/widget tests, dependency audit, Android release build, and artifact provenance.
+- [ ] Add crash reporting, privacy-safe telemetry, health monitoring, alerting, and rollback procedure.
+- [ ] Prepare store listing, privacy policy, terms, data safety declarations, support contact, age/content rating, and regional compliance review.
+
+### P1 — Performance and reliability
+- [ ] Add indexes only after query-plan and representative workload review; do not remove currently unused indexes solely from advisor output.
+- [ ] Establish pagination limits, payload limits, request timeouts, bounded retries, and connection pooling.
+- [ ] Measure cold start, memory, frame stability, battery/network use, API latency, and database query latency on representative Android devices.
+- [ ] Validate backup retention, point-in-time recovery availability, restore procedure, and migration rollback.
+- [ ] Add load, soak, failure-injection, and concurrent financial-operation tests before public launch.
+
+## Verified implementation facts
+
+- Flutter currently uses `ApiService` with a configurable legacy HTTP base URL and stores its token/user using `SharedPreferences`.
+- The Flutter messaging screen currently displays local in-memory messages; it is not connected to the API.
+- The Flutter client exposes a local coin balance and stage unlocks through `SharedPreferences`; this is not a production wallet.
+- The PHP API depends on legacy tables such as `users` and `otp_codes`, and its schema file defines a legacy data model.
+- The live Supabase project has a different public schema and uses Supabase Auth identity/RLS. These two models have not been shown to interoperate.
+- The live project has 26 recorded migrations at the time of assessment.
+- Supabase security advisors report leaked-password protection disabled and four RLS-enabled tables without policies (`private.app_owner`, `public.discount_campaigns`, `public.discount_codes`, `public.discount_redemptions`). Direct grants and privileged RPC access must be reviewed together.
+- Supabase performance advisors report 53 unused indexes. No index removal is authorized by this report.
+- Four Storage buckets are private; policy coverage must be verified for all CRUD/upsert paths.
+- The Android Gradle/manifest files and dependency lockfile were not found at the checked repository paths during this assessment. Repository structure must be inspected before assuming a reproducible Android release build exists.
+
+## Required release sequence
+
+1. Approve the target architecture and canonical identity source.
+2. Build and review the migration plan on an isolated development database.
+3. Implement authentication, authorization, and data migration.
+4. Integrate Flutter screens with the production repositories and remove mock/local-only purchase and messaging behavior.
+5. Complete storage, moderation, payment, and notification integrations.
+6. Add CI, tests, observability, backup/restore, and release signing.
+7. Execute security, functional, performance, recovery, and device-compatibility gates.
+8. Release to a closed testing track; expand rollout only after telemetry and support readiness are acceptable.
+
+## Safety rules for release work
+
+- Never commit credentials, OTPs, JWTs, service-role keys, signing keys, or production user data.
+- Never run schema mutations against production as part of exploratory work.
+- Never claim a build, test, migration, or payment integration passed without an actual recorded result.
+- Treat any unverified feature as incomplete and keep purchase/production claims disabled until end-to-end verification.
