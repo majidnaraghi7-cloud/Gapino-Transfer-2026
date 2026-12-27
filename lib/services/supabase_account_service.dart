@@ -128,18 +128,10 @@ class SupabaseAccountService {
           .single();
       _requireSameAccount(ownerId);
     } catch (error, stackTrace) {
-      // Compensate for a successful upload whose profile reference failed.
-      // The Storage DELETE policy is the final authority for this owned path.
-      if (_client.auth.currentUser?.id == ownerId) {
-        try {
-          await SupabaseMediaService.instance.deleteOwnedAvatar(
-            newPath, expectedOwnerId: ownerId,
-          );
-        } catch (_) {
-          // Preserve the original metadata error; a server cleanup sweep is
-          // still required for crashes or denied cleanup.
-        }
-      }
+      // The profile update may have committed even if its response was lost.
+      // Never delete the uploaded object based only on an ambiguous client
+      // exception: it may already be referenced by profiles.avatar_path.
+      // Keep it for reference-aware server reconciliation and cleanup.
       Error.throwWithStackTrace(error, stackTrace);
     }
 
