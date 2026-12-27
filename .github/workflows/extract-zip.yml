@@ -1,29 +1,30 @@
+name: Extract Gapino Source ZIP (read-only artifact)
 
-name: Extract Gapino Source ZIP
-
+# This workflow must never write extracted user-provided archives to main.
+# It only produces a downloadable artifact from the manually selected ref.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   extract:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
-      - name: Checkout repository
+      - name: Checkout selected workflow ref
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
 
       - name: Extract project ZIP
         shell: bash
         run: |
           set -euo pipefail
 
-          ZIP="$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
-
+          ZIP="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
           if [ -z "$ZIP" ]; then
             echo "No ZIP file found in repository root."
             exit 1
@@ -32,28 +33,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gapino-extract"
           unzip -q "$ZIP" -d "$RUNNER_TEMP/gapino-extract"
 
-          PROJECT_DIR="$(find "$RUNNER_TEMP/gapino-extract" -name pubspec.yaml -type f -print -quit | xargs -r dirname)"
-
-          if [ -z "$PROJECT_DIR" ]; then
+          if ! find "$RUNNER_TEMP/gapino-extract" -name pubspec.yaml -type f -print -quit | grep -q .; then
             echo "pubspec.yaml not found. Check ZIP structure."
             exit 1
           fi
 
-          rsync -a \
-            --exclude='.git' \
-            --exclude='.github/' \
-            "$PROJECT_DIR/" ./
-
-          echo "Gapino source extracted successfully."
-
-      - name: Commit extracted source
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Extract Gapino v0.9 source"
-            git push origin main
-          else
-            echo "No changes to commit."
-          fi
+      - name: Upload extracted source as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-extracted-source
+          path: ${{ runner.temp }}/gapino-extract/
+          if-no-files-found: error
+          retention-days: 7
