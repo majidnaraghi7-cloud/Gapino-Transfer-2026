@@ -116,3 +116,42 @@ This document records verified release gates. It is intentionally conservative: 
 - Never run schema mutations against production as part of exploratory work.
 - Never claim a build, test, migration, or payment integration passed without an actual recorded result.
 - Treat any unverified feature as incomplete and keep purchase/production claims disabled until end-to-end verification.
+
+
+## Seven-track implementation update
+
+### 1. Founder identity and ownership
+- Existing private owner binding remains unchanged; the owner identity must continue to be validated by Supabase Auth and server-side owner checks.
+- No owner UUID, email, or account identifier is exposed in this report.
+- Phone OTP alone is not treated as proof of founder ownership; the existing verified-email owner-binding rule remains authoritative.
+
+### 2. Authentication and account security
+- Added Supabase phone OTP sign-in, an authenticated app gate, and sign-out.
+- Newly verified accounts provision their own `profiles` row under the existing self-insert RLS policy.
+- Legacy PHP JWT persistence in `ApiService` is not yet retired; secure session-storage and full legacy-auth migration remain open.
+
+### 3. Database permissions and security
+- Added a release-branch migration to enable RLS on `private.gold_plan_price_history`.
+- Read-only inspection confirmed the table is owned by postgres, has no direct anon/authenticated grants, and is written by the postgres-owned SECURITY DEFINER owner-guarded price-change routine.
+- The migration is committed but NOT applied to the live database. No production SQL was executed.
+
+### 4. Messaging and social features
+- Replaced the local-only MessagesPage with Supabase conversation listing, realtime message display, and authenticated text sending.
+- Added direct-conversation creation with profile visibility and two-way block checks before inserting members.
+- The existing offline outbox and legacy room messaging are not yet migrated to Supabase; attachment UI and push notifications remain outstanding.
+
+### 5. Wallet, Gold subscription, and store
+- Added server-authoritative wallet balance and transaction history reads, reward claim, coin transfer, store catalog, store purchase, coin package, and Gold subscription access methods.
+- The Gold screen now displays server wallet balance separately from device-local game points.
+- Real payment checkout and signed provider webhook verification remain unavailable; coin packages are catalog data only and cannot be purchased through an unverified flow.
+
+### 6. Media, profiles, notifications, and moderation
+- Added private avatar and chat-image upload helpers using user-owned storage paths and current bucket limits.
+- Added profile read/update/avatar, report submission, notification listing, and notification read operations.
+- Added a notifications screen. Upload and moderation flows have not been exercised against test accounts.
+
+### 7. Reliability and release readiness
+- Changed the APK workflow to manual dispatch only so code updates do not automatically start analysis, tests, or APK generation without explicit authorization.
+- GitHub Actions had already started PR build/test runs before this workflow change; those runs were not initiated manually. Their results must be reviewed separately.
+- Android platform files and `pubspec.lock` are not present in the repository baseline; the existing workflow generates Android files dynamically. Reproducible release signing, CI verification, backup/restore, and production load tests remain open.
+
