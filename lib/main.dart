@@ -625,7 +625,7 @@ class DiscoveryPage extends StatelessWidget {
           ]),
         ),
         PremiumCard(
-          onTap: () => _open(context, const SocialChannelsPage(), 'کانال‌ها'),
+          onTap: () => _open(context, const SocialChannelsPage()),
           child: const Row(children: [
             Icon(Icons.campaign_outlined, color: gold, size: 30),
             SizedBox(width: 12),
@@ -640,7 +640,7 @@ class DiscoveryPage extends StatelessWidget {
           ]),
         ),
         PremiumCard(
-          onTap: () => _open(context, const StoriesPage(), 'استوری‌ها'),
+          onTap: () => _open(context, const StoriesPage()),
           child: const Row(children: [
             Icon(Icons.auto_awesome, color: gold, size: 30),
             SizedBox(width: 12),
