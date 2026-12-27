@@ -127,7 +127,7 @@ This document records verified release gates. It is intentionally conservative: 
 - Phone OTP alone is not treated as proof of founder ownership; the existing verified-email owner-binding rule remains authoritative.
 
 ### 2. Authentication and account security
-- Added Supabase phone OTP sign-in, an authenticated app gate, and sign-out.
+- Added Supabase phone OTP sign-in, an authenticated app gate, and sign-out. Iranian local/international phone formats and Persian/Arabic digits in OTP codes are normalized.
 - Newly verified accounts provision their own `profiles` row under the existing self-insert RLS policy.
 - Removed the unused Flutter `ApiService` that persisted legacy PHP JWTs in SharedPreferences; a repository-wide check of the Flutter source files found no remaining imports or references. The standalone PHP backend and its legacy schema still require retirement or a deliberate migration plan. Secure Supabase session-storage review remains open.
 
