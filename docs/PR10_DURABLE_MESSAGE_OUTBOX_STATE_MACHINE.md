@@ -108,3 +108,11 @@ A client-side preflight SELECT is not an idempotency guarantee. The unique const
 - Image operation identity is currently not created by the caller before upload.
 - No runtime tests, static scanner, Flutter analysis, CI, build, deployment, or live database changes are authorized or performed by this document.
 
+
+
+
+## Implementation status — 2026-12-27
+
+The app now persists text messages in encrypted platform secure storage, partitioned by authenticated user. Each record contains a stable client message ID, conversation ID, body, creation time, retry count, next-attempt time and last error class. The service persists before network I/O, replays due messages on app resume and every 30 seconds while the message page is active, uses exponential backoff and reconciles retries against the server's unique `(sender_id, client_message_id)` index.
+
+The UI informs the user when a text message is safely queued. Account changes are checked before replay. **Media attachments are not yet durably queued**; do not claim full offline media delivery until encrypted local-file storage, upload replay and process-death tests are added.
