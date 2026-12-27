@@ -9,7 +9,7 @@ class ZarinpalCheckoutService {
 
   SupabaseClient get _client => SupabaseBootstrap.client;
 
-  Future<Uri> startGoldCheckout({
+  Future<ZarinpalCheckoutSession> startGoldCheckout({
     required String planKey,
     required String idempotencyKey,
   }) async {
@@ -34,15 +34,36 @@ class ZarinpalCheckoutService {
 
     final data = Map<String, dynamic>.from(response.data as Map);
     final rawUrl = data['redirect_url'];
+    final orderId = data['order_id'];
     final uri = rawUrl is String ? Uri.tryParse(rawUrl) : null;
     final validHost = uri != null &&
         (uri.host == 'www.zarinpal.com' || uri.host == 'sandbox.zarinpal.com');
     if (data['provider'] != 'zarinpal' ||
         data['payment_state'] != 'pending' ||
-        data['order_id'] is! String ||
+        orderId is! String ||
         uri == null || uri.scheme != 'https' || !validHost) {
       throw StateError('پاسخ درگاه پرداخت معتبر نیست.');
     }
-    return uri;
+    return ZarinpalCheckoutSession(orderId: orderId as String, redirectUrl: uri);
   }
+
+  /// Reads only the signed-in purchaser's order status under the existing RLS.
+  Future<String?> orderStatus(String orderId) async {
+    final ownerId = _client.auth.currentUser?.id;
+    if (ownerId == null) return null;
+    final row = await _client.from('store_orders')
+        .select('status')
+        .eq('id', orderId)
+        .maybeSingle();
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام بررسی سفارش تغییر کرده است.');
+    }
+    return row?['status']?.toString();
+  }
+}
+
+class ZarinpalCheckoutSession {
+  const ZarinpalCheckoutSession({required this.orderId, required this.redirectUrl});
+  final String orderId;
+  final Uri redirectUrl;
 }
