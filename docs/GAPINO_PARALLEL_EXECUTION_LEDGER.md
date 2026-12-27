@@ -166,3 +166,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - Settings notification/sound toggles use device-wide SharedPreferences; they do not prove server-side opt-out or account-level preference enforcement.
 - Push-token bind/revoke, delivery idempotency, payload minimization, and live RLS/grants remain unverified. Static audit checks were added but not executed.
 - No live data, policies, push tokens, provider settings, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+### Profile privacy, blocking and private access — 2026-12-27
+- Added `docs/PR10_PROFILE_PRIVACY_BLOCKING_AND_PRIVATE_ACCESS.md` with public/private profile projections, block semantics, private conversation/message authorization, account-switch cache invalidation and acceptance scenarios.
+- Source review confirms own-profile read/update filters by owner UUID; username lookup requires public and discoverable flags; direct-chat creation checks blocks in both directions.
+- The block check and conversation/membership inserts are separate requests, not one atomic server transaction. Client query filters do not prove RLS or Realtime authorization.
+- No authoritative Supabase migrations directory is present in this branch snapshot; deployed policies/grants remain unverified. Scanner gate strengthened but not run.
+- No live data, policies, grants, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
