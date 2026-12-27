@@ -19,6 +19,7 @@ import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/social_channels_pages.dart';
 import 'widgets/social_feed_page.dart';
+import 'widgets/follow_requests_page.dart';
 import 'widgets/gapino_visual_background.dart';
 import 'widgets/advertisement_management_page.dart';
 import 'widgets/advertisement_moderation_page.dart';
@@ -687,6 +688,21 @@ class DiscoveryPage extends StatelessWidget {
               children: [
                 Text('خوراک اجتماعی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
                 Text('انتشار نوشته، دنبال‌کردن محتوا و پسندیدن نوشته‌ها', style: TextStyle(color: Colors.white70)),
+              ],
+            )),
+            Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
+        PremiumCard(
+          onTap: () => _open(context, const FollowRequestsPage()),
+          child: const Row(children: [
+            Icon(Icons.person_add_alt_1, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('درخواست‌های دنبال‌کردن', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+                Text('بررسی و پذیرش درخواست حساب‌های خصوصی', style: TextStyle(color: Colors.white70)),
               ],
             )),
             Icon(Icons.chevron_left, color: gold),
