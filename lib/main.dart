@@ -18,6 +18,7 @@ import 'services/supabase_presence_service.dart';
 import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/social_channels_pages.dart';
+import 'widgets/social_feed_page.dart';
 import 'widgets/gapino_visual_background.dart';
 import 'widgets/advertisement_management_page.dart';
 import 'widgets/advertisement_moderation_page.dart';
@@ -671,6 +672,21 @@ class DiscoveryPage extends StatelessWidget {
                 )),
                 Text('پرسش‌های موضوعی و مسابقه با هوش مصنوعی',
                   style: TextStyle(color: Colors.white70)),
+              ],
+            )),
+            Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
+        PremiumCard(
+          onTap: () => _open(context, const SocialFeedPage()),
+          child: const Row(children: [
+            Icon(Icons.dynamic_feed, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('خوراک اجتماعی', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+                Text('انتشار نوشته، دنبال‌کردن محتوا و پسندیدن نوشته‌ها', style: TextStyle(color: Colors.white70)),
               ],
             )),
             Icon(Icons.chevron_left, color: gold),
