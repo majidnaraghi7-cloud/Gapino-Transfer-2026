@@ -15,12 +15,14 @@ class SocialChannelsPage extends StatefulWidget {
 }
 
 class _SocialChannelsPageState extends State<SocialChannelsPage> {
+  late final String? _ownerId;
   late Future<List<Map<String, dynamic>>> _channels;
   bool _creating = false;
 
   @override
   void initState() {
     super.initState();
+    _ownerId = SupabaseAuthService.instance.currentUser?.id;
     _reload();
   }
 
@@ -149,6 +151,60 @@ class _SocialChannelsPageState extends State<SocialChannelsPage> {
     }
   }
 
+  Future<void> _reportChannel(String channelId) async {
+    if (_ownerId == null || SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
+    final reasonController = TextEditingController();
+    final detailsController = TextEditingController();
+    try {
+      final report = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: _socialPanel,
+          title: const Text('گزارش کانال'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: reasonController, maxLength: 80,
+                decoration: const InputDecoration(labelText: 'دلیل گزارش')),
+              TextField(controller: detailsController, maxLength: 1000, maxLines: 3,
+                decoration: const InputDecoration(labelText: 'توضیحات تکمیلی (اختیاری)')),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, {
+              'reason': reasonController.text,
+              'details': detailsController.text,
+            }), child: const Text('ارسال گزارش')),
+          ],
+        ),
+      );
+      if (report == null || !mounted ||
+          SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
+      await SupabaseAccountService.instance.submitReport(
+        targetType: 'channel',
+        targetId: channelId,
+        reason: report['reason'] ?? '',
+        details: report['details'] ?? '',
+      );
+      if (mounted && SupabaseAuthService.instance.currentUser?.id == _ownerId) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('گزارش کانال برای بررسی ارسال شد.')),
+        );
+      }
+    } catch (error) {
+      if (mounted && SupabaseAuthService.instance.currentUser?.id == _ownerId) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      reasonController.dispose();
+      detailsController.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(children: [
     Padding(
@@ -197,6 +253,15 @@ class _SocialChannelsPageState extends State<SocialChannelsPage> {
                       if ((channel['description']?.toString() ?? '').isNotEmpty)
                         Padding(padding: const EdgeInsets.all(12),
                           child: Text(channel['description'].toString())),
+                      if (_ownerId != null && channel['owner_id']?.toString() != _ownerId)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: () => _reportChannel(id),
+                            icon: const Icon(Icons.flag_outlined),
+                            label: const Text('گزارش کانال'),
+                          ),
+                        ),
                       FutureBuilder<Map<String, dynamic>?>(
                         future: SupabaseSocialContentService.instance.myChannelMembership(id),
                         builder: (context, membershipSnapshot) {
