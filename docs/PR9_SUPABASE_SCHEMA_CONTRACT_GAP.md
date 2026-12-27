@@ -76,3 +76,20 @@ Both buckets are private. The avatar bucket limit is 5 MiB with JPEG/PNG/WebP; t
 These results establish that the current live Storage policy layer contains the expected core ownership and membership checks. They do not prove runtime behavior for every SDK operation, nor do they make client checks an authorization boundary. No live policy or bucket was changed.
 
 The repository still lacks the complete 26-migration Supabase history. The live inspection is evidence about current production state, not a replayable migration source.
+
+## Full live media inventory correction — read-only audit 2026-12-27
+
+The earlier two-bucket list described only the Flutter media service. A broader read-only inventory of the live public schema and Storage policies found four private media buckets and eight reference tables:
+
+| Bucket | Public references |
+|---|---|
+| `avatars` | `profiles.avatar_path`, `channels.avatar_path`, `groups.avatar_path`, `pages.avatar_path` |
+| `chat-attachments` | `messages.media_path` |
+| `post-media` | `channel_posts.media_path`, `posts.media_path` |
+| `story-media` | `stories.media_path` |
+
+All four buckets currently report `public=false` and `versioning_status='DISABLED'`. A read-only count query found zero object rows and zero delete markers in these four buckets at the time of this audit.
+
+The existing live `private.can_view_avatar_media(text)` helper only resolves `profiles.avatar_path`; it does not account for channel, group or page avatar references. The existing `private.can_view_post_media(text)` helper only resolves `posts.media_path`; it does not account for `channel_posts.media_path`. The branch-only SQL proposal extends these helpers to the corresponding entity visibility/member checks and adds reference guards for all eight tables.
+
+The orphan scanner and claim RPC now cover all four buckets and their complete reference mapping. The proposal is still not applied. The complete 26-migration live history is not present in the repository, so the SQL must be reconciled before use. The Edge Function remains undeployed, all deletion flags remain unset/off, and no cron schedule exists.
