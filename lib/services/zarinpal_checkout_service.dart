@@ -12,16 +12,42 @@ class ZarinpalCheckoutService {
   Future<ZarinpalCheckoutSession> startGoldCheckout({
     required String planKey,
     required String idempotencyKey,
+  }) => _startCheckout(
+    orderType: 'gold_subscription',
+    planKey: planKey,
+    idempotencyKey: idempotencyKey,
+  );
+
+  Future<ZarinpalCheckoutSession> startCoinPackageCheckout({
+    required String coinPackageId,
+    required String idempotencyKey,
+  }) => _startCheckout(
+    orderType: 'coin_package',
+    coinPackageId: coinPackageId,
+    idempotencyKey: idempotencyKey,
+  );
+
+  Future<ZarinpalCheckoutSession> _startCheckout({
+    required String orderType,
+    required String idempotencyKey,
+    String? planKey,
+    String? coinPackageId,
   }) async {
     final ownerId = _client.auth.currentUser?.id;
-    if (ownerId == null) throw StateError('برای خرید اشتراک ابتدا وارد حساب شوید.');
+    if (ownerId == null) throw StateError('برای خرید ابتدا وارد حساب شوید.');
+    if (orderType == 'gold_subscription' && (planKey == null || coinPackageId != null) ||
+        orderType == 'coin_package' && (coinPackageId == null || planKey != null) ||
+        !{'gold_subscription', 'coin_package'}.contains(orderType)) {
+      throw const FormatException('انتخاب محصول برای پرداخت معتبر نیست.');
+    }
 
     final response = await _client.functions.invoke(
       'zarinpal-checkout',
       body: {
         'provider': 'zarinpal',
-        'orderType': 'gold_subscription',
-        'planKey': planKey,
+        'orderType': orderType,
+        if (planKey != null) 'planKey': planKey,
+        if (coinPackageId != null) 'coinPackageId': coinPackageId,
         'idempotencyKey': idempotencyKey,
       },
     );
@@ -44,7 +70,7 @@ class ZarinpalCheckoutService {
         uri == null || uri.scheme != 'https' || !validHost) {
       throw StateError('پاسخ درگاه پرداخت معتبر نیست.');
     }
-    return ZarinpalCheckoutSession(orderId: orderId as String, redirectUrl: uri);
+    return ZarinpalCheckoutSession(orderId: orderId, redirectUrl: uri);
   }
 
   /// Reads only the signed-in purchaser's order status under the existing RLS.
