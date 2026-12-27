@@ -67,3 +67,20 @@ The same source confirms:
 ## 6. Non-actions
 
 No Dart source was changed in this pass. No test, Flutter analysis, app execution, CI, build, SQL write, RPC invocation, live migration, Auth change, or deployment was performed. This is a static finding and migration design, not runtime proof.
+
+## Full preference inventory and refactor boundary — 2026-12-27
+
+Static inspection of the current `GameScore` implementation confirms that the installation-wide preference family includes:
+
+- wallet-like local balance and summary values: `gapino_coins`, `gapino_total_score`, `gapino_best_score`, `gapino_games_played`;
+- local transaction history: `gapino_gold_history`;
+- ownership/equipment: `gapino_owned_cosmetics`, `gapino_equipped_cosmetic`, `gapino_equipped_frame`, `gapino_equipped_badge`;
+- achievements and stage unlocks: `gapino_achievement_badges`, `gapino_unlocked_stages`;
+- per-game progress for `mind_room` and `brain_arena`, including played/best/total/perfect/streak/correct/questions fields;
+- dynamic stage checkpoints: `gapino_${gameId}_checkpoint_${stage}_*`.
+
+A safe refactor cannot consist of changing only the key strings. `GameScore` keeps static in-memory values and ValueNotifiers, and uses asynchronous save queues for progress and history. Every load, write, rollback, checkpoint read/write, purchase/equip path, reward path, and notifier reset must be bound to one captured authenticated UUID. If the auth identity changes while an operation is awaiting storage, the old operation must not update the newly active account's in-memory state. Account A's queued writes must remain under A's namespace and must never be redirected to B.
+
+**Current decision:** no GameScore key migration was applied in this pass. Legacy keys remain untouched. Local coins/Gold remain untrusted client-side game data and must never be imported as authoritative server wallet balance or used to mint server Gold. A future implementation should preserve legacy data as a clearly identified local-only archive or provide an explicit, user-reviewed export path; do not silently assign it to whichever account happens to sign in first.
+
+**Verification boundary:** source inventory only. No tests, Flutter analysis, runtime, CI, builds or backend changes were performed.
