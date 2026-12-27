@@ -437,6 +437,21 @@ class SupabaseAccountService {
     return Map<String, dynamic>.from(result);
   }
 
+  /// Live notification feed scoped to the currently authenticated account.
+  /// RLS remains the security boundary; this guard rejects stale account streams.
+  Stream<List<Map<String, dynamic>>> watchNotifications({int limit = 50}) {
+    final ownerId = _userId;
+    return _client
+        .from('notifications')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', ownerId)
+        .order('created_at', ascending: false)
+        .limit(limit.clamp(1, 100).toInt())
+        .map((rows) {
+          _requireSameAccount(ownerId);
+          return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+        });
+  }
   Future<List<Map<String, dynamic>>> notifications({int limit = 50}) async {
     final ownerId = _userId;
     final rows = await _client

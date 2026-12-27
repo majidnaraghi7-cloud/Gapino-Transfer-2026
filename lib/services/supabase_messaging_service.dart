@@ -192,9 +192,7 @@ class SupabaseMessagingService {
   }
 
   /// Joins a public group as a regular active member.
-  ///
-  /// Private-group invitations and manager/owner role changes are deliberately
-  /// excluded; no supported invitation RPC was established in the live audit.
+  /// Private invitations are accepted through the restricted status-only RLS policy.
   Future<void> joinPublicGroup(
     String groupId, {
     required String expectedUserId,
@@ -216,6 +214,77 @@ class SupabaseMessagingService {
     });
     if (_client.auth.currentUser?.id != ownerId) {
       throw StateError('حساب کاربری پس از عضویت در گروه تغییر کرده است.');
+    }
+  }
+
+  Future<Map<String, dynamic>?> myGroupMembership(
+    String groupId, {
+    required String expectedUserId,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedUserId) {
+      throw StateError('حساب کاربری هنگام بررسی عضویت گروه تغییر کرده است.');
+    }
+    final row = await _client
+        .from('group_members')
+        .select('role, status')
+        .eq('group_id', groupId)
+        .eq('user_id', ownerId)
+        .maybeSingle();
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام بررسی عضویت گروه تغییر کرده است.');
+    }
+    return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
+  Future<void> acceptGroupInvitation(
+    String groupId, {
+    required String expectedUserId,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedUserId) {
+      throw StateError('حساب کاربری هنگام پذیرش دعوت گروه تغییر کرده است.');
+    }
+    final rows = await _client
+        .from('group_members')
+        .update({'status': 'active'})
+        .eq('group_id', groupId)
+        .eq('user_id', ownerId)
+        .eq('status', 'invited')
+        .select('group_id');
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام پذیرش دعوت گروه تغییر کرده است.');
+    }
+    if (rows.isEmpty) {
+      throw StateError('دعوت فعال و معتبری برای این گروه پیدا نشد.');
+    }
+  }
+
+  Future<void> inviteGroupMemberByUsername(
+    String groupId,
+    String username, {
+    required String expectedOwnerId,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری هنگام دعوت عضو تغییر کرده است.');
+    }
+    final target = await findPublicProfileByUsername(
+      username,
+      expectedUserId: ownerId,
+    );
+    final targetId = target['id']?.toString() ?? '';
+    if (targetId.isEmpty || targetId == ownerId) {
+      throw const FormatException('شناسه عضو دعوت‌شونده معتبر نیست.');
+    }
+    await _client.from('group_members').insert({
+      'group_id': groupId,
+      'user_id': targetId,
+      'role': 'member',
+      'status': 'invited',
+    });
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری پس از دعوت عضو تغییر کرده است.');
     }
   }
 
@@ -901,6 +970,52 @@ class SupabaseMessagingService {
         _inFlightOutboxIds.remove(flightKey);
       }
     }
+  }
+
+  Future<List<Map<String, dynamic>>> queuedOutboxRows({
+    required String expectedOwnerId,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری هنگام بازیابی پیام‌های در صف تغییر کرده است.');
+    }
+    final textItems = await DurableMessageOutbox.instance.queuedItems(ownerId);
+    final imageItems = await DurableMediaOutbox.instance.queuedItems(ownerId);
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام بازیابی پیام‌های در صف تغییر کرده است.');
+    }
+    final rows = <Map<String, dynamic>>[];
+    for (final item in textItems) {
+      final operationId = item['operation_id']?.toString() ?? '';
+      if (operationId.isEmpty) continue;
+      rows.add({
+        'id': 'pending:$operationId',
+        'conversation_id': item['conversation_id'],
+        'sender_id': ownerId,
+        'body': item['body'] ?? '',
+        'media_path': null,
+        'message_type': 'text',
+        'client_message_id': operationId,
+        'created_at': item['created_at'] ?? DateTime.now().toUtc().toIso8601String(),
+        'delivery_state': 'queued',
+      });
+    }
+    for (final item in imageItems) {
+      final operationId = item['operation_id']?.toString() ?? '';
+      if (operationId.isEmpty) continue;
+      rows.add({
+        'id': 'pending:$operationId',
+        'conversation_id': item['conversation_id'],
+        'sender_id': ownerId,
+        'body': '',
+        'media_path': null,
+        'message_type': 'image',
+        'client_message_id': operationId,
+        'created_at': item['created_at'] ?? DateTime.now().toUtc().toIso8601String(),
+        'delivery_state': 'queued',
+      });
+    }
+    return rows;
   }
 
   Future<int> pendingMediaMessageCount(String expectedOwnerId) async {

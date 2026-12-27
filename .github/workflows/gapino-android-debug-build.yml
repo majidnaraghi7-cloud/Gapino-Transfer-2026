@@ -1,0 +1,63 @@
+name: Gapino Android Debug Build
+
+on:
+  push:
+    branches:
+      - feature/gapino-marketplace-foundation-2026-12-27
+      - feature/zarinpal-multiprovider-checkout-2026-12-27
+    paths:
+      - 'lib/**'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/gapino-android-debug-build.yml'
+  pull_request:
+    branches:
+      - feature/gold-games-completion-2026-12-27
+      - feature/gapino-coin-checkout-final-2026-12-27
+      - feature/zarinpal-multiprovider-checkout-2026-12-27
+    paths:
+      - 'lib/**'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/gapino-android-debug-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gapino-android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+      - run: flutter pub get
+      - name: Restore Gradle wrapper if absent
+        run: |
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            gradle -p android wrapper --gradle-version 9.5.0 --distribution-type all
+          fi
+          chmod +x android/gradlew
+      - run: flutter build apk --debug --no-pub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gapino-android-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
