@@ -273,3 +273,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - Re-fetched `pubspec.yaml`: current declared dependencies do not include an encrypted database or secure-key package. `pubspec.lock`, Android Gradle files, and the `android/` directory are absent from this branch snapshot.
 - Package/version selection is intentionally deferred until the actual Flutter/Dart/Android baseline is restored; no dependency or platform file was changed.
 - No scanner, tests, Flutter analysis, CI, build, deployment, live Supabase operation, or merge performed.
+
+
+### Legacy source archive inspection — 2026-12-27
+- Inspected the ZIP central directory of `Gapino_v0.9_OfflineQueue_Source.zip` from this branch without extracting or executing any project code. Git blob SHA: `83d23253ba85243ff06e308c9c35bc56f80a7879`; archive size: 960,593 bytes; 26 entries.
+- The archive contains an older Flutter source snapshot (`lib/main.dart`, `lib/api_service.dart`, `pubspec.yaml`), assets, a separate PHP backend and SQL schema, and legacy workflow files.
+- The archive does **not** contain `pubspec.lock`, an `android/` directory, Gradle wrapper/configuration, or any encrypted local-storage implementation. It therefore cannot restore the missing exact Flutter/Android dependency baseline needed to select and pin a secure outbox implementation.
+- The PHP backend and its schema remain a separate legacy backend contract; they are not evidence of the current Supabase migration history or RPC semantics. Do not transplant archive files over the current branch without a source-level reconciliation.
+- Inspection was metadata-only; no archive code was extracted, executed, built, or tested. No repository runtime, CI, live Supabase, or merge operation was performed.
