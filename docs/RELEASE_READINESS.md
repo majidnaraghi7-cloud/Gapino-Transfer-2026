@@ -259,3 +259,10 @@ No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge
 A source review found that report submission currently includes a client-supplied `reporter_id`. The client fills it from the current session, but this is not sufficient protection against a modified client. The authoritative database policy/function must derive or verify reporter identity from `auth.uid()`, validate target authorization, isolate report visibility, restrict moderator roles and audit every moderation action.
 
 Added `docs/PR9_REPORTING_AND_MODERATION_SECURITY_CONTRACT.md` with submission authorization, privacy, least-privilege moderation, abuse controls, data minimization, schema evidence and acceptance criteria. This is design-only; no RLS, report data, moderation code or live Supabase setting was changed. Keep report submission and moderation authorization as release gates until the live schema and policies are reconciled.
+
+
+## Canonical owner identity lifecycle review — 2026-12-27
+
+The branch-only migration `backend/database/migrations/202612270002_protect_owner_identity.sql` blocks UPDATE changes to `private.app_owner.owner_uuid` and `owner_name`. It does not by itself protect INSERT, DELETE, TRUNCATE, delete-and-recreate, other Auth-binding fields, or every privileged routine. The full `private.app_owner` definition, owner-check helper, all privileged write paths and deployed `owner-bind` source must be reconciled before calling founder ownership immutable end-to-end.
+
+Added `docs/PR9_CANONICAL_OWNER_IDENTITY_LIFECYCLE_CONTRACT.md` defining the required single canonical record, Auth UUID binding, lifecycle protections, safe privileged-function requirements, recovery audit and acceptance criteria. No live owner/Auth data, Edge Function, secret, policy or migration was changed. Keep this as a release blocker.
