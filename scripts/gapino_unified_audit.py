@@ -470,6 +470,34 @@ def main() -> int:
          f"Lifecycle contract documented: {lifecycle_doc}"],
         "Reconcile deployed Auth semantics, complete migrations, legacy endpoints, Storage ownership, wallet/legal retention, backups and third-party processors before implementation. Do not infer deletion completion from client-side sign-out.")
 
+    anti_abuse_doc = "PR10_ANTI_ABUSE_ACCOUNT_INTEGRITY_AND_APPEALS.md" in docs_text
+    report_rpc_client = has(account, ".rpc('submit_report'", '.rpc("submit_report"')
+    direct_report_insert = ".from('reports').insert" in account or '.from("reports").insert' in account
+    report_rpc_sql = bool(re.search(
+        r"create\\s+(or\\s+replace\\s+)?function[^;]*submit_report",
+        "\\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files),
+        re.I | re.S))
+    abuse_event_schema = bool(re.search(
+        r"create\\s+table[^;]*(security_events|abuse_events|risk_events|auth_rate_limits)",
+        "\\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files),
+        re.I | re.S))
+    server_rate_controls = has(
+        "\\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files),
+        "rate_limit", "rate limit", "cooldown", "otp_attempt")
+    appeal_workflow = has(docs_text, "appeal", "اعتراض")
+    add("anti-abuse-account-integrity-and-appeals", "security-trust",
+        "REVIEW" if (anti_abuse_doc and report_rpc_client and not direct_report_insert and report_rpc_sql and abuse_event_schema and server_rate_controls and appeal_workflow) else "BLOCKED",
+        "P0",
+        "OTP abuse, account farming, spam and report brigading need server-enforced limits, privacy-minimized signals, auditable decisions and an appeal path.",
+        [f"Anti-abuse contract documented: {anti_abuse_doc}",
+         f"Report client uses authenticated RPC: {report_rpc_client}",
+         f"Direct client reports insert remains: {direct_report_insert}",
+         f"Server report RPC marker: {report_rpc_sql}",
+         f"Security/abuse event schema marker: {abuse_event_schema}",
+         f"Server rate-limit/OTP control marker: {server_rate_controls}",
+         f"Appeal workflow documented: {appeal_workflow}"],
+        "Reconcile deployed Auth/provider limits, report RPC and RLS, abuse-event schema, legacy endpoints and appeal operations before implementing or enabling automated restrictions.")
+
     moderation_terms = ("moderation queue", "moderation workflow", "moderation state", "گزارش تخلف")
     add("moderation-operations", "moderation-privacy",
         "REVIEW" if has(docs_text, *moderation_terms) else "BLOCKED", "P1",
