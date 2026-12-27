@@ -1503,6 +1503,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
     conversationsFuture =
         SupabaseMessagingService.instance.listMyConversations();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_restorePendingOutbox());
     _flushOutbox();
     _authSubscription =
         SupabaseAuthService.instance.onAuthStateChange.listen((event) {
@@ -1516,6 +1517,32 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
         });
       }
     });
+  }
+
+  Future<void> _restorePendingOutbox() async {
+    final ownerId = _ownerId;
+    final generation = _sessionGeneration;
+    if (ownerId == null || !_isCurrentAccount(generation)) return;
+    try {
+      final rows = await SupabaseMessagingService.instance.queuedOutboxRows(
+        expectedOwnerId: ownerId,
+      );
+      if (!mounted || !_isCurrentAccount(generation)) return;
+      setState(() {
+        final knownIds = _pendingTextRows
+            .map((row) => row['client_message_id']?.toString())
+            .whereType<String>()
+            .toSet();
+        for (final row in rows) {
+          final id = row['client_message_id']?.toString();
+          if (id != null && knownIds.add(id)) {
+            _pendingTextRows.add(row);
+          }
+        }
+      });
+    } catch (_) {
+      // Keep the durable queue untouched; a later resume/reconnect can recover it.
+    }
   }
 
   void _flushOutbox() {
