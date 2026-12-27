@@ -1268,6 +1268,60 @@ class _MessagesPageState extends State<MessagesPage> {
     }
   }
 
+  Future<void> _startConversation() async {
+    final usernameController = TextEditingController();
+    try {
+      final username = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: const Color(0xFF182235),
+          title: const Text('گفتگوی جدید'),
+          content: TextField(
+            controller: usernameController,
+            autofocus: true,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(
+              labelText: 'نام کاربری عمومی مخاطب',
+              prefixText: '@',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                usernameController.text.trim(),
+              ),
+              child: const Text('ادامه'),
+            ),
+          ],
+        ),
+      );
+      if (username == null || username.trim().isEmpty || !mounted) return;
+      final profile = await SupabaseMessagingService.instance
+          .findPublicProfileByUsername(username);
+      final conversationId = await SupabaseMessagingService.instance
+          .createDirectConversation(profile['id'].toString());
+      if (!mounted) return;
+      setState(() {
+        activeConversationId = conversationId;
+        conversationsFuture =
+            SupabaseMessagingService.instance.listMyConversations();
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      usernameController.dispose();
+    }
+  }
+
   Widget _conversationList() => FutureBuilder<List<Map<String, dynamic>>>(
     future: conversationsFuture,
     builder: (context, snapshot) {
@@ -1398,6 +1452,18 @@ class _MessagesPageState extends State<MessagesPage> {
   @override
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('پیام‌ها', 'گفتگوهای متصل به حساب کاربری'),
+    if (activeConversationId == null)
+      Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: TextButton.icon(
+            onPressed: _startConversation,
+            icon: const Icon(Icons.add_comment, color: gold),
+            label: const Text('گفتگوی جدید'),
+          ),
+        ),
+      ),
     Expanded(
       child: activeConversationId == null
           ? _conversationList()
