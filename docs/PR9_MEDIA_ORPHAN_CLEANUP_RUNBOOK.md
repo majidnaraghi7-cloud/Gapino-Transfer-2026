@@ -2,7 +2,7 @@
 
 ## What is in this branch
 
-- `supabase/functions/media-orphan-cleanup/index.ts`: server-side scanner for the private `avatars` and `chat-attachments` buckets.
+- `supabase/functions/media-orphan-cleanup/index.ts`: server-side scanner for the private `avatars`, `chat-attachments`, `post-media` and `story-media` buckets.
 - `supabase/proposals/202612270001_media_cleanup_claims_and_reference_guards.sql`: proposed database-side claim/tombstone and RLS guard changes. **Proposal only; not applied.**
 - `supabase/operations/media_orphan_cleanup_schedule.sql.example`: daily Vault/pg_cron/pg_net dry-run template.
 - `supabase/config.toml`: function config with JWT gateway verification disabled because the function uses a separate high-entropy secret header. The function rejects requests without that secret.
@@ -10,8 +10,8 @@
 ## Safety behavior
 
 - 30-day minimum object age.
-- Strict allowlist of generated avatar and chat-image object key formats.
-- Only scans the two expected private buckets.
+- Strict allowlist of generated avatar/chat-image paths and owner-prefixed image/video paths for posts/stories.
+- Only scans the four expected private media buckets.
 - Default request mode is dry-run. A missing `dryRun` field also means dry-run.
 - Deletes are disabled unless the matching server-side environment flag is exactly `true`.
 - At most 50 delete attempts per invocation.
@@ -23,12 +23,12 @@
 
 ## Live project facts checked read-only on 2026-12-27
 
-- Both target buckets are private.
-- Both buckets report `versioning_status = 'DISABLED'`; this matters because a versioned-bucket delete can create a marker while retaining prior bytes.
+- All four current media buckets are private: `avatars`, `chat-attachments`, `post-media`, and `story-media`.
+- All four report `versioning_status = 'DISABLED'`; this matters because a versioned-bucket delete can create a marker while retaining prior bytes.
 - The `supabase_vault` extension is installed.
 - `pg_cron` and `pg_net` are not installed.
 - Only the existing `owner-bind` Edge Function is deployed; this cleanup function is not deployed.
-- Existing live profile UPDATE and message INSERT RLS policies do not currently bind every media reference to a currently existing object path. The proposal adds those guards and the matching cleanup lock. It also guards profile INSERT and message UPDATE.
+- The live schema contains media references in `profiles`, `channels`, `groups`, `pages`, `messages`, `channel_posts`, `posts`, and `stories`. The proposal maps these to all four buckets and adds matching INSERT/UPDATE guards using the same cleanup lock.
 - The repository does not contain the complete 26-migration Supabase history. The SQL proposal must be reconciled with the full migration history before it is applied.
 
 ## Required activation sequence
@@ -38,6 +38,8 @@
 3. Deploy the Edge Function with `MEDIA_CLEANUP_SECRET` set to a random secret of at least 32 characters. Keep both deletion flags false initially:
    - `MEDIA_CLEANUP_AVATAR_DELETE_ENABLED=false`
    - `MEDIA_CLEANUP_CHAT_DELETE_ENABLED=false`
+   - `MEDIA_CLEANUP_POST_DELETE_ENABLED=false`
+   - `MEDIA_CLEANUP_STORY_DELETE_ENABLED=false`
 4. Enable `pg_cron` and `pg_net` after confirming plan availability. Store the same cleanup secret in Vault. Use the supplied SQL example to schedule a daily dry-run.
 5. Inspect several dry-run reports and confirm expected retention, reference counts and scan truncation behavior.
 6. Only after the database guards and dry-run are verified, enable avatar deletion. Keep chat deletion disabled until message INSERT and UPDATE guards have been confirmed against the real schema.
