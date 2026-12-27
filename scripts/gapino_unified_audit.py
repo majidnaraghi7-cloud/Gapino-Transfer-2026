@@ -194,9 +194,9 @@ def main() -> int:
         "After explicit authorization, resolve dependencies, commit the lockfile, inspect advisories and define controlled update cadence.")
 
     wallet_methods = {
-        "purchase": len(re.findall(r"Future<Map<String, dynamic>>\s+purchaseStoreItem\s*\\(", wallet)),
-        "reward": len(re.findall(r"Future<Map<String, dynamic>>\s+claimReward\s*\\(", wallet)),
-        "transfer": len(re.findall(r"Future<Map<String, dynamic>>\s+transferCoins\s*\\(", wallet)),
+        "purchase": len(re.findall(r"Future<Map<String, dynamic>>\s+purchaseStoreItem\s*\(", wallet)),
+        "reward": len(re.findall(r"Future<Map<String, dynamic>>\s+claimReward\s*\(", wallet)),
+        "transfer": len(re.findall(r"Future<Map<String, dynamic>>\s+transferCoins\s*\(", wallet)),
     }
     wallet_rpc_calls = {
         "purchase": "'purchase_store_item'" in wallet and "'p_request_id': _resolveRequestId(requestId)" in wallet,
