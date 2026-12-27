@@ -126,6 +126,81 @@ class SupabaseWalletService {
     return value;
   }
 
+  Future<Map<String, dynamic>> createCheckoutOrder({
+    required String orderType,
+    String? planKey,
+    String? coinPackageId,
+    String? recipientId,
+    String? discountCode,
+    String? idempotencyKey,
+  }) async {
+    final ownerId = _userId;
+    if (!{'gold_subscription', 'coin_package'}.contains(orderType)) {
+      throw const FormatException('نوع سفارش معتبر نیست.');
+    }
+    final requestId = _resolveRequestId(idempotencyKey);
+    final response = await _client.functions.invoke(
+      'create-checkout-order',
+      body: {
+        'orderType': orderType,
+        'planKey': planKey,
+        'coinPackageId': coinPackageId,
+        'recipientId': recipientId,
+        'discountCode': discountCode,
+        'idempotencyKey': requestId,
+      },
+    );
+    _requireSameAccount(ownerId);
+    if (response.status < 200 || response.status >= 300 || response.data is! Map) {
+      throw StateError('ایجاد سفارش پرداخت از سرور تأیید نشد.');
+    }
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> myOrders({int limit = 50}) async {
+    final ownerId = _userId;
+    final rows = await _client
+        .from('store_orders')
+        .select(
+          'id, order_type, plan_key, coin_package_id, amount_irr, '
+          'currency_code, status, created_at, paid_at, provider_reference',
+        )
+        .eq('purchaser_id', ownerId)
+        .order('created_at', ascending: false)
+        .limit(limit.clamp(1, 100).toInt());
+    _requireSameAccount(ownerId);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<Map<String, dynamic>> requestOrderRefund({
+    required String orderId,
+    required String reason,
+  }) async {
+    final ownerId = _userId;
+    final result = await _client.rpc(
+      'request_order_refund',
+      params: {'p_order_id': orderId, 'p_reason': reason.trim()},
+    );
+    _requireSameAccount(ownerId);
+    if (result is! Map) {
+      throw StateError('پاسخ سرور برای درخواست بازپرداخت معتبر نیست.');
+    }
+    return Map<String, dynamic>.from(result);
+  }
+
+  Future<List<Map<String, dynamic>>> myRefundRequests() async {
+    final ownerId = _userId;
+    final result = await _client.rpc('get_my_refund_requests');
+    _requireSameAccount(ownerId);
+    if (result is! List) {
+      throw StateError('فهرست درخواست‌های بازپرداخت معتبر نیست.');
+    }
+    return result
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+  }
+
   Future<Map<String, dynamic>> purchaseStoreItem(
     String itemId, {
     String? requestId,
