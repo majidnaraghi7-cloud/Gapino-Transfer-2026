@@ -263,6 +263,43 @@ class SupabaseAccountService {
     return Map<String, dynamic>.from(result);
   }
 
+  Future<Map<String, dynamic>> requestAccountDeletion() async {
+    final ownerId = _userId;
+    final result = await _client.rpc('request_account_deletion');
+    _requireSameAccount(ownerId);
+    if (result is! Map) {
+      throw StateError('پاسخ سرور برای درخواست حذف حساب معتبر نیست.');
+    }
+    return Map<String, dynamic>.from(result);
+  }
+
+  Future<Map<String, dynamic>?> myAccountDeletionRequest() async {
+    final ownerId = _userId;
+    final result = await _client.rpc('get_my_account_deletion_request');
+    _requireSameAccount(ownerId);
+    if (result == null) return null;
+    if (result is! Map) {
+      throw StateError('وضعیت درخواست حذف حساب معتبر نیست.');
+    }
+    return Map<String, dynamic>.from(result);
+  }
+
+  Future<Map<String, dynamic>> cancelAccountDeletion(String requestId) async {
+    final ownerId = _userId;
+    if (!_isUuid(requestId)) {
+      throw const FormatException('شناسه درخواست حذف حساب معتبر نیست.');
+    }
+    final result = await _client.rpc(
+      'cancel_account_deletion',
+      params: {'p_request_id': requestId},
+    );
+    _requireSameAccount(ownerId);
+    if (result is! Map) {
+      throw StateError('پاسخ سرور برای لغو درخواست معتبر نیست.');
+    }
+    return Map<String, dynamic>.from(result);
+  }
+
   Future<List<Map<String, dynamic>>> notifications({int limit = 50}) async {
     final ownerId = _userId;
     final rows = await _client
