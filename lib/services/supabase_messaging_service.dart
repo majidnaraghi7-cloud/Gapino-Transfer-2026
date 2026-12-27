@@ -258,6 +258,36 @@ class SupabaseMessagingService {
     return conversationId;
   }
 
+  Future<String?> directPeerId(
+    String conversationId, {
+    required String expectedUserId,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedUserId) {
+      throw StateError('حساب کاربری هنگام بررسی مخاطب تغییر کرده است.');
+    }
+    final conversation = await _client
+        .from('conversations')
+        .select('kind')
+        .eq('id', conversationId)
+        .maybeSingle();
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام بررسی گفتگو تغییر کرده است.');
+    }
+    if (conversation == null || conversation['kind'] != 'direct') return null;
+    final rows = await _client
+        .from('conversation_members')
+        .select('user_id')
+        .eq('conversation_id', conversationId)
+        .neq('user_id', ownerId)
+        .limit(1);
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام دریافت مخاطب تغییر کرده است.');
+    }
+    if (rows.isEmpty) return null;
+    return rows.first['user_id']?.toString();
+  }
+
   Future<List<Map<String, dynamic>>> loadMessages(
     String conversationId, {
     int limit = 50,
