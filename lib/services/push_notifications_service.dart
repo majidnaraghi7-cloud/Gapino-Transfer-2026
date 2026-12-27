@@ -60,12 +60,14 @@ class PushNotificationsService {
     if (userId != null) await _registerForUser(userId);
   }
 
-  Future<void> _registerForUser(String userId) async {
+  Future<void> _registerForUser(String userId, {bool requestPermission = false}) async {
     if (!_ready || SupabaseBootstrap.client.auth.currentUser?.id != userId) return;
     try {
-      final settings = await FirebaseMessaging.instance.requestPermission(
-        alert: true, badge: true, sound: true,
-      );
+      final settings = requestPermission
+          ? await FirebaseMessaging.instance.requestPermission(
+              alert: true, badge: true, sound: true,
+            )
+          : await FirebaseMessaging.instance.getNotificationSettings();
       if (settings.authorizationStatus != AuthorizationStatus.authorized &&
           settings.authorizationStatus != AuthorizationStatus.provisional) return;
       final token = await FirebaseMessaging.instance.getToken();
@@ -94,12 +96,11 @@ class PushNotificationsService {
       if (_ready) await FirebaseMessaging.instance.setAutoInitEnabled(false);
       return;
     }
-    if (!_ready) {
-      await initialize();
-    } else {
+    if (!_ready) await initialize();
+    if (_ready) {
       await FirebaseMessaging.instance.setAutoInitEnabled(true);
       final userId = SupabaseBootstrap.client.auth.currentUser?.id;
-      if (userId != null) await _registerForUser(userId);
+      if (userId != null) await _registerForUser(userId, requestPermission: true);
     }
   }
 
