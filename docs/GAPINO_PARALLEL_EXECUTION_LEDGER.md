@@ -348,3 +348,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - Media service validates image signatures, byte sizes, path shapes and selected account boundaries; signed URL TTL is clamped. These client checks do not prove deployed Storage RLS. Chat object reads must be authorized by conversation-membership policies; all bucket policies and cleanup/reference rules remain unverified.
 - Media remains **Review required / P0–P1** pending live bucket policies, ownership/membership authorization and reference-aware cleanup evidence.
 - This is branch-source/documentation work only. No live Auth/DB/Storage state, provider setting, dependency, Android platform file, tests, analyzer, app execution, CI, build, deployment or merge was changed or performed.
+
+### Release documentation and public-claim alignment — 2026-12-27
+
+- Consolidated the seven-track status in `docs/RELEASE_READINESS.md` for the unified repair branch, explicitly distinguishing historical release-branch notes from current PR10 evidence.
+- Updated `README.md` to state clearly that Gapino is not yet production/store-ready; OTP source does not prove provider delivery; reliable offline messaging, push, block/report enforcement and paid fulfillment are not certified; and the current manual workflow is internal debug-signed only.
+- Corrected public build/release wording so an internal debug-signed APK is not represented as a Bazaar/Myket submission artifact.
+- Documentation-only branch changes. No tests, Flutter analysis, app execution, CI dispatch, build, live backend change, deployment, store upload, merge or release was performed.
