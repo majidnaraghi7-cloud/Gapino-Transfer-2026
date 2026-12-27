@@ -18,6 +18,14 @@ Status: preparation plan only. No signing key has been generated, no store uploa
 - It relies on the generated Android template's default debug signing identity; it is not signed with a persistent owner-controlled release key. It does not create an AAB, create Bazaar's companion file, upload to a store, or publish anything.
 - It has not been dispatched. Its output and behavior remain unverified.
 
+## Database compatibility gate
+
+- The Flutter client currently uses the Supabase schema (for example, `profiles`, `conversations`, `conversation_members`, `messages`, and `reports`).
+- `backend/database/schema.sql` is a separate legacy schema centered on `users`, `rooms`, and a different message/report column layout. It is not a drop-in schema for the current Supabase client and must not be applied to the live Supabase project as a bootstrap script.
+- The two SQL files under `backend/database/migrations/` are branch-tracked migration artifacts; their presence in GitHub does not mean they have been applied to the live project.
+- `supabase/proposals/202612270001_media_cleanup_claims_and_reference_guards.sql` is explicitly proposal-only and must not be run as a migration without a complete dependency/policy reconciliation and separate approval.
+- Before a store release, reconcile the live Supabase schema, migration history, RLS policies, RPCs, Storage buckets/policies, and the Flutter queries. Keep this as a release gate; do not make live changes implicitly.
+
 ## Store outputs
 
 | Store | Primary artifact | Additional artifact | Release rule |
