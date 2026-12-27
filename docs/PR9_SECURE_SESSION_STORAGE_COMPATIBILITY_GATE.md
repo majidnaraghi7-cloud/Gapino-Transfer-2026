@@ -55,3 +55,12 @@ No secure-storage dependency, adapter, session migration, Android platform file,
   - https://pub.dev/documentation/supabase_flutter/latest/supabase_flutter/FlutterAuthClientOptions-class.html
   - https://pub.dev/documentation/supabase_flutter/latest/supabase_flutter/LocalStorage-class.html
   - https://supabase.com/changelog/supabase-flutter-v3
+
+
+## Implementation decision after current-branch review — 2026-12-27
+
+No adapter or dependency was added in this pass. The source still has no `pubspec.lock`, and the repository baseline has no Android platform directory. The precise resolved Supabase package source, persisted SharedPreferences key, Flutter/Gradle configuration, Android minSdk, backup/data-extraction rules, and Keystore behavior therefore cannot be proven from the checked-in tree.
+
+Adding `flutter_secure_storage` and switching to a new empty key now could sign out existing users or create an unsafe partial migration. The next safe step is to recover the exact dependency lock/resolution and Android platform project, then implement a version-pinned, read-verify-delete migration with an interruption-safe state machine. Until those prerequisites exist, keep the current session adapter unchanged and mark secure session storage as a release blocker.
+
+Related contract: `docs/PR9_SECURE_SESSION_STORAGE_COMPATIBILITY_GATE.md`.
