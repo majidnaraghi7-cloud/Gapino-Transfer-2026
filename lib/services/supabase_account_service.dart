@@ -2,9 +2,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'supabase_media_service.dart';
-
 import 'supabase_bootstrap.dart';
+import 'supabase_media_service.dart';
 
 /// Profile, notification and user-report access under the project's RLS rules.
 class SupabaseAccountService {
@@ -19,20 +18,30 @@ class SupabaseAccountService {
     return id;
   }
 
+  void _requireSameAccount(String expectedUserId) {
+    if (_client.auth.currentUser?.id != expectedUserId) {
+      throw StateError('حساب کاربری هنگام انجام عملیات تغییر کرده است.');
+    }
+  }
+
   Future<void> ensureProfile() async {
+    final ownerId = _userId;
     await _client.from('profiles').upsert(
-      {'id': _userId},
+      {'id': ownerId},
       onConflict: 'id',
       ignoreDuplicates: true,
     );
+    _requireSameAccount(ownerId);
   }
 
   Future<Map<String, dynamic>> myProfile() async {
+    final ownerId = _userId;
     final row = await _client
         .from('profiles')
         .select('id, username, display_name, bio, avatar_path, visibility, discoverable_by_username')
-        .eq('id', _userId)
+        .eq('id', ownerId)
         .single();
+    _requireSameAccount(ownerId);
     return Map<String, dynamic>.from(row);
   }
 
@@ -43,9 +52,11 @@ class SupabaseAccountService {
     bool? discoverableByUsername,
     String? visibility,
   }) async {
+    final ownerId = _userId;
     final name = displayName.trim();
     final about = bio.trim();
     final handle = username?.trim().replaceFirst(RegExp(r'^@'), '').toLowerCase();
+
     if (visibility != null && !{'public', 'private'}.contains(visibility)) {
       throw const FormatException('سطح نمایش پروفایل معتبر نیست.');
     }
@@ -53,86 +64,17 @@ class SupabaseAccountService {
       throw const FormatException('نام نمایشی یا توضیحات پروفایل معتبر نیست.');
     }
     if (handle != null && handle.isNotEmpty &&
-        !RegExp(r'^[a-z0-9_]{3,24}
-    final patch = <String, dynamic>{
-      'display_name': name,
-      'bio': about,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    };
-    if (handle != null && handle.isNotEmpty) patch['username'] = handle;
-    if (discoverableByUsername != null) {
-      patch['discoverable_by_username'] = discoverableByUsername;
-    }
-    if (visibility != null) patch['visibility'] = visibility;
-    await _client.from('profiles').update(patch).eq('id', _userId);
-  }
-
-  Future<String> updateAvatar({
-    required Uint8List bytes,
-    required String mimeType,
-  }) async {
-    final path = await SupabaseMediaService.instance.uploadAvatar(
-      bytes: bytes,
-      mimeType: mimeType,
-    );
-    await _client.from('profiles').update({
-      'avatar_path': path,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', _userId);
-    return path;
-  }
-
-  Future<void> submitReport({
-    required String targetType,
-    required String targetId,
-    required String reason,
-    String details = '',
-  }) async {
-    const allowed = {'profile', 'post', 'message', 'story', 'group', 'page'};
-    final type = targetType.trim();
-    final why = reason.trim();
-    if (!allowed.contains(type) || why.isEmpty || why.length > 120 ||
-        details.trim().length > 2000) {
-      throw const FormatException('اطلاعات گزارش تخلف معتبر نیست.');
-    }
-    await _client.from('reports').insert({
-      'reporter_id': _userId,
-      'target_type': type,
-      'target_id': targetId,
-      'reason': why,
-      'details': details.trim(),
-    });
-  }
-
-  Future<List<Map<String, dynamic>>> notifications({int limit = 50}) async {
-    final rows = await _client
-        .from('notifications')
-        .select('id, actor_id, kind, title, body, target_type, target_id, read_at, created_at')
-        .eq('user_id', _userId)
-        .order('created_at', ascending: false)
-        .limit(limit.clamp(1, 100).toInt());
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
-  }
-
-  Future<void> markNotificationRead(String notificationId) async {
-    await _client
-        .from('notifications')
-        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
-        .eq('id', notificationId)
-        .eq('user_id', _userId);
-  }
-}
-).hasMatch(handle)) {
+        !RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(handle)) {
       throw const FormatException('نام کاربری باید ۳ تا ۲۴ حرف انگلیسی، عدد یا زیرخط باشد.');
     }
     if (discoverableByUsername == true &&
-        (handle == null || handle.isEmpty) &&
-        (username == null || username.trim().isEmpty)) {
+        (handle == null || handle.isEmpty)) {
       throw const FormatException('برای قابل جستجو شدن، ابتدا نام کاربری تعیین کنید.');
     }
     if (discoverableByUsername == true && visibility == 'private') {
       throw const FormatException('برای جستجوی عمومی، نمایش پروفایل باید عمومی باشد.');
     }
+
     final patch = <String, dynamic>{
       'display_name': name,
       'bio': about,
@@ -143,21 +85,26 @@ class SupabaseAccountService {
       patch['discoverable_by_username'] = discoverableByUsername;
     }
     if (visibility != null) patch['visibility'] = visibility;
-    await _client.from('profiles').update(patch).eq('id', _userId);
+
+    await _client.from('profiles').update(patch).eq('id', ownerId);
+    _requireSameAccount(ownerId);
   }
 
   Future<String> updateAvatar({
     required Uint8List bytes,
     required String mimeType,
   }) async {
+    final ownerId = _userId;
     final path = await SupabaseMediaService.instance.uploadAvatar(
       bytes: bytes,
       mimeType: mimeType,
     );
+    _requireSameAccount(ownerId);
     await _client.from('profiles').update({
       'avatar_path': path,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', _userId);
+    }).eq('id', ownerId);
+    _requireSameAccount(ownerId);
     return path;
   }
 
@@ -167,37 +114,43 @@ class SupabaseAccountService {
     required String reason,
     String details = '',
   }) async {
+    final ownerId = _userId;
     const allowed = {'profile', 'post', 'message', 'story', 'group', 'page'};
     final type = targetType.trim();
     final why = reason.trim();
-    if (!allowed.contains(type) || why.isEmpty || why.length > 120 ||
-        details.trim().length > 2000) {
+    if (!allowed.contains(type) || targetId.trim().isEmpty ||
+        why.isEmpty || why.length > 120 || details.trim().length > 2000) {
       throw const FormatException('اطلاعات گزارش تخلف معتبر نیست.');
     }
     await _client.from('reports').insert({
-      'reporter_id': _userId,
+      'reporter_id': ownerId,
       'target_type': type,
-      'target_id': targetId,
+      'target_id': targetId.trim(),
       'reason': why,
       'details': details.trim(),
     });
+    _requireSameAccount(ownerId);
   }
 
   Future<List<Map<String, dynamic>>> notifications({int limit = 50}) async {
+    final ownerId = _userId;
     final rows = await _client
         .from('notifications')
         .select('id, actor_id, kind, title, body, target_type, target_id, read_at, created_at')
-        .eq('user_id', _userId)
+        .eq('user_id', ownerId)
         .order('created_at', ascending: false)
         .limit(limit.clamp(1, 100).toInt());
+    _requireSameAccount(ownerId);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
   Future<void> markNotificationRead(String notificationId) async {
+    final ownerId = _userId;
     await _client
         .from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
         .eq('id', notificationId)
-        .eq('user_id', _userId);
+        .eq('user_id', ownerId);
+    _requireSameAccount(ownerId);
   }
 }
