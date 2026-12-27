@@ -55,3 +55,11 @@ A mutation may already have reached the server before a client detects an accoun
 - This is a client-side error-path improvement only. Session revocation and server-side authorization still require independent verification.
 
 - Notification mark-read now also requires one returned row after filtering by both notification ID and authenticated user ID, preventing a zero-row no-op from appearing successful.
+
+
+## Store route lifecycle and refresh behavior
+
+- The store catalog reload now checks `mounted` before calling `setState`, so a completed purchase or refresh cannot update a disposed route.
+- Pull-to-refresh now awaits the catalog request rather than completing the indicator immediately. Fetch errors remain visible through `FutureBuilder` and are not allowed to reclassify an already successful purchase as a failed purchase.
+- Purchase RPC request IDs remain per invocation. Automatic retry/outbox behavior is intentionally not added until the authoritative Supabase RPC idempotency contract and replay semantics are verified.
+- Source-only change; no runtime validation, tests, Flutter analysis, CI dispatch, build, or live backend operation was performed.
