@@ -68,3 +68,37 @@ Until Gates A–C are implemented and verified:
 ## 5. Verification boundary
 
 This is a source-level audit and implementation contract. No code, Supabase SQL, migration, RLS, Auth, Storage, live data, credentials, tests, Flutter analysis, app execution, CI dispatch, APK build, deployment, merge or release was changed or run.
+
+
+## 6. Account-boundary source hardening committed
+
+Commits:
+- `71ba3c99587817fa62457de0430282566d1c8166`
+- `a61da6a8054fca8495e7f7a860c9062a1541a540`
+- `2b9467cc8134c49524fe94f96f8b76045d7d9d93`
+- `fe433e343de48f4f219cf7156ee7667bcca11aad`
+
+Files changed:
+- `lib/main.dart`
+- `lib/services/supabase_messaging_service.dart`
+
+Source changes:
+1. `MessagesPage` captures the authenticated owner UUID when mounted and subscribes to Supabase Auth state changes.
+2. On logout/account change, the page invalidates its session generation, clears the active conversation selection, and replaces the message UI with an account-change notice instead of continuing to render the previous account's screen.
+3. Sending a message requires the page's captured owner UUID. The service rejects a mismatch before insertion and refuses to return a successful row if the authenticated UUID changed while the request was in flight.
+4. New direct-conversation creation requires the captured creator UUID and re-checks it after each awaited database operation before proceeding.
+5. The conversation initialization cleanup is limited to a failed membership insert; it does not attempt a delete after a completed insert merely because the active account changed.
+
+These are client-side stale-session protections only. Supabase RLS and server authorization remain authoritative.
+
+## 7. Remaining limitations after this commit
+
+- This does not add a durable outbox, background reconnect worker, offline queue, or automatic retry.
+- Client message IDs are still generated anew per send attempt. Without the exact live Supabase uniqueness constraint and same-payload replay contract verified, changing this behavior would create an unproven idempotency promise.
+- The current service can still encounter an uncertain server outcome if the server commits a message but the client loses the response. A user retry may create a second logical message.
+- The direct-conversation create flow can leave an orphan conversation if account switching occurs after the conversation row is created but before membership initialization; a safe server-side transactional RPC is the preferred fix. No cleanup is attempted under a different user's session.
+- The page-level account-change behavior, send race handling, conversation creation rollback, and stream disposal still require runtime regression testing after the owner lifts the hold.
+
+## 8. Verification
+
+The source changes above were committed to the PR branch only. A static read-back confirmed the new expected-owner call sites and that the current Dart tree has one caller for each changed service signature. No Flutter analysis, tests, app execution, CI dispatch, build, live database operation, deployment, merge or release was performed.
