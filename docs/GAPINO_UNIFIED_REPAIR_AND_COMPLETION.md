@@ -796,3 +796,8 @@
 ## Operational execution ledger
 
 The active seven-track parallel queue, current evidence-based statuses, cross-track blockers, and branch-safe next actions are maintained in [`GAPINO_PARALLEL_EXECUTION_LEDGER.md`](GAPINO_PARALLEL_EXECUTION_LEDGER.md). Update that ledger whenever source evidence or dependencies change. It does not supersede this comprehensive acceptance standard.
+
+
+## Static audit coverage update
+
+The branch's read-only static audit now defines 21 checks, including explicit coverage for privacy export/deletion, moderation operations, observability and incident response, backup/restore evidence, accessibility/reduced motion, Android signing posture and dependency reproducibility. Migration-file presence is classified as review evidence only, not proof of a complete baseline. See [the parallel execution ledger](GAPINO_PARALLEL_EXECUTION_LEDGER.md) for the latest branch-only progress and constraints. The scanner has not been run; these checks describe its logic, not verified project outcomes.
