@@ -184,6 +184,38 @@ def main() -> int:
         [f"Authenticated RPC call in direct-conversation method: {direct_rpc}"],
         "Use an authenticated RPC to validate both participants and blocks, then create the conversation and memberships atomically; reconcile signature and grants with authoritative migrations.")
 
+    image_method_start = messaging.find("Future<Map<String, dynamic>> sendImageMessage")
+    image_method_end = messaging.find("Future<Map<String, dynamic>> sendTextMessage", image_method_start)
+    image_method_body = messaging[image_method_start:image_method_end] if image_method_start >= 0 and image_method_end > image_method_start else ""
+    image_page_start = main_dart.find("Future<void> _sendImage()")
+    image_page_end = main_dart.find("Future<void> _send()", image_page_start)
+    image_page_body = main_dart[image_page_start:image_page_end] if image_page_start >= 0 and image_page_end > image_page_start else ""
+    upload_index = image_page_body.find("uploadChatImage")
+    pre_upload_body = image_page_body[:upload_index] if upload_index >= 0 else ""
+    image_key_before_upload = bool(re.search(r"clientMessageId|operationId|operation_id", pre_upload_body, re.I))
+    image_key_caller_retained = bool(re.search(r"clientMessageId|operationId|operation_id", image_method_body, re.I)) and image_key_before_upload
+    image_key_service_generated = "createClientMessageId" in image_method_body or "Random.secure" in image_method_body
+    add("image-message-stable-operation-identity", "messaging",
+        "REVIEW" if image_key_caller_retained and not image_key_service_generated else "BLOCKED", "P1",
+        "Image upload and message insertion must share one caller-retained operation identity created before upload; generating a new key only inside the insert service cannot reconcile ambiguous uploads.",
+        [f"Caller creates/passes operation identity before upload: {image_key_before_upload}",
+         f"Caller-retained identity reaches image service: {image_key_caller_retained}",
+         f"Image service generates its own key: {image_key_service_generated}"],
+        "Persist one owner-scoped operation UUID before upload, derive a deterministic object path from it, pass the same key through upload and message commit, and reconcile ambiguous outcomes before cleanup.")
+
+    text_method_start = messaging.find("Future<Map<String, dynamic>> sendTextMessage")
+    text_method_body = messaging[text_method_start:] if text_method_start >= 0 else ""
+    text_preflight = ".maybeSingle()" in text_method_body and "client_message_id" in text_method_body
+    migration_text = "\\n".join(read(root, p.relative_to(root).as_posix()) for p in migrations)
+    text_unique_evidence = bool(re.search(r"unique\\s*\\([^)]*client_message_id|client_message_id[^;]*unique", migration_text, re.I | re.S))
+    add("message-server-idempotency-constraint", "messaging",
+        "REVIEW" if text_unique_evidence else "BLOCKED", "P0",
+        "A client preflight lookup is race-prone; reliable replay requires an authoritative unique constraint and atomic server-side payload-bound behavior.",
+        [f"Client best-effort preflight lookup: {text_preflight}",
+         f"Unique client_message_id migration marker: {text_unique_evidence}",
+         f"Authoritative migration files present: {bool(migrations)}"],
+        "Reconcile the complete deployed migration history, then implement actor+conversation+key+payload-hash uniqueness and atomic insert-or-return-existing behavior; test concurrent duplicate and changed-payload requests only after authorization.")
+
     wallet_migration_text = "\n".join(read(root, p.relative_to(root).as_posix()) for p in migrations)
     wallet_pending_durable = has("\n".join(read(root, p.relative_to(root).as_posix())
                                              for p in files(root, "lib", (".dart",))),
