@@ -46,6 +46,7 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
     final controller = TextEditingController();
     var visibility = 'public';
     XFile? selectedImage;
+    XFile? selectedVideo;
     try {
       final draft = await showDialog<Map<String, String>>(
         context: context,
@@ -97,7 +98,7 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
                   ),
                   if (selectedVideo != null) Text('ویدئو انتخاب شد: ${selectedVideo!.name}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
                   const Text(
-                    'دیدگاه‌گذاری در حال تکمیل است؛ فعلاً نوشته و تصویر قابل انتشار است.',
+                    'می‌توانید متن، تصویر یا ویدئوی کوتاه منتشر کنید و زیر نوشته‌ها دیدگاه بگذارید.',
                     style: TextStyle(color: Colors.white60, fontSize: 12),
                   ),
                 ],
