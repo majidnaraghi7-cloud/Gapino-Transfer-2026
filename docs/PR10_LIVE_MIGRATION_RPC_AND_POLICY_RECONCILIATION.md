@@ -243,3 +243,27 @@ It has not been executed. Keep it pending explicit live-change approval and a fi
 - The existing proposal correctly targets the private implementation and retains the public wrapper. Its message trigger was corrected to run on INSERT only, avoiding unintended coupling of message edits to the new-message block guard.
 
 No live DDL was applied. The proposal remains unexecuted pending a narrowly scoped live-change approval and final SQL review.
+
+
+
+## 15. Applied live changes and corrected source record — 2026-12-27
+
+The live migration registry now contains 37 records. The following 11 migrations were applied after the original 26 and their source files have been added under `backend/database/migrations/`:
+
+- `20261227122419_direct_message_privacy_block_guard_20261227`
+- `20261227122430_enable_rls_gold_plan_price_history_20261227`
+- `20261227122735_moderation_report_review_rpc_audit_20261227`
+- `20261227123053_move_moderation_definer_logic_to_private_20261227`
+- `20261227123142_media_cleanup_claims_and_reference_guards_20261227`
+- `20261227123159_owner_authorized_media_cleanup_gate_20261227`
+- `20261227123357_account_deletion_request_queue_20261227`
+- `20261227123600_verified_payment_receipts_refunds_and_subscription_fulfillment_20261227`
+- `20261227123809_moderator_refund_request_queue_view_20261227`
+- `20261227123944_harden_media_claims_and_refund_recipient_20261227`
+- `20261227124004_secure_support_ticket_and_reply_workflow_20261227`
+
+Post-apply catalog verification confirmed the direct-message guard is BEFORE INSERT, private media cleanup claims have RLS enabled, account deletion/payment/support/audit tables have RLS enabled, and privileged moderation logic is private with invoker public wrappers.
+
+The `media-orphan-cleanup` Edge Function is deployed with `verify_jwt=true` and an owner authorization RPC. Its default mode is dry-run and deletion flags are off. The `create-checkout-order` Edge Function is deployed with JWT verification; it only creates a pending order and does not initiate payment.
+
+No account deletion, storage-object deletion, payment charge, refund transfer, CI build or store release has been executed. Provider-specific webhook verification is still pending provider selection and credentials.
