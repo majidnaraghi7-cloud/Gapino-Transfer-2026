@@ -3,10 +3,58 @@
 -- Purpose:
 --   1) Enforce public + username-discoverable profile eligibility in the
 --      transactional direct-conversation RPC, not only in Flutter.
---   2) Prevent new messages in a direct conversation when either participant
---      has blocked the other.
+--   2) Serialize direct conversation creation, direct message insertion and
+--      block creation on the same pair-level transaction advisory lock.
+--   3) Prevent new direct messages after either participant blocks the other.
 -- Existing live trigger conversations_add_creator inserts the creator's
 -- owner membership. This RPC intentionally inserts only the peer membership.
+
+create or replace function private.lock_social_pair(
+  p_user_a uuid,
+  p_user_b uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pair_key text;
+begin
+  if p_user_a is null or p_user_b is null or p_user_a = p_user_b then
+    return;
+  end if;
+
+  v_pair_key := least(p_user_a::text, p_user_b::text) || ':' ||
+                greatest(p_user_a::text, p_user_b::text);
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_pair_key, 0)
+  );
+end;
+$$;
+
+revoke all on function private.lock_social_pair(uuid, uuid)
+  from public, anon, authenticated;
+
+create or replace function private.lock_block_pair_before_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.lock_social_pair(new.blocker_id, new.blocked_id);
+  return new;
+end;
+$$;
+
+revoke all on function private.lock_block_pair_before_insert()
+  from public, anon, authenticated;
+
+drop trigger if exists blocks_lock_pair_before_insert on public.blocks;
+create trigger blocks_lock_pair_before_insert
+before insert on public.blocks
+for each row execute function private.lock_block_pair_before_insert();
 
 create or replace function private.get_or_create_direct_conversation(
   p_peer_id uuid
@@ -19,7 +67,6 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_conversation_id uuid;
-  v_pair_key text;
 begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -29,7 +76,10 @@ begin
     raise exception 'A different peer is required';
   end if;
 
-  -- Enforce the same discovery contract as username lookup on the server.
+  perform private.lock_social_pair(v_user_id, p_peer_id);
+
+  -- Recheck eligibility and block state while holding the same pair lock
+  -- used by the BEFORE INSERT block trigger.
   if not exists (
     select 1
     from public.profiles p
@@ -42,27 +92,6 @@ begin
 
   if private.is_blocked_pair(v_user_id, p_peer_id) then
     raise exception 'Conversation unavailable due to block settings';
-  end if;
-
-  v_pair_key := least(v_user_id::text, p_peer_id::text) || ':' ||
-                greatest(v_user_id::text, p_peer_id::text);
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(v_pair_key, 0)
-  );
-
-  -- Recheck after obtaining the pair lock.
-  if private.is_blocked_pair(v_user_id, p_peer_id) then
-    raise exception 'Conversation unavailable due to block settings';
-  end if;
-
-  if not exists (
-    select 1
-    from public.profiles p
-    where p.id = p_peer_id
-      and p.visibility = 'public'
-      and p.discoverable_by_username is true
-  ) then
-    raise exception 'Profile unavailable';
   end if;
 
   select c.id into v_conversation_id
@@ -96,30 +125,50 @@ revoke all on function private.get_or_create_direct_conversation(uuid)
 grant execute on function private.get_or_create_direct_conversation(uuid)
   to authenticated;
 
--- The existing INSERT policy verifies sender identity and membership. Add
--- the direct-peer block condition so an already-created direct conversation
--- cannot continue accepting messages after a block. Group conversations
--- retain group semantics; pairwise blocks do not silence an entire group.
-drop policy if exists messages_insert_member on public.messages;
-create policy messages_insert_member
-on public.messages
-for insert
-to authenticated
-with check (
-  sender_id = (select auth.uid())
-  and private.is_conversation_member(conversation_id)
-  and not exists (
-    select 1
-    from public.conversations c
-    join public.conversation_members peer
-      on peer.conversation_id = c.id
-    where c.id = messages.conversation_id
-      and c.kind = 'direct'
-      and peer.user_id <> (select auth.uid())
-      and private.is_blocked_pair((select auth.uid()), peer.user_id)
-  )
-);
+create or replace function private.guard_direct_message_block()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_kind text;
+  v_peer_id uuid;
+begin
+  if new.sender_id is distinct from auth.uid() then
+    raise exception 'Message sender must match authenticated user'
+      using errcode = '42501';
+  end if;
 
--- This policy proposal intentionally does not delete conversation membership
--- or historical messages. Product decision is required before deciding whether
--- a block should also hide pre-existing history from either participant.
+  select c.kind, peer.user_id
+    into v_kind, v_peer_id
+  from public.conversations c
+  join public.conversation_members peer
+    on peer.conversation_id = c.id
+   and peer.user_id <> new.sender_id
+  where c.id = new.conversation_id
+    and c.kind = 'direct'
+  limit 1;
+
+  if v_kind = 'direct' and v_peer_id is not null then
+    perform private.lock_social_pair(new.sender_id, v_peer_id);
+    if private.is_blocked_pair(new.sender_id, v_peer_id) then
+      raise exception 'Direct messaging is unavailable due to block settings';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function private.guard_direct_message_block()
+  from public, anon, authenticated;
+
+drop trigger if exists messages_guard_direct_block on public.messages;
+create trigger messages_guard_direct_block
+before insert on public.messages
+for each row execute function private.guard_direct_message_block();
+
+-- This proposal does not delete conversation membership or historical
+-- messages. Product decision is still required on whether blocking should
+-- hide old history, not merely prevent future direct messages.
