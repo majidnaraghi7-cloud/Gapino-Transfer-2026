@@ -2664,7 +2664,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         messages
           ..clear()
           ..addAll(saved == null
-            ? ['به گپینو خوش آمدید! این گفت‌وگو فعلاً محلی است.']
+            ? ['یادداشت محلی گپینو؛ این متن به کاربران دیگر ارسال نمی‌شود.']
             : saved);
         _messagesLoaded = true;
         _messageLoadFailed = false;
@@ -2792,7 +2792,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) => Column(children: [
-    const PageTitle('پیام‌رسانی و گروه‌ها', 'گفت‌وگوهای خصوصی و فضاهای گروهی در یک بخش'),
+    const PageTitle('پیام‌رسانی و گروه‌ها', 'یادداشت‌های محلی این دستگاه و دسترسی به فضاهای گروهی'),
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
       child: Row(children: [
@@ -3912,13 +3912,13 @@ class _ProfilePageState extends State<ProfilePage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: panel,
-        title: const Text('ویرایش اطلاعات پروفایل', style: TextStyle(color: gold)),
+        title: const Text('ویرایش یادداشت پروفایل محلی', style: TextStyle(color: gold)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: nameController, maxLength: 30,
-            decoration: const InputDecoration(labelText: 'نام نمایشی', hintText: 'نام نمایشی محلی روی این دستگاه')),
+            decoration: const InputDecoration(labelText: 'نام نمایشی محلی', hintText: 'فقط روی همین دستگاه ذخیره می‌شود')),
           const SizedBox(height: 8),
           TextField(controller: bioController, maxLength: 120, maxLines: 3,
-            decoration: const InputDecoration(labelText: 'درباره من', hintText: 'چند کلمه درباره خودت')),
+            decoration: const InputDecoration(labelText: 'معرفی محلی', hintText: 'این متن در پروفایل عمومی منتشر نمی‌شود')),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
