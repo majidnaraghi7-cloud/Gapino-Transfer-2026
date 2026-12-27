@@ -227,3 +227,10 @@ The current PR9 branch already contains both media user flows; earlier wording t
 - Chat: gallery selection in an active conversation, JPG/PNG/WebP filtering, 20 MiB service limit, private-bucket upload, image-message insertion, and signed image rendering.
 - A newly found account-switch race in profile editing has been guarded in `lib/main.dart`: async profile preview/picker/upload/save callbacks are bound to the account that opened the page.
 - This does not certify runtime compatibility. Image-picker Android behavior, package resolution, live Storage policies, and end-to-end operation still require authorized verification. The server-side orphan cleanup and policy proposal remain unactivated release gates.
+
+
+## Messaging reliability correction — current branch source review 2026-12-27
+
+The current `MessagesPage` and messaging service have stronger account-boundary handling than the older checklist text above describes: owner UUID and session generation are captured; Auth changes invalidate the page; image/text send and new-conversation flows re-check account identity after awaits; read/history/stream results are account-bound; and image-message insertion attempts sender-authorized compensation on failure.
+
+The remaining blockers are not solved by these client guards: there is no durable offline text outbox/reconnect worker or proven idempotent retry contract; direct conversation creation is not a single server transaction; and a committed image upload can become orphaned if the session changes before message insertion/cleanup. The branch-only orphan reconciler remains undeployed and its SQL guard proposal unapplied. Runtime verification remains unauthorized and unperformed.
