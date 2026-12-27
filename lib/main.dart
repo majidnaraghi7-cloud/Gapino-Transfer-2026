@@ -2452,7 +2452,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage>
     var changed = false;
     for (final entry in Map<String, String>.from(_pendingOrderIds).entries) {
       if (SupabaseAuthService.instance.currentUser?.id != ownerId) return;
-      try {
+      try
         final status = await ZarinpalCheckoutService.instance.orderStatus(entry.value);
         if (status == 'paid' || status == 'failed' ||
             status == 'cancelled' || status == 'refunded') {
