@@ -243,3 +243,18 @@ A track is not complete because its document exists. Each acceptance item must l
 - Rechecked source: `activeCoinPackages()` is not called in reviewed `main.dart`; `myGoldSubscription()` is used only to display subscription status; no payment SDK marker in `pubspec.yaml`; no checkout/order/receipt/restore client flow or payment webhook/server path found in inspected branch snapshot.
 - Added `payment-client-checkout-and-restore` static audit gate. Scanner not run; source fetch-back only.
 - No provider chosen, credentials, payment orders, Gold/subscription changes, live SQL/RLS/Auth changes, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge.
+
+
+## Messaging track — follow-on source review (2026-12-27)
+
+**Status: design/blocked; source reviewed, no runtime verification.**
+
+- Text retry IDs exist only in the live Messages page map keyed by conversation and body; they are not durable and identical intentional messages can collide at the UI-key layer.
+- Image upload is initiated by the page, while the message idempotency key is generated later inside the service. There is no single caller-retained operation identity spanning upload and insert.
+- Text preflight lookup is best-effort; the repository snapshot does not prove a server unique constraint or atomic same-payload replay. Concurrent duplicate sends remain a database/RPC gate.
+- Direct conversation still creates the conversation and memberships in separate requests. Client cleanup is compensating best-effort only.
+- Account-switch UI invalidation exists, but it does not provide durable outbox isolation or server cancellation.
+
+**Next branch-safe work:** maintain the operation-identity and reconciliation contract, add static audit gates for image operation identity and replay payload binding, and reconcile source references across the unified criteria. Do not add a plaintext SharedPreferences queue or choose an encrypted database until the exact Flutter lockfile/platform baseline is restored.
+
+**Blocked dependencies:** full ordered deployed migrations/schema/RLS/grants; encrypted local database and secure-key lifecycle decision; stable server idempotency RPC/constraints; authorized isolated acceptance tests. No scanner, tests, Flutter analysis, CI, build or live Supabase operation was run.
