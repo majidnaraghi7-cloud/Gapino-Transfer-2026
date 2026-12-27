@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/supabase_advertisement_service.dart';
+import '../services/supabase_auth_service.dart';
 import '../services/supabase_wallet_service.dart';
 
 const _adGold = Color(0xFFD6AD55);
@@ -16,7 +17,9 @@ class AdvertisementManagementPage extends StatefulWidget {
 
 class _AdvertisementManagementPageState extends State<AdvertisementManagementPage>
     with WidgetsBindingObserver {
-  static const _pendingStorageKey = 'gapino.ad.checkout.pending.v1';
+  static const _legacyPendingStorageKey = 'gapino.ad.checkout.pending.v1';
+  late final String? _ownerId;
+  String get _pendingStorageKey => 'gapino.ad.checkout.pending.v2.${_ownerId ?? 'signed_out'}';
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _category = TextEditingController(text: 'کسب‌وکار');
@@ -43,6 +46,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
   @override
   void initState() {
     super.initState();
+    _ownerId = SupabaseAuthService.instance.currentUser?.id;
     WidgetsBinding.instance.addObserver(this);
     _load();
     _restorePending();
@@ -72,6 +76,8 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
 
   Future<void> _restorePending() async {
     try {
+      final ownerId = _ownerId;
+      if (ownerId == null || SupabaseAuthService.instance.currentUser?.id != ownerId) return;
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_pendingStorageKey);
       if (raw != null && raw.isNotEmpty) {
@@ -91,7 +97,10 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
   }
 
   Future<void> _persistPending() async {
+    final ownerId = _ownerId;
+    if (ownerId == null || SupabaseAuthService.instance.currentUser?.id != ownerId) return;
     final prefs = await SharedPreferences.getInstance();
+    if (SupabaseAuthService.instance.currentUser?.id != ownerId) return;
     final data = <String, dynamic>{};
     for (final id in _pendingKeys.keys) {
       data[id] = {'key': _pendingKeys[id], 'order': _pendingOrders[id]};
@@ -100,8 +109,11 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
   }
 
   Future<void> _reconcilePending() async {
+    final ownerId = _ownerId;
+    if (ownerId == null || SupabaseAuthService.instance.currentUser?.id != ownerId) return;
     final finished = <String>[];
-    for (final entry in _pendingOrders.entries) {
+    for (final entry in Map<String, String>.from(_pendingOrders).entries) {
+      if (SupabaseAuthService.instance.currentUser?.id != ownerId) return;
       try {
         final status = await _service.orderStatus(entry.value);
         if (status == 'paid' || status == 'failed' || status == 'cancelled' || status == 'refunded') {
@@ -159,13 +171,16 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
   }
 
   Future<void> _startCampaign(String advertisementId, Map<String, dynamic> package) async {
-    if (_busy) return;
+    final ownerId = _ownerId;
+    if (_busy || ownerId == null || SupabaseAuthService.instance.currentUser?.id != ownerId) return;
     setState(() => _busy = true);
     try {
       final campaignId = await _service.createCampaign(advertisementId: advertisementId, package: package);
+      if (!mounted || SupabaseAuthService.instance.currentUser?.id != ownerId) return;
       final key = _pendingKeys.putIfAbsent(campaignId, SupabaseWalletService.instance.createRequestId);
       await _persistPending();
       final session = await _service.startCampaignCheckout(campaignId: campaignId, idempotencyKey: key);
+      if (!mounted || SupabaseAuthService.instance.currentUser?.id != ownerId) return;
       _pendingOrders[campaignId] = session.orderId;
       await _persistPending();
       final launched = await launchUrl(session.redirectUrl, mode: LaunchMode.externalApplication);
