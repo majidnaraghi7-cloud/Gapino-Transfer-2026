@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'services/supabase_bootstrap.dart';
 import 'services/supabase_auth_service.dart';
+import 'services/supabase_messaging_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/gapino_visual_background.dart';
 
@@ -1223,35 +1224,182 @@ class MessagesPage extends StatefulWidget {
 
 class _MessagesPageState extends State<MessagesPage> {
   final controller = TextEditingController();
-  final messages = <String>[
-    'به گپینو خوش آمدید! این بخش فعلاً محلی است.',
-  ];
+  late Future<List<Map<String, dynamic>>> conversationsFuture;
+  String? activeConversationId;
+  bool sending = false;
 
-  void send() {
-    final value = controller.text.trim();
-    if (value.isEmpty) return;
+  @override
+  void initState() {
+    super.initState();
+    conversationsFuture =
+        SupabaseMessagingService.instance.listMyConversations();
+  }
+
+  void _refreshConversations() {
     setState(() {
-      messages.add(value);
-      controller.clear();
+      conversationsFuture =
+          SupabaseMessagingService.instance.listMyConversations();
     });
+  }
+
+  Future<void> _send() async {
+    final body = controller.text.trim();
+    final conversationId = activeConversationId;
+    if (body.isEmpty || conversationId == null || sending) return;
+    setState(() => sending = true);
+    try {
+      await SupabaseMessagingService.instance.sendTextMessage(
+        conversationId: conversationId,
+        text: body,
+      );
+      controller.clear();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('ارسال پیام انجام نشد؛ اتصال و عضویت گفتگو را بررسی کنید.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  Widget _conversationList() => FutureBuilder<List<Map<String, dynamic>>>(
+    future: conversationsFuture,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (snapshot.hasError) {
+        return Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('برای مشاهده پیام‌ها وارد حساب شوید یا اتصال را بررسی کنید.'),
+            TextButton(onPressed: _refreshConversations,
+              child: const Text('تلاش دوباره')),
+          ]),
+        );
+      }
+      final items = snapshot.data ?? [];
+      if (items.isEmpty) {
+        return const Center(
+          child: Text(
+            'هنوز گفتگوی فعالی ندارید. پس از ایجاد گفتگوی خصوصی، آن را اینجا خواهید دید.',
+            textAlign: TextAlign.center,
+          ),
+        );
+      }
+      return RefreshIndicator(
+        onRefresh: () async => _refreshConversations(),
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+            final id = item['id']?.toString() ?? '';
+            final kind = item['kind']?.toString() ?? 'direct';
+            return PremiumCard(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0x33D4AF37),
+                  child: Icon(Icons.forum, color: gold),
+                ),
+                title: Text(kind == 'group' ? 'گفتگوی گروهی' : 'گفتگوی خصوصی'),
+                subtitle: Text(id.length > 8 ? id.substring(0, 8) : id),
+                trailing: const Icon(Icons.chevron_left, color: gold),
+                onTap: () => setState(() => activeConversationId = id),
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
+
+  Widget _messageView() {
+    final id = activeConversationId!;
+    return Column(children: [
+      Row(children: [
+        IconButton(
+          onPressed: () => setState(() => activeConversationId = null),
+          icon: const Icon(Icons.arrow_back, color: gold),
+        ),
+        const Expanded(
+          child: Text('گفتگوی گپینو',
+            style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+        ),
+      ]),
+      Expanded(
+        child: StreamBuilder<List<Map<String, dynamic>>>(
+          stream: SupabaseMessagingService.instance.watchMessages(id),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Center(child: Text('دریافت پیام‌ها با خطا روبه‌رو شد.'));
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final rows = snapshot.data!;
+            if (rows.isEmpty) {
+              return const Center(child: Text('هنوز پیامی در این گفتگو نیست.'));
+            }
+            return ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                final mine = row['sender_id'] ==
+                    SupabaseAuthService.instance.currentUser?.id;
+                return Align(
+                  alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 5),
+                    padding: const EdgeInsets.all(12),
+                    constraints: const BoxConstraints(maxWidth: 300),
+                    decoration: BoxDecoration(
+                      color: mine ? const Color(0x443D8B65) : const Color(0x332D3B50),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(row['body']?.toString() ?? ''),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              minLines: 1,
+              maxLines: 4,
+              decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'),
+              onSubmitted: (_) => _send(),
+            ),
+          ),
+          IconButton(
+            onPressed: sending ? null : _send,
+            icon: sending
+                ? const SizedBox(width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.send, color: gold),
+          ),
+        ]),
+      ),
+    ]);
   }
 
   @override
   Widget build(BuildContext context) => Column(children: [
-    const PageTitle('پیام‌ها', 'گفت‌وگوی آزمایشی روی همین دستگاه'),
-    Expanded(child: ListView(
-      children: messages.map((m) => PremiumCard(child: Text(m))).toList(),
-    )),
-    Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(children: [
-        Expanded(child: TextField(
-          controller: controller,
-          decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'),
-        )),
-        IconButton(onPressed: send,
-          icon: const Icon(Icons.send, color: gold)),
-      ]),
+    const PageTitle('پیام‌ها', 'گفتگوهای متصل به حساب کاربری'),
+    Expanded(
+      child: activeConversationId == null
+          ? _conversationList()
+          : _messageView(),
     ),
   ]);
 
