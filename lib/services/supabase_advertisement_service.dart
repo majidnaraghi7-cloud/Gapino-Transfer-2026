@@ -81,6 +81,17 @@ class SupabaseAdvertisementService {
     if (packageId == null || packageId.isEmpty) {
       throw StateError('بسته تبلیغاتی معتبر نیست.');
     }
+    final existing = await _client.from('advertisement_campaigns')
+        .select('id')
+        .eq('advertisement_id', advertisementId)
+        .eq('package_id', packageId)
+        .eq('owner_id', _userId)
+        .inFilter('status', ['draft', 'awaiting_payment'])
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    if (existing != null) return existing['id'].toString();
+
     final row = await _client.from('advertisement_campaigns').insert({
       'advertisement_id': advertisementId,
       'package_id': packageId,
