@@ -157,6 +157,29 @@ class SupabaseAuthService {
     await _client.auth.resend(type: OtpType.email, email: normalized);
   }
 
+  Future<void> requestEmailChange(String email) async {
+    final normalized = email.trim().toLowerCase();
+    if (!_isValidEmail(normalized)) {
+      throw const FormatException('نشانی ایمیل معتبر نیست.');
+    }
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw AuthException('ابتدا وارد حساب شوید.');
+    await _client.auth.updateUser(UserAttributes(email: normalized));
+    if (_client.auth.currentUser?.id != userId) {
+      throw StateError('حساب کاربری هنگام تغییر ایمیل تغییر کرده است.');
+    }
+  }
+
+  Future<void> requestPhoneChange(String phone) async {
+    final normalized = normalizePhoneNumber(phone);
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw AuthException('ابتدا وارد حساب شوید.');
+    await _client.auth.updateUser(UserAttributes(phone: normalized));
+    if (_client.auth.currentUser?.id != userId) {
+      throw StateError('حساب کاربری هنگام تغییر شماره تغییر کرده است.');
+    }
+  }
+
   /// Revokes refresh-token sessions. Existing access JWTs may remain valid
   /// until their configured expiry.
   Future<void> signOutEverywhere() =>
