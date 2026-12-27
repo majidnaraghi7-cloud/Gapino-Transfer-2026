@@ -19,6 +19,9 @@ import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/social_channels_pages.dart';
 import 'widgets/gapino_visual_background.dart';
+import 'widgets/advertisement_management_page.dart';
+import 'widgets/advertisement_moderation_page.dart';
+import 'widgets/promoted_advertisements_section.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -560,6 +563,7 @@ class Dashboard extends StatelessWidget {
               ),
             ]),
           ])),
+          const PromotedAdvertisementsSection(),
           PremiumCard(
             onTap: () => Navigator.push(context, MaterialPageRoute(
               builder: (_) => const Scaffold(
@@ -1387,109 +1391,11 @@ class _KnowledgePageState extends State<KnowledgePage> {
   }
 }
 
-class AdCenterPage extends StatefulWidget {
+class AdCenterPage extends StatelessWidget {
   const AdCenterPage({super.key});
 
   @override
-  State<AdCenterPage> createState() => _AdCenterPageState();
-}
-
-class _AdCenterPageState extends State<AdCenterPage> {
-  final titleController = TextEditingController();
-  final descriptionController = TextEditingController();
-  final imageController = TextEditingController();
-  final contactController = TextEditingController();
-  String selectedSlot = 'ساعات پرترافیک (۱۸ تا ۲۳)';
-  int durationHours = 1;
-  static const slots = {
-    'ساعات کم‌تقاضا (۲۳ تا ۸)': 0.7,
-    'ساعات معمولی (۸ تا ۱۸)': 1.0,
-    'ساعات پرترافیک (۱۸ تا ۲۳)': 1.5,
-  };
-
-  @override
-  void dispose() {
-    titleController.dispose();
-    descriptionController.dispose();
-    imageController.dispose();
-    contactController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final multiplier = slots[selectedSlot]!;
-    return ListView(children: [
-      const PageTitle('تبلیغات گپینو', 'معرفی کسب‌وکار، خدمات، محصولات و ایده‌ها'),
-      PremiumCard(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('نمونه آگهی تصویری', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
-          const SizedBox(height: 12),
-          if (imageController.text.trim().startsWith('https://') || imageController.text.trim().startsWith('http://'))
-            ClipRRect(borderRadius: BorderRadius.circular(14),
-              child: Image.network(imageController.text.trim(), height: 170, width: double.infinity, fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox(height: 100, child: Center(child: Text('تصویر بارگذاری نشد'))))),
-          if (imageController.text.trim().isEmpty)
-            Container(height: 150, width: double.infinity,
-              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(14)),
-              child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.add_photo_alternate_outlined, color: gold, size: 42),
-                SizedBox(height: 8), Text('تصویر تبلیغاتی آگهی'),
-              ])),
-          const SizedBox(height: 12),
-          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان شغل، کسب‌وکار یا موضوع')),
-          TextField(controller: descriptionController, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات و مفاهیم آگهی')),
-          TextField(controller: imageController, onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'نشانی تصویر آگهی (URL)')),
-          TextField(controller: contactController, decoration: const InputDecoration(labelText: 'راه ارتباطی تبلیغ‌دهنده')),
-        ],
-      )),
-      PremiumCard(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('زمان‌بندی و تعرفه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            value: selectedSlot,
-            decoration: const InputDecoration(labelText: 'بازه زمانی نمایش'),
-            items: slots.keys.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-            onChanged: (v) => setState(() => selectedSlot = v ?? selectedSlot),
-          ),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<int>(
-            value: durationHours,
-            decoration: const InputDecoration(labelText: 'مدت نمایش (ساعت)'),
-            items: List.generate(24, (i) => i + 1).map((h) => DropdownMenuItem(value: h, child: Text('$h ساعت'))).toList(),
-            onChanged: (v) => setState(() => durationHours = v ?? 1),
-          ),
-          const SizedBox(height: 10),
-          Text('ضریب نمونه این بازه: ${multiplier.toStringAsFixed(1)} برابر تعرفه پایه در ساعت',
-            style: const TextStyle(color: gold)),
-          const Text('مبلغ نهایی پس از تعیین تعرفه پایه و ضرایب توسط مدیریت نمایش داده می‌شود.',
-            style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
-          Text('مجموع ضریب برای $durationHours ساعت: ${(multiplier * durationHours).toStringAsFixed(1)}'),
-        ],
-      )),
-      PremiumCard(child: Column(children: [
-        const Text('ثبت درخواست تبلیغ', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        const Text('در نسخه نهایی، درخواست پس از بررسی مدیر و پرداخت هزینه منتشر می‌شود.'),
-        const SizedBox(height: 12),
-        SizedBox(width: double.infinity, child: FilledButton.icon(
-          onPressed: () {
-            if (titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عنوان و توضیحات آگهی را وارد کن.')));
-              return;
-            }
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فرم نمونه تکمیل شد؛ اتصال ثبت سفارش به سرور در مرحله بعد انجام می‌شود.')));
-          },
-          icon: const Icon(Icons.send),
-          label: const Text('بررسی پیش‌نمایش آگهی'),
-        )),
-      ])),
-    ]);
-  }
+  Widget build(BuildContext context) => const AdvertisementManagementPage();
 }
 
 class MessagesPage extends StatefulWidget {
@@ -3742,6 +3648,19 @@ class _ModerationConsolePageState extends State<ModerationConsolePage> {
   @override
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('مرکز رسیدگی', 'گزارش‌های تخلف و تصمیم‌های مدیران مجاز'),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(child: AdvertisementModerationPage()),
+          ),
+        )),
+        icon: const Icon(Icons.campaign, color: gold),
+        label: const Text('بررسی آگهی‌های کسب‌وکار'),
+      )),
+    ),
     Expanded(
       child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _reportsFuture,
