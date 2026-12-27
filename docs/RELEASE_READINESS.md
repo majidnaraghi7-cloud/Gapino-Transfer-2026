@@ -325,3 +325,10 @@ All evidence above is read-only. No SQL, migration, grant, policy, trigger, func
 - Live Storage buckets are all private. Their authenticated object policies scope avatar access by owner/visibility, chat attachments by conversation membership and uploader folder, and post/story media by ownership/visibility helpers. Bucket metadata permits some video/PDF types that the current upload policy/service does not accept; do not advertise broader media upload yet.
 - Live public wrappers exist for purchase, reward claim, coin transfer, item transfer, and direct/group conversation creation. The wallet service exposes reward claim, but no confirmed user-facing claim/transfer callsite was found. Purchase still lacks client-side canonical ownership confirmation; concurrent purchase replay can return a uniqueness error rather than normalized success.
 - Live Realtime publication includes messages, conversation membership, conversations, blocks, notifications, profiles and social tables. Publication membership is not proof of per-user delivery authorization; runtime acceptance remains required.
+
+### Live Edge Function deployment inventory — 2026-12-27
+
+- The live Supabase project currently lists exactly one active Edge Function: `owner-bind` version 1, `verify_jwt=true`. Its live source forwards the caller bearer token to the owner-binding RPC and uses a publishable/anon API key, not a service-role key.
+- The branch previously lacked the deployed `owner-bind` source. It has now been copied into `supabase/functions/owner-bind/index.ts`, and `supabase/config.toml` now records `verify_jwt=true` for it. This is branch-only source alignment; it was not redeployed.
+- Live Edge Function inventory does **not** contain `media-orphan-cleanup`. Its repository source/proposal is not an active cleanup service. Do not claim orphan cleanup is deployed or scheduled.
+- Live `owner-bind` uses wildcard CORS; narrow to explicit browser origins if needed, while retaining JWT and server-side authorization as the actual controls.
