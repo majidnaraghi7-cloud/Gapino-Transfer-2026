@@ -69,3 +69,11 @@ The actual implementation must determine whether the SDK exposes enough lifecycl
 ## Explicit non-claims
 
 This contract is not an implementation and does not prove the exact legacy storage key or SDK serialization. No package was added, no lockfile was generated, no Android files were changed, and no session was migrated. No tests, Flutter analysis, app execution, CI dispatch, build, Supabase operation, deployment, merge or release was performed.
+
+
+
+## Implementation status — 2026-12-27
+
+A custom Supabase `LocalStorage` adapter now moves the existing session from SharedPreferences into `flutter_secure_storage`. It validates the session payload, writes and reads back the encrypted copy, then removes the plaintext legacy copy. If verification fails, startup fails closed and the legacy value is preserved for retry. Phone/email OTP resend and global refresh-session revocation are exposed in the app.
+
+The Android scaffold sets minSdk 23 for the secure-storage plugin. The migration and plugin have not yet passed a successful Flutter analysis/test/emulator run; the current GitHub quality workflow is in progress. PKCE verifier storage and account recovery provider configuration still require review.
