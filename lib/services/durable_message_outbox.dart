@@ -105,6 +105,16 @@ class DurableMessageOutbox {
     }).take(limit.clamp(1, 50).toInt()).toList();
   }
 
+  Future<int> attemptCount({
+    required String ownerId,
+    required String operationId,
+  }) async {
+    final items = await _read(ownerId);
+    final matches = items.where((item) => item['operation_id'] == operationId);
+    if (matches.isEmpty) return 0;
+    return (matches.first['attempt_count'] as num?)?.toInt() ?? 0;
+  }
+
   Future<void> markRetry({
     required String ownerId,
     required String operationId,
