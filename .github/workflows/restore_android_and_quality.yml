@@ -1,0 +1,110 @@
+name: Restore Android Platform and Run Quality Gates
+
+on:
+  push:
+    branches:
+      - unified-repair/2026-12
+    paths:
+      - '.github/workflows/restore_android_and_quality.yml'
+      - 'pubspec.yaml'
+      - 'lib/**'
+      - 'test/**'
+      - 'integration_test/**'
+      - 'test_driver/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gapino-android-quality-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  restore-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout repair branch
+        uses: actions/checkout@v4
+        with:
+          ref: unified-repair/2026-12
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Restore Android platform scaffold
+        run: |
+          set -eu
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            flutter create --platforms=android --org com.gapino --project-name app .
+          fi
+          if [ -f android/app/build.gradle.kts ]; then
+            GRADLE_FILE=android/app/build.gradle.kts
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          s, count = re.subn(r'minSdk\s*=\s*[^\n]+', 'minSdk = 23', s, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely set Android minSdk to 23")
+          p.write_text(s)
+          PY
+          elif [ -f android/app/build.gradle ]; then
+            GRADLE_FILE=android/app/build.gradle
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s, count = re.subn(r'minSdkVersion\s+[^\n]+', 'minSdkVersion 23', s, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely set Android minSdk to 23")
+          p.write_text(s)
+          PY
+          else
+            echo "Android Gradle project was not generated."
+            exit 1
+          fi
+          grep -Eq 'applicationId[[:space:]]*(=)?[[:space:]]*["\x27]com\.gapino\.app["\x27]' "$GRADLE_FILE"
+          grep -Eq 'minSdk(Version)?[[:space:]]*(=)?[[:space:]]*23' "$GRADLE_FILE"
+
+      - name: Resolve dependencies and create lockfile
+        run: flutter pub get
+
+      - name: Commit restored Android project and lockfile
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android pubspec.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "build(android): restore platform scaffold and lock dependencies"
+            git push origin HEAD:unified-repair/2026-12
+          fi
+
+      - name: Flutter static analysis
+        run: flutter analyze
+
+      - name: Flutter widget tests
+        run: flutter test
+
+      - name: Android emulator smoke test
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_smoke_test.dart
