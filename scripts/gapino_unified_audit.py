@@ -332,6 +332,22 @@ def main() -> int:
          else "No privacy/export/deletion documentation marker found"],
         "Trace export, deletion, retention, backup expiry and third-party propagation from UI through trusted server operations.")
 
+    lifecycle_source = auth + account + bootstrap + main_dart
+    delete_service = has(lifecycle_source, "requestAccountDeletion", "deleteAccount", "request_account_deletion")
+    export_service = has(lifecycle_source, "requestDataExport", "exportAccountData", "request_data_export")
+    global_revoke_service = has(lifecycle_source, "revokeAllSessions", "signOutOfAllDevices", "revoke_all_sessions")
+    deletion_sql = bool(re.search(r"create\\s+(or\\s+replace\\s+)?function[^;]*(delete_account|request_account_deletion|process_account_deletion)", "\\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files), re.I | re.S))
+    lifecycle_doc = "PR10_ACCOUNT_LIFECYCLE_DELETION_AND_DATA_RIGHTS.md" in docs_text
+    add("account-lifecycle-deletion-export-revocation", "privacy-governance",
+        "REVIEW" if (delete_service and export_service and global_revoke_service and deletion_sql and lifecycle_doc) else "BLOCKED", "P0",
+        "Account deletion, data export and global session revocation require server-authoritative, auditable, resumable workflows; ordinary local sign-out is not global revocation.",
+        [f"Account deletion client/service marker: {delete_service}",
+         f"Data export client/service marker: {export_service}",
+         f"Global session revocation marker: {global_revoke_service}",
+         f"Server deletion RPC marker: {deletion_sql}",
+         f"Lifecycle contract documented: {lifecycle_doc}"],
+        "Reconcile deployed Auth semantics, complete migrations, legacy endpoints, Storage ownership, wallet/legal retention, backups and third-party processors before implementation. Do not infer deletion completion from client-side sign-out.")
+
     moderation_terms = ("moderation queue", "moderation workflow", "moderation state", "گزارش تخلف")
     add("moderation-operations", "moderation-privacy",
         "REVIEW" if has(docs_text, *moderation_terms) else "BLOCKED", "P1",
