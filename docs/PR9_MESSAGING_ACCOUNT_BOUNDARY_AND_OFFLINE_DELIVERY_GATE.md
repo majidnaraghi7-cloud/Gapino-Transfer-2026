@@ -113,3 +113,21 @@ Commit: `671fe659219862e2f494d7b5396515ff499ecfa2`
 - `watchMessages()` captures the owner at subscription creation and emits a stream error rather than publishing rows after the active account changes.
 
 These guards reduce stale result publication in addition to the page-level auth listener. They do not replace RLS, nor do they constitute runtime proof.
+
+
+## Current branch re-read correction — 2026-12-27
+
+A fresh source read after the earlier audit shows that several account-boundary gaps listed above have since been addressed in the current branch; this addendum supersedes those earlier statements where they conflict:
+
+- `MessagesPage` captures the signed-in owner UUID and a session generation, listens for Auth transitions, invalidates the selected conversation, and refuses to render the old page after an account switch.
+- `_sendImage`, `_send`, and `_startConversation` check the captured page/account generation around awaited picker, lookup, upload, insert, and UI-update steps.
+- `listMyConversations`, `loadMessages`, and `watchMessages` capture the owner and reject stale read/stream results.
+- `sendTextMessage` now checks that the same sender remains active after the insert; `sendImageMessage` does likewise and only attempts compensating deletion after an insert failure while the original sender session remains active.
+
+Remaining correctness/reliability gates:
+1. Offline text outbox, reconnect delivery, retry/backoff, and stable same-payload idempotency are still absent. A lost response after a committed insert can still lead to a duplicate if the user retries.
+2. Direct-conversation creation still consists of a conversation INSERT followed by a separate membership INSERT. A session switch or partial failure can leave an orphan conversation. The durable fix is a server-side transactional RPC, not a client-side best-effort delete.
+3. If an image upload commits and the session changes before the client can insert the message or compensate, the object can remain orphaned. The branch-only server reconciler is not deployed; cleanup is not yet reliable in production.
+4. None of these behaviors has been runtime-tested under the current no-test/no-build authorization hold.
+
+This addendum is a source-review correction only; no database, Storage, function, or deployment changes were made.
