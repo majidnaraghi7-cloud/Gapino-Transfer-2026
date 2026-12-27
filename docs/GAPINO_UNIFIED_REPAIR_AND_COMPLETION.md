@@ -918,3 +918,12 @@ The branch contains `Gapino_v0.9_OfflineQueue_Source.zip` (Git blob SHA `83d2325
 The archive contains no `pubspec.lock`, `android/` project, Gradle wrapper/configuration, or encrypted local-storage implementation. It therefore does not recover the exact dependency/platform baseline required for a safe encrypted outbox package decision. The PHP backend/schema must remain distinct from the current Supabase backend and cannot establish current Supabase migrations, RLS, RPC contracts, or grants. No archive files should be transplanted into the current branch without a full source-level reconciliation.
 
 This was ZIP metadata inspection only. No files were extracted or executed; no scanner, tests, Flutter analysis, CI, build, deployment, live Supabase operation, or merge was performed.
+
+
+## 22. Dependency and toolchain version compatibility matrix
+
+The current `pubspec.yaml` was fetched from the active repair branch and its declared constraints were recorded in `docs/PR10_DEPENDENCY_VERSION_COMPATIBILITY_MATRIX.md`. Current stable package listings and official Flutter/Dart release information were reviewed as of 2026-12-27. Flutter 3.50 is confirmed as an official release paired with Dart 3.14; the specific patch assertion `3.50.4` from an earlier response is not substantiated by the sources reviewed and must not be used as a pin. Candidate package versions and adoption gates are listed in the matrix.
+
+AGP, Gradle, Kotlin, JDK, compileSdk, targetSdk, and app minSdk remain intentionally unpinned because the active branch and inspected legacy archive both lack the Android project and Gradle wrapper. Firebase Messaging is optional, not an automatic addition; v17 introduces a breaking installation-ID registration model and Android minSdk 24 requirement. `shared_preferences` remains unsuitable for durable outbox and financial operation state.
+
+This is documentation only. No dependency or platform file was changed, no lockfile was generated, no dependency solver or scanner was run, and no tests, Flutter analysis, CI, build, deployment, live Supabase operation, or merge was performed.
