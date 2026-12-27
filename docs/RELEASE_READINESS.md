@@ -391,7 +391,7 @@ Completed and read back on `unified-repair/2026-12`:
 - Added server-side media reference guards, owner-only dry-run cleanup Edge Function, private account deletion queue, payment receipt/event/refund ledger, verified-payment subscription/coin fulfillment RPCs and checkout-order Edge Function.
 - Corrected the direct-message RPC assessment: Flutter already calls the public RPC wrapper correctly; the server-side private implementation was missing discoverability checks and a shared pair lock.
 
-Live Supabase now has 37 migration registry entries. All 11 newly applied migration sources are recorded in `backend/database/migrations/`. No payment provider webhook is configured, no live charge/refund has been processed, no deletion worker has deleted accounts, and media cleanup remains dry-run only.
+Live Supabase now has 38 migration registry entries. All 12 newly applied migration sources are recorded in `backend/database/migrations/`. No payment provider webhook is configured, no live charge/refund has been processed, no deletion worker has deleted accounts, and media cleanup remains dry-run only.
 
 ### Current quality gate
 
@@ -409,3 +409,8 @@ Android scaffold and lockfile are committed. Flutter 3.50.4 analysis previously 
 
 
 Storage upload policies now consult the cleanup-claim lock for all four private buckets, and chat image upserts use a stable object name. The media queue is AES-256-GCM encrypted and account-scoped; no media object has been deleted.
+
+
+### Legal and support drafts — 2026-12-27
+
+Created dedicated Persian drafts for the privacy policy, terms of service, account deletion/retention and support/incident response. The in-app Settings page includes a privacy/terms summary and a working support ticket route. The drafts intentionally retain placeholders for the legal entity, minimum age/guardian consent, jurisdiction, support contact, retention periods and response SLA. They are not final legal terms and require completion and professional review before public release.
