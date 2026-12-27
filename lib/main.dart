@@ -1422,7 +1422,6 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
   late Future<List<Map<String, dynamic>>> conversationsFuture;
   late final String? _ownerId;
   StreamSubscription<dynamic>? _authSubscription;
-  Timer? _outboxRetryTimer;
   String? activeConversationId;
   bool sending = false;
   bool uploadingImage = false;
@@ -1446,10 +1445,6 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
     conversationsFuture =
         SupabaseMessagingService.instance.listMyConversations();
     WidgetsBinding.instance.addObserver(this);
-    _outboxRetryTimer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => _flushOutbox(),
-    );
     _flushOutbox();
     _authSubscription =
         SupabaseAuthService.instance.onAuthStateChange.listen((event) {
@@ -2170,7 +2165,6 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
   void dispose() {
     _sessionGeneration++;
     WidgetsBinding.instance.removeObserver(this);
-    _outboxRetryTimer?.cancel();
     _authSubscription?.cancel();
     controller.dispose();
     super.dispose();
