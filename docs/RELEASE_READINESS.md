@@ -360,3 +360,8 @@ All evidence above is read-only. No SQL, migration, grant, policy, trigger, func
 - Branch-only source change; no tests, analysis, app execution, CI, build or live purchase was performed.
 
 - Read-only live policy inspection confirms `user_items` has authenticated SELECT restricted to `user_id = auth.uid()`, supporting the new post-purchase ownership check without cross-account inventory access. Runtime verification remains pending.
+
+### Group service implementation — 2026-12-27
+- Branch-only group data methods now exist in `SupabaseMessagingService`: create group, list groups visible under RLS, join a public group as a regular active member, and obtain/validate the group's conversation through the live RPC.
+- GitHub read-back verified the new method signatures and current blob SHA `10268467a60da5135130285308104f556e9cd`.
+- Group UI integration and safe handling of duplicate membership, leave/removal, invitations, member management and moderation remain open. This source change has not been tested or analyzed; release gate remains BLOCKED.
