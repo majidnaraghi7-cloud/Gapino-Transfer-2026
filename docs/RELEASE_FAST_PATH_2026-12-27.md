@@ -40,7 +40,7 @@ Reach a small, stable, privacy-safe first public release by closing launch-block
 
 - PR #8: Draft/open/unmerged; base `design/no-ci-completion`, head `fix/gapino-update-story-duplicate-2026-12-27`; ancestry comparison reports 93 commits ahead and 0 behind.
 - PR #9: Draft/open/unmerged; base `main`, head `release-readiness/2026-12`; ancestry comparison reports 167 commits ahead and 0 behind.
-- PR #10: Draft/open/unmerged and `mergeable=false`; base `release-readiness/2026-12`, head `unified-repair/2026-12`; latest ancestry comparison reports 268 commits ahead and 1 behind (diverged).
+- PR #10: Draft/open/unmerged and `mergeable=false`; base `release-readiness/2026-12`, head `unified-repair/2026-12`; latest ancestry comparison reports 276 commits ahead and 1 behind (diverged).
 - Merge/release actions are intentionally on hold. Do not merge stacked PRs solely because a comparison reports zero commits behind; PR8/9 still require diff review and authorized QA. PR10 requires base-history reconciliation and conflict resolution.
 
 ## Fresh release-critical evidence — 2026-12-27
@@ -64,3 +64,8 @@ Reach a small, stable, privacy-safe first public release by closing launch-block
 ## Authorization boundary
 
 This plan does not authorize live Supabase mutations, migrations, function deployment, CI dispatch, Flutter analyze/tests, app execution, APK/AAB builds, PR merge, signing, store submission or release. Obtain explicit approval before each such high-impact action.
+
+
+## Latest PR10 comparison — 2026-12-27
+
+The current comparison is `unified-repair/2026-12` ahead by 276 commits and behind by 1 commit relative to `release-readiness/2026-12`. GitHub still reports PR10 as Draft and `mergeable=false`; do not merge or force-update the base until the divergence is reconciled and reviewed.
