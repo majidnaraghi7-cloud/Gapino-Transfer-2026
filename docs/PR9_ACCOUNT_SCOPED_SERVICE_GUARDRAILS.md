@@ -228,3 +228,8 @@ Source review confirms owner-scoped profile read/update filters, public+discover
 ## Group/channel membership and publishing capability audit — 2026-12-27
 
 Repository review found no dedicated Supabase group or channel service, no group/channel call sites in the current `main.dart`, and no code-search matches for `group_members`, `channel_members`, `groups`, `channels` or `channel_posts` in the indexed repository. The snapshot also lacks an authoritative `supabase/migrations` directory. This establishes that this branch does not evidence an integrated Supabase group/channel feature; it does not prove that no legacy PHP endpoint or deployed database object exists. Added the contract `docs/PR10_GROUP_CHANNEL_MEMBERSHIP_AND_PUBLISHING_SECURITY.md`. A static gate now checks dedicated client services, integration markers, SQL RLS and transactional RPC markers; it has not been run. No live state was inspected or changed.
+
+
+## Feed, stories, comments, reactions and media audit — 2026-12-27
+
+The current branch search found no dedicated feed/story service or call sites for posts, stories, comments or reactions. The existing Supabase media service evidences avatar and chat-image flows only. The branch-only media cleanup/reference-guard proposal maps post media to `posts` and `channel_posts`, story media to `stories`, and includes proposed parent-row media-path guards; it does not define comments/reactions schema or policies. The prior read-only audit identified a live `can_view_post_media` gap for channel posts; the branch proposal extends that helper but is unapplied. Added `docs/PR10_FEED_MEDIA_COMMENTS_AND_REACTIONS_SECURITY.md` and a static audit gate. Neither the scanner nor tests were run. No live policies or media settings changed.
