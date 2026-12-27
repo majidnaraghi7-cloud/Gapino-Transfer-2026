@@ -1592,9 +1592,27 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
         expectedSenderId: ownerId,
       );
       if (result['delivery_state'] == 'queued' && _isCurrentAccount(generation)) {
+        final operationId = result['client_message_id']?.toString() ?? '';
+        if (operationId.isNotEmpty) {
+          setState(() {
+            if (!_pendingTextRows.any((row) => row['client_message_id'] == operationId)) {
+              _pendingTextRows.add({
+                'id': 'pending:$operationId',
+                'conversation_id': conversationId,
+                'sender_id': ownerId,
+                'body': '',
+                'media_path': null,
+                'message_type': 'image',
+                'client_message_id': operationId,
+                'created_at': DateTime.now().toUtc().toIso8601String(),
+                'delivery_state': 'queued',
+              });
+            }
+          });
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تصویر به‌صورت رمزگذاری‌شده در صف ذخیره شد و پس از اتصال دوباره ارسال می‌شود.'),
+            content: Text('تصویر در صف امن ذخیره شد و پس از اتصال دوباره ارسال می‌شود.'),
           ),
         );
       }
@@ -2280,7 +2298,9 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(row['body']?.toString() ?? ''),
+                              Text(row['message_type'] == 'image'
+                                  ? 'تصویر در صف ارسال'
+                                  : row['body']?.toString() ?? ''),
                               if (row['delivery_state'] == 'queued')
                                 const Padding(
                                   padding: EdgeInsets.only(top: 5),
