@@ -1,6 +1,4 @@
--- PROPOSAL ONLY — NOT APPLIED TO THE LIVE PROJECT.
--- This proposal is based on a read-only audit of current policies and schemas.
--- Reconcile against the complete migration history before applying.
+-- Applied live as migration 20261227123142; source snapshot also recorded under backend/database/migrations.
 --
 -- Current reference mapping:
 -- avatars: profiles/channels/groups/pages
