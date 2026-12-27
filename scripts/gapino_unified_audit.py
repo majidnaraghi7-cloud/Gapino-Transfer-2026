@@ -79,9 +79,10 @@ def main() -> int:
         ["OTP methods present in source" if "verifyOTP" in auth else "OTP methods not found"],
         "Verify SMS provider, abuse limits, single-use verification, recovery and session revocation with isolated accounts.")
 
-    add("authoritative-supabase-migrations", "database-security", "PASS" if migrations else "BLOCKED", "P0",
-        "A complete ordered Supabase migration baseline is required before schema-dependent changes.",
-        [f"Supabase SQL files: {len(sql_files)}", f"supabase/migrations SQL files: {len(migrations)}"],
+    add("authoritative-supabase-migrations", "database-security", "REVIEW" if migrations else "BLOCKED", "P0",
+        "Migration files exist, but static presence cannot prove they are complete, ordered, or reconciled with the live project.",
+        [f"Supabase SQL files: {len(sql_files)}", f"supabase/migrations SQL files: {len(migrations)}",
+         "Static audit never promotes migration presence to PASS"],
         "Reconcile the complete live migration history; never treat the legacy PHP schema as the Supabase schema.")
     client_reporter = bool(re.search(r"""['"]reporter_id['"]\s*:\s*ownerId""", account))
     add("server-derived-report-identity", "moderation-privacy", "BLOCKED" if client_reporter else "REVIEW", "P0",
@@ -133,6 +134,64 @@ def main() -> int:
         "Workflow permissions and write behavior require human review.",
         [f"Potential write permission or git push marker: {write_workflow}"],
         "Keep audit workflows manual and read-only; deployment and publish jobs must remain separate.")
+
+
+    docs_text = "\\n".join(read(root, p.relative_to(root).as_posix())
+                            for p in files(root, "docs", (".md",)))
+    privacy_terms = ("account deletion", "data export", "delete account", "حذف حساب", "دریافت داده")
+    add("privacy-export-and-account-deletion", "privacy-governance",
+        "REVIEW" if has(docs_text, *privacy_terms) else "BLOCKED", "P1",
+        "A documented privacy/deletion mention is not proof of an implemented end-to-end user-rights workflow.",
+        ["Privacy-related documentation marker found" if has(docs_text, *privacy_terms)
+         else "No privacy/export/deletion documentation marker found"],
+        "Trace export, deletion, retention, backup expiry and third-party propagation from UI through trusted server operations.")
+
+    moderation_terms = ("moderation queue", "moderation workflow", "moderation state", "گزارش تخلف")
+    add("moderation-operations", "moderation-privacy",
+        "REVIEW" if has(docs_text, *moderation_terms) else "BLOCKED", "P1",
+        "Report submission alone does not establish triage, evidence handling, appeals or moderator audit controls.",
+        ["Moderation documentation marker found" if has(docs_text, *moderation_terms)
+         else "No moderation workflow marker found"],
+        "Define report lifecycle, reviewer roles, escalation, appeal, evidence retention and immutable moderator audit events.")
+
+    observability_terms = ("structured logging", "incident response", "monitoring", "observability", "پایش رخداد")
+    add("observability-and-incident-response", "release-reliability",
+        "REVIEW" if has(docs_text, *observability_terms) else "BLOCKED", "P1",
+        "Documentation markers do not prove telemetry is deployed, useful, redacted or alerting.",
+        ["Operational documentation marker found" if has(docs_text, *observability_terms)
+         else "No observability/incident documentation marker found"],
+        "Specify privacy-safe structured events, alert thresholds, on-call ownership, incident severity and response drills.")
+
+    backup_terms = ("restore drill", "backup and recovery", "point-in-time recovery", "بازیابی پشتیبان")
+    add("backup-restore-evidence", "release-reliability",
+        "REVIEW" if has(docs_text, *backup_terms) else "BLOCKED", "P0",
+        "Backup configuration without a successful isolated restore drill is insufficient.",
+        ["Backup/recovery documentation marker found" if has(docs_text, *backup_terms)
+         else "No backup/restore marker found"],
+        "Document RPO/RTO, backup scope, encryption, retention and perform an isolated restore drill only with explicit authorization.")
+
+    accessibility_terms = ("reduced motion", "text scale", "screen reader", "accessibility", "دسترس‌پذیری")
+    add("accessibility-and-reduced-motion", "client-quality",
+        "REVIEW" if has(main_dart + docs_text, *accessibility_terms) else "BLOCKED", "P2",
+        "Accessibility markers require device-level verification and cannot prove usability by themselves.",
+        ["Accessibility marker found" if has(main_dart + docs_text, *accessibility_terms)
+         else "No accessibility marker found"],
+        "Verify semantics, scalable text, contrast, focus order, touch targets, RTL and reduced-motion behavior across device sizes.")
+
+    signing_terms = ("key.properties", "storefile", "signingconfig.release", "upload key")
+    signing_text = workflow_text + read(root, "android/app/build.gradle") + read(root, "android/app/build.gradle.kts")
+    add("android-release-signing-posture", "release-reliability",
+        "REVIEW" if has(signing_text, *signing_terms) else "BLOCKED", "P1",
+        "Signing configuration must be reproducible without committing private signing material.",
+        ["Signing configuration marker found; secret handling still needs review"
+         if has(signing_text, *signing_terms) else "No Android release-signing marker found"],
+        "Use protected CI secrets or a documented local signing procedure; verify no keystore, passwords or service credentials are tracked.")
+
+    add("dependency-reproducibility", "release-reliability",
+        "REVIEW" if lockfile else "BLOCKED", "P1",
+        "A lockfile is necessary for application dependency reproducibility but does not prove supply-chain safety.",
+        [f"pubspec.lock present: {lockfile}"],
+        "After explicit authorization, resolve dependencies, commit the lockfile, inspect advisories and define controlled update cadence.")
 
     blocked = sum(x.status == "BLOCKED" for x in results)
     review = sum(x.status == "REVIEW" for x in results)
