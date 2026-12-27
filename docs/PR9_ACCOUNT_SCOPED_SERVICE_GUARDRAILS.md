@@ -199,3 +199,10 @@ The current wallet client performs post-await account checks, but each call to `
 The exact live RPC bodies and ledger constraints are not mirrored in the repository. The server must derive caller identity from `auth.uid()`, bind request IDs to immutable payloads, atomically mutate balances and ledger rows, serialize concurrent spending/transfers, and verify paid receipts server-side. The client must retain one request ID per pending intent after the server contract is proven. See `docs/PR9_WALLET_LEDGER_AND_PURCHASE_IDEMPOTENCY_CONTRACT.md`.
 
 No wallet code or live Supabase state was changed in this pass; this is a source audit and design contract only.
+
+
+## Report submission trust boundary review — 2026-12-27
+
+The Flutter report method sends `reporter_id: ownerId` in the INSERT payload and performs a post-await account check. The post-await check prevents a stale result from being presented under a new account; it does not make the supplied reporter ID trustworthy or undo an already committed insert. The database must bind the reporter to `auth.uid()` and enforce read isolation for reporters, reported users and moderators.
+
+The client allowlist of profile/post/message/story/group/page is useful input validation but must be repeated at the server boundary together with target existence/visibility checks and rate limiting. Moderator assignment and moderation actions must not be writable by ordinary clients. See `docs/PR9_REPORTING_AND_MODERATION_SECURITY_CONTRACT.md`. No live report table or policy was queried or changed.
