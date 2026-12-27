@@ -1493,6 +1493,184 @@ class _MessagesPageState extends State<MessagesPage> {
     }
   }
 
+  Future<void> _openGroups() async {
+    final generation = _sessionGeneration;
+    if (!_isCurrentAccount(generation)) return;
+    try {
+      final groups = await SupabaseMessagingService.instance.listVisibleGroups(
+        expectedUserId: _ownerId!,
+      );
+      if (!_isCurrentAccount(generation)) return;
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: const Color(0xFF182235),
+          title: const Text('گروه‌های گپینو'),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 360,
+            child: groups.isEmpty
+                ? const Center(child: Text('هنوز گروه قابل‌نمایشی وجود ندارد.'))
+                : ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: groups.length,
+                    itemBuilder: (context, index) {
+                      final group = groups[index];
+                      final groupId = group['id']?.toString() ?? '';
+                      final groupName = group['name']?.toString() ?? 'گروه';
+                      final visibility =
+                          group['visibility']?.toString() ?? 'private';
+                      return ListTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0x33D4AF37),
+                          child: Icon(Icons.groups, color: gold),
+                        ),
+                        title: Text(groupName),
+                        subtitle: Text(
+                          visibility == 'public' ? 'عمومی' : 'خصوصی',
+                        ),
+                        trailing: const Icon(Icons.chevron_left, color: gold),
+                        onTap: () async {
+                          try {
+                            final conversationId =
+                                await SupabaseMessagingService.instance
+                                    .createOrGetGroupConversation(
+                              groupId,
+                              expectedCreatorId: _ownerId!,
+                            );
+                            if (!_isCurrentAccount(generation)) return;
+                            if (!mounted) return;
+                            Navigator.pop(dialogContext);
+                            setState(() {
+                              activeConversationId = conversationId;
+                              conversationsFuture = SupabaseMessagingService
+                                  .instance.listMyConversations();
+                            });
+                          } catch (error) {
+                            if (!dialogContext.mounted ||
+                                !_isCurrentAccount(generation)) return;
+                            ScaffoldMessenger.of(dialogContext).showSnackBar(
+                              SnackBar(
+                                content: Text(error.toString().replaceFirst(
+                                  'Exception: ',
+                                  '',
+                                )),
+                              ),
+                            );
+                          }
+                        },
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('بستن'),
+            ),
+            FilledButton.icon(
+              onPressed: () async {
+                final nameController = TextEditingController();
+                final descriptionController = TextEditingController();
+                try {
+                  final details = await showDialog<Map<String, String>>(
+                    context: dialogContext,
+                    builder: (formContext) => AlertDialog(
+                      backgroundColor: const Color(0xFF182235),
+                      title: const Text('ایجاد گروه'),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextField(
+                            controller: nameController,
+                            maxLength: 80,
+                            decoration: const InputDecoration(
+                              labelText: 'نام گروه',
+                            ),
+                          ),
+                          TextField(
+                            controller: descriptionController,
+                            maxLength: 1000,
+                            maxLines: 3,
+                            decoration: const InputDecoration(
+                              labelText: 'توضیحات (اختیاری)',
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(formContext),
+                          child: const Text('انصراف'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(
+                            formContext,
+                            {
+                              'name': nameController.text,
+                              'description': descriptionController.text,
+                            },
+                          ),
+                          child: const Text('ایجاد گروه خصوصی'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (details == null || !_isCurrentAccount(generation)) return;
+                  final group = await SupabaseMessagingService.instance.createGroup(
+                    name: details['name'] ?? '',
+                    description: details['description'],
+                    visibility: 'private',
+                    expectedOwnerId: _ownerId!,
+                  );
+                  final conversationId =
+                      await SupabaseMessagingService.instance
+                          .createOrGetGroupConversation(
+                    group['id'].toString(),
+                    expectedCreatorId: _ownerId!,
+                  );
+                  if (!_isCurrentAccount(generation) || !mounted) return;
+                  Navigator.pop(dialogContext);
+                  setState(() {
+                    activeConversationId = conversationId;
+                    conversationsFuture = SupabaseMessagingService.instance
+                        .listMyConversations();
+                  });
+                } catch (error) {
+                  if (dialogContext.mounted &&
+                      _isCurrentAccount(generation)) {
+                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                      SnackBar(
+                        content: Text(error.toString().replaceFirst(
+                          'Exception: ',
+                          '',
+                        )),
+                      ),
+                    );
+                  }
+                } finally {
+                  nameController.dispose();
+                  descriptionController.dispose();
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('گروه جدید'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (_isCurrentAccount(generation) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', '')),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _startConversation() async {
     final usernameController = TextEditingController();
     try {
@@ -1736,15 +1914,23 @@ class _MessagesPageState extends State<MessagesPage> {
     return Column(children: [
     const PageTitle('پیام‌ها', 'گفتگوهای متصل به حساب کاربری'),
     if (activeConversationId == null)
-      Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: TextButton.icon(
-            onPressed: _startConversation,
-            icon: const Icon(Icons.add_comment, color: gold),
-            label: const Text('گفتگوی جدید'),
-          ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              onPressed: _startConversation,
+              icon: const Icon(Icons.add_comment, color: gold),
+              label: const Text('گفتگوی جدید'),
+            ),
+            TextButton.icon(
+              onPressed: _openGroups,
+              icon: const Icon(Icons.groups, color: gold),
+              label: const Text('گروه‌ها'),
+            ),
+          ],
         ),
       ),
     Expanded(
