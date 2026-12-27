@@ -4570,7 +4570,11 @@ class _SettingsPageState extends State<SettingsPage> {
       activeThumbColor: gold,
       title: const Text('اعلان‌ها'),
       subtitle: const Text('ترجیح محلی ذخیره می‌شود؛ اعلان فوری دستگاه هنوز به سرویس ارسال اعلان متصل نیست.'),
-      onChanged: (v) { setState(() => notifications = v); _save('gapino_notifications', v); },
+      onChanged: (v) async {
+        setState(() => notifications = v);
+        await _save('gapino_notifications', v);
+        await PushNotificationsService.instance.setEnabled(v);
+      },
     )),
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero,
