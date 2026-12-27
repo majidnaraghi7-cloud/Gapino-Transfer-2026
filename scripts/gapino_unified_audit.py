@@ -252,6 +252,37 @@ def main() -> int:
          f"Group/channel transactional RPC markers: {group_rpc_markers}"],
         "Reconcile deployed schema and legacy routes before implementing; then add authenticated transactional membership and publishing RPCs, strict RLS/Storage/Realtime boundaries, and account-scoped client services. Static markers cannot prove deployed enforcement.")
 
+    feed_service_exists = (root / "lib/services/supabase_feed_service.dart").is_file()
+    story_service_exists = (root / "lib/services/supabase_story_service.dart").is_file()
+    social_source = main_dart + account + messaging
+    post_client_calls = has(social_source, "from('posts')", 'from("posts")')
+    story_client_calls = has(social_source, "from('stories')", 'from("stories")')
+    comment_client_calls = has(social_source, "from('comments')", 'from("comments")')
+    reaction_client_calls = has(social_source, "from('reactions')", 'from("reactions")')
+    feed_sql = "\\n".join(read(root, p.relative_to(root).as_posix())
+                           for p in sql_files if "supabase" in p.parts)
+    post_media_audience = ("public.channel_posts cp" in feed_sql and
+                           "public.posts p" in feed_sql and
+                           "private.can_view_post_media" in feed_sql)
+    story_media_audience = ("public.stories s" in feed_sql and
+                            "private.can_view_story_media" in feed_sql)
+    comments_reactions_sql = bool(re.search(r"public\\.(comments|post_comments|reactions|post_likes)", feed_sql, re.I))
+    feed_security_evidenced = (feed_service_exists and story_service_exists and
+                               post_client_calls and story_client_calls and
+                               comment_client_calls and reaction_client_calls and
+                               post_media_audience and story_media_audience and
+                               comments_reactions_sql)
+    add("feed-media-comments-reactions-security", "social-content-security",
+        "REVIEW" if feed_security_evidenced else "BLOCKED", "P0",
+        "Feed content, story audiences, comments, reactions and private media must share server-enforced parent visibility and account boundaries.",
+        [f"Dedicated feed service present: {feed_service_exists}",
+         f"Dedicated story service present: {story_service_exists}",
+         f"Post/story/comment/reaction client call markers: {post_client_calls}/{story_client_calls}/{comment_client_calls}/{reaction_client_calls}",
+         f"Post media visibility covers posts and channel posts: {post_media_audience}",
+         f"Story media visibility helper marker: {story_media_audience}",
+         f"Comment/reaction SQL schema/policy markers: {comments_reactions_sql}"],
+        "Reconcile complete deployed migrations and legacy endpoints. Implement parent-scoped RLS, idempotent reactions, comment inheritance, expiry-aware story access, and Storage/Realtime checks. A branch proposal is not evidence that live policies are active.")
+
     android = (root / "android/app/build.gradle").is_file() or (root / "android/app/build.gradle.kts").is_file()
     add("android-reproducible-build-inputs", "release-reliability", "PASS" if android and lockfile else "BLOCKED", "P1",
         "Android platform configuration and lockfile are required for a reproducible release build.",
