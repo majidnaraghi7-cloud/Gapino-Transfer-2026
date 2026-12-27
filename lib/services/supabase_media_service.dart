@@ -23,13 +23,45 @@ class SupabaseMediaService {
     }
   }
 
-  String _extensionFor(String mimeType) {
-    switch (mimeType.toLowerCase()) {
-      case 'image/jpeg': return 'jpg';
-      case 'image/png': return 'png';
-      case 'image/webp': return 'webp';
-      default: throw const FormatException('قالب تصویر پشتیبانی نمی‌شود.');
+  String _validatedImageExtension(Uint8List bytes, String mimeType) {
+    final normalizedMime = mimeType.trim().toLowerCase();
+    final matches = switch (normalizedMime) {
+      'image/jpeg' =>
+        bytes.length >= 3 &&
+            bytes[0] == 0xFF &&
+            bytes[1] == 0xD8 &&
+            bytes[2] == 0xFF,
+      'image/png' =>
+        bytes.length >= 8 &&
+            bytes[0] == 0x89 &&
+            bytes[1] == 0x50 &&
+            bytes[2] == 0x4E &&
+            bytes[3] == 0x47 &&
+            bytes[4] == 0x0D &&
+            bytes[5] == 0x0A &&
+            bytes[6] == 0x1A &&
+            bytes[7] == 0x0A,
+      'image/webp' =>
+        bytes.length >= 12 &&
+            bytes[0] == 0x52 &&
+            bytes[1] == 0x49 &&
+            bytes[2] == 0x46 &&
+            bytes[3] == 0x46 &&
+            bytes[8] == 0x57 &&
+            bytes[9] == 0x45 &&
+            bytes[10] == 0x42 &&
+            bytes[11] == 0x50,
+      _ => false,
+    };
+    if (!matches) {
+      throw const FormatException('محتوای فایل با قالب تصویر اعلام‌شده مطابقت ندارد.');
     }
+    return switch (normalizedMime) {
+      'image/jpeg' => 'jpg',
+      'image/png' => 'png',
+      'image/webp' => 'webp',
+      _ => throw const FormatException('قالب تصویر پشتیبانی نمی‌شود.'),
+    };
   }
 
   Future<String> uploadAvatar({
@@ -40,12 +72,13 @@ class SupabaseMediaService {
     if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
       throw const FormatException('حجم تصویر نمایه باید حداکثر ۵ مگابایت باشد.');
     }
-    final ext = _extensionFor(mimeType);
+    final normalizedMime = mimeType.trim().toLowerCase();
+    final ext = _validatedImageExtension(bytes, normalizedMime);
     final path = '$ownerId/avatar_${DateTime.now().microsecondsSinceEpoch}.$ext';
     await _client.storage.from('avatars').uploadBinary(
       path,
       bytes,
-      fileOptions: FileOptions(contentType: mimeType, upsert: false),
+      fileOptions: FileOptions(contentType: normalizedMime, upsert: false),
     );
     _requireSameAccount(ownerId);
     return path;
@@ -57,18 +90,22 @@ class SupabaseMediaService {
     required String mimeType,
   }) async {
     final ownerId = _userId;
-    if (conversationId.trim().isEmpty) {
+    final normalizedConversationId = conversationId.trim();
+    if (!RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+    ).hasMatch(normalizedConversationId)) {
       throw const FormatException('شناسه گفتگو معتبر نیست.');
     }
     if (bytes.isEmpty || bytes.length > 20 * 1024 * 1024) {
       throw const FormatException('حجم پیوست باید حداکثر ۲۰ مگابایت باشد.');
     }
-    final ext = _extensionFor(mimeType);
-    final path = '$conversationId/$ownerId/${DateTime.now().microsecondsSinceEpoch}.$ext';
+    final normalizedMime = mimeType.trim().toLowerCase();
+    final ext = _validatedImageExtension(bytes, normalizedMime);
+    final path = '$normalizedConversationId/$ownerId/${DateTime.now().microsecondsSinceEpoch}.$ext';
     await _client.storage.from('chat-attachments').uploadBinary(
       path,
       bytes,
-      fileOptions: FileOptions(contentType: mimeType, upsert: false),
+      fileOptions: FileOptions(contentType: normalizedMime, upsert: false),
     );
     _requireSameAccount(ownerId);
     return path;
@@ -79,11 +116,14 @@ class SupabaseMediaService {
     int expiresInSeconds = 300,
   }) async {
     final ownerId = _userId;
-    if (path.trim().isEmpty) {
+    final normalizedPath = path.trim();
+    if (normalizedPath.isEmpty ||
+        normalizedPath.startsWith('/') ||
+        normalizedPath.split('/').any((segment) => segment.isEmpty || segment == '.' || segment == '..')) {
       throw const FormatException('مسیر پیوست معتبر نیست.');
     }
     final url = await _client.storage.from('chat-attachments').createSignedUrl(
-      path,
+      normalizedPath,
       expiresInSeconds.clamp(60, 3600).toInt(),
     );
     _requireSameAccount(ownerId);
