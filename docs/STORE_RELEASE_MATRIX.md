@@ -45,6 +45,18 @@ Status: preparation plan only. No signing key has been generated, no store uploa
 - `supabase/proposals/202612270001_media_cleanup_claims_and_reference_guards.sql` is explicitly proposal-only and must not be run as a migration without a complete dependency/policy reconciliation and separate approval.
 - Before a store release, reconcile the live Supabase schema, migration history, RLS policies, RPCs, Storage buckets/policies, and the Flutter queries. Keep this as a release gate; do not make live changes implicitly.
 
+## SQL migration and media-cleanup reconciliation
+
+- The checked branch has no `supabase/migrations/` directory. The two SQL files under `backend/database/migrations/` are branch-tracked, but this location is not the standard Supabase CLI migration directory; their presence does not establish an ordered, complete Supabase migration history or that either file ran live.
+- `backend/database/schema.sql` is a legacy bootstrap schema and is structurally incompatible with the current Flutter/Supabase model. It must not be used to initialize or overwrite the production project.
+- `202612270001_enable_rls_gold_plan_price_history.sql` enables RLS on the private Gold price history table. Its comments describe a prior live audit, but the file itself explicitly says it has not been applied. Verify the table, grants, routine owner, and function body against the current live schema before considering it.
+- `202612270002_protect_owner_identity.sql` adds an immutability trigger for `private.app_owner`. It is also branch-only. Before applying, reconcile the canonical owner row, trigger dependencies, and any legitimate owner-maintenance workflow.
+- The media cleanup Edge Function is configured with `verify_jwt=false` and uses a separate high-entropy `MEDIA_CLEANUP_SECRET`; the operator SQL template stores the matching secret in Vault and schedules a dry-run. This design must remain server-only. Never put the secret in the Android app or public repository.
+- The media cleanup Edge Function's accepted chat-object paths and the cleanup-claim proposal currently expect timestamp-named files. That matches the checked-in uploader's current timestamp path, but would need coordinated changes if message upload paths are changed to caller-retained operation IDs.
+- The cleanup proposal alters a set of named RLS policies and references multiple tables, helper functions, and Storage metadata columns. The repository alone does not establish that every dependency and policy definition still matches the live project. Treat it as a review proposal, not a runnable migration.
+- Keep all four media deletion flags disabled. The scheduled job must remain dry-run until the complete schema, all reference-write policies, Storage bucket privacy/versioning settings, cleanup claims, and dry-run output are independently verified.
+- No SQL was executed and no live Supabase object, extension, secret, schedule, bucket, or policy was changed during this review.
+
 ## Store outputs
 
 | Store | Primary artifact | Additional artifact | Release rule |
