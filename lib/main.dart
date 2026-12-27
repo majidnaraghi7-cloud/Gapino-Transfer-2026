@@ -2743,8 +2743,8 @@ class _GoldTransactionsPageState extends State<GoldTransactionsPage> {
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('تراکنش‌های گلد', 'سوابق ثبت‌شده در کیف پول سرور'),
     Expanded(
-      child: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: stream,
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -3234,8 +3234,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('اعلان‌ها', 'رویدادها و پیام‌های حساب کاربری'),
     Expanded(
-      child: FutureBuilder<List<Map<String, dynamic>>>(
-        future: future,
+      child: StreamBuilder<List<Map<String, dynamic>>>(
+        stream: stream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
