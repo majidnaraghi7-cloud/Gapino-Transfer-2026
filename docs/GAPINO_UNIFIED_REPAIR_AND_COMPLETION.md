@@ -861,3 +861,7 @@ See `docs/PR10_REWARD_CLAIMS_AND_GOLD_TRANSFERS_SECURITY.md`. The wallet service
 
 ## Anti-abuse and account integrity gate — 2026-12-27
 Added `docs/PR10_ANTI_ABUSE_ACCOUNT_INTEGRITY_AND_APPEALS.md`. Source review confirmed phone OTP request/verification methods and direct client `reports` insertion with a client-supplied reporter UUID. Client-side input checks do not prove server authorization or rate limiting. Added the `anti-abuse-account-integrity-and-appeals` static audit gate; regex escaping was corrected and fetched back. No scanner/tests/build/live changes were run. Production Auth provider limits, RLS, report RPC, legacy endpoints and deployed risk controls remain unverified pending authoritative configuration and migration review.
+
+
+## Payment provider and client checkout gate — 2026-12-27
+Added `docs/PR10_PAYMENT_PROVIDER_DECISION_AND_INTEGRATION_GATES.md`. Recheck confirms the package catalog reader and subscription status display exist, but the reviewed branch has no coin-package UI integration, checkout/order creation, receipt/token handoff, server order-status recovery, restore flow, or identifiable payment SDK. Existing receipt/refund/reconciliation gates remain blocked by absent branch evidence for trusted provider verification and authoritative schema. Added `payment-client-checkout-and-restore` static gate. No provider selected; no payment, subscription, wallet, live DB, tests, scanner, build, deployment or merge performed.
