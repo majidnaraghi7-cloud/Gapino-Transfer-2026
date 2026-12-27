@@ -83,5 +83,8 @@ Never mark an advertisement paid from the client redirect. The server callback a
 - Campaign pause stores the remaining seconds; resume restores only the unused paid time. Stop ends delivery immediately without automatically issuing a refund.
 - Feed impressions and destination clicks are recorded through authenticated RPCs, with at most one impression and one click per signed-in account per campaign per UTC day. Reports expose total impressions, clicks and CTR to the campaign owner.
 - Renewal remains a new campaign checkout on the same approved advertisement; a one-tap renewal workflow and refunds are not implemented.
-- Database migration: `20261227190000_advertising_hour_packages_campaign_controls_analytics.sql`. This file mirrors the live migration applied during the work.
+- Database migrations: `20261227190020_advertising_hour_packages_campaign_controls_analytics.sql` and `20261227190625_advertisement_metrics_foreign_key_indexes.sql`. These files mirror the live migrations applied during the work.
 - The package amounts are configured in IRR; user-facing labels convert them to toman by dividing by ten.
+
+- The post-migration performance advisor identified two missing foreign-key indexes for the new metrics tables; both were added in migration `20261227190625`.
+- Security advisor still reports intentional `SECURITY DEFINER` RPC entry points for campaign metrics, tracking and owner campaign controls. Each validates `auth.uid()`, campaign ownership or active campaign state, and uses an empty search path. The Auth leaked-password-protection warning remains unresolved.
