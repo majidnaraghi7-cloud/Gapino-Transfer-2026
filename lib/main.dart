@@ -1960,6 +1960,9 @@ class GoldStorePage extends StatefulWidget {
 class _GoldStorePageState extends State<GoldStorePage> {
   late Future<List<Map<String, dynamic>>> itemsFuture;
   bool purchasing = false;
+  // Retain the same server idempotency key after an ambiguous failure while
+  // this store page remains alive. Durable persistence is a separate gate.
+  final Map<String, String> _pendingPurchaseRequestIds = {};
 
   @override
   void initState() {
@@ -2002,9 +2005,18 @@ class _GoldStorePageState extends State<GoldStorePage> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final ownerId = SupabaseAuthService.instance.currentUser?.id;
+    if (ownerId == null) return;
+    final operationKey = '$ownerId:$id';
+    final requestId = _pendingPurchaseRequestIds.putIfAbsent(
+      operationKey, SupabaseWalletService.instance.createRequestId,
+    );
     setState(() => purchasing = true);
     try {
-      await SupabaseWalletService.instance.purchaseStoreItem(id);
+      await SupabaseWalletService.instance.purchaseStoreItem(id, requestId: requestId);
+      if (_pendingPurchaseRequestIds[operationKey] == requestId) {
+        _pendingPurchaseRequestIds.remove(operationKey);
+      }
       await _reload();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
