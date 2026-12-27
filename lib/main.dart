@@ -1919,11 +1919,11 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: discoverableByUsername,
-                onChanged: saving ? null : (value) {
+                onChanged: saving || visibility == 'private' ? null : (value) {
                   setState(() => discoverableByUsername = value ?? false);
                 },
                 title: const Text('قابل جستجو با نام کاربری'),
-                subtitle: const Text('برای شروع گفتگوی جدید، دیگران بتوانند نام کاربری عمومی شما را پیدا کنند.'),
+                subtitle: const Text('فقط در حالت پروفایل عمومی فعال است؛ دیگران می‌توانند با نام کاربری شما گفتگوی جدید شروع کنند.'),
               ),
               const SizedBox(height: 12),
               SizedBox(
