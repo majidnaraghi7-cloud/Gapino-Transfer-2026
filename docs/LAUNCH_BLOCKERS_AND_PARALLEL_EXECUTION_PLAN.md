@@ -166,3 +166,9 @@ Added `docs/LOCAL_GAME_ECONOMY_ACCOUNT_ISOLATION_AND_SERVER_MIGRATION.md` with a
 - The local messaging panel stores a `gapino_local_messages` string list in SharedPreferences. It is explicitly local-only, not the Supabase direct/group messaging system, and is not account-scoped. It should be replaced by a clear route to online conversations or retained only as clearly labeled device-private notes with account isolation; never auto-import it into conversations.
 - Theme, sound, motion, and notification toggles can reasonably remain device-level preferences; avoid unnecessarily coupling accessibility preferences to account identity.
 - Added `docs/LOCAL_PROFILE_MESSAGES_AND_PREFERENCE_ISOLATION_AUDIT.md` with data ownership classification and remediation sequence. No Dart source or user data was changed.
+
+
+## Authenticated subtree account-switch containment — 2026-12-27
+
+- Added a source-side containment fix in `lib/features/auth_gate.dart`: the AuthGate tracks the active Supabase user UUID, immediately unmounts the previous signed-in widget subtree on user-ID change, and keys the replacement subtree by UUID. This disposes open private/group conversation pages and their realtime channels before the next account's UI is shown.
+- The existing refresh-generation guard remains. Static re-fetch confirms the code is present; no runtime tests were run. Test account A→B while a conversation is open, logout, login as B, token refresh with same user, and rapid account transitions after the explicit verification hold is lifted.
