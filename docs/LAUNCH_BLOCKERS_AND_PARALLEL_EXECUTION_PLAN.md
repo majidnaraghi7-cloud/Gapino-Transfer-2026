@@ -231,3 +231,9 @@ The audit explicitly marks unresolved risks as open and does not claim implement
 ### Stage 3 implementation progress — chat image ownership and uncertain commit
 
 `lib/api_service.dart` now passes the sender's captured UUID into `uploadChatImage`, rejects a session mismatch before upload, checks the same session again before message insertion, and no longer deletes the uploaded object on an ambiguous insert exception. This avoids cross-account upload-path binding and avoids deleting media that may already be referenced by a committed message. It can leave an orphaned object, so server-side reconciliation remains required. Offline image retry and idempotent image-message reconciliation are still open. No runtime or test claim is made.
+
+### Stage 1 implementation progress — local preference account-switch race
+
+`lib/main.dart` now captures the owner UUID in `initState` for the ad center, local messages, and local profile pages. All corresponding preference keys (including rollback keys) are constructed from the captured UUID rather than re-reading the current session after an await. Stale UI completions are ignored unless the widget is mounted and the active UUID still matches. Messages-page room/conversation loads also guard stale UI completion.
+
+Legacy unsuffixed keys remain untouched; device-level settings remain device-level. This does not solve static device-wide `GameScore` state, which is the next separate workstream. No tests, analysis, runtime, CI or build were run; account-switch regression coverage remains mandatory.
