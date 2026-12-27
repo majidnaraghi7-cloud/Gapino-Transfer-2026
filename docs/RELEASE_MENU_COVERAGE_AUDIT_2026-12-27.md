@@ -51,6 +51,9 @@ These observations are from policy definitions, not an end-to-end authorization 
 9. **Theme coverage:** the accent preference exists, but all hard-coded page colors are not yet unified under the selected theme.
 10. **Legal documents:** the current legal page is explanatory draft copy; final published privacy/terms documents and jurisdiction-specific review remain required.
 
+## Preview build permission
+A separate private preview/test build is permitted before production release, but only on explicit request. This is not permission for public store distribution or production deployment. See `docs/PREVIEW_BUILD_PERMISSION.md`.
+
 ## Verification boundary
 All new/updated files were read back from the target GitHub branch after writing. Source-level checks confirmed the new feed is linked from Discovery, report/follow/delete actions are present, route boundaries are present, and no duplicate class declarations were found in `lib/main.dart`.
 
