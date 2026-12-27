@@ -192,9 +192,7 @@ class SupabaseMessagingService {
   }
 
   /// Joins a public group as a regular active member.
-  ///
-  /// Private-group invitations and manager/owner role changes are deliberately
-  /// excluded; no supported invitation RPC was established in the live audit.
+  /// Private invitations are accepted through the restricted status-only RLS policy.
   Future<void> joinPublicGroup(
     String groupId, {
     required String expectedUserId,
