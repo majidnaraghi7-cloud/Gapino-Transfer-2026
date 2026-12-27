@@ -33,6 +33,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
   bool _busy = false;
   late Future<List<Map<String, dynamic>>> _adsFuture;
   late Future<List<Map<String, dynamic>>> _packagesFuture;
+  late Future<List<Map<String, dynamic>>> _campaignsFuture;
   late Future<bool> _ownerFuture;
   final Map<String, String> _pendingKeys = {};
   final Map<String, String> _pendingOrders = {};
@@ -59,12 +60,13 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
   void _load() {
     _adsFuture = _service.myAdvertisements();
     _packagesFuture = _service.packages();
+    _campaignsFuture = _service.myCampaigns();
     _ownerFuture = _service.isOwner();
   }
 
   Future<void> _refresh() async {
     setState(_load);
-    await Future.wait([_adsFuture, _packagesFuture, _ownerFuture]);
+    await Future.wait([_adsFuture, _packagesFuture, _campaignsFuture, _ownerFuture]);
   }
 
   Future<void> _restorePending() async {
@@ -318,6 +320,30 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
                 }).toList());
               },
             );
+          },
+        )),
+        _section('وضعیت کمپین‌های تبلیغاتی', FutureBuilder<List<Map<String, dynamic>>>(
+          future: _campaignsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+            if (snapshot.hasError) return const Text('دریافت وضعیت کمپین‌ها با خطا روبه‌رو شد.');
+            final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+            if (rows.isEmpty) return const Text('هنوز کمپین تبلیغاتی ایجاد نشده است.');
+            return Column(children: rows.map((row) {
+              final ad = row['business_advertisements'];
+              final title = ad is Map ? (ad['title']?.toString() ?? 'آگهی') : 'آگهی';
+              final start = DateTime.tryParse(row['starts_at']?.toString() ?? '');
+              final end = DateTime.tryParse(row['ends_at']?.toString() ?? '');
+              final period = start == null || end == null
+                  ? 'زمان‌بندی پس از تأیید پرداخت ثبت می‌شود.'
+                  : 'از ' + start.toLocal().toString().substring(0,16) + ' تا ' + end.toLocal().toString().substring(0,16);
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(title, style: const TextStyle(color: _adGold)),
+                subtitle: Text(_statusLabel(row['status']?.toString() ?? 'draft') + '\\n' + period),
+                isThreeLine: true,
+              );
+            }).toList());
           },
         )),
         FutureBuilder<bool>(
