@@ -242,4 +242,30 @@ revoke all on function private.review_business_advertisement(uuid,text,text) fro
 grant execute on function private.review_business_advertisement(uuid,text,text) to authenticated;
 grant all on private.advertisement_moderation_audit to service_role;
 
+create or replace function private.touch_advertisement_updated_at()
+returns trigger
+language plpgsql
+set search_path to ''
+as $function$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$function$;
+
+drop trigger if exists business_advertisements_touch_updated_at on public.business_advertisements;
+create trigger business_advertisements_touch_updated_at
+before update on public.business_advertisements
+for each row execute function private.touch_advertisement_updated_at();
+
+drop trigger if exists advertisement_packages_touch_updated_at on public.advertisement_packages;
+create trigger advertisement_packages_touch_updated_at
+before update on public.advertisement_packages
+for each row execute function private.touch_advertisement_updated_at();
+
+drop trigger if exists advertisement_campaigns_touch_updated_at on public.advertisement_campaigns;
+create trigger advertisement_campaigns_touch_updated_at
+before update on public.advertisement_campaigns
+for each row execute function private.touch_advertisement_updated_at();
+
 commit;
