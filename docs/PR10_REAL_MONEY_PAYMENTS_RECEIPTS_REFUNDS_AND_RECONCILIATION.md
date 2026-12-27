@@ -116,3 +116,7 @@ Reconcile the complete deployed schema and exact wallet RPC bodies; payment prov
 ## 12. Explicit non-claims
 
 No provider, checkout flow, webhook, receipt verification, payment order, refund, subscription grant, reconciliation job, wallet RPC, SQL migration or live transaction was inspected or changed in this pass. No tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+## Provider selection and client integration recheck — 2026-12-27
+The current branch still shows a coin-package catalog reader and read-only subscription status reader, but no `activeCoinPackages()` UI call, checkout/order creation, provider SDK handoff, receipt submission, payment status recovery or restore-purchases flow in reviewed Dart source. `pubspec.yaml` contains no identifiable payment SDK. No payment/receipt/billing/webhook server source path was found in the inspected branch snapshot. See `docs/PR10_PAYMENT_PROVIDER_DECISION_AND_INTEGRATION_GATES.md` for the provider decision record and staged integration requirements. No provider is selected; no payment integration or live financial state was changed.
