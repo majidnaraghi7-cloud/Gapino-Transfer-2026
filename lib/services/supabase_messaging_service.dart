@@ -56,8 +56,14 @@ class SupabaseMessagingService {
     return Map<String, dynamic>.from(row);
   }
 
-  Future<String> createDirectConversation(String recipientId) async {
+  Future<String> createDirectConversation(
+    String recipientId, {
+    required String expectedCreatorId,
+  }) async {
     final creatorId = _currentUserId;
+    if (creatorId != expectedCreatorId) {
+      throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
+    }
     final targetId = recipientId.trim();
     if (targetId.isEmpty || targetId == creatorId) {
       throw const FormatException('شناسه مخاطب معتبر نیست.');
@@ -70,6 +76,9 @@ class SupabaseMessagingService {
         .eq('visibility', 'public')
         .eq('discoverable_by_username', true)
         .maybeSingle();
+    if (_client.auth.currentUser?.id != creatorId) {
+      throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
+    }
     if (profile == null) {
       throw const FormatException('حساب مخاطب پیدا نشد یا قابل دسترسی نیست.');
     }
@@ -82,6 +91,9 @@ class SupabaseMessagingService {
           'and(blocker_id.eq.$targetId,blocked_id.eq.$creatorId)',
         )
         .limit(1);
+    if (_client.auth.currentUser?.id != creatorId) {
+      throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
+    }
     if (blocked.isNotEmpty) {
       throw const FormatException('به دلیل تنظیمات مسدودسازی، گفتگو ممکن نیست.');
     }
@@ -95,6 +107,9 @@ class SupabaseMessagingService {
         })
         .select('id')
         .single();
+    if (_client.auth.currentUser?.id != creatorId) {
+      throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
+    }
     final id = conversation['id'].toString();
 
     try {
@@ -102,6 +117,9 @@ class SupabaseMessagingService {
         {'conversation_id': id, 'user_id': creatorId, 'role': 'member'},
         {'conversation_id': id, 'user_id': targetId, 'role': 'member'},
       ]);
+      if (_client.auth.currentUser?.id != creatorId) {
+        throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
+      }
       return id;
     } catch (_) {
       // Clean up a conversation that could not be initialized completely.
@@ -154,6 +172,7 @@ class SupabaseMessagingService {
   Future<Map<String, dynamic>> sendTextMessage({
     required String conversationId,
     required String text,
+    required String expectedSenderId,
   }) async {
     final body = text.trim();
     if (body.isEmpty || body.length > 5000) {
@@ -161,6 +180,9 @@ class SupabaseMessagingService {
     }
 
     final senderId = _currentUserId;
+    if (senderId != expectedSenderId) {
+      throw StateError('حساب کاربری هنگام ارسال پیام تغییر کرده است.');
+    }
     final clientMessageId =
         '${DateTime.now().microsecondsSinceEpoch}_'
         '${Random.secure().nextInt(1 << 32)}';
@@ -179,6 +201,9 @@ class SupabaseMessagingService {
           'created_at, client_message_id',
         )
         .single();
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری پس از ارسال پیام تغییر کرده است.');
+    }
     return Map<String, dynamic>.from(row);
   }
 }
