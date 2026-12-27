@@ -12,10 +12,10 @@ Status: preparation plan only. No signing key has been generated, no store uploa
 ## Current GitHub workflow status
 
 - `.github/workflows/build-apk.yml` is a manual-only internal artifact workflow.
-- It is explicitly labeled **unsigned internal APK**, not a store-release workflow.
+- It is explicitly labeled **debug-signed internal APK**, not a store-release workflow.
 - It validates the expected application ID and requires the Supabase repository secrets.
 - It does not run Flutter Analyze or tests.
-- It does not configure release signing, create an AAB, create Bazaar's companion file, upload to a store, or publish anything.
+- It relies on the generated Android template's default debug signing identity; it is not signed with a persistent owner-controlled release key. It does not create an AAB, create Bazaar's companion file, upload to a store, or publish anything.
 - It has not been dispatched. Its output and behavior remain unverified.
 
 ## Store outputs
