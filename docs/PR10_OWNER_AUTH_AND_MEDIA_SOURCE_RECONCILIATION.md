@@ -83,3 +83,31 @@ Acceptance must cover account A sign-out/account B sign-in, in-flight operations
 ## 6. Explicit non-claims
 
 This review does not establish a live vulnerability or certify production security. It does not inspect live Auth users, provider settings, database policies, Storage buckets, Edge Function deployments, secrets, cron jobs or logs. No live data or configuration was changed. No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge or release was performed.
+
+## 7. Live Supabase read-only reconciliation — 2026-12-27
+
+Project status was ACTIVE_HEALTHY. The live migration registry returned 26 recorded migrations. This is materially different from the repository snapshot, which contains only two SQL files under `backend/database/migrations/` and no canonical ordered `supabase/migrations/` chain. The live history must be exported/reconciled before any migration is authored or applied.
+
+### Canonical owner evidence
+
+Read-only catalog queries returned:
+
+- Exactly one row in `private.app_owner`; its singleton flag is true and its Auth binding is non-null.
+- Constraints include primary key on `singleton`, CHECK requiring singleton=true, UNIQUE on `auth_user_id` and `owner_uuid`, a foreign key to `auth.users(id)` with ON DELETE RESTRICT, and a fixed owner-name check.
+- RLS is enabled on `private.app_owner`; there are no policies on this table. The `anon` and `authenticated` roles have no direct SELECT/INSERT/UPDATE/DELETE table privileges. `authenticated` has schema USAGE on `private`, but no direct table privileges.
+- No non-internal trigger is currently attached to `private.app_owner`. Therefore the branch-only UPDATE immutability trigger is not present in the live database at this read-only snapshot.
+- `private.bind_gapino_owner_once_internal()` is SECURITY DEFINER, owned by postgres, uses fixed `search_path = pg_catalog, pg_temp`, derives caller from `auth.uid()`, requires a verified email matching the canonical primary owner email, refuses an already-bound different Auth user, and only binds when the canonical row is still unbound.
+- The internal binding function and `private.is_gapino_owner()` have EXECUTE for authenticated, not anon/PUBLIC. `public.bind_gapino_owner_once()` is SECURITY INVOKER, has EXECUTE for authenticated, not anon/PUBLIC.
+- The active `owner-bind` Edge Function has JWT verification enabled. Its source forwards the caller's Authorization bearer token to the public RPC and uses the publishable/anon API key; it does not use a service-role key. It returns generic failure responses. It currently sets wildcard CORS (`Access-Control-Allow-Origin: *`), which should be narrowed to the actual browser origins if browser invocation is intended; CORS is not an authorization boundary and native mobile clients are not protected by it.
+
+**Updated assessment:** the normal-client owner boundary has stronger live evidence than the repository-only review suggested: a single bound canonical row, verified-email matching, server-derived `auth.uid()`, non-public function grants, RLS on the owner table, and no direct client table privileges. This supports the view that ordinary authenticated users cannot simply edit or claim the owner record. However, the live table has no immutability trigger, the complete privileged operator/break-glass lifecycle is not verified, and the 26 live migrations are not reconciled with Git. Owner security is therefore **substantially established for the ordinary-client path, but not fully release-signed-off for lifecycle/operations**.
+
+### Live price-history RLS finding — corrected scope
+
+The Supabase table inventory flags `private.gold_plan_price_history` as RLS-disabled with a critical advisory. Follow-up read-only catalog checks show RLS is indeed disabled, but `anon` and `authenticated` have no direct SELECT/INSERT/UPDATE/DELETE privileges on the table; `private` schema USAGE is also denied to anon, and table SELECT is denied to authenticated. No policies exist. Therefore the advisory is a valid defense-in-depth/schema hygiene blocker, but direct client exposure is **not established by the privilege snapshot**. Do not claim confirmed public data exposure. Define the intended access path and enable RLS only through a reconciled migration with deliberate policies/grants.
+
+### Other live Auth advisory
+
+Supabase security issues report leaked-password protection disabled. The inspected Flutter Auth service currently uses OTP rather than password sign-in, so this is not evidence that the present OTP flow is exposed to leaked-password attacks. Enable and verify the setting if password-based sign-in is enabled or planned; continue to verify OTP provider, expiry and rate limits independently.
+
+No live data, policies, grants, triggers, migrations, Edge Functions, secrets or provider settings were changed.
