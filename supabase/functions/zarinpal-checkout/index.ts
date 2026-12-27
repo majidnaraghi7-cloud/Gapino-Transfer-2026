@@ -78,8 +78,8 @@ Deno.serve(async (req: Request) => {
 
   const orderId = orderData.order_id as string;
   const amountIrr = Number(orderData.amount_irr);
-  if (!Number.isSafeInteger(amountIrr) || amountIrr < 1000) {
-    return json({ error: "Order amount is below Zarinpal minimum or invalid" }, 409);
+  if (!Number.isSafeInteger(amountIrr) || amountIrr < 10000) {
+    return json({ error: "Order amount is below the current Zarinpal minimum (10,000 IRR) or invalid" }, 409);
   }
 
   const admin = createClient(supabaseUrl, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
   // Zarinpal's v4 API amount is Rial; the order table is also IRR.
   const apiBase = mode === "sandbox"
     ? "https://sandbox.zarinpal.com/pg/v4"
-    : "https://api.zarinpal.com/pg/v4";
+    : "https://payment.zarinpal.com/pg/v4";
 
   const providerResponse = await fetch(`${apiBase}/payment/request.json`, {
     method: "POST",
