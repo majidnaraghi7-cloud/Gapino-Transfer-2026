@@ -2450,10 +2450,15 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                           style: const TextStyle(color: gold, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
+                        Text('شناسه سفارش: ${orderId.length > 8 ? orderId.substring(0, 8) : orderId}'),
                         Text('مبلغ: $amount ریال'),
                         Text('وضعیت: ${_statusLabel(status)}'),
+                        if (order['payment_provider'] != null)
+                          Text('درگاه: ${order['payment_provider']}'),
+                        if (order['provider_reference'] != null)
+                          Text('کد پیگیری پرداخت: ${order['provider_reference']}'),
                         if (order['paid_at'] != null)
-                          Text('زمان پرداخت: ${order['paid_at']}'),
+                          Text('زمان تأیید پرداخت: ${order['paid_at']}'),
                         if (status == 'paid' && orderId.isNotEmpty)
                           Align(
                             alignment: Alignment.centerLeft,
