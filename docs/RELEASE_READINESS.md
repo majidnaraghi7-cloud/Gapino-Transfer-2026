@@ -122,6 +122,7 @@ This document records verified release gates. It is intentionally conservative: 
 
 ### 1. Founder identity and ownership
 - Existing private owner binding remains unchanged; the owner identity must continue to be validated by Supabase Auth and server-side owner checks.
+- Added a branch-only migration trigger that prevents changes to the canonical owner UUID and owner name. It is NOT applied to production.
 - No owner UUID, email, or account identifier is exposed in this report.
 - Phone OTP alone is not treated as proof of founder ownership; the existing verified-email owner-binding rule remains authoritative.
 
@@ -148,6 +149,7 @@ This document records verified release gates. It is intentionally conservative: 
 ### 6. Media, profiles, notifications, and moderation
 - Added private avatar and chat-image upload helpers using user-owned storage paths and current bucket limits.
 - Added profile provisioning, profile read/update/avatar, report submission, notification listing, and notification read operations.
+- Profile editor now lets users set public/private visibility and opt into public username discovery.
 - Added profile editor and notifications screens. Upload and moderation flows have not been exercised against test accounts.
 
 ### 7. Reliability and release readiness
@@ -157,3 +159,5 @@ This document records verified release gates. It is intentionally conservative: 
 
 
 - Store UI is now connected to the active item catalog and purchase RPC with explicit confirmation; real-money checkout remains disabled.
+
+- Founder identity immutability migration: `backend/database/migrations/202612270002_protect_owner_identity.sql` (branch-only, not applied).
