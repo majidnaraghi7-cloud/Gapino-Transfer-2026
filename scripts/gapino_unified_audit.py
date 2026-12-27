@@ -249,10 +249,10 @@ def main() -> int:
     inventory_read_api = has(dart_source_text, "listMyInventory", "myInventory", "loadMyEntitlements")
     inventory_ui_integration = has(main_dart, "InventoryPage", "MyInventoryPage", "currentInventory")
     inventory_schema = bool(re.search(
-        r"create\\s+table[^;]*(user_inventory|inventory_items|user_entitlements|store_entitlements)",
+        r"create\s+table[^;]*(user_inventory|inventory_items|user_entitlements|store_entitlements)",
         wallet_migration_text, re.I | re.S))
     purchase_result_checked = bool(re.search(
-        r"(final|var)\\s+\\w+\\s*=\\s*await\\s+SupabaseWalletService\\.instance\\.purchaseStoreItem",
+        r"(final|var)\s+\w+\s*=\s*await\s+SupabaseWalletService\.instance\.purchaseStoreItem",
         main_dart))
     add("store-ownership-and-inventory", "wallet-commerce",
         "REVIEW" if inventory_service_paths and inventory_read_api and inventory_ui_integration and inventory_schema else "BLOCKED",
