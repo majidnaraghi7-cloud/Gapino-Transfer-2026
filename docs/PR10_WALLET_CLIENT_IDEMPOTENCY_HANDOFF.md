@@ -25,3 +25,7 @@ The Gold Store page now keeps a purchase key in its in-memory state, scoped by a
 ## Next server prerequisites
 
 Reconcile the authoritative wallet migration history and deployed definitions for `purchase_store_item`, `claim_reward`, and `transfer_wallet_coins`; confirm request-ID uniqueness scope, payload conflict behavior, transaction atomicity, authorization, and ledger constraints. Only then implement and verify server-side replay semantics.
+
+
+## Source integrity correction — 2026-12-27
+A full-file review found that the earlier wallet request-ID edits had left malformed and duplicated method fragments in the service file. The service tail has now been replaced as a complete section. The file contains exactly one resolver and one definition each for purchase, reward claim, and transfer; all three RPC calls pass the resolved request ID. The purchase UI continues to pass its retained per-account/per-item key. Reward and transfer callers must still retain and pass their own key explicitly. This is a fetch-back/source-text inspection only; no Dart analyzer, tests, build, RPC call, or live database verification was run. Server idempotency remains unproven.
