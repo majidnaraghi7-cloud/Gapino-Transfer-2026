@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -8,6 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'supabase_bootstrap.dart';
 import 'durable_message_outbox.dart';
+import 'durable_media_outbox.dart';
+import 'supabase_media_service.dart';
 
 /// Supabase-backed private messaging data access.
 ///
@@ -32,6 +35,10 @@ class SupabaseMessagingService {
   /// Generates a client message key that callers can retain across retries.
   String createClientMessageId() =>
       '${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}';
+
+  String createMediaClientMessageId() =>
+      DateTime.now().microsecondsSinceEpoch.toString() +
+      Random.secure().nextInt(1 << 32).toString().padLeft(10, '0');
 
   Future<List<Map<String, dynamic>>> listMyConversations() async {
     final userId = _currentUserId;
@@ -335,15 +342,45 @@ class SupabaseMessagingService {
         });
   }
 
-  Future<Map<String, dynamic>> sendImageMessage({
+  bool _validClientMessageId(String value) => RegExp(
+    r'^(?:[0-9]{10,20}_[0-9]{1,10}|[0-9]{20,32})$',
+  ).hasMatch(value);
+
+  Future<Map<String, dynamic>?> _findCanonicalImageMessage({
+    required String conversationId,
+    required String senderId,
+    required String messageKey,
+    String? expectedMediaPath,
+  }) async {
+    final row = await _client
+        .from('messages')
+        .select(
+          'id, conversation_id, sender_id, body, media_path, message_type, '
+          'created_at, client_message_id',
+        )
+        .eq('sender_id', senderId)
+        .eq('client_message_id', messageKey)
+        .maybeSingle();
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری هنگام بازیابی تصویر تغییر کرده است.');
+    }
+    if (row == null) return null;
+    if (row['conversation_id'] != conversationId ||
+        row['message_type'] != 'image' ||
+        (expectedMediaPath != null && row['media_path'] != expectedMediaPath)) {
+      throw const FormatException(
+        'شناسه تصویر قبلاً برای محتوای دیگری استفاده شده است.',
+      );
+    }
+    return Map<String, dynamic>.from(row);
+  }
+
+  Future<Map<String, dynamic>> _sendImageMessageDirect({
     required String conversationId,
     required String mediaPath,
-    required String expectedSenderId,
+    required String senderId,
+    required String messageKey,
   }) async {
-    final senderId = _currentUserId;
-    if (senderId != expectedSenderId) {
-      throw StateError('حساب کاربری هنگام ارسال تصویر تغییر کرده است.');
-    }
     final parts = mediaPath.split('/');
     if (parts.length != 3 ||
         parts[0] != conversationId ||
@@ -351,10 +388,15 @@ class SupabaseMessagingService {
         !RegExp(r'^[0-9]+[.](jpg|png|webp)$').hasMatch(parts[2])) {
       throw const FormatException('مسیر تصویر ارسالی معتبر نیست.');
     }
-    final clientMessageId =
-        '${DateTime.now().microsecondsSinceEpoch}_'
-        '${Random.secure().nextInt(1 << 32)}';
-    late final Map<String, dynamic> inserted;
+
+    final existing = await _findCanonicalImageMessage(
+      conversationId: conversationId,
+      senderId: senderId,
+      messageKey: messageKey,
+      expectedMediaPath: mediaPath,
+    );
+    if (existing != null) return existing;
+
     try {
       final row = await _client.from('messages').insert({
         'conversation_id': conversationId,
@@ -362,33 +404,208 @@ class SupabaseMessagingService {
         'body': '',
         'message_type': 'image',
         'media_path': mediaPath,
-        'client_message_id': clientMessageId,
+        'client_message_id': messageKey,
       }).select(
         'id, conversation_id, sender_id, body, media_path, message_type, '
         'created_at, client_message_id',
       ).single();
-      inserted = Map<String, dynamic>.from(row);
-    } catch (error, stackTrace) {
-      // The insert may have committed even if its response was lost.
-      // Do not delete media on an ambiguous client exception: a committed
-      // messages.media_path may already reference this object. Leave it for
-      // reference-aware server reconciliation and cleanup.
-      Error.throwWithStackTrace(error, stackTrace);
+      if (_client.auth.currentUser?.id != senderId) {
+        throw StateError('حساب کاربری پس از ارسال تصویر تغییر کرده است.');
+      }
+      return Map<String, dynamic>.from(row);
+    } on PostgrestException {
+      final canonical = await _findCanonicalImageMessage(
+        conversationId: conversationId,
+        senderId: senderId,
+        messageKey: messageKey,
+        expectedMediaPath: mediaPath,
+      );
+      if (canonical == null) rethrow;
+      return canonical;
     }
-    // Do not delete the object if the insert succeeded but the session changed:
-    // the committed message still references this media path.
+  }
+
+  Future<Map<String, dynamic>> sendImageMessage({
+    required String conversationId,
+    required String mediaPath,
+    required String expectedSenderId,
+    String? clientMessageId,
+  }) async {
+    final senderId = _currentUserId;
+    if (senderId != expectedSenderId) {
+      throw StateError('حساب کاربری هنگام ارسال تصویر تغییر کرده است.');
+    }
+    final messageKey = clientMessageId ?? createClientMessageId();
+    if (!_validClientMessageId(messageKey)) {
+      throw const FormatException('شناسه پیام تصویری معتبر نیست.');
+    }
+    return _sendImageMessageDirect(
+      conversationId: conversationId,
+      mediaPath: mediaPath,
+      senderId: senderId,
+      messageKey: messageKey,
+    );
+  }
+
+  Map<String, dynamic> _queuedImageResult({
+    required String conversationId,
+    required String senderId,
+    required String operationId,
+  }) => {
+    'id': 'pending:$operationId',
+    'conversation_id': conversationId,
+    'sender_id': senderId,
+    'body': '',
+    'media_path': null,
+    'message_type': 'image',
+    'client_message_id': operationId,
+    'delivery_state': 'queued',
+  };
+
+  Future<Map<String, dynamic>> _deliverQueuedImage({
+    required String ownerId,
+    required String conversationId,
+    required String operationId,
+  }) async {
+    final existing = await _findCanonicalImageMessage(
+      conversationId: conversationId,
+      senderId: ownerId,
+      messageKey: operationId,
+    );
+    if (existing != null) {
+      await DurableMediaOutbox.instance.complete(
+        ownerId: ownerId,
+        operationId: operationId,
+      );
+      return existing;
+    }
+
+    final item = await DurableMediaOutbox.instance.getImage(
+      ownerId: ownerId,
+      operationId: operationId,
+    );
+    if (item == null) throw StateError('تصویر صف‌شده پیدا نشد.');
+    var mediaPath = item['media_path']?.toString();
+    if (mediaPath == null || mediaPath.isEmpty) {
+      final bytes = await DurableMediaOutbox.instance.decryptImage(
+        ownerId: ownerId,
+        operationId: operationId,
+      );
+      mediaPath = await SupabaseMediaService.instance.uploadChatImage(
+        conversationId: conversationId,
+        bytes: bytes,
+        mimeType: item['mime_type']?.toString() ?? '',
+        expectedOwnerId: ownerId,
+        clientMessageId: operationId,
+      );
+      if (_client.auth.currentUser?.id != ownerId) {
+        throw StateError('حساب کاربری هنگام بارگذاری تصویر تغییر کرده است.');
+      }
+      await DurableMediaOutbox.instance.markUploaded(
+        ownerId: ownerId,
+        operationId: operationId,
+        mediaPath: mediaPath,
+      );
+    }
+
+    return _sendImageMessageDirect(
+      conversationId: conversationId,
+      mediaPath: mediaPath,
+      senderId: ownerId,
+      messageKey: operationId,
+    );
+  }
+
+  Future<Map<String, dynamic>> sendImageMessageQueued({
+    required String conversationId,
+    required Uint8List bytes,
+    required String mimeType,
+    required String expectedSenderId,
+    String? clientMessageId,
+  }) async {
+    final senderId = _currentUserId;
+    if (senderId != expectedSenderId) {
+      throw StateError('حساب کاربری هنگام ارسال تصویر تغییر کرده است.');
+    }
+    final operationId = clientMessageId ?? createMediaClientMessageId();
+    if (!RegExp(r'^[0-9]{20,32}$').hasMatch(operationId)) {
+      throw const FormatException('شناسه عملیات تصویر معتبر نیست.');
+    }
+    await DurableMediaOutbox.instance.enqueueImage(
+      ownerId: senderId,
+      conversationId: conversationId,
+      operationId: operationId,
+      bytes: bytes,
+      mimeType: mimeType,
+    );
     if (_client.auth.currentUser?.id != senderId) {
-      throw StateError('حساب کاربری پس از ارسال تصویر تغییر کرده است.');
+      throw StateError('حساب کاربری هنگام ثبت تصویر در صف تغییر کرده است.');
     }
-    return inserted;
+
+    final flightKey = 'image:$operationId';
+    if (!_inFlightOutboxIds.add(flightKey)) {
+      return _queuedImageResult(
+        conversationId: conversationId,
+        senderId: senderId,
+        operationId: operationId,
+      );
+    }
+    try {
+      final result = await _deliverQueuedImage(
+        ownerId: senderId,
+        conversationId: conversationId,
+        operationId: operationId,
+      );
+      await DurableMediaOutbox.instance.complete(
+        ownerId: senderId,
+        operationId: operationId,
+      );
+      return result;
+    } catch (error, stackTrace) {
+      if (_isTransientTransportError(error)) {
+        final item = await DurableMediaOutbox.instance.getImage(
+          ownerId: senderId,
+          operationId: operationId,
+        );
+        final attempts = (item?['attempt_count'] as num?)?.toInt() ?? 0;
+        await DurableMediaOutbox.instance.markRetry(
+          ownerId: senderId,
+          operationId: operationId,
+          attemptCount: attempts + 1,
+          errorClass: error.runtimeType.toString(),
+        );
+        return _queuedImageResult(
+          conversationId: conversationId,
+          senderId: senderId,
+          operationId: operationId,
+        );
+      }
+      await DurableMediaOutbox.instance.markFailed(
+        ownerId: senderId,
+        operationId: operationId,
+        errorClass: error.runtimeType.toString(),
+      );
+      Error.throwWithStackTrace(error, stackTrace);
+    } finally {
+      _inFlightOutboxIds.remove(flightKey);
+    }
   }
 
   final Set<String> _inFlightOutboxIds = <String>{};
 
-  bool _isTransientTransportError(Object error) =>
-      error is SocketException ||
-      error is TimeoutException ||
-      error is http.ClientException;
+  bool _isTransientTransportError(Object error) {
+    if (error is SocketException ||
+        error is TimeoutException ||
+        error is http.ClientException) {
+      return true;
+    }
+    final message = error.toString().toLowerCase();
+    return message.contains('socketexception') ||
+        message.contains('connection reset') ||
+        message.contains('network is unreachable') ||
+        message.contains('failed host lookup') ||
+        message.contains('timed out');
+  }
 
   Future<Map<String, dynamic>> _sendTextMessageDirect({
     required String conversationId,
@@ -611,6 +828,77 @@ class SupabaseMessagingService {
         _inFlightOutboxIds.remove(operationId);
       }
     }
+  }
+
+  /// Replays encrypted image attachments after the app resumes or reconnects.
+  Future<void> flushPendingMediaMessages({
+    required String expectedOwnerId,
+    int limit = 10,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری هنگام اجرای صف رسانه تغییر کرده است.');
+    }
+    final due = await DurableMediaOutbox.instance.dueImages(
+      ownerId: ownerId,
+      limit: limit,
+    );
+    for (final item in due) {
+      if (_client.auth.currentUser?.id != ownerId) return;
+      final operationId = item['operation_id']?.toString() ?? '';
+      final conversationId = item['conversation_id']?.toString() ?? '';
+      if (operationId.isEmpty || conversationId.isEmpty) {
+        await DurableMediaOutbox.instance.markFailed(
+          ownerId: ownerId,
+          operationId: operationId,
+          errorClass: 'InvalidMediaOutboxRecord',
+        );
+        continue;
+      }
+      final flightKey = 'image:$operationId';
+      if (!_inFlightOutboxIds.add(flightKey)) continue;
+      try {
+        await _deliverQueuedImage(
+          ownerId: ownerId,
+          conversationId: conversationId,
+          operationId: operationId,
+        );
+        await DurableMediaOutbox.instance.complete(
+          ownerId: ownerId,
+          operationId: operationId,
+        );
+      } catch (error) {
+        if (_isTransientTransportError(error)) {
+          final current = await DurableMediaOutbox.instance.getImage(
+            ownerId: ownerId,
+            operationId: operationId,
+          );
+          final attempts = (current?['attempt_count'] as num?)?.toInt() ?? 0;
+          await DurableMediaOutbox.instance.markRetry(
+            ownerId: ownerId,
+            operationId: operationId,
+            attemptCount: attempts + 1,
+            errorClass: error.runtimeType.toString(),
+          );
+        } else {
+          await DurableMediaOutbox.instance.markFailed(
+            ownerId: ownerId,
+            operationId: operationId,
+            errorClass: error.runtimeType.toString(),
+          );
+        }
+      } finally {
+        _inFlightOutboxIds.remove(flightKey);
+      }
+    }
+  }
+
+  Future<int> pendingMediaMessageCount(String expectedOwnerId) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری هنگام شمارش صف رسانه تغییر کرده است.');
+    }
+    return DurableMediaOutbox.instance.pendingCount(ownerId);
   }
 
   Future<int> pendingTextMessageCount(String expectedOwnerId) async {
