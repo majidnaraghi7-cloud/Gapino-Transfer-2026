@@ -2476,7 +2476,7 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
                       textDirection: TextDirection.ltr,
                       decoration: const InputDecoration(
                         labelText: 'شماره تلفن با کد کشور',
-                        hintText: '+989123456789',
+                        hintText: '09123456789 یا +989123456789',
                         prefixIcon: Icon(Icons.phone_android),
                       ),
                     ),
