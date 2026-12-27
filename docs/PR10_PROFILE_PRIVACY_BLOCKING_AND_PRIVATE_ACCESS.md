@@ -82,3 +82,15 @@ The client checks described above are not proof of deployed database security. N
 - The messaging page lists conversations by membership and provides a username-based new-conversation flow. The inspected page has no block/unblock action, no user-facing report action, and no existing-conversation block-state control. The account service likewise has no block/unblock methods. Thus the current UI does not expose a complete user blocking workflow.
 - **Release decision:** public-profile lookup has client-side filtering and a limited field projection, and the messaging page has an account-switch guard; neither establishes production authorization. Block enforcement, atomic conversation creation, message/Realtime/Storage RLS and account-scoped cache behavior remain release gates. Do not claim blocking or private-chat security as verified until deployed policies and server transaction behavior are reconciled and tested.
 - This was a branch-source review only. No live profile, block, conversation, message or media rows/policies were inspected or changed. No SQL, RPC, tests, analyzer, app execution, CI, build, deployment or merge was performed.
+
+## Live Supabase policy and RPC reconciliation — 2026-12-27
+
+Read-only live inspection found:
+- The live `profiles_select_visible` policy applies visibility/follower conditions and excludes both directions of blocked pairs. The app username lookup also filters public + discoverable and selects a limited projection.
+- Live `get_or_create_direct_conversation(uuid)` is an authenticated-only transactional RPC. It checks peer existence and block state in both directions, takes a pair advisory transaction lock, creates/reuses the conversation and inserts the peer membership. A trigger automatically creates the caller's owner membership.
+- **The live RPC does not enforce public visibility or username discoverability.** Since authenticated users can call the RPC directly, the client-side profile preflight alone is not a server authorization boundary. The RPC needs a server-side eligibility check before release.
+- The live `messages_insert_member` RLS policy checks sender identity and membership, but not block state. The block-insert trigger only cleans follows in both directions; it does not remove conversation membership. The notification trigger suppresses notifications for blocked pairs, but that does not prevent message insertion.
+- The branch's direct-conversation method was updated to call the existing RPC rather than insert both membership rows. This resolves the duplicate primary-key conflict with the live creator-membership trigger, but the code must not ship until the RPC privacy guard is deployed.
+- A proposal-only SQL file adds server-side profile eligibility and serialized block/message checks. It is not applied and must be reconciled with the 26-migration authoritative source before any deployment.
+
+This is source and catalog evidence, not a runtime test. No live schema or policy was changed.
