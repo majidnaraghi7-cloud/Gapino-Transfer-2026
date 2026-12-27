@@ -814,6 +814,7 @@ class SupabaseMessagingService {
           operationId: operationId,
         );
       } catch (error) {
+        if (_client.auth.currentUser?.id != ownerId) continue;
         if (_isTransientTransportError(error)) {
           final attempts = await DurableMessageOutbox.instance.attemptCount(
             ownerId: ownerId,
@@ -876,6 +877,7 @@ class SupabaseMessagingService {
           operationId: operationId,
         );
       } catch (error) {
+        if (_client.auth.currentUser?.id != ownerId) continue;
         if (_isTransientTransportError(error)) {
           final current = await DurableMediaOutbox.instance.getImage(
             ownerId: ownerId,
