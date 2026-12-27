@@ -300,6 +300,106 @@ class SupabaseAccountService {
     return Map<String, dynamic>.from(result);
   }
 
+  Future<Map<String, dynamic>> createSupportRequest({
+    required String category,
+    required String subject,
+    required String body,
+  }) async {
+    final ownerId = _userId;
+    final result = await _client.rpc(
+      'create_support_request',
+      params: {
+        'p_category': category,
+        'p_subject': subject.trim(),
+        'p_body': body.trim(),
+      },
+    );
+    _requireSameAccount(ownerId);
+    if (result is! Map) {
+      throw StateError('پاسخ سرور برای ثبت درخواست پشتیبانی معتبر نیست.');
+    }
+    return Map<String, dynamic>.from(result);
+  }
+
+  Future<List<Map<String, dynamic>>> listMySupportRequests() async {
+    final ownerId = _userId;
+    final result = await _client.rpc('list_my_support_requests');
+    _requireSameAccount(ownerId);
+    if (result is! List) {
+      throw StateError('فهرست درخواست‌های پشتیبانی معتبر نیست.');
+    }
+    return result.whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getSupportThread(String requestId) async {
+    final ownerId = _userId;
+    if (!_isUuid(requestId)) {
+      throw const FormatException('شناسه درخواست پشتیبانی معتبر نیست.');
+    }
+    final result = await _client.rpc(
+      'get_support_thread',
+      params: {'p_request_id': requestId},
+    );
+    _requireSameAccount(ownerId);
+    if (result is! List) {
+      throw StateError('گفتگوی پشتیبانی معتبر نیست.');
+    }
+    return result.whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> replySupportRequest({
+    required String requestId,
+    required String body,
+  }) async {
+    final ownerId = _userId;
+    if (!_isUuid(requestId) || body.trim().isEmpty || body.trim().length > 3000) {
+      throw const FormatException('متن پاسخ پشتیبانی معتبر نیست.');
+    }
+    await _client.rpc(
+      'reply_support_request',
+      params: {
+        'p_request_id': requestId,
+        'p_body': body.trim(),
+        'p_is_internal': false,
+      },
+    );
+    _requireSameAccount(ownerId);
+  }
+
+  Future<List<Map<String, dynamic>>> listSupportRequests({
+    int limit = 50,
+  }) async {
+    final ownerId = _userId;
+    final result = await _client.rpc(
+      'list_support_requests',
+      params: {'p_limit': limit.clamp(1, 100).toInt()},
+    );
+    _requireSameAccount(ownerId);
+    if (result is! List) {
+      throw StateError('فهرست مدیران پشتیبانی معتبر نیست.');
+    }
+    return result.whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> updateSupportRequestStatus({
+    required String requestId,
+    required String status,
+  }) async {
+    final ownerId = _userId;
+    if (!_isUuid(requestId) ||
+        !{'in_progress', 'resolved', 'closed'}.contains(status)) {
+      throw const FormatException('وضعیت درخواست پشتیبانی معتبر نیست.');
+    }
+    await _client.rpc(
+      'update_support_request_status',
+      params: {'p_request_id': requestId, 'p_status': status},
+    );
+    _requireSameAccount(ownerId);
+  }
+
   Future<Map<String, dynamic>> requestAccountDeletion() async {
     final ownerId = _userId;
     final result = await _client.rpc('request_account_deletion');
