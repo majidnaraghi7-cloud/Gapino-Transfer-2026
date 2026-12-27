@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../theme/gapino_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/supabase_advertisement_service.dart';
 import '../services/supabase_auth_service.dart';
 import '../services/supabase_wallet_service.dart';
 
-const _adGold = Color(0xFFD6AD55);
-const _adPanel = Color(0xFF1A1416);
+const _adGold = GapinoPalette.gold;
+const _adPanel = GapinoPalette.panel;
 
 class AdvertisementManagementPage extends StatefulWidget {
   const AdvertisementManagementPage({super.key});
