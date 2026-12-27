@@ -2064,12 +2064,14 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
             PremiumCard(child: Column(children: [
               TextField(
                 controller: displayName,
+                enabled: !saving,
                 maxLength: 80,
                 decoration: const InputDecoration(labelText: 'نام نمایشی'),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: username,
+                enabled: !saving,
                 maxLength: 24,
                 textDirection: TextDirection.ltr,
                 decoration: const InputDecoration(
@@ -2080,6 +2082,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               const SizedBox(height: 10),
               TextField(
                 controller: bio,
+                enabled: !saving,
                 maxLength: 500,
                 minLines: 3,
                 maxLines: 5,
