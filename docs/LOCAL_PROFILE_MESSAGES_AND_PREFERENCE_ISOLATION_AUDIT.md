@@ -52,3 +52,16 @@ Keeping these global is defensible because theme, animation, sound and notificat
 ## Non-actions
 
 No Dart source was changed. No local preference was read from a real user device. No account data was migrated or deleted. No test, Flutter analysis, app execution, CI, build, SQL write, RPC call, Auth change or deployment was performed.
+
+
+## Account-switch UI containment update — 2026-12-27
+
+Static inspection of the Supabase-backed conversation pages found that their loaded message lists and realtime channels are owned by the page state and are disposed only when the page is removed. The pages did not independently listen for Auth user changes. An account switch between two non-null users could therefore leave an already-open page mounted while the new profile bootstrap runs, potentially displaying stale conversation state until it is reloaded.
+
+A source-side containment change was made in `lib/features/auth_gate.dart`:
+- Track the active Auth user UUID in `AuthGate`.
+- On a user-ID transition, immediately switch to the loading gate so the previous authenticated widget subtree is disposed before the next account is shown.
+- Key the signed-in subtree by the active user UUID so a different account receives a fresh widget tree.
+- Retain the refresh-generation guard and profile restore behavior.
+
+The updated file was fetched again from the review branch and statically confirmed to contain all three elements. This is not runtime proof. After the test hold is lifted, verify account A to B switch while a private conversation is open, A to logout, logout to B, token refresh without user change, and rapid A-B-A transitions; confirm realtime channels are removed and no prior account content is visible during bootstrap.
