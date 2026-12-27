@@ -49,3 +49,11 @@
 ## Not done
 
 No live migration, function deployment, secret creation, extension enablement, cron scheduling, object deletion, test, Flutter analysis, app execution, CI dispatch, build, merge or release was performed. The live checks in this runbook were read-only.
+
+## Additional live policy findings
+
+- The live schema has four private media buckets, not only the two currently used by the Flutter profile/chat UI: `avatars`, `chat-attachments`, `post-media`, and `story-media`.
+- All four buckets report `versioning_status='DISABLED'`. A read-only count query found zero object rows and zero delete markers in all four buckets at the audit time.
+- The complete reference map is: avatars → profiles/channels/groups/pages; chat attachments → messages; post media → channel_posts/posts; story media → stories.
+- Two live visibility helpers are narrower than their reference tables: `private.can_view_avatar_media` currently recognizes profile avatars only, and `private.can_view_post_media` currently recognizes regular posts only. The proposal extends them to channel/group/page avatars and channel-post media using the corresponding visibility/member rules.
+- The scanner now checks every mapped reference table before considering a candidate. The claim RPC also rechecks all references while holding the same advisory lock used by the proposed RLS guards.
