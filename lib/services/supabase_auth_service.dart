@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_bootstrap.dart';
+import 'supabase_account_service.dart';
 
 /// Supabase Auth entry points. OTP delivery requires a configured SMS provider
 /// in the Supabase project; no OTP is generated or exposed by the client.
@@ -49,6 +50,12 @@ class SupabaseAuthService {
     final user = response.user;
     if (user == null) {
       throw AuthException('احراز هویت کامل نشد؛ دوباره تلاش کنید.');
+    }
+    try {
+      await SupabaseAccountService.instance.ensureProfile();
+    } catch (_) {
+      await _client.auth.signOut();
+      rethrow;
     }
     return user;
   }
