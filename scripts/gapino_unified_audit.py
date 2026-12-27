@@ -118,7 +118,7 @@ def main() -> int:
     moderation_sql = "\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files
                               if "supabase" in p.parts)
     moderation_roles = bool(re.search(r"moderator|moderation_role|staff_role|admin_role", moderation_sql, re.I))
-    moderation_rpc = bool(re.search(r"create\s+(or\\s+replace\\s+)?function[^;]*(moderation|report)", moderation_sql, re.I | re.S))
+    moderation_rpc = bool(re.search(r"create\s+(or\s+replace\s+)?function[^;]*(moderation|report)", moderation_sql, re.I | re.S))
     moderation_audit = bool(re.search(r"(moderation|report).*audit|audit.*(moderation|report)", moderation_sql, re.I | re.S))
     client_role_claims = bool(re.search(r"""['"](?:is_admin|is_moderator|role)['"]\s*:""", account + main_dart, re.I))
     add("moderation-roles-and-case-audit", "moderation-privacy",
