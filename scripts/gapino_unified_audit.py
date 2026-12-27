@@ -130,6 +130,30 @@ def main() -> int:
          f"Case audit markers: {moderation_audit}",
          f"Client role-claim patterns: {client_role_claims}"],
         "Reconcile the real role model, RLS/grants, report schema, case workflow and audit trail against the complete deployed migration history. Static markers can only trigger REVIEW, never prove live enforcement.")
+    notification_method = re.search(
+        r"Future<List<Map<String, dynamic>>>\\s+notifications\\s*\\([^)]*\\)(.*?)(?=Future<|\\n\\s*})",
+        account, re.S)
+    notification_body = notification_method.group(1) if notification_method else ""
+    notification_ui = main_dart[main_dart.find("class NotificationsPage"):main_dart.find("class SettingsPage")]
+    notification_owner_filter = bool(re.search(r"""\.eq\\s*\\(\\s*['"]user_id['"]\\s*,\\s*ownerId\\s*\\)""", notification_body))
+    notification_select_allowlist = bool(re.search(r"\\.select\\s*\\(", notification_body))
+    notification_page_auth_listener = bool(re.search(r"onAuthStateChange|authStateChanges|AuthChangeEvent", notification_ui))
+    notification_settings_global = "gapino_notifications" in main_dart and "SharedPreferences" in main_dart
+    add("notification-account-read-boundary", "notifications-privacy",
+        "REVIEW" if notification_owner_filter and notification_select_allowlist and notification_page_auth_listener else "BLOCKED",
+        "P0",
+        "Notification reads need recipient filtering and account-bound UI invalidation; a service post-await check alone does not clear an already loaded page after a later account switch.",
+        [f"Recipient filter in service query: {notification_owner_filter}",
+         f"Explicit selected columns: {notification_select_allowlist}",
+         f"Notifications page Auth listener: {notification_page_auth_listener}"],
+        "Keep the server query recipient-scoped and invalidate/clear notification UI state immediately on sign-out or Auth UUID change. Reconcile deployed RLS and grants before claiming isolation.")
+    add("notification-preferences-and-push-lifecycle", "notifications-privacy",
+        "BLOCKED" if notification_settings_global else "REVIEW", "P1",
+        "Device-wide local notification switches are not an account-scoped server preference or proof of push opt-out; push-token ownership and revocation require server evidence.",
+        [f"Device-wide SharedPreferences notification toggle markers: {notification_settings_global}",
+         "Repository source does not establish a complete push-token bind/revoke lifecycle."],
+        "Separate local presentation settings from server-side category consent; define per-account preference storage and bind/revoke each device token on logout, account switch and opt-out.")
+
     add("live-rls-grants-functions", "database-security", "BLOCKED", "P0",
         "Static source review cannot prove live RLS, grants, view security or function execution privileges.",
         ["No live Supabase query is performed by this scanner"],
