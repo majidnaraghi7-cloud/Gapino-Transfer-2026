@@ -60,3 +60,21 @@ Record one row per deployed function with:
 ## 5. Non-actions and approval gates
 
 No remote schema, function, grant, RLS policy, secret, Auth configuration or deployment was changed. Do not apply speculative SQL based on this matrix. Before any live change, reconcile the exact deployed function definitions and migration history, obtain explicit approval, prepare rollback, and verify in an approved staging environment.
+
+
+## 6. Live catalog review — 2026-12-27
+
+See docs/LIVE_SUPABASE_RPC_CATALOG_REVIEW_2026-12-27.md for the read-only evidence and prioritized findings.
+
+Confirmed:
+- private.is_gapino_moderator() trusts JWT app_metadata role claims. These are not user-editable user_metadata claims, but may be stale until token refresh; role revocation needs a freshness strategy.
+- The inspected owner-binding and admin RPC bodies do not enforce AAL2/MFA step-up themselves.
+- private.admin_store_dashboard() returns up to 50 orders, gifts and wallet transactions with user-linked IDs and provider_reference to any caller passing the broad moderator check. Split summary and narrow detail permissions; minimize and audit details.
+- claim_reward + grant_gold can consume a claim without a new credit if a request UUID is reused for a different reward, because grant_gold's replay check does not bind the UUID to the original payload.
+- purchase_store_item checks idempotency before wallet locking and does not recheck after lock or bind the request ID to item ID.
+- transfer_wallet_coins rechecks after deterministic wallet locks, but does not bind replay to recipient/amount. transfer_store_item likewise lacks payload-bound replay semantics.
+- public.create_checkout_order is SECURITY DEFINER with postgres/service_role ACL and a service-role body check; keep server-only.
+- Supabase security issues include leaked-password protection disabled and RLS-without-policy notices. The three public discount tables have RLS enabled and no direct anon/authenticated SELECT/INSERT/UPDATE grants, so the linter notices alone do not establish direct client exposure.
+- private schema USAGE is granted to authenticated but not anon. The API exposed-schema allowlist could not be established from the database query, so Data API reachability is unresolved and must be checked in API settings.
+
+No RPC was invoked and no live database change was performed.
