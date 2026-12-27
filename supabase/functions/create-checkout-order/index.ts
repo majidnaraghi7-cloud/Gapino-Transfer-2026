@@ -76,12 +76,24 @@ Deno.serve(async (req: Request) => {
   }
 
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
-    Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  let publishableKey: string | null = null;
+  const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (publishableKeys) {
+    try {
+      const parsed = JSON.parse(publishableKeys) as Record<string, string>;
+      if (typeof parsed.default === "string" && parsed.default.length > 20) {
+        publishableKey = parsed.default;
+      }
+    } catch {
+      return json({ error: "Server publishable-key configuration is invalid" }, 503);
+    }
+  }
+  publishableKey ??= Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
+    Deno.env.get("SUPABASE_ANON_KEY");
   const key = serviceKey();
-  if (!url || !anonKey || !key) return json({ error: "Server configuration incomplete" }, 503);
+  if (!url || !publishableKey || !key) return json({ error: "Server configuration incomplete" }, 503);
 
-  const caller = createClient(url, anonKey, {
+  const caller = createClient(url, publishableKey, {
     global: { headers: { Authorization: authorization } },
     auth: { autoRefreshToken: false, persistSession: false },
   });
