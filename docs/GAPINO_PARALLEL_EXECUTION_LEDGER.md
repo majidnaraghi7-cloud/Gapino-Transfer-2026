@@ -92,3 +92,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - The message composer retains a pending key in memory for the exact conversation + trimmed text, reuses it after an ambiguous failure, and clears it after success. It also clears the composer only when the submitted text is still present, preserving any newer draft typed during the request.
 - Added [messaging client retry-key handoff](PR10_MESSAGING_CLIENT_RETRY_KEY_HANDOFF.md).
 - This is not a durable offline outbox and does not establish server deduplication. Unique constraints, replay semantics, RLS and full migration history remain unresolved. Image sending is not covered. No live DB changes or runtime verification were performed.
+
+
+### Messaging source correction — 2026-12-27
+- Full read-back found a malformed duplicated fragment in the previous `sendTextMessage` method despite the earlier retry-key handoff note.
+- Replaced the complete method tail on the unified branch; the validated resolved key is now the value sent as `client_message_id`.
+- Read the updated file back from GitHub and confirmed the method closes cleanly in the fetched source text.
+- This is not a syntax/test pass. No tests, Flutter analysis, app execution, CI, build, schema change, or live Supabase action was performed. Server-side uniqueness and replay semantics remain unverified.
