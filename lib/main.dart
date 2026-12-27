@@ -2090,30 +2090,38 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   bool saving = false;
   bool uploadingAvatar = false;
   String? avatarUrl;
+  late final String? _ownerId;
   bool discoverableByUsername = false;
   String visibility = 'public';
 
   @override
   void initState() {
     super.initState();
+    _ownerId = SupabaseAuthService.instance.currentUser?.id;
     profileFuture = SupabaseAccountService.instance.myProfile();
     _loadAvatarPreview();
   }
 
+  bool _isCurrentProfileAccount() =>
+      mounted &&
+      _ownerId != null &&
+      SupabaseAuthService.instance.currentUser?.id == _ownerId;
+
   Future<void> _loadAvatarPreview() async {
     try {
       final profile = await profileFuture;
+      if (!_isCurrentProfileAccount()) return;
       final path = profile['avatar_path']?.toString() ?? '';
       if (path.isEmpty) return;
       final url = await SupabaseMediaService.instance.createAvatarImageUrl(path);
-      if (mounted) setState(() => avatarUrl = url);
+      if (_isCurrentProfileAccount()) setState(() => avatarUrl = url);
     } catch (_) {
       // A missing avatar or denied Storage policy is shown as the fallback icon.
     }
   }
 
   Future<void> _pickAvatar() async {
-    if (saving || uploadingAvatar) return;
+    if (saving || uploadingAvatar || !_isCurrentProfileAccount()) return;
     try {
       final picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -2121,7 +2129,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         maxWidth: 2048,
         maxHeight: 2048,
       );
-      if (picked == null || !mounted) return;
+      if (picked == null || !_isCurrentProfileAccount()) return;
       final name = picked.name.toLowerCase();
       final mimeType = name.endsWith('.png')
           ? 'image/png'
@@ -2138,8 +2146,9 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         bytes: await picked.readAsBytes(),
         mimeType: mimeType,
       );
+      if (!_isCurrentProfileAccount()) return;
       final url = await SupabaseMediaService.instance.createAvatarImageUrl(path);
-      if (mounted) {
+      if (_isCurrentProfileAccount()) {
         setState(() {
           avatarUrl = url;
           profileFuture = SupabaseAccountService.instance.myProfile();
@@ -2149,7 +2158,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         );
       }
     } catch (error) {
-      if (mounted) {
+      if (_isCurrentProfileAccount()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('تغییر تصویر انجام نشد: ${error.toString().replaceFirst('Exception: ', '')}')),
         );
@@ -2160,7 +2169,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   }
 
   Future<void> _save() async {
-    if (saving) return;
+    if (saving || !_isCurrentProfileAccount()) return;
     setState(() => saving = true);
     try {
       await SupabaseAccountService.instance.updateMyProfile(
@@ -2170,13 +2179,13 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         discoverableByUsername: discoverableByUsername,
         visibility: visibility,
       );
-      if (mounted) {
+      if (_isCurrentProfileAccount()) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('پروفایل ذخیره شد.')),
         );
       }
     } catch (error) {
-      if (mounted) {
+      if (_isCurrentProfileAccount()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
         );
