@@ -8,7 +8,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'supabase_bootstrap.dart';
 import 'durable_message_outbox.dart';
-import 'supabase_media_service.dart';
 
 /// Supabase-backed private messaging data access.
 ///
@@ -621,5 +620,4 @@ class SupabaseMessagingService {
     }
     return DurableMessageOutbox.instance.pendingCount(ownerId);
   }
-}
 }
