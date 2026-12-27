@@ -237,3 +237,18 @@ The audit explicitly marks unresolved risks as open and does not claim implement
 `lib/main.dart` now captures the owner UUID in `initState` for the ad center, local messages, and local profile pages. All corresponding preference keys (including rollback keys) are constructed from the captured UUID rather than re-reading the current session after an await. Stale UI completions are ignored unless the widget is mounted and the active UUID still matches. Messages-page room/conversation loads also guard stale UI completion.
 
 Legacy unsuffixed keys remain untouched; device-level settings remain device-level. This does not solve static device-wide `GameScore` state, which is the next separate workstream. No tests, analysis, runtime, CI or build were run; account-switch regression coverage remains mandatory.
+
+
+## Additional execution contracts — 2026-12-27
+
+### GameScore sequencing gate
+The detailed session/generation contract is recorded in docs/LOCAL_GAME_ECONOMY_ACCOUNT_ISOLATION_AND_SERVER_MIGRATION.md. No partial key rewrite is approved. The next implementation change must be a single coherent refactor across session lifecycle, notifier reset, loads, queues, checkpoints, purchases, rollback and every caller. Regression tests remain blocked pending explicit authorization.
+
+### Push architecture gate
+A dedicated design is recorded in docs/PUSH_TOKEN_LIFECYCLE_AND_DELIVERY_ARCHITECTURE.md. In-app/Realtime notifications must not be described as OS push. No provider tokens, secrets, functions or deployment have been configured.
+
+### Marketplace architecture gate
+The ad editor remains a local draft feature. The campaign/order/payment/moderation lifecycle must be server-owned and auditable before any submit, publish, purchase or settlement control is enabled. The updated advertising readiness audit defines the required state machine and idempotency boundaries.
+
+### Privileged RPC gate
+A per-operation authorization and audit matrix is recorded in docs/PRIVILEGED_RPC_AUTHORIZATION_AND_AUDIT_MATRIX.md. Client role flags are presentation only. High-impact operations require server-side owner/role checks and step-up assurance; no live RPC or policy was changed.
