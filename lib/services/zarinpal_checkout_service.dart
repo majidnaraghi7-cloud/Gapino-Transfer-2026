@@ -44,7 +44,7 @@ class ZarinpalCheckoutService {
         uri == null || uri.scheme != 'https' || !validHost) {
       throw StateError('پاسخ درگاه پرداخت معتبر نیست.');
     }
-    return ZarinpalCheckoutSession(orderId: orderId as String, redirectUrl: uri);
+    return ZarinpalCheckoutSession(orderId: orderId, redirectUrl: uri);
   }
 
   /// Reads only the signed-in purchaser's order status under the existing RLS.
