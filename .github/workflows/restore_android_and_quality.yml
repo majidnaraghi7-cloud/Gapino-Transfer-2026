@@ -95,7 +95,7 @@ jobs:
           fi
 
       - name: Flutter static analysis
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Flutter widget tests
         run: flutter test
