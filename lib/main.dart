@@ -12,6 +12,7 @@ import 'services/supabase_wallet_service.dart';
 import 'services/supabase_account_service.dart';
 import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
+import 'widgets/social_channels_pages.dart';
 import 'widgets/gapino_visual_background.dart';
 
 Future<void> main() async {
@@ -618,6 +619,36 @@ class DiscoveryPage extends StatelessWidget {
                 )),
                 Text('پرسش‌های موضوعی و مسابقه با هوش مصنوعی',
                   style: TextStyle(color: Colors.white70)),
+              ],
+            )),
+            Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
+        PremiumCard(
+          onTap: () => _open(context, const SocialChannelsPage(), 'کانال‌ها'),
+          child: const Row(children: [
+            Icon(Icons.campaign_outlined, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('کانال‌ها', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+                Text('ساخت کانال، عضویت و انتشار پیام برای اعضا', style: TextStyle(color: Colors.white70)),
+              ],
+            )),
+            Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
+        PremiumCard(
+          onTap: () => _open(context, const StoriesPage(), 'استوری‌ها'),
+          child: const Row(children: [
+            Icon(Icons.auto_awesome, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('استوری‌ها', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+                Text('انتشار استوری متنی با انقضای ۲۴ ساعته', style: TextStyle(color: Colors.white70)),
               ],
             )),
             Icon(Icons.chevron_left, color: gold),
