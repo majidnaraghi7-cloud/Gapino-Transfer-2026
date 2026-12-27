@@ -9,12 +9,19 @@ This document records verified release gates. It is intentionally conservative: 
 
 ## Release blockers
 
+### CRITICAL — live database exposure finding
+- [ ] The Supabase table inventory reports `private.gold_plan_price_history` with RLS disabled. The Supabase advisor classifies this as critical and warns that anon/authenticated client roles may access its rows. Do not assume the private schema name alone makes this safe.
+- [ ] Before enabling RLS, define the intended access model. Current schema shows a `changed_by` foreign key to `auth.users`; price history should normally be readable only through a trusted owner/admin path and never writable directly by clients.
+- [ ] Review grants and all RPC/function paths, then enable RLS and add the narrowly scoped policy or revoke direct client grants as appropriate. The suggested statement alone is not a complete fix because enabling RLS without a policy can block legitimate access.
+
+
 ### P0 — Architecture and data integrity
 - [ ] Select one production identity and data authority. Current Flutter client calls a legacy PHP REST API; the live Supabase project has a different schema and identity model.
 - [ ] Replace or formally retire the legacy PHP database contract. Its `users`, `otp_codes`, `rooms`, legacy message columns, and `subscriptions` contract do not match the live Supabase schema.
 - [ ] Define a single authentication contract. Do not send the legacy HS256 token to Supabase/PostgREST as if it were a Supabase Auth access token.
 - [ ] Migrate user identity and message history with explicit mapping, reconciliation, rollback, and duplicate handling before switching production traffic.
 - [ ] Keep the service-role/secret key exclusively on trusted server infrastructure.
+- [ ] Review the active `owner-bind` Edge Function: it forwards the caller's bearer token to the owner-binding RPC, has JWT verification enabled, and currently allows wildcard CORS. Confirm the trusted mobile/web origin policy and verify end-to-end identity binding before release.
 
 ### P0 — Authentication and account security
 - [ ] Enable Supabase leaked-password protection and configure password policy.
