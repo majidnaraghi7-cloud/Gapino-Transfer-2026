@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'secure_session_local_storage.dart';
+
 /// Centralized, build-time Supabase configuration.
 ///
 /// Supply values with:
@@ -22,9 +24,15 @@ class SupabaseBootstrap {
   static Future<void> initializeIfConfigured() async {
     if (!isConfigured) return;
 
+    final projectRef = Uri.parse(url).host.split('.').first;
     await Supabase.initialize(
       url: url,
       publishableKey: publishableKey,
+      authOptions: FlutterAuthClientOptions(
+        localStorage: SecureSessionLocalStorage(
+          persistSessionKey: 'sb-$projectRef-auth-token',
+        ),
+      ),
     );
     _initialized = true;
   }
