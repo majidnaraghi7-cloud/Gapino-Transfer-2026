@@ -11,11 +11,11 @@ Scope: source review and read-only Supabase schema/RLS inspection. No production
 - Messaging remains online-first with encrypted durable retry queues. Settings wording now describes this accurately.
 
 ### Social content
-- Added a text-first social feed backed by `posts` and `post_likes`.
-- Feed supports public/follower visibility, text publishing, likes, follow/unfollow for public authors, owner deletion, and reporting posts.
-- Stories now support owner-only deletion and user reporting.
-- Channel listings now expose a user report action.
-- The existing channel and story flows continue to rely on PostgreSQL RLS for actual authorization.
+- Added a social feed backed by `posts` and `post_likes`; it supports public/follower visibility, text and image publishing, likes, follow/unfollow, owner deletion, and reporting posts.
+- Added private-account follow-request inbox with recipient-only accept/reject actions using the existing `follows` RLS policies.
+- Stories now support text and image publishing, signed private-media display, owner-only deletion, and user reporting.
+- Channel UI now supports member listing, role/status changes, manager removal, and member self-exit (owners are prevented from leaving without an ownership-transfer flow).
+- Channel, follow, post, and media operations continue to rely on PostgreSQL RLS and storage policies for actual authorization.
 
 ### Profile and settings
 - Founder profile details were aligned with the supplied description; the English-teacher line no longer describes the founder as a student.
@@ -40,14 +40,14 @@ These observations are from policy definitions, not an end-to-end authorization 
 
 ## Remaining release blockers / incomplete menu capabilities
 
-1. **Push notifications:** no device-token registration/delivery implementation was found in the inspected Flutter dependencies or public schema. The notification feed is in-app/realtime only.
+1. **Urgent push notifications/device tokens:** no device-token table, token registration, FCM/APNs integration, or delivery worker exists in the inspected schema/functions/dependencies. Current notifications remain in-app only. Firebase project configuration and server-side push credentials are also required.
 2. **Sound preferences:** the setting is stored locally but no event playback is connected to it.
-3. **Feed media and comments:** the new feed is intentionally text-only; there is no comments table/service in the inspected public schema. Do not present comments or media posting as available yet.
-4. **Stories media:** current publishing UI is text-only; media display/upload is not complete.
-5. **Follow requests:** public follow/unfollow is available from the feed; private-profile follow-request inbox/approval is not exposed as a user menu.
-6. **Channel lifecycle:** report, create, join, invite, publish, and invitation acceptance are present; leave-channel and complete owner/admin member-management UI remain incomplete.
-7. **Account deletion:** the UI records and tracks a deletion request; actual verified deletion processing and retention workflow remain a server-side release gate.
-8. **Refunds:** managerial approval does not return money. A provider-side Zarinpal refund processor and reconciliation flow remain required.
+3. **Feed comments:** no comments table, RLS policies, or comments service exists in the inspected public schema. This requires a reviewed schema migration and UI implementation before it can be enabled.
+4. **Media scope:** image publishing/display is now wired for feed posts and stories. Video upload/playback is not implemented; story-media storage currently only permits image MIME types.
+5. **Private follow requests:** inbox and accept/reject actions are now exposed in Discovery and use the existing recipient-only RLS update policy.
+6. **Channel lifecycle:** leave-channel and member role/status/removal controls are now exposed. Ownership transfer and some advanced channel lifecycle operations remain out of scope.
+7. **Account deletion:** the private deletion-request record and request/status RPCs exist, but no deployed deletion worker or verified cascade/retention processor was found. A secure server-side processor, cancellation window, retention rules, and audit evidence remain release gates.
+8. **Refunds:** request/review and `record_verified_refund` database routines exist, but there is no deployed Zarinpal refund processor in the current Edge Function set. Managerial approval does not return money; provider-side execution and reconciliation remain required.
 9. **Theme coverage:** the accent preference exists, but all hard-coded page colors are not yet unified under the selected theme.
 10. **Legal documents:** the current legal page is explanatory draft copy; final published privacy/terms documents and jurisdiction-specific review remain required.
 
