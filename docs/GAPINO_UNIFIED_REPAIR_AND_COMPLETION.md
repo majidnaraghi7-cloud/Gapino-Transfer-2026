@@ -891,3 +891,12 @@ Acceptance evidence must include process restart, lost response after commit, co
 ### 18.3 Current assessment
 
 Current source has in-memory text retry IDs, service-generated image message IDs after upload, best-effort text preflight lookup, and two-step direct conversation creation. The durable encrypted outbox, atomic server idempotency, and transactional direct-chat RPC are not evidenced. This is a design/blocked assessment, not a claim that delivery is implemented or verified.
+
+
+## 19. Durable message outbox state machine and image recovery contract
+
+The detailed implementation contract is recorded in `docs/PR10_DURABLE_MESSAGE_OUTBOX_STATE_MACHINE.md`. It defines a durable owner-scoped operation UUID created before the first network action, immutable payload binding, explicit queue/reconciliation states, bounded retry, account-switch isolation, and the required server uniqueness/transaction boundary.
+
+The image protocol must derive a deterministic safe storage path from the same operation identity used by the message row. A timeout or lost insert response is an unknown outcome: preserve media, reconcile by operation key, and never perform client-side deletion based only on an exception. Only the trusted reference-aware cleanup claim may authorize deletion of confirmed aged orphans.
+
+This addition is documentation only. Current source still lacks durable encrypted outbox persistence and caller-created image operation identity. No encrypted database dependency is selected because the branch snapshot lacks a lockfile/platform baseline. No authoritative migration history is available in this branch to prove server idempotency, RLS, RPC semantics, or grants. No scanner, tests, Flutter analysis, CI, build, deployment, live Supabase operation, or merge was performed.
