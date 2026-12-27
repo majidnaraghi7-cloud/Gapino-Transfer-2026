@@ -105,3 +105,11 @@ No deletion/export/revocation endpoint, schema, Auth setting, retention job, bac
 
 ## Account integrity and appeal dependency
 See `docs/PR10_ANTI_ABUSE_ACCOUNT_INTEGRITY_AND_APPEALS.md`. Account restrictions, OTP abuse controls and suspected-compromise recovery must be auditable, proportionate and appealable. Security telemetry needs documented retention and must not be retained indefinitely under the guise of account lifecycle management. Global session revocation semantics still require verification against the deployed Auth configuration.
+
+
+
+## Implementation status — 2026-12-27
+
+A private RLS-enabled account deletion request queue now supports authenticated request creation, status lookup and cancellation while the request is pending. The app exposes these actions and accurately tells users that a request is not the same as completed deletion. No worker currently calls Auth Admin delete-user or purges related data; final retention periods, financial-record handling, backup expiry and legal exceptions must be approved before that worker is deployed.
+
+A private support ticket/reply system is also deployed, with per-user ticket listing, moderator queue, internal-message filtering, status transitions and audit records.
