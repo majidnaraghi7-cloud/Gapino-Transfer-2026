@@ -1812,6 +1812,114 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
     },
   );
 
+  Future<void> _handleConversationSafetyAction(String action) async {
+    final conversationId = activeConversationId;
+    final generation = _sessionGeneration;
+    if (conversationId == null || !_isCurrentAccount(generation)) return;
+    try {
+      final peerId = await SupabaseMessagingService.instance.directPeerId(
+        conversationId,
+        expectedUserId: _ownerId!,
+      );
+      if (!_isCurrentAccount(generation)) return;
+      if (peerId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('این عملیات فقط برای گفتگوی خصوصی در دسترس است.')),
+        );
+        return;
+      }
+
+      if (action == 'block') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('مسدودسازی کاربر'),
+            content: const Text('پس از مسدودسازی، ارسال پیام خصوصی بین دو حساب متوقف می‌شود.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('انصراف'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('مسدود کن'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !_isCurrentAccount(generation)) return;
+        await SupabaseAccountService.instance.blockUser(peerId);
+        if (_isCurrentAccount(generation) && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('کاربر مسدود شد.')),
+          );
+        }
+        return;
+      }
+
+      final reasonController = TextEditingController();
+      final detailsController = TextEditingController();
+      try {
+        final report = await showDialog<Map<String, String>>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('گزارش تخلف'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: reasonController,
+                  maxLength: 80,
+                  decoration: const InputDecoration(labelText: 'دلیل گزارش (حداقل ۳ نویسه)'),
+                ),
+                TextField(
+                  controller: detailsController,
+                  maxLength: 1000,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'توضیحات تکمیلی (اختیاری)'),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('انصراف'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, {
+                  'reason': reasonController.text,
+                  'details': detailsController.text,
+                }),
+                child: const Text('ارسال گزارش'),
+              ),
+            ],
+          ),
+        );
+        if (report == null || !_isCurrentAccount(generation)) return;
+        await SupabaseAccountService.instance.submitReport(
+          targetType: 'user',
+          targetUserId: peerId,
+          reason: report['reason'] ?? '',
+          details: report['details'] ?? '',
+        );
+        if (_isCurrentAccount(generation) && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('گزارش شما ثبت شد و برای بررسی ارسال شد.')),
+          );
+        }
+      } finally {
+        reasonController.dispose();
+        detailsController.dispose();
+      }
+    } catch (error) {
+      if (_isCurrentAccount(generation) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
   Widget _messageView() {
     final id = activeConversationId!;
     return Column(children: [
@@ -1823,6 +1931,15 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
         const Expanded(
           child: Text('گفتگوی گپینو',
             style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'امنیت گفتگو',
+          onSelected: _handleConversationSafetyAction,
+          itemBuilder: (context) => const [
+            PopupMenuItem(value: 'block', child: Text('مسدودسازی کاربر')),
+            PopupMenuItem(value: 'report', child: Text('گزارش تخلف')),
+          ],
+          icon: const Icon(Icons.more_vert, color: gold),
         ),
       ]),
       Expanded(
