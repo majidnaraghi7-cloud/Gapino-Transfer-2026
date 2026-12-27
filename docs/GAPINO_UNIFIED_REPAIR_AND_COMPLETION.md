@@ -809,3 +809,7 @@ The read-only scanner now includes a wallet client idempotency handoff finding. 
 
 ## Offline messaging contract update — 2026-12-27
 See [PR10 offline outbox and transactional chat contract](PR10_OFFLINE_OUTBOX_AND_TRANSACTIONAL_CHAT_CONTRACT.md). Current implementation remains partial: text retry identity is memory-only at the chat page, image upload/message insert are separate operations with an internally generated image key, and direct conversation plus memberships are created in separate requests. Durable encrypted persistence and an authenticated transactional direct-chat RPC are release gates. The static scanner now requires concrete encrypted-persistence and queue-operation markers before it can classify an outbox as REVIEW, and checks for an RPC specifically inside the direct-conversation method. Marker checks are not runtime evidence; scanner execution remains unauthorized and unperformed.
+
+
+## Secure-session migration gate update — 2026-12-27
+See [PR10 secure session migration state machine](PR10_SECURE_SESSION_MIGRATION_STATE_MACHINE.md) for the required interruption-safe read/validate/write/read-back/activate/delete sequence. The current bootstrap still uses Supabase Flutter defaults; no custom secure adapter or dependency is installed. Exact SDK serialization/key, lockfile and Android platform configuration remain prerequisites. The static audit now checks dependency, adapter, lockfile, migration-phase markers and Android platform presence; this is static evidence only and cannot establish successful restoration.
