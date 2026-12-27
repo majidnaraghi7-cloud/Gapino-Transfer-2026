@@ -89,7 +89,12 @@ class SupabaseAccountService {
     }
     if (visibility != null) patch['visibility'] = visibility;
 
-    await _client.from('profiles').update(patch).eq('id', ownerId);
+    await _client
+        .from('profiles')
+        .update(patch)
+        .eq('id', ownerId)
+        .select('id')
+        .single();
     _requireSameAccount(ownerId);
   }
 
@@ -103,10 +108,15 @@ class SupabaseAccountService {
       mimeType: mimeType,
     );
     _requireSameAccount(ownerId);
-    await _client.from('profiles').update({
-      'avatar_path': path,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', ownerId);
+    await _client
+        .from('profiles')
+        .update({
+          'avatar_path': path,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', ownerId)
+        .select('id')
+        .single();
     _requireSameAccount(ownerId);
     return path;
   }
