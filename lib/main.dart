@@ -259,7 +259,6 @@ class _AccountSessionBoundary extends StatefulWidget {
 class _AccountSessionBoundaryState extends State<_AccountSessionBoundary> {
   late final String? _ownerId;
   StreamSubscription<dynamic>? _authSubscription;
-  Timer? _outboxRetryTimer;
   bool _invalidated = false;
 
   @override
@@ -1354,6 +1353,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
   late Future<List<Map<String, dynamic>>> conversationsFuture;
   late final String? _ownerId;
   StreamSubscription<dynamic>? _authSubscription;
+  Timer? _outboxRetryTimer;
   String? activeConversationId;
   bool sending = false;
   bool uploadingImage = false;
