@@ -115,6 +115,21 @@ def main() -> int:
         "Report submission must not trust a client-supplied reporter UUID.",
         ["Client payload includes reporter_id from ownerId" if client_reporter else "Pattern not detected; server policy still needs review"],
         "Derive reporter identity from auth.uid() in trusted SQL/RPC and verify spoofed IDs are rejected.")
+    moderation_sql = "\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files
+                              if "supabase" in p.parts)
+    moderation_roles = bool(re.search(r"moderator|moderation_role|staff_role|admin_role", moderation_sql, re.I))
+    moderation_rpc = bool(re.search(r"create\\s+(or\\s+replace\\s+)?function[^;]*(moderation|report)", moderation_sql, re.I | re.S))
+    moderation_audit = bool(re.search(r"(moderation|report).*audit|audit.*(moderation|report)", moderation_sql, re.I | re.S))
+    client_role_claims = bool(re.search(r"""['"](?:is_admin|is_moderator|role)['"]\\s*:""", account + main_dart, re.I))
+    add("moderation-roles-and-case-audit", "moderation-privacy",
+        "REVIEW" if moderation_roles and moderation_rpc and moderation_audit and not client_role_claims else "BLOCKED",
+        "P0",
+        "Staff capabilities, trusted case transitions and append-only audit evidence must be server-managed; client role flags are not authorization.",
+        [f"Role schema markers: {moderation_roles}",
+         f"Moderation/report RPC markers: {moderation_rpc}",
+         f"Case audit markers: {moderation_audit}",
+         f"Client role-claim patterns: {client_role_claims}"],
+        "Reconcile the real role model, RLS/grants, report schema, case workflow and audit trail against the complete deployed migration history. Static markers can only trigger REVIEW, never prove live enforcement.")
     add("live-rls-grants-functions", "database-security", "BLOCKED", "P0",
         "Static source review cannot prove live RLS, grants, view security or function execution privileges.",
         ["No live Supabase query is performed by this scanner"],
