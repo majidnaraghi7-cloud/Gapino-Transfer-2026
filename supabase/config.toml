@@ -1,6 +1,6 @@
 project_id = "jibcjtvvzkixdcxzpzkm"
 
 [functions.media-orphan-cleanup]
-verify_jwt = false
+verify_jwt = true
 [functions.owner-bind]
 verify_jwt = true
