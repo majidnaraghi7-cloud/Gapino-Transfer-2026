@@ -69,15 +69,16 @@ class SupabaseMediaService {
     required String mimeType,
   }) async {
     final ownerId = _userId;
-    if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+    final uploadBytes = Uint8List.fromList(bytes);
+    if (uploadBytes.isEmpty || uploadBytes.length > 5 * 1024 * 1024) {
       throw const FormatException('حجم تصویر نمایه باید حداکثر ۵ مگابایت باشد.');
     }
     final normalizedMime = mimeType.trim().toLowerCase();
-    final ext = _validatedImageExtension(bytes, normalizedMime);
+    final ext = _validatedImageExtension(uploadBytes, normalizedMime);
     final path = '$ownerId/avatar_${DateTime.now().microsecondsSinceEpoch}.$ext';
     await _client.storage.from('avatars').uploadBinary(
       path,
-      bytes,
+      uploadBytes,
       fileOptions: FileOptions(contentType: normalizedMime, upsert: false),
     );
     _requireSameAccount(ownerId);
@@ -90,21 +91,22 @@ class SupabaseMediaService {
     required String mimeType,
   }) async {
     final ownerId = _userId;
+    final uploadBytes = Uint8List.fromList(bytes);
     final normalizedConversationId = conversationId.trim();
     if (!RegExp(
       r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
     ).hasMatch(normalizedConversationId)) {
       throw const FormatException('شناسه گفتگو معتبر نیست.');
     }
-    if (bytes.isEmpty || bytes.length > 20 * 1024 * 1024) {
+    if (uploadBytes.isEmpty || uploadBytes.length > 20 * 1024 * 1024) {
       throw const FormatException('حجم پیوست باید حداکثر ۲۰ مگابایت باشد.');
     }
     final normalizedMime = mimeType.trim().toLowerCase();
-    final ext = _validatedImageExtension(bytes, normalizedMime);
+    final ext = _validatedImageExtension(uploadBytes, normalizedMime);
     final path = '$normalizedConversationId/$ownerId/${DateTime.now().microsecondsSinceEpoch}.$ext';
     await _client.storage.from('chat-attachments').uploadBinary(
       path,
-      bytes,
+      uploadBytes,
       fileOptions: FileOptions(contentType: normalizedMime, upsert: false),
     );
     _requireSameAccount(ownerId);
@@ -117,10 +119,20 @@ class SupabaseMediaService {
   }) async {
     final ownerId = _userId;
     final normalizedPath = path.trim();
-    if (normalizedPath.isEmpty ||
-        normalizedPath.startsWith('/') ||
-        normalizedPath.split('/').any((segment) => segment.isEmpty || segment == '.' || segment == '..')) {
-      throw const FormatException('مسیر پیوست معتبر نیست.');
+    final segments = normalizedPath.split('/');
+    final ownedImagePath = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}/[0-9a-fA-F-]{36}/[0-9]+\.(jpg|png|webp)    final url = await _client.storage.from('chat-attachments').createSignedUrl(
+      normalizedPath,
+      expiresInSeconds.clamp(60, 3600).toInt(),
+    );
+    _requireSameAccount(ownerId);
+    return url;
+  }
+}
+,
+    ).hasMatch(normalizedPath);
+    if (!ownedImagePath || segments.length != 3 || segments[1] != ownerId) {
+      throw const FormatException('مسیر پیوست متعلق به این حساب یا معتبر نیست.');
     }
     final url = await _client.storage.from('chat-attachments').createSignedUrl(
       normalizedPath,
