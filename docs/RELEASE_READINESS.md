@@ -266,3 +266,31 @@ Added `docs/PR9_REPORTING_AND_MODERATION_SECURITY_CONTRACT.md` with submission a
 The branch-only migration `backend/database/migrations/202612270002_protect_owner_identity.sql` blocks UPDATE changes to `private.app_owner.owner_uuid` and `owner_name`. It does not by itself protect INSERT, DELETE, TRUNCATE, delete-and-recreate, other Auth-binding fields, or every privileged routine. The full `private.app_owner` definition, owner-check helper, all privileged write paths and deployed `owner-bind` source must be reconciled before calling founder ownership immutable end-to-end.
 
 Added `docs/PR9_CANONICAL_OWNER_IDENTITY_LIFECYCLE_CONTRACT.md` defining the required single canonical record, Auth UUID binding, lifecycle protections, safe privileged-function requirements, recovery audit and acceptance criteria. No live owner/Auth data, Edge Function, secret, policy or migration was changed. Keep this as a release blocker.
+
+## Unified repair branch consolidated status — 2026-12-27
+
+This section is the current branch-level summary for PR #10 (`unified-repair/2026-12`). Earlier bullets in this file are historical release-branch observations and are superseded wherever current PR10 source audits below are more specific. The PR remains open/draft/unmerged. No runtime verification is claimed.
+
+### Current seven-track disposition
+
+| Track | Current disposition | Required release evidence |
+|---|---|---|
+| Founder identity and ownership | **Review required / P0.** The branch trigger blocks UPDATE changes to owner UUID/name only; it does not prove singleton lifecycle, Auth binding, all privileged RPC checks or break-glass recovery. | Full live migration history, canonical owner row/constraints, deployed owner-bind source, grants/RLS and negative authorization evidence. |
+| Authentication and account security | **Partial / P0.** Email/phone OTP client flows exist. Secure session adapter, migration and Android platform baseline are absent from this tree. | Auth provider/template and throttling verification; exact SDK storage contract; interruption-safe session migration; recovery/revocation and account lifecycle. |
+| Database authorization and schema | **Blocked / P0.** The repository lacks a complete authoritative ordered Supabase migration chain. Legacy PHP schema is not the active Flutter schema. | Reconcile every live table, view, RPC, trigger, default grant, RLS policy, Storage policy and function grant before implementing/applying schema changes. |
+| Messaging and social | **Partial / P1.** Client account guards exist; direct-conversation creation is multi-request; durable offline outbox and verified server idempotency are absent. Blocking/report enforcement is not proven. | Transactional conversation RPC, durable account-scoped outbox, stable operation IDs, server uniqueness/replay, block-aware authorization and Realtime policy evidence. |
+| Wallet, Gold and store | **Blocked / P0.** Purchase UI does not establish canonical entitlement/inventory fulfillment; payment provider and signed webhook verification are not complete. | Authoritative ledger/entitlement schema and RPCs, stable pending IDs, atomic grants, verified receipts/refunds/reconciliation and replay/concurrency evidence. Keep purchases disabled until then. |
+| Media, privacy and moderation | **Partial / P0–P1.** Client upload/path checks exist. Four private buckets/eight reference tables were identified in prior read-only review; cleanup function/proposal are not activated. Reporter identity and moderation workflow remain open. | Live policy reconciliation for all buckets/references, membership authorization, cleanup claim migration/deployment, server-derived reporter identity, staff workflow and appeals. |
+| Reliability and Android release | **Blocked / P0–P1.** Android platform tree and dependency lock are absent; current manual workflow produces only an internal debug-signed APK and is not store-ready. | Restore reproducible Android inputs, pin toolchain/dependencies, persistent owner-controlled signing, CI/test/build evidence, telemetry, backup/restore and staged rollout/rollback. |
+
+### Public product claims and launch scope
+
+- Do not advertise reliable offline delivery, push notifications, fully operational private messaging, verified moderation/blocking, paid store fulfillment, or production-ready account recovery until their server/provider and runtime gates are evidenced.
+- The current client has OTP request/verification code; do not claim phone or email delivery works until SMS provider/email templates, sender configuration, rate controls and real delivery are verified.
+- Keep real-money purchase and any wallet/entitlement grant flow disabled until the canonical server-side purchase and fulfillment contract is verified.
+- A manual debug-signed APK is for internal inspection only; it is not a Bazaar/Myket submission artifact.
+- README and store descriptions must distinguish implemented UI/source scaffolding from end-to-end verified production features.
+
+### Execution boundary reaffirmed
+
+This consolidated assessment is branch documentation only. It does not authorize or claim tests, Flutter analysis, app execution, CI dispatch, APK/AAB build, live Supabase/Auth/Storage changes, Edge Function deployment, secrets/schedule changes, store upload, merge or release.
