@@ -139,6 +139,51 @@ class SupabaseMediaService {
     return url;
   }
 
+  Future<void> deleteOwnedAvatar(
+    String path, {required String expectedOwnerId}
+  ) async {
+    final ownerId = _userId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری برای حذف تصویر تغییر کرده است.');
+    }
+    final normalizedPath = path.trim();
+    if (!RegExp(r'^[0-9a-fA-F-]{36}/avatar_[0-9]+[.](jpg|png|webp) => RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+  ).hasMatch(value);
+}
+)
+            .hasMatch(normalizedPath) ||
+        normalizedPath.split('/').first != ownerId) {
+      throw const FormatException('مسیر تصویر نمایه برای حذف معتبر نیست.');
+    }
+    await _client.storage.from('avatars').remove([normalizedPath]);
+    _requireSameAccount(ownerId);
+  }
+
+  Future<void> deleteOwnedChatImage(
+    String path, {
+    required String conversationId,
+    required String expectedOwnerId,
+  }) async {
+    final ownerId = _userId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری برای پاک‌سازی تصویر تغییر کرده است.');
+    }
+    final segments = path.trim().split('/');
+    if (segments.length != 3 ||
+        segments[0] != conversationId ||
+        segments[1] != ownerId ||
+        !RegExp(r'^[0-9]+[.](jpg|png|webp) => RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+  ).hasMatch(value);
+}
+).hasMatch(segments[2])) {
+      throw const FormatException('مسیر تصویر گفتگو برای پاک‌سازی معتبر نیست.');
+    }
+    await _client.storage.from('chat-attachments').remove([path.trim()]);
+    _requireSameAccount(ownerId);
+  }
+
   bool _isUuid(String value) => RegExp(
     r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
   ).hasMatch(value);
