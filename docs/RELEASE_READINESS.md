@@ -175,3 +175,8 @@ This addendum supersedes earlier implementation-status bullets above where they 
 - The ZIP extraction workflow is now read-only and artifact-only; it no longer pushes extracted contents to `main`. See `docs/PR9_GITHUB_WORKFLOW_SAFETY.md`.
 - The Supabase client/schema contract is incomplete in the repository. Table names, selected columns, RPC parameters, Storage buckets, grants and RLS must be compared against the exact live migration history before integration tests or any live change.
 - PR #9 remains draft/open/unmerged. The branch has not been tested or built in this follow-up. No live Supabase change, CI dispatch, deployment, merge or release was performed.
+
+
+### Migration and Storage audit correction — 2026-12-27
+
+The repository-only follow-up found no complete replayable Supabase migration chain and no versioned Storage bucket policies for `avatars` or `chat-attachments`. The two branch-only SQL migrations cover narrow changes only: RLS enablement for the private Gold price history table and UPDATE immutability for two owner identity columns. They do not prove complete owner lifecycle protection, canonical Auth-binding immutability, or Storage authorization. The legacy PHP schema remains a separate database contract. These are explicit release blockers; see `docs/PR9_SUPABASE_SCHEMA_CONTRACT_GAP.md` for evidence and required disposition. No live Supabase operation or runtime verification was performed for this follow-up.
