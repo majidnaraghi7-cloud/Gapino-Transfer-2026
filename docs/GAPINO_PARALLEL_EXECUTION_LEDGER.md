@@ -229,3 +229,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - Source review: service wrappers exist for `claim_reward` and `transfer_wallet_coins`; no call sites/UI integration found in reviewed Dart files. Service generates a new request UUID when caller omits one; no durable request persistence evidenced. Repository SQL search found no RPC/schema definitions in branch snapshot.
 - Added `reward-claim-security` and `gold-transfer-security` audit gates; regex escaping corrected and fetch-back inspected. Scanner not run.
 - No balances, claims, transfers, SQL, policies, tests, Flutter analysis, app execution, CI dispatch, build, deployment, live Supabase change or merge.
+
+
+### Anti-abuse and account integrity — 2026-12-27
+- Added `docs/PR10_ANTI_ABUSE_ACCOUNT_INTEGRITY_AND_APPEALS.md`: OTP throttling, multi-account/reward abuse, messaging spam, report brigading, privacy-minimized risk signals, proportionate restrictions, appeals, younger-user safeguards and incident response.
+- Source review: phone OTP methods exist; report submission currently performs direct client table insert including client-supplied `reporter_id`. Existing report contract already specifies server-derived identity and server-side rate/duplicate controls. Production controls remain unverified.
+- Added `anti-abuse-account-integrity-and-appeals` audit gate and corrected regex escaping; fetched back source. Scanner not run.
+- No account, OTP setting, moderation record, report, wallet, SQL, RLS, tests, Flutter analysis, app execution, CI dispatch, build, deployment, live Supabase change or merge.
