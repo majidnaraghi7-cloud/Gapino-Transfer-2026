@@ -35,6 +35,9 @@ class SupabaseWalletService {
         '${hex.substring(20)}';
   }
 
+  /// Creates a UUID suitable for reuse as an idempotency key across retries.
+  String createRequestId() => _requestId();
+
   Future<int> balance() async {
     final ownerId = _userId;
     final row = await _client
