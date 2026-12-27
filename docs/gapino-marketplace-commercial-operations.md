@@ -14,6 +14,10 @@ The following migrations are present in production migration history and are mir
 - `20261227181727_resume_pending_advertisement_campaign_checkout.sql`
 - `20261227181800_expose_current_paid_advertisement_campaigns.sql`
 - `20261227182019_restrict_ad_campaign_checkout_rpc_to_service_role.sql`
+- `20261227182445_index_advertising_moderation_and_delivery_queries.sql`
+- `20261227182637_limit_paid_advertising_to_live_feed_placement.sql`
+
+The paid package manager currently permits only the home-feed placement because other display surfaces are not yet wired. The production package catalog is empty until the owner creates and activates real IRR-priced packages.
 
 The marketplace migration creates owner-scoped business advertisements, packages, campaigns, moderation audit, and their RLS policies. The migration file was reduced to one clean transaction after a duplicate-block corruption was found in the repository copy.
 
@@ -58,3 +62,10 @@ The public moderation and package-management RPC wrappers delegate to protected 
 5. The PRs are still draft/open until their dependency-aware merge sequence is completed.
 
 Never mark an advertisement paid from the client redirect. The server callback and verified-payment function remain the only payment authority.
+
+## Security review notes
+
+- The security advisor flags `private.advertisement_moderation_audit` because RLS is disabled. Read-only privilege inspection confirmed that `anon` has no `private` schema usage, and `authenticated` has no SELECT/INSERT/UPDATE/DELETE privilege on this table; `service_role` and the database owner are the only roles with table privileges. No direct client access was observed.
+- RLS was not enabled automatically because enabling it without a deliberate policy can block the protected moderation function's intended audit write path. The advisor's baseline SQL is `ALTER TABLE "private"."advertisement_moderation_audit" ENABLE ROW LEVEL SECURITY;`; decide on the appropriate policy before applying it.
+- The security advisor also reports Supabase Auth leaked-password protection disabled. This remains an account-level setting and was not changed.
+- The four marketplace foreign-key indexing warnings were addressed by the 20261227182445 migration.
