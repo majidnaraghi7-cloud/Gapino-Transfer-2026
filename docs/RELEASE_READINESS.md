@@ -203,3 +203,17 @@ This addendum supersedes the earlier statement that no server cleanup design exi
 - The complete live 26-migration history is still absent from the repository. The proposal cannot be safely applied until reconciled with that history and current policies.
 
 No live migration, function deployment, secret creation, extension enablement, cron scheduling, object deletion, test, Flutter analysis, app execution, CI dispatch, build, merge or release was performed. All Supabase inspection in this follow-up was read-only.
+
+
+## Complete media inventory correction — 2026-12-27
+
+The earlier media notes described only the two buckets used by the current Flutter media UI. A broader read-only live schema audit found four private buckets and eight reference tables:
+
+- `avatars`: `profiles`, `channels`, `groups`, `pages`.
+- `chat-attachments`: `messages`.
+- `post-media`: `channel_posts`, `posts`.
+- `story-media`: `stories`.
+
+All four buckets report private visibility and versioning DISABLED. A live read-only count query found zero objects and zero delete markers in all four buckets at the audit time. The existing avatar visibility helper was profile-only and the post-media visibility helper was posts-only; the SQL proposal extends both to include channel/group/page avatars and channel-post media.
+
+The branch cleanup Edge Function and SQL proposal now scan and guard all four buckets and all eight reference tables. The proposal remains unapplied and the function undeployed. The migration history is incomplete in the repository; no live cleanup is active. The earlier statement that media cleanup was limited to two buckets is superseded by this inventory correction.
