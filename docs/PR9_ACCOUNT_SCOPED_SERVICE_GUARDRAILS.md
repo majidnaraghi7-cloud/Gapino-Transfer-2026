@@ -91,3 +91,11 @@ A mutation may already have reached the server before a client detects an accoun
 - Before wiring those flows, select and pin a maintained picker dependency compatible with the project's Flutter/Dart baseline, define image dimension/decode limits and user-facing progress/error states, and verify private bucket policies against the intended per-user/per-conversation path contract.
 - Do not add a cleanup delete after an account switch based solely on client state. Orphan cleanup needs an authenticated server-side policy or scheduled lifecycle with ownership checks.
 - No dependency was added and no live Storage policy was inspected or changed in this pass.
+
+
+## Media request snapshot and signed-path ownership
+
+- Avatar and chat-image upload methods now copy the caller-provided byte buffer before validating and uploading it. This keeps the bytes checked for MIME/signature consistency identical to the bytes handed to Storage, even if the caller later mutates its original buffer.
+- Signed chat-image URL creation now accepts only the generated three-segment object-key shape, requires a UUID-shaped conversation segment and image filename, and verifies that the owner segment matches the currently authenticated user before requesting a signed URL.
+- These checks reduce accidental cross-account path use and caller-side time-of-check/time-of-use inconsistencies. Storage policies and conversation membership authorization remain authoritative; this does not prove that the live bucket policies are correctly configured.
+- No live Storage objects or policies were inspected or changed. No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge, or release was performed.
