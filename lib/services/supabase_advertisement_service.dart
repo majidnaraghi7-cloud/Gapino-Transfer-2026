@@ -35,7 +35,7 @@ class SupabaseAdvertisementService {
 
   Future<List<Map<String, dynamic>>> myCampaigns() async {
     final rows = await _client.from('advertisement_campaigns')
-        .select('*, business_advertisements(title), advertisement_packages(title,price_irr,duration_days,placement)')
+        .select('*, business_advertisements(title), advertisement_packages(title,price_irr,duration_days,duration_hours,placement)')
         .eq('owner_id', _userId)
         .order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(rows);
@@ -98,7 +98,8 @@ class SupabaseAdvertisementService {
       'owner_id': _userId,
       'status': 'draft',
       'price_snapshot_irr': (package['price_irr'] as num).toInt(),
-      'duration_days_snapshot': (package['duration_days'] as num).toInt(),
+      'duration_days_snapshot': ((package['duration_hours'] as num).toInt() / 24).ceil(),
+      'duration_hours_snapshot': (package['duration_hours'] as num).toInt(),
       'placement_snapshot': package['placement'].toString(),
     }).select('id').single();
     return row['id'].toString();
@@ -189,7 +190,7 @@ class SupabaseAdvertisementService {
     required String packageKey,
     required String title,
     required String description,
-    required int durationDays,
+    required int durationHours,
     required int priceIrr,
     required String placement,
     required bool active,
@@ -199,13 +200,34 @@ class SupabaseAdvertisementService {
       'p_package_key': packageKey.trim(),
       'p_title': title.trim(),
       'p_description': description.trim(),
-      'p_duration_days': durationDays,
+      'p_duration_hours': durationHours,
       'p_price_irr': priceIrr,
       'p_placement': placement,
       'p_is_active': active,
       'p_display_priority': 100,
     });
     return id.toString();
+  }
+
+  Future<void> manageCampaign(String campaignId, String action) async {
+    await _client.rpc('manage_advertisement_campaign', params: {
+      'p_campaign_id': campaignId,
+      'p_action': action,
+    });
+  }
+
+  Future<Map<String, dynamic>> campaignAnalytics(String campaignId) async {
+    final result = await _client.rpc('get_advertisement_campaign_analytics', params: {
+      'p_campaign_id': campaignId,
+    });
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  Future<void> trackEvent(String campaignId, String eventType) async {
+    await _client.rpc('track_advertisement_event', params: {
+      'p_campaign_id': campaignId,
+      'p_event_type': eventType,
+    });
   }
 
   String? _nullable(String? value) {
