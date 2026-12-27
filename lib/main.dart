@@ -2859,7 +2859,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: visibility,
+                initialValue: visibility,
                 decoration: const InputDecoration(labelText: 'نمایش پروفایل'),
                 items: const [
                   DropdownMenuItem(value: 'public', child: Text('عمومی')),
@@ -3821,7 +3821,7 @@ class _SettingsPageState extends State<SettingsPage> {
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero,
       value: notifications,
-      activeColor: gold,
+      activeThumbColor: gold,
       title: const Text('اعلان‌ها'),
       subtitle: const Text('تنظیم ترجیح دریافت اعلان‌ها'),
       onChanged: (v) { setState(() => notifications = v); _save('gapino_notifications', v); },
@@ -3829,7 +3829,7 @@ class _SettingsPageState extends State<SettingsPage> {
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero,
       value: sound,
-      activeColor: gold,
+      activeThumbColor: gold,
       title: const Text('صداها'),
       subtitle: const Text('تنظیم ترجیح صداهای برنامه'),
       onChanged: (v) { setState(() => sound = v); _save('gapino_sound', v); },
