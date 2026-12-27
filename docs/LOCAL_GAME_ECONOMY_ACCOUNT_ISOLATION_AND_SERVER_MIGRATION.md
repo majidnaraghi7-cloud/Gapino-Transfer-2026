@@ -132,3 +132,40 @@ A follow-up static inspection of `GameScore` in `lib/main.dart` identified these
 Observed call sites include HomePage's `loadCoins`, game completion callbacks into `recordGame`, mini-game score callbacks into `add`, and store/profile UI calls into purchase/equip methods. A safe refactor therefore needs one captured account-session context passed through every mutation path, not a partial wrapper around storage calls.
 
 **Implementation decision:** defer the source rewrite until the full state-reset and queue ownership design is implemented as one coherent change. The existing local-only disclosure and legacy-key preservation policy remain in force. No GameScore source code or keys were changed; no tests, analysis, runtime, CI or build were run.
+
+
+## Stage 2 implementation blueprint — immutable session binding
+
+The source rewrite remains deferred, but the implementation contract is now explicit.
+
+### Session model
+- Introduce an immutable GameScoreSession value containing userId and generation. A null user means signed out and is not a valid owner for account-owned progress.
+- Keep the active session and a monotonically increasing generation in one coordinator. Every auth identity transition increments generation synchronously, including sign-out and A→B→A. A same-user token refresh does not increment it.
+- A session is valid only when both its UUID and generation equal the coordinator's current values. UUID equality alone is insufficient for A→B→A stale completion protection.
+- Auth transition handling must be wired at the application/auth boundary and occur before account-owned game UI can render. Do not depend on HomePage.dispose() to reset static state.
+
+### State and queue ownership
+- Prefer an instance-backed GameScoreStore per session over process-wide mutable statics. If migration must retain the static facade temporarily, every public mutation must require a captured GameScoreSession.
+- Reset balance, counters, progress maps, unlocks, cosmetic ownership/equipment, history, purchase-in-flight markers, and warning/loading flags synchronously when the active session changes. Reset to neutral non-account values; never briefly display the previous account's values.
+- Use per-session single-flight loads and per-session serialized write queues. Each queued closure captures its session and computes all preference keys from that session before any await.
+- A stale operation may finish a write only into its original owner's namespace. It must never update active notifiers or clear active-account warnings unless the session is still current.
+- Use an account-specific purchase mutex, not the current global _purchasingCosmetics set. Keep a purchase transaction's previous/next snapshots and every rollback key bound to the same captured session.
+- Re-check session validity after every await before changing in-memory state. A session mismatch returns a typed stale/cancelled outcome; it is not a generic purchase failure that triggers a rollback against whichever account is now active.
+
+### API/call-site migration order
+1. Add session coordinator and pure key builder; do not change key storage yet.
+2. Route HomePage auth lifecycle through coordinator; ensure the new account sees neutral state until its own load completes.
+3. Convert loadCoins and checkpoint reads to accept a session and return an immutable loaded snapshot; only the current generation may publish it.
+4. Convert recordGame, add, unlockStage, history, cosmetics, equip, save, and rollback paths to require the captured session.
+5. Update game completion, mini-game, store, profile, and home call sites to pass the session they started under; a callback from an old screen must be rejected after identity transition.
+6. Namespace every GameScore key with explicit user UUID. Keep the old unsuffixed family untouched as legacy local data.
+7. Only after all paths are converted, remove the old static mutable storage facade.
+
+### Failure semantics
+- Storage failure must not silently publish an unpersisted ownership or purchase result.
+- A stale account operation must not rollback current-account state.
+- If a multi-key local purchase partially writes and rollback is uncertain, surface a recovery warning scoped to the originating account and keep the UI from claiming a completed purchase.
+- Local credits remain device-local gameplay points; no local history entry or balance is an authoritative financial ledger.
+
+### Verification cases after explicit authorization
+Add deterministic tests for A→B during load, A→B during queued save, logout during purchase/rollback, A→B→A generation invalidation, concurrent purchases in one account, independent purchases in two accounts, same-user token refresh, stale game callbacks, checkpoint isolation, and byte-for-byte preservation of all legacy unsuffixed keys. No test was run or authorized in this documentation pass.
