@@ -76,7 +76,7 @@ class SupabaseSocialContentService {
     return Map<String, dynamic>.from(row);
   }
 
-  Future<String?> myChannelRole(String channelId) async {
+  Future<Map<String, dynamic>?> myChannelMembership(String channelId) async {
     final ownerId = _userId;
     final row = await _client
         .from('channel_members')
@@ -85,8 +85,52 @@ class SupabaseSocialContentService {
         .eq('user_id', ownerId)
         .maybeSingle();
     _requireSameAccount(ownerId);
-    if (row == null || row['status'] != 'active') return null;
-    return row['role']?.toString();
+    return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
+  Future<void> acceptChannelInvitation(String channelId) async {
+    final ownerId = _userId;
+    final rows = await _client
+        .from('channel_members')
+        .update({'status': 'active'})
+        .eq('channel_id', channelId)
+        .eq('user_id', ownerId)
+        .eq('status', 'invited')
+        .select('channel_id');
+    _requireSameAccount(ownerId);
+    if (rows.isEmpty) {
+      throw StateError('دعوت فعال و معتبری برای این کانال پیدا نشد.');
+    }
+  }
+
+  Future<void> inviteChannelMemberByUsername(
+    String channelId,
+    String username,
+  ) async {
+    final ownerId = _userId;
+    final handle = username.trim().replaceFirst(RegExp(r'^@'), '').toLowerCase();
+    if (!RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(handle)) {
+      throw const FormatException('نام کاربری معتبر نیست.');
+    }
+    final profile = await _client
+        .from('profiles')
+        .select('id')
+        .eq('username', handle)
+        .eq('visibility', 'public')
+        .eq('discoverable_by_username', true)
+        .maybeSingle();
+    _requireSameAccount(ownerId);
+    final targetId = profile?['id']?.toString() ?? '';
+    if (targetId.isEmpty || targetId == ownerId) {
+      throw const FormatException('کاربر قابل دعوت پیدا نشد.');
+    }
+    await _client.from('channel_members').insert({
+      'channel_id': channelId,
+      'user_id': targetId,
+      'role': 'subscriber',
+      'status': 'invited',
+    });
+    _requireSameAccount(ownerId);
   }
 
   Future<void> joinPublicChannel(String channelId) async {
