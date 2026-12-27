@@ -841,3 +841,7 @@ See `docs/PR10_FEED_MEDIA_COMMENTS_AND_REACTIONS_SECURITY.md`. This branch does 
 
 ## Discovery/search/follow/recommendations gate — 2026-12-27
 See `docs/PR10_DISCOVERY_SEARCH_FOLLOW_AND_RECOMMENDATIONS_SECURITY.md`. Current branch evidence includes own-profile privacy settings and public/discoverable username lookup used for direct messaging, but no dedicated discovery, follow, follower-list or recommendation implementation. Search and relationship privacy must be enforced server-side and must not bypass private profiles, blocks or account suspension. The new static audit gate remains unexecuted. Reconcile deployed and legacy schemas before implementing follow state, relationship lists, recommendation ranking or search RPCs.
+
+
+## Account lifecycle and data rights gate — 2026-12-27
+See `docs/PR10_ACCOUNT_LIFECYCLE_DELETION_AND_DATA_RIGHTS.md`. The reviewed branch exposes ordinary sign-out but no account deletion, deactivation, export or global session-revocation workflow. The new static audit gate checks client/service markers, a server deletion RPC marker and the lifecycle contract; it was not executed. Before implementation, reconcile Auth token/session semantics, full deployed migrations, legacy PHP routes, Storage cleanup, wallet/financial retention, backups and third-party processors. Local sign-out must never be described as revoking all devices.
