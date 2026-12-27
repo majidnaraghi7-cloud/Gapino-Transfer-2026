@@ -1422,10 +1422,20 @@ class _MessagesPageState extends State<MessagesPage> {
       if (mimeType == null) {
         throw const FormatException('فقط تصاویر JPG، PNG و WebP پشتیبانی می‌شوند.');
       }
+      final fileSize = await picked.length();
+      if (!_isCurrentAccount(generation)) return;
+      if (fileSize <= 0 || fileSize > 20 * 1024 * 1024) {
+        throw const FormatException('حجم تصویر باید حداکثر ۲۰ مگابایت باشد.');
+      }
+      final imageBytes = await picked.readAsBytes();
+      if (!_isCurrentAccount(generation)) return;
+      if (imageBytes.isEmpty || imageBytes.length > 20 * 1024 * 1024) {
+        throw const FormatException('حجم تصویر باید حداکثر ۲۰ مگابایت باشد.');
+      }
       setState(() => uploadingImage = true);
       final path = await SupabaseMediaService.instance.uploadChatImage(
         conversationId: conversationId,
-        bytes: await picked.readAsBytes(),
+        bytes: imageBytes,
         mimeType: mimeType,
       );
       if (!_isCurrentAccount(generation)) return;
