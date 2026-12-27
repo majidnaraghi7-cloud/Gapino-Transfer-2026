@@ -7,6 +7,7 @@ import 'services/supabase_bootstrap.dart';
 import 'services/supabase_auth_service.dart';
 import 'services/supabase_messaging_service.dart';
 import 'services/supabase_wallet_service.dart';
+import 'services/supabase_account_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/gapino_visual_background.dart';
 
@@ -1483,6 +1484,82 @@ class GoldRewardsPage extends StatelessWidget {
   ]);
 }
 
+class NotificationsPage extends StatefulWidget {
+  const NotificationsPage({super.key});
+
+  @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  late Future<List<Map<String, dynamic>>> future;
+
+  @override
+  void initState() {
+    super.initState();
+    future = SupabaseAccountService.instance.notifications();
+  }
+
+  void _reload() {
+    setState(() => future = SupabaseAccountService.instance.notifications());
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('اعلان‌ها', 'رویدادها و پیام‌های حساب کاربری'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: _reload,
+                child: const Text('دریافت اعلان‌ها ناموفق بود؛ تلاش دوباره'),
+              ),
+            );
+          }
+          final rows = snapshot.data ?? [];
+          if (rows.isEmpty) {
+            return const Center(child: Text('اعلان تازه‌ای ندارید.'));
+          }
+          return RefreshIndicator(
+            onRefresh: () async => _reload(),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                final read = row['read_at'] != null;
+                return PremiumCard(
+                  child: ListTile(
+                    leading: Icon(
+                      read ? Icons.notifications_none : Icons.notifications_active,
+                      color: read ? Colors.white54 : gold,
+                    ),
+                    title: Text(row['title']?.toString() ?? 'اعلان گپینو'),
+                    subtitle: Text(row['body']?.toString() ?? ''),
+                    trailing: read ? null : const Icon(Icons.circle, size: 9, color: gold),
+                    onTap: read ? null : () async {
+                      await SupabaseAccountService.instance.markNotificationRead(
+                        row['id'].toString(),
+                      );
+                      _reload();
+                    },
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  ]);
+}
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -1640,6 +1717,16 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
     PremiumCard(child: Column(children: [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.notifications_active, color: gold),
+        title: const Text('اعلان‌ها'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: NotificationsPage())),
+        ))),
+      ),
+      const Divider(color: Colors.white12),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.campaign, color: gold),
