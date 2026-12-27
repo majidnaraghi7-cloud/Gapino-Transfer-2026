@@ -417,3 +417,9 @@ A track is not complete because its document exists. Each acceptance item must l
 - Added the Groups entry to `MessagesPage`: visible group listing, opening an authorized group conversation, and creating a private group then opening its conversation.
 - UI relies on the server RPC for membership and conversation authorization; no client-side role escalation or private invitation flow was introduced.
 - This is source-only progress. No analyzer, tests, runtime, CI, build or live backend mutation was performed.
+
+### Release-path compression — 2026-12-27
+- Added `docs/RELEASE_FAST_PATH_2026-12-27.md` to centralize the shortest safe dependency order across all ten release workstreams, freeze non-launch scope, and state explicit authorization boundaries.
+- The plan prioritizes authoritative recovery of the 26 deployed migration sources, privacy/auth correctness, usable core messaging, Android project restoration, and only then authorized QA/build/release.
+- It records that the current branch tree lacks `android/`, `pubspec.lock`, and Gradle files; these must be recovered from the original project rather than guessed.
+- Group UI source wiring was added to `MessagesPage` and read-back/compile verification remains outstanding.
