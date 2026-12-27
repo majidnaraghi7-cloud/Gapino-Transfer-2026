@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../theme/gapino_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/supabase_advertisement_service.dart';
@@ -46,10 +47,10 @@ class _PromotedAdvertisementsSectionState extends State<PromotedAdvertisementsSe
         const Padding(
           padding: EdgeInsets.fromLTRB(18, 18, 18, 8),
           child: Row(children: [
-            Icon(Icons.campaign, color: Color(0xFFD6AD55)),
+            Icon(Icons.campaign, color: GapinoPalette.gold),
             SizedBox(width: 8),
             Text('پیشنهادهای ویژه', style: TextStyle(
-              color: Color(0xFFD6AD55), fontWeight: FontWeight.bold, fontSize: 18,
+              color: GapinoPalette.gold, fontWeight: FontWeight.bold, fontSize: 18,
             )),
           ]),
         ),
@@ -69,7 +70,7 @@ class _PromotedAdvertisementsSectionState extends State<PromotedAdvertisementsSe
               return SizedBox(
                 width: 250,
                 child: Card(
-                  color: const Color(0xFF1A1416),
+                  color: GapinoPalette.panel,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
                     side: const BorderSide(color: Color(0x55D6AD55)),
@@ -85,7 +86,7 @@ class _PromotedAdvertisementsSectionState extends State<PromotedAdvertisementsSe
                         padding: const EdgeInsets.all(10),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(ad['title']?.toString() ?? 'کسب‌وکار', maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Color(0xFFD6AD55), fontWeight: FontWeight.bold)),
+                            style: const TextStyle(color: GapinoPalette.gold, fontWeight: FontWeight.bold)),
                           Text(ad['description']?.toString() ?? '', maxLines: 2, overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 12, color: Colors.white70)),
                           const Text('آگهی', style: TextStyle(fontSize: 10, color: Colors.white38)),
