@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'services/supabase_bootstrap.dart';
 import 'services/supabase_auth_service.dart';
 import 'services/supabase_messaging_service.dart';
+import 'services/supabase_wallet_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/gapino_visual_background.dart';
 
@@ -1416,17 +1417,55 @@ class GoldRewardsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(children: [
     const PageTitle('گلد و جوایز', 'موجودی، امتیازها و فعالیت‌های تشویقی گپینو'),
-    PremiumCard(child: ValueListenableBuilder<int>(
-      valueListenable: GameScore.coinBalance,
-      builder: (_, coins, __) => Row(children: [
-        const Icon(Icons.diamond, color: gold, size: 34),
-        const SizedBox(width: 14),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('موجودی گلد', style: TextStyle(color: Colors.white70)),
-          Text('$coins', style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w900)),
-        ])),
-      ]),
-    )),
+    PremiumCard(
+      child: FutureBuilder<int>(
+        future: SupabaseWalletService.instance.balance(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const ListTile(
+              leading: Icon(Icons.diamond, color: gold, size: 34),
+              title: Text('کیف پول گلد'),
+              subtitle: Text('برای مشاهده موجودی وارد حساب شوید یا اتصال را بررسی کنید.'),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const ListTile(
+              leading: Icon(Icons.diamond, color: gold, size: 34),
+              title: Text('دریافت موجودی کیف پول...'),
+              trailing: SizedBox(
+                width: 20, height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            );
+          }
+          return ListTile(
+            leading: const Icon(Icons.diamond, color: gold, size: 34),
+            title: const Text('موجودی واقعی گلد'),
+            subtitle: const Text('موجودی ثبت‌شده در سرور گپینو'),
+            trailing: Text(
+              snapshot.data.toString(),
+              style: const TextStyle(
+                color: gold, fontSize: 25, fontWeight: FontWeight.w900,
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+    PremiumCard(
+      child: ValueListenableBuilder<int>(
+        valueListenable: GameScore.coinBalance,
+        builder: (_, coins, __) => ListTile(
+          leading: const Icon(Icons.sports_esports, color: Colors.white70),
+          title: const Text('امتیاز محلی بازی‌ها'),
+          subtitle: const Text('این امتیاز روی دستگاه ذخیره می‌شود و پول یا موجودی قابل خرید نیست.'),
+          trailing: Text(
+            '$coins',
+            style: const TextStyle(color: Colors.white70, fontSize: 20),
+          ),
+        ),
+      ),
+    ),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('کسب امتیاز و جایزه', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
