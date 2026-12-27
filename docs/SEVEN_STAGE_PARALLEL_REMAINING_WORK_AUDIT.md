@@ -111,3 +111,15 @@ A narrow source-only correction was made in `lib/api_service.dart`:
 - The catch path no longer deletes the uploaded object on every insert exception. An exception can represent an uncertain post-commit outcome; preserving the object avoids breaking a message row that may already reference it.
 
 This intentionally prefers a possible orphaned object over deleting media referenced by a committed message. A safe server-side orphan reconciliation/retention policy is still required. Image offline retry and stable idempotent reconciliation remain unimplemented. No tests, analysis, runtime, CI or build were run.
+
+### Stage 1 source correction — captured-owner local preferences
+
+Source-only changes are now present in `lib/main.dart`:
+- Replaced the helper that looked up the current auth UUID at each call with `_accountPreferenceKeyForUser(key, userId)`.
+- `_AdCenterPageState`, `_MessagesPageState`, and `_ProfilePageState` capture the authenticated UUID synchronously in `initState`, before starting asynchronous work.
+- Every local draft/message/profile preference read, write, delete, and rollback uses that immutable captured UUID. A session switch during a Future therefore cannot redirect an in-flight operation into the next account's key namespace.
+- UI completion paths for local preference operations, plus room/conversation list loads in the messages page, check that the widget is mounted and the current UUID still matches the captured owner before mutating the visible state.
+
+The change intentionally does not migrate, delete, or reassign legacy unsuffixed preference keys. It does not change device-level theme/motion/sound/notification settings. Static GameScore state and its device-wide economy keys remain a separate unresolved stage 2 issue.
+
+This is source-level inspection only. No tests, Flutter analysis, runtime, CI, or build were run. Regression tests still required: switch A→B during load/save/rollback; logout during a write; switch A→B→A while old widget is disposed; verify A and B never read/write each other's namespaces; verify old legacy keys remain untouched.
