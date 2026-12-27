@@ -73,3 +73,12 @@ A mutation may already have reached the server before a client detects an accoun
 - The route is still protected by the shared account-session boundary; backend RLS remains authoritative. No schema or live policy assumptions were added.
 
 - Profile text inputs are now disabled while a save is in flight, preventing edits made after request submission from being mistaken for values included in that save.
+
+
+## Media upload input validation
+
+- Avatar and chat-image uploads now normalize MIME values and verify JPEG, PNG, or WebP file signatures against the declared type before upload; size limits remain enforced.
+- Chat-image upload conversation IDs must be canonical UUID-shaped values, preventing caller-controlled path separators or traversal segments from being used in the object key.
+- Signed chat-image URL creation rejects empty, absolute, or dot-segment paths before asking Storage to authorize the object. Storage RLS remains authoritative; this client validation is not a substitute for bucket policies.
+- If an upload completes and the account changes before the client post-upload identity check, the client rejects the result but cannot safely assume it may delete the object under the new session. Orphan cleanup still requires a server-authorized lifecycle design.
+- Source-only change. No live Storage policy, bucket, object, or database state was read or modified; no tests, analysis, app execution, CI dispatch, or build was run.
