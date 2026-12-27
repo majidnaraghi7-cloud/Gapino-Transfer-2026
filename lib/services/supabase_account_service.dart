@@ -103,22 +103,59 @@ class SupabaseAccountService {
     required String mimeType,
   }) async {
     final ownerId = _userId;
-    final path = await SupabaseMediaService.instance.uploadAvatar(
+    final previous = await _client
+        .from('profiles')
+        .select('avatar_path')
+        .eq('id', ownerId)
+        .single();
+    _requireSameAccount(ownerId);
+    final oldPath = previous['avatar_path']?.toString();
+
+    final newPath = await SupabaseMediaService.instance.uploadAvatar(
       bytes: bytes,
       mimeType: mimeType,
     );
     _requireSameAccount(ownerId);
-    await _client
-        .from('profiles')
-        .update({
-          'avatar_path': path,
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq('id', ownerId)
-        .select('id')
-        .single();
+    try {
+      await _client
+          .from('profiles')
+          .update({
+            'avatar_path': newPath,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', ownerId)
+          .select('id')
+          .single();
+      _requireSameAccount(ownerId);
+    } catch (error, stackTrace) {
+      // Compensate for a successful upload whose profile reference failed.
+      // The Storage DELETE policy is the final authority for this owned path.
+      if (_client.auth.currentUser?.id == ownerId) {
+        try {
+          await SupabaseMediaService.instance.deleteOwnedAvatar(
+            newPath, expectedOwnerId: ownerId,
+          );
+        } catch (_) {
+          // Preserve the original metadata error; a server cleanup sweep is
+          // still required for crashes or denied cleanup.
+        }
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+
+    if (oldPath != null && oldPath.isNotEmpty && oldPath != newPath &&
+        _client.auth.currentUser?.id == ownerId) {
+      try {
+        await SupabaseMediaService.instance.deleteOwnedAvatar(
+          oldPath, expectedOwnerId: ownerId,
+        );
+      } catch (_) {
+        // Profile update already succeeded. Do not report it as failed;
+        // the orphan is covered by the server-side cleanup release gate.
+      }
+    }
     _requireSameAccount(ownerId);
-    return path;
+    return newPath;
   }
 
   Future<void> submitReport({
