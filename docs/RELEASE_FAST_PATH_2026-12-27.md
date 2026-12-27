@@ -40,8 +40,16 @@ Reach a small, stable, privacy-safe first public release by closing launch-block
 
 - PR #8: Draft/open/unmerged; base `design/no-ci-completion`, head `fix/gapino-update-story-duplicate-2026-12-27`; ancestry comparison reports 93 commits ahead and 0 behind.
 - PR #9: Draft/open/unmerged; base `main`, head `release-readiness/2026-12`; ancestry comparison reports 167 commits ahead and 0 behind.
-- PR #10: Draft/open/unmerged and `mergeable=false`; base `release-readiness/2026-12`, head `unified-repair/2026-12`; ancestry comparison reports 264 commits ahead and 1 behind (diverged).
+- PR #10: Draft/open/unmerged and `mergeable=false`; base `release-readiness/2026-12`, head `unified-repair/2026-12`; latest ancestry comparison reports 268 commits ahead and 1 behind (diverged).
 - Merge/release actions are intentionally on hold. Do not merge stacked PRs solely because a comparison reports zero commits behind; PR8/9 still require diff review and authorized QA. PR10 requires base-history reconciliation and conflict resolution.
+
+## Fresh release-critical evidence — 2026-12-27
+
+- Read-only live catalog: 35 application tables, 76 policies, 67 functions, 22 triggers, 109 indexes, 223 constraints; 77 total tables across non-system schemas.
+- One RLS exception remains: `private.gold_plan_price_history`. Direct anon/authenticated/service_role CRUD grants are absent; its only discovered app routine is owner-guarded SECURITY DEFINER. A narrow RLS-enable SQL candidate exists in branch but has NOT been applied. Supabase Auth also reports leaked-password protection disabled.
+- The 26 live migration registry records are available, but the original SQL bodies are not in this branch. The only two tracked SQL migration candidates are new 2026-12-27 branch files; `backend/database/schema.sql` is a legacy model, not the current live baseline.
+- Android platform project, Gradle wrapper and `pubspec.lock` remain absent. No build/test evidence exists.
+- Full findings and the exact registry are recorded in [the authoritative schema snapshot](PR10_AUTHORITATIVE_SUPABASE_SCHEMA_SNAPSHOT_2026-12-27.md).
 
 ## Shortening rules
 
