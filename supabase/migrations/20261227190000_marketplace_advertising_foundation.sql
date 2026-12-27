@@ -10,7 +10,9 @@ create table if not exists public.business_advertisements (
   title text not null check (char_length(btrim(title)) between 3 and 100),
   description text not null default '' check (char_length(description) <= 5000),
   category text not null check (char_length(btrim(category)) between 2 and 60),
-  destination_url text check (destination_url is null or destination_url ~* '^https://[^[:space:]]+
+  destination_url text check (destination_url is null or (destination_url ~* '^https://' and destination_url !~ '[[:space:]]')),
+  status text not null default 'draft'
+    check (status in ('draft','pending_review','approved','rejected','paused','expired')),
   moderation_note text,
   reviewed_by uuid references auth.users(id) on delete set null,
   reviewed_at timestamptz,
