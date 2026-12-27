@@ -60,9 +60,9 @@ def main() -> int:
     owner_files = [p for p in sql_files if "owner" in p.name.lower()]
     owner_sql = "\n".join(read(root, p.relative_to(root).as_posix()) for p in owner_files)
     owner_guard_markers = {
-        "insert_guard": bool(re.search(r"before\\s+insert", owner_sql, re.I)),
-        "update_guard": bool(re.search(r"before\\s+update", owner_sql, re.I)),
-        "delete_guard": bool(re.search(r"before\\s+delete", owner_sql, re.I)),
+        "insert_guard": bool(re.search(r"before\s+insert", owner_sql, re.I)),
+        "update_guard": bool(re.search(r"before\s+update", owner_sql, re.I)),
+        "delete_guard": bool(re.search(r"before\s+delete", owner_sql, re.I)),
         "truncate_privilege_review": bool(re.search(r"revoke[^;]*truncate|truncate[^;]*revoke", owner_sql, re.I | re.S)),
         "auth_uid_binding": "auth.uid()" in owner_sql.lower(),
         "owner_check_helper": "is_gapino_owner" in owner_sql.lower(),
