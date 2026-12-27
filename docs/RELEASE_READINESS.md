@@ -180,3 +180,13 @@ This addendum supersedes earlier implementation-status bullets above where they 
 ### Migration and Storage audit correction — 2026-12-27
 
 The repository-only follow-up found no complete replayable Supabase migration chain and no versioned Storage bucket policies for `avatars` or `chat-attachments`. The two branch-only SQL migrations cover narrow changes only: RLS enablement for the private Gold price history table and UPDATE immutability for two owner identity columns. They do not prove complete owner lifecycle protection, canonical Auth-binding immutability, or Storage authorization. The legacy PHP schema remains a separate database contract. These are explicit release blockers; see `docs/PR9_SUPABASE_SCHEMA_CONTRACT_GAP.md` for evidence and required disposition. No live Supabase operation or runtime verification was performed for this follow-up.
+
+## Media implementation and live Storage audit update — 2026-12-27
+
+The current PR9 branch now includes profile-image gallery selection/replacement, private signed-URL preview, conversation image selection/upload, image-message insertion and signed-URL rendering. It also attempts policy-authorized compensating deletion when avatar metadata updates or image-message inserts fail, and removes the previous avatar after a successful replacement.
+
+Read-only inspection of the configured Supabase project confirmed the `avatars` and `chat-attachments` buckets are private and have active owner-folder, profile-visibility and conversation-membership policies for the relevant operations. The exact policy/helper audit is recorded in `docs/PR9_ACCOUNT_SCOPED_SERVICE_GUARDRAILS.md`.
+
+**Remaining release blocker:** no media-cleanup Edge Function or scheduled orphan reconciler exists in the project (the only deployed Edge Function found is `owner-bind`). Client compensation cannot clean objects left by app termination, network loss or revoked conversation membership. A server-side reconciler with reference checks, a retention window and controlled service-role access remains required before media cleanup can be called fully reliable.
+
+The image-picker dependency is declared, but dependency resolution, Android plugin wiring, end-to-end testing and actual runtime Storage/message operations have not been tested. No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge or release was performed.
