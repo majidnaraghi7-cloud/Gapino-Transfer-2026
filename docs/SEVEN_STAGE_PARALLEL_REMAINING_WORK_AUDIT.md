@@ -123,3 +123,15 @@ Source-only changes are now present in `lib/main.dart`:
 The change intentionally does not migrate, delete, or reassign legacy unsuffixed preference keys. It does not change device-level theme/motion/sound/notification settings. Static GameScore state and its device-wide economy keys remain a separate unresolved stage 2 issue.
 
 This is source-level inspection only. No tests, Flutter analysis, runtime, CI, or build were run. Regression tests still required: switch A→B during load/save/rollback; logout during a write; switch A→B→A while old widget is disposed; verify A and B never read/write each other's namespaces; verify old legacy keys remain untouched.
+
+
+## Stage 4–6 architecture detail — 2026-12-27
+
+### Stage 4 — push token and delivery contract
+See docs/PUSH_TOKEN_LIFECYCLE_AND_DELIVERY_ARCHITECTURE.md. The contract separates notification rows/Realtime from OS push, binds each installation token to an authenticated user and installation record, requires server-only provider credentials, and defines revocation, deduplication, privacy-safe payload and retry behavior. No push service is active.
+
+### Stage 5 — marketplace and advertising contract
+The ad center is still a five-slot local draft editor. The target workflow must use server-owned advertiser/seller identities and a state machine spanning draft, submitted, moderation, approved, scheduled, active, paused, completed, rejected, cancelled, refunded and disputed states as applicable. Payment provider callbacks must be signature-verified server-side and idempotently reconciled; client redirects never prove payment. See the advertising readiness audit for lifecycle detail. No publication or payment workflow was implemented.
+
+### Stage 6 — privileged operation contract
+See docs/PRIVILEGED_RPC_AUTHORIZATION_AND_AUDIT_MATRIX.md. Every privileged function must be inventoried by caller, object ownership, role requirement, AAL/step-up requirement, rate limit, audit event and failure behavior. SECURITY DEFINER functions must pin a safe search path, minimize grants, validate the authenticated subject internally, and avoid trusting client-supplied actor/owner/role fields. No live policy, grant or RPC mutation was performed.
