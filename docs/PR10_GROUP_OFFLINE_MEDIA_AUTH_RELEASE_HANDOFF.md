@@ -81,3 +81,8 @@ The inspected Auth service supports phone/email OTP request, verification, profi
 - Group creation supplies the authenticated `owner_id` and relies on the database owner trigger for initial owner membership; no client-side owner membership write is performed.
 - Group listing relies on the live `groups` SELECT RLS policy. Public joining inserts only the caller as an active regular `member`; private invitations, manager promotion, owner transfer, leave/removal and moderation controls are intentionally not implemented because no complete supported contract was established.
 - The updated service was fetched back from GitHub and the four expected group methods were found. This is source read-back only, not Dart analysis, runtime or RLS verification. The Flutter Messages UI still needs integration.
+
+### Group UI connection — 2026-12-27
+- `MessagesPage` now exposes a Groups action beside new direct conversation. It lists groups visible under the live groups SELECT policy, opens a group conversation through `get_or_create_group_conversation`, and creates private groups through the RLS-protected `groups` insert followed by the same RPC.
+- The UI does not create invitation links, promote roles, remove members, or expose private groups to non-members. Public group joining is delegated to the RPC's server-side public-group membership path.
+- GitHub source write completed; static read-back and compile/test verification are still pending. No test, analyze, runtime or CI was run.
