@@ -211,3 +211,19 @@ The Gold balance UI now discloses that the displayed credit is local to the curr
 The remaining unscoped SharedPreferences keys in `lib/main.dart` were reviewed. The following are currently device-level presentation/behavior preferences and can intentionally remain shared across accounts on one installation: `gapino_theme`, `gapino_motion_effects`, and `gapino_sound`. The `gapino_notifications` switch is also presently only a local preference; it does not constitute server-side push registration or delivery control. The UI already describes notification and sound preferences as local.
 
 Account-owned content keys for local profile, local message notes, advertising drafts and GameScore must not be treated as device-level preferences. A new async identity-switch race has been documented in `docs/LOCAL_PROFILE_MESSAGES_AND_PREFERENCE_ISOLATION_AUDIT.md`: several local profile/message/ad operations resolve the current UUID after awaiting SharedPreferences, and some resolve it repeatedly during save/rollback. Those operations still need captured-owner key binding and stale-operation guards. This audit did not change the settings keys or claim the account-owned race is fixed.
+
+## Seven-stage parallel remaining-work audit — 2026-12-27
+
+A consolidated audit is now available at `docs/SEVEN_STAGE_PARALLEL_REMAINING_WORK_AUDIT.md`. It organizes remaining work into seven parallel tracks:
+
+1. Captured-owner and operation-generation safety for local profile, message notes and ad drafts.
+2. Account-bound GameScore state, queues, checkpoints, purchase rollback and local-credit boundaries.
+3. Image upload/send reconciliation, offline retry design and safe orphan cleanup; text outbox controls were separately reviewed.
+4. Device-token lifecycle and server-side push delivery architecture.
+5. Server-owned advertising, marketplace, payment, moderation and settlement lifecycle.
+6. Privileged RPC authorization, MFA step-up, rate limits, audit trails and data minimization.
+7. Release readiness, regression evidence, backup/rollback and staged rollout criteria.
+
+New source-level confirmations include: `sendPrivateImage` removes the uploaded object on any message insert exception, which is unsafe under an uncertain post-commit timeout; image sending has no offline retry path comparable to text outbox; text outbox is owner-filtered in one secure-storage key; and notification UI is Realtime/in-app, not evidence of OS push delivery.
+
+The audit explicitly marks unresolved risks as open and does not claim implementation or production verification. PR remains draft/unmerged. No tests, Flutter analysis, app execution, CI, builds, PHP execution, database/RPC/Auth mutation or deployment were performed.
