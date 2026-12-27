@@ -474,15 +474,15 @@ def main() -> int:
     report_rpc_client = has(account, ".rpc('submit_report'", '.rpc("submit_report"')
     direct_report_insert = ".from('reports').insert" in account or '.from("reports").insert' in account
     report_rpc_sql = bool(re.search(
-        r"create\\s+(or\\s+replace\\s+)?function[^;]*submit_report",
-        "\\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files),
+        r"create\s+(or\s+replace\s+)?function[^;]*submit_report",
+        "\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files),
         re.I | re.S))
     abuse_event_schema = bool(re.search(
-        r"create\\s+table[^;]*(security_events|abuse_events|risk_events|auth_rate_limits)",
-        "\\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files),
+        r"create\s+table[^;]*(security_events|abuse_events|risk_events|auth_rate_limits)",
+        "\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files),
         re.I | re.S))
     server_rate_controls = has(
-        "\\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files),
+        "\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files),
         "rate_limit", "rate limit", "cooldown", "otp_attempt")
     appeal_workflow = has(docs_text, "appeal", "اعتراض")
     add("anti-abuse-account-integrity-and-appeals", "security-trust",
