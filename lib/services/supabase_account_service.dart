@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'supabase_media_service.dart';
 
 import 'supabase_bootstrap.dart';
 
@@ -54,6 +58,21 @@ class SupabaseAccountService {
     };
     if (handle != null && handle.isNotEmpty) patch['username'] = handle;
     await _client.from('profiles').update(patch).eq('id', _userId);
+  }
+
+  Future<String> updateAvatar({
+    required Uint8List bytes,
+    required String mimeType,
+  }) async {
+    final path = await SupabaseMediaService.instance.uploadAvatar(
+      bytes: bytes,
+      mimeType: mimeType,
+    );
+    await _client.from('profiles').update({
+      'avatar_path': path,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', _userId);
+    return path;
   }
 
   Future<void> submitReport({
