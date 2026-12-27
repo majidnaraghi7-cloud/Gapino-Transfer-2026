@@ -233,11 +233,11 @@ def main() -> int:
                                "group_members", "create_group", "join_group", "approve_group_member")
     channel_client_markers = has(messaging + account + main_dart,
                                  "channel_members", "channel_posts", "publish_channel_post")
-    group_channel_sql = "\\n".join(read(root, p.relative_to(root).as_posix())
+    group_channel_sql = "\n".join(read(root, p.relative_to(root).as_posix())
                                     for p in sql_files
                                     if any(word in p.name.lower() for word in ("group", "channel", "membership")))
     group_rls_markers = has(group_channel_sql, "enable row level security", "create policy", "auth.uid()")
-    group_rpc_markers = bool(re.search(r"create\\s+(or\\s+replace\\s+)?function[^;]*(group|channel|membership|invitation)", group_channel_sql, re.I | re.S))
+    group_rpc_markers = bool(re.search(r"create\s+(or\s+replace\s+)?function[^;]*(group|channel|membership|invitation)", group_channel_sql, re.I | re.S))
     group_channel_evidenced = (group_service_exists and channel_service_exists and
                                group_client_markers and channel_client_markers and
                                group_rls_markers and group_rpc_markers)
