@@ -1659,7 +1659,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
                       await SupabaseMessagingService.instance
                           .createOrGetGroupConversation(
                     group['id'].toString(),
-                    expectedCreatorId: _ownerId,
+                    expectedCreatorId: ownerId,
                   );
                   if (!_isCurrentAccount(generation) || !mounted) return;
                   Navigator.pop(dialogContext);
@@ -1746,7 +1746,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
       final conversationId = await SupabaseMessagingService.instance
           .createDirectConversation(
             profile['id'].toString(),
-            expectedCreatorId: _ownerId,
+            expectedCreatorId: ownerId,
           );
       if (!_isCurrentAccount(generation)) return;
       setState(() {
