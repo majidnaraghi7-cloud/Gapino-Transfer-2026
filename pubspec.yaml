@@ -19,6 +19,8 @@ dependencies:
   path_provider: ^2.1.5
   image_picker: ^1.1.2
   video_player: ^2.10.1
+  firebase_core: ^4.15.2
+  firebase_messaging: ^16.7.1
   url_launcher: ^6.3.1
 
 dev_dependencies:
