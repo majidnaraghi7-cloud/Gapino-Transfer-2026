@@ -829,3 +829,7 @@ See `docs/PR10_NOTIFICATION_PRIVACY_AND_ACCOUNT_BOUNDARY.md`. Source review conf
 
 ## Profile privacy, blocking and private conversation gate — 2026-12-27
 See `docs/PR10_PROFILE_PRIVACY_BLOCKING_AND_PRIVATE_ACCESS.md`. Client code has owner-scoped own-profile access, public/discoverable username lookup and a two-direction block query before direct conversation creation. The block check is separate from conversation and membership inserts, so concurrent changes can race. Client-side conversation/message filters are not authorization boundaries; authoritative Supabase migrations and deployed RLS/grants are absent from this repository snapshot. The static audit now checks owner scoping, public discovery flags, both block directions and transactional RPC presence. It has not been run.
+
+
+## Group/channel access-control gate — 2026-12-27
+See `docs/PR10_GROUP_CHANNEL_MEMBERSHIP_AND_PUBLISHING_SECURITY.md`. Current branch review found no dedicated Supabase group/channel client services, matching integration call sites or indexed schema implementation. The repository snapshot lacks authoritative Supabase migrations. Group discovery, membership/invitation, role management, publishing, media and Realtime authorization therefore remain unimplemented or unverified in this branch. The static audit now requires dedicated services, integration markers, SQL RLS and transactional RPC markers; it has not been executed. Do not invent a schema until deployed and legacy contracts are reconciled.
