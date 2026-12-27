@@ -205,3 +205,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - Source review: `SupabaseAuthService` exposes ordinary sign-out; reviewed auth/account services do not evidence account deletion, deactivation, data export or global session revocation. Bootstrap still has no app-defined secure LocalStorage adapter.
 - Added static audit gate for deletion/export/revoke service markers, server deletion RPC marker and lifecycle contract. Regex was fetched back and corrected. Scanner not run.
 - No live Auth accounts, user data, provider settings, database schema, Storage objects, backups, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge were changed or performed.
+
+
+### Real-money payments, receipts, refunds and reconciliation — 2026-12-27
+- Added `docs/PR10_REAL_MONEY_PAYMENTS_RECEIPTS_REFUNDS_AND_RECONCILIATION.md` covering local score vs Gold vs real-money separation, server-owned order states, provider receipt/webhook verification, unique transaction binding, atomic ledger credit, subscriptions, refunds/chargebacks, reconciliation and acceptance scenarios.
+- Source review: wallet service reads `coin_packages` display values (`price_irr`) and reads a subscription row; UI displays subscription status. No `activeCoinPackages()` call site was found in reviewed `main.dart`; no checkout, receipt verifier, webhook, restore, refund handler or reconciliation worker was evidenced in the inspected branch.
+- Gold Store's internal item purchase uses a page-memory request key; the service forwards optional request IDs for purchase/reward/transfer, but reward/transfer callers need explicit keys and server idempotency remains unverified.
+- Strengthened audit gates for durable owner-scoped wallet intent, provider receipt verification, unique payment schema, refund events and reconciliation. Regex/newline escaping was corrected and fetched back. Scanner not run.
+- No provider configuration, checkout, live transaction, wallet balance, ledger row, database schema, test, Flutter analysis, app execution, CI dispatch, build, deployment or merge was changed or performed.
