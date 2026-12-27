@@ -336,7 +336,7 @@ def main() -> int:
     delete_service = has(lifecycle_source, "requestAccountDeletion", "deleteAccount", "request_account_deletion")
     export_service = has(lifecycle_source, "requestDataExport", "exportAccountData", "request_data_export")
     global_revoke_service = has(lifecycle_source, "revokeAllSessions", "signOutOfAllDevices", "revoke_all_sessions")
-    deletion_sql = bool(re.search(r"create\\s+(or\\s+replace\\s+)?function[^;]*(delete_account|request_account_deletion|process_account_deletion)", "\\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files), re.I | re.S))
+    deletion_sql = bool(re.search(r"create\s+(or\s+replace\s+)?function[^;]*(delete_account|request_account_deletion|process_account_deletion)", "\n".join(read(root, p.relative_to(root).as_posix()) for p in sql_files), re.I | re.S))
     lifecycle_doc = "PR10_ACCOUNT_LIFECYCLE_DELETION_AND_DATA_RIGHTS.md" in docs_text
     add("account-lifecycle-deletion-export-revocation", "privacy-governance",
         "REVIEW" if (delete_service and export_service and global_revoke_service and deletion_sql and lifecycle_doc) else "BLOCKED", "P0",
