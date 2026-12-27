@@ -2470,7 +2470,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage>
         final values = entry.value as Map;
         final requestId = values['idempotencyKey'];
         final orderId = values['orderId'];
-        if (!RegExp(r'^[0-9a-fA-F-]{36}:[a-zA-Z0-9_]+$').hasMatch(operationKey) ||
+        if (!RegExp(r'^[0-9a-fA-F-]{36}:[a-zA-Z0-9_-]+$').hasMatch(operationKey) ||
             requestId is! String ||
             !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(requestId)) {
           continue;
@@ -2576,6 +2576,56 @@ class _GoldRewardsPageState extends State<GoldRewardsPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('شروع پرداخت انجام نشد: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _startingCheckout = false);
+    }
+  }
+
+  Future<void> _startCoinPackageCheckout(String packageId) async {
+    if (_startingCheckout) return;
+    setState(() => _startingCheckout = true);
+    try {
+      await _restoreFuture;
+      final userId = SupabaseAuthService.instance.currentUser?.id;
+      if (userId == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('برای خرید سکه ابتدا وارد حساب شوید.')),
+          );
+        }
+        return;
+      }
+      final operationKey = '$userId:coin_$packageId';
+      final requestId = _pendingCheckoutKeys.putIfAbsent(
+        operationKey,
+        SupabaseWalletService.instance.createRequestId,
+      );
+      await _persistPendingCheckoutState();
+      final checkout = await ZarinpalCheckoutService.instance.startCoinPackageCheckout(
+        coinPackageId: packageId,
+        idempotencyKey: requestId,
+      );
+      _pendingOrderIds[operationKey] = checkout.orderId;
+      await _persistPendingCheckoutState();
+      if (!mounted) return;
+      final launched = await launchUrl(
+        checkout.redirectUrl,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) throw StateError('مرورگر برای بازکردن درگاه در دسترس نیست.');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('پرداخت بسته سکه را تکمیل کنید؛ سکه‌ها فقط پس از تأیید سرور افزوده می‌شوند.'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('شروع خرید سکه انجام نشد: $error')),
         );
       }
     } finally {
@@ -2751,6 +2801,78 @@ class _GoldRewardsPageState extends State<GoldRewardsPage>
               }),
               const Text(
                 'با انتخاب هر طرح، درخواست پرداخت از سرور ایجاد و به درگاه زرین‌پال هدایت می‌شوید. فعال‌سازی اشتراک فقط پس از تأیید سرور انجام می‌شود.',
+                style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+    PremiumCard(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: SupabaseWalletService.instance.activeCoinPackages(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const ListTile(
+              leading: Icon(Icons.monetization_on, color: gold),
+              title: Text('بسته‌های سکه'),
+              subtitle: Text('فهرست بسته‌ها از سرور دریافت نشد.'),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const ListTile(
+              leading: Icon(Icons.monetization_on, color: gold),
+              title: Text('بسته‌های سکه'),
+              subtitle: Text('در حال دریافت بسته‌ها...'),
+              trailing: SizedBox(width: 18, height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2)),
+            );
+          }
+          final packages = snapshot.data!.where((item) =>
+            ((item['price_irr'] as num?)?.toInt() ?? 0) >= 10000).toList();
+          if (packages.isEmpty) {
+            return const ListTile(
+              leading: Icon(Icons.monetization_on, color: gold),
+              title: Text('بسته‌های سکه'),
+              subtitle: Text('در حال حاضر بسته قابل خریدی ارائه نشده است.'),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('خرید بسته سکه',
+                style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+              const SizedBox(height: 8),
+              ...packages.map((item) {
+                final id = item['id']?.toString() ?? '';
+                final amount = (item['coin_amount'] as num?)?.toInt() ?? 0;
+                final price = (item['price_irr'] as num?)?.toInt() ?? 0;
+                final currency = item['currency_code']?.toString() ?? 'IRR';
+                final title = item['package_key']?.toString() ?? 'بسته سکه';
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  enabled: id.isNotEmpty && !_startingCheckout,
+                  onTap: id.isEmpty || _startingCheckout
+                      ? null : () => _startCoinPackageCheckout(id),
+                  leading: const Icon(Icons.monetization_on, color: gold),
+                  title: Text('$amount سکه'),
+                  subtitle: Text(title),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$price $currency',
+                        style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                      const SizedBox(width: 8),
+                      _startingCheckout
+                          ? const SizedBox(width: 16, height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.open_in_browser, color: gold, size: 18),
+                    ],
+                  ),
+                );
+              }),
+              const Text(
+                'مبلغ از فهرست معتبر سرور محاسبه می‌شود؛ سکه‌ها پس از تأیید تراکنش در سرور به کیف پول افزوده می‌شوند.',
                 style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6),
               ),
             ],
