@@ -53,3 +53,10 @@ The owner predicate `private.is_gapino_owner()` is SECURITY DEFINER with a restr
 No owner slot, Auth user, MFA factor, Auth configuration, Edge Function, SQL function, ACL, policy, secret or production data was changed. No owner identity values were exported. No RPC was invoked. No tests, deployment, app execution, Flutter analysis, CI workflow, or APK/AAB build was run.
 
 This is a point-in-time catalog/source review, not a penetration test or proof of end-to-end privileged security.
+
+
+## Privileged RPC inventory addendum — 2026-12-27
+
+A further read-only catalog inspection enumerated six private SECURITY DEFINER administrative functions: owner-only Gold plan price changes, and moderator/owner dashboard, coin-package, discount-campaign, discount-code, and store-item operations. All deny anon EXECUTE and grant authenticated EXECUTE; each checks the bound owner or moderator predicate and uses restricted `pg_catalog, pg_temp` search_path. The moderator predicate reads server-controlled JWT `app_metadata.role` (`admin` or `moderator`) and recognizes the bound owner; it does not read user-editable `user_metadata`.
+
+None of the six privileged function definitions checks an AAL/MFA assurance claim. The plan-price function writes a price-history row, but the inspected moderator upsert functions do not create equivalent append-only audit records; the dashboard returns sensitive order, provider-reference, gift, and wallet transaction details. This is a concrete gap between role authorization and production-grade privileged-operation assurance. See `docs/PRIVILEGED_RPC_INVENTORY_AND_STEP_UP_READINESS.md` for the function-by-function inventory and remediation sequence. No live changes or RPC calls were made.
