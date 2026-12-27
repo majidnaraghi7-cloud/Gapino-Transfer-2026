@@ -16,6 +16,13 @@ Work on every independent branch-safe item in parallel. Do not serialize unrelat
 - **Not started:** no adequate implementation evidence has been established.
 - **Verified:** only allowed with reproducible test evidence. No item in this ledger is currently promoted to Verified.
 
+## Current release-critical operating snapshot — 2026-12-27
+
+- **PR merge/release is on hold.** PR #8 and #9 are Draft/open/unmerged; PR #10 is Draft/open/unmerged, `mergeable=false`, and its branch comparison is diverged (264 commits ahead, 1 behind). No merge has been performed.
+- **Group UI source status corrected:** `MessagesPage` has group listing, private group creation, and group-conversation opening. Public-group joining is delegated to the live RPC path. Invitations, member administration, leave/removal, moderation and runtime verification remain open.
+- **Highest-impact blockers:** recover all 26 authoritative Supabase migration sources; restore the original Android/Gradle project and lockfile; resolve direct-message privacy/block enforcement server-side; implement encrypted durable offline outbox; finish auth/session recovery; verify wallet receipts/refunds; complete media reference/cleanup guards; complete moderation and legal/operations readiness.
+- **Evidence boundary unchanged:** no tests, Flutter analysis, app execution, CI dispatch, APK/AAB build, live database mutation, function deployment, PR merge or store submission is claimed.
+
 ## Seven-track live ledger
 
 | Track | Current evidence and status | Remaining work to advance | Dependency / release gate |
