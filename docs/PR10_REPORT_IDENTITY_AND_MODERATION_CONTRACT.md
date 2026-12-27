@@ -63,3 +63,7 @@ A prior live read-only inspection is not a substitute for the complete ordered m
 
 ## Staff roles and case workflow supplement — 2026-12-27
 See [PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md](PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md) for the proposed separation of member, moderator, senior moderator, administrator and canonical owner capabilities; server-controlled case transitions; conflict-of-interest controls; append-only audit events; and required schema/RLS prerequisites. No role model or moderation RPC was inferred or added.
+
+
+## Anti-abuse integration follow-up
+See `docs/PR10_ANTI_ABUSE_ACCOUNT_INTEGRITY_AND_APPEALS.md` for layered report/OTP throttling, duplicate suppression, report-brigading safeguards, privacy-minimized risk signals and user appeals. The reviewed client still performs a direct `reports` insert with a client-supplied `reporter_id`; do not treat client validation as authorization. No deployed RLS or server configuration was changed or verified in this branch-only task.
