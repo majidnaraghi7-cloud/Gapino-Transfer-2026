@@ -90,3 +90,5 @@ Never mark an advertisement paid from the client redirect. The server callback a
 - Security advisor still reports intentional `SECURITY DEFINER` RPC entry points for campaign metrics, tracking and owner campaign controls. Each validates `auth.uid()`, campaign ownership or active campaign state, and uses an empty search path. The Auth leaked-password-protection warning remains unresolved.
 
 - Rollback-only live SQL verification passed for all three packages: checkout amounts matched 45,000,000 / 90,000,000 / 150,000,000 IRR and verified-payment fulfillment activated campaigns for exactly 12 / 24 / 32 hours. A second rollback-only test passed owner package editing, daily event deduplication, metrics totals, pause with remaining-time preservation, resume, and stop. All synthetic rows and payment records were rolled back; no real payment was sent.
+
+- The advertiser campaign list now exposes a dedicated renewal action for completed/expired campaigns. The owner chooses one of the currently active packages and completes a fresh server-priced checkout against the same approved advertisement; it does not extend an existing paid campaign or issue a refund.
