@@ -66,7 +66,7 @@ grant execute on function public.unregister_gapino_push_token(text) to authentic
 create table if not exists public.post_comments (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references public.posts(id) on delete cascade,
-  author_id uuid not null references auth.users(id) on delete cascade,
+  author_id uuid not null references public.profiles(id) on delete cascade,
   body text not null check (char_length(btrim(body)) between 1 and 2000),
   created_at timestamptz not null default now()
 );
@@ -378,5 +378,26 @@ end;
 $function$;
 revoke all on function public.finish_gapino_push_delivery(uuid,boolean,text) from public, anon, authenticated;
 grant execute on function public.finish_gapino_push_delivery(uuid,boolean,text) to service_role;
+
+
+create or replace function public.record_verified_refund(
+  p_request_id uuid,
+  p_provider text,
+  p_provider_refund_reference text,
+  p_provider_event_id text,
+  p_amount_irr bigint,
+  p_payload_sha256 text
+) returns jsonb
+language sql
+security definer
+set search_path = ''
+as $function$
+  select private.record_verified_refund(
+    p_request_id, p_provider, p_provider_refund_reference,
+    p_provider_event_id, p_amount_irr, p_payload_sha256
+  );
+$function$;
+revoke all on function public.record_verified_refund(uuid,text,text,text,bigint,text) from public, anon, authenticated;
+grant execute on function public.record_verified_refund(uuid,text,text,text,bigint,text) to service_role;
 
 commit;
