@@ -116,3 +116,9 @@ If the auth identity changes while one of these operations is pending, the old p
 - Apply the same pattern to advertising drafts, local profile, and local messages before treating their account isolation as fully hardened.
 
 The earlier account-scoping work prevents normal cross-account key sharing, but this asynchronous identity-switch edge case remains open. No source code was changed for this race in this pass; no tests, Flutter analysis, app execution, CI or builds were run.
+
+## Captured-owner source correction — 2026-12-27
+
+The corresponding source correction is now present in `lib/main.dart`: the ad center, local messages and local profile capture the authenticated UUID synchronously in `initState`; all local preference reads/writes/deletes/rollback use explicit owner-bound keys; and stale UI completions are ignored when the widget is disposed or the active UUID no longer matches. The Messages page also guards stale room/conversation list completions.
+
+This correction does not cover static `GameScore` state or its device-wide storage keys. Legacy unsuffixed preference keys remain untouched. No tests or Flutter analysis were run; the account-switch regression matrix remains pending authorization.
