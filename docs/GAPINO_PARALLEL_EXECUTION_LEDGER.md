@@ -1,0 +1,61 @@
+# Gapino — Parallel Execution Ledger
+
+**Branch:** `unified-repair/2026-12`  
+**Parent workstream:** PR #10  
+**Purpose:** Operational tracker for advancing all seven workstreams concurrently. This ledger supplements, and does not replace, the comprehensive engineering criteria in `GAPINO_UNIFIED_REPAIR_AND_COMPLETION.md`.
+
+## Operating rule
+
+Work on every independent branch-safe item in parallel. Do not serialize unrelated work behind one track. When an item depends on an unknown live schema, missing migration history, external provider, user decision, or production permission, continue its safe preparatory work and record the exact dependency. Never represent a proposal, source marker, or static review as a verified production fix.
+
+### Status vocabulary
+
+- **Implemented / unverified:** code or documentation exists on this branch; no authorized runtime verification has occurred.
+- **Design / blocked:** the required contract or proposal is documented, but implementation depends on authoritative schema/provider/permission.
+- **Review required:** source exists but correctness depends on full policy/schema or runtime evidence.
+- **Not started:** no adequate implementation evidence has been established.
+- **Verified:** only allowed with reproducible test evidence. No item in this ledger is currently promoted to Verified.
+
+## Seven-track live ledger
+
+| Track | Current evidence and status | Remaining work to advance | Dependency / release gate |
+|---|---|---|---|
+| 1. Founder identity and ownership | Owner-binding artifacts exist; lifecycle protection and complete Auth-to-owner binding are not proven. **Review required / P0** | Reconcile owner bootstrap, immutable owner UUID, Auth binding, privileged RPCs, recovery, audit trail, and negative authorization cases. | Complete ordered live migration history; inspect active `owner-bind` implementation and RPC; isolated security verification. |
+| 2. Authentication and account security | Phone OTP client service exists. Supabase default session persistence remains SharedPreferences-backed; no secure-storage adapter or migration is implemented. **Implemented / unverified + P0 blocker** | Implement platform-backed session storage with compatibility-safe migration and rollback; verify provider, rate limits, OTP replay resistance, revocation, recovery, deletion, device/session controls. | Version-verified SDK storage contract; Android platform files; provider configuration; explicit test/build authorization. |
+| 3. Database permissions and data security | Client service calls and proposal SQL exist, but repository does not contain a complete authoritative migration baseline. Live RLS/grants cannot be inferred from client code. **Blocked / P0** | Reconcile every table/view/RPC/trigger/default grant; verify RLS, function grants, fixed search_path, owner immutability, reporter identity, block enforcement, and Storage access. | Full ordered migration history and current schema snapshot. No schema-dependent migration may be applied before reconciliation. |
+| 4. Messaging and social | Account-scoped read/write guards exist. Direct conversation creation remains multi-request; durable offline outbox/retry and stable idempotency are absent. **Partial / P1** | Move direct conversation creation to an authenticated transactional RPC; add durable account-scoped outbox, stable client IDs, server-side replay semantics, bounded retry/backoff, pagination/sync, delivery states, and blocked-user enforcement. | Message/membership schema, uniqueness constraints, RLS, and Realtime policies reconciled first. |
+| 5. Wallet, Gold, store and rewards | Client RPC calls exist; each method generates a fresh request UUID, so a retry is not guaranteed to reuse the original intent. Ledger atomicity and payment verification are unproven. **Blocked / P0** | Persist pending operation intent and stable IDs; implement actor+operation+payload idempotency; atomically update ledger/balance; verify rewards/transfers/store fulfillment, refunds, webhook signatures and reconciliation. | Authoritative wallet migrations/RPC bodies, payment provider contract, isolated concurrency and replay verification. |
+| 6. Media, profile, privacy and moderation | Avatar/chat upload paths have byte-snapshot and path validation. Orphan-cleanup Edge Function, SQL guard proposal and schedule template are branch-only. Four-bucket visibility helper gaps were observed in a prior read-only snapshot. Reporter UUID is currently included in client report payload. **Partial / P0–P1** | Replace direct report insert with server-derived reporter identity; reconcile all eight media reference tables and four bucket policies; close avatar/channel/group/page and post/channel-post visibility gaps; verify block-aware profile discovery, report moderation workflow, retention and deletion. | Full schema and policies; cleanup claim RPC migration; dry-run evidence; secret/cron setup. Never enable deletion flags before all gates pass. |
+| 7. Performance, reliability, operations and release | A manual read-only audit workflow exists. Android Gradle files and lockfile were not found in the repository snapshot inspected. Backup, restore, monitoring, capacity and store-release evidence remain incomplete. **Blocked / P0–P1** | Establish reproducible Android platform inputs and dependency lock; add safe error telemetry, redaction, operational dashboards, backup/restore drills, capacity/load plan, incident response, privacy disclosures, signing and staged release/rollback. | Confirm actual repository platform structure; authorize dependency resolution, tests, builds and isolated operational drills. Production credentials remain outside source control. |
+
+## Cross-track findings that must remain visible
+
+1. **Legacy PHP/JWT versus Supabase:** two identity and data contracts exist. No production cutover until authority, migration, history reconciliation and rollback are explicit.
+2. **Session storage:** the current dependency set does not include `flutter_secure_storage`; Supabase initialization does not configure a custom secure adapter. A migration must preserve valid existing sessions and must not silently log users out or copy secrets into logs.
+3. **Reporter identity:** `submitReport` currently sends `reporter_id` from the client. A client-side UUID is not proof of identity. The durable correction requires a server-side insert/RPC that derives the actor from `auth.uid()`, plus grants/RLS that prevent spoofing. Do not guess the table constraints or apply an unreviewed migration.
+4. **Message delivery:** generated `client_message_id` values are created inside each send invocation. They are not yet a durable retry key reused after a timeout/restart.
+5. **Direct conversations:** conversation and membership rows are created in separate requests. Client compensation cannot guarantee atomicity.
+6. **Wallet idempotency:** fresh request IDs per method invocation cannot identify a retry of the same purchase/reward/transfer intent.
+7. **Media cleanup:** the cleanup function defaults to dry-run and refuses deletion without its claim RPC. Its SQL is a proposal, not an applied migration; cron extensions/schedule are not installed.
+8. **Workflow boundary:** the new audit workflow is manual-only and read-only. It has not been dispatched. It is not a test/build/release pipeline.
+9. **Evidence boundary:** no tests, Flutter analysis, app execution, CI dispatch, APK/AAB build, deployment, merge, or live Supabase mutation is represented as completed by this ledger.
+
+## Parallel work queue — next branch-safe actions
+
+These tasks can advance independently and should not wait for one another:
+
+- **Identity/auth:** specify secure session adapter and migration state machine; inventory every auth/session call site and account-switch boundary.
+- **Database:** produce a table/RPC/policy/grant inventory and migration reconciliation checklist; prepare—but do not apply—server-derived report identity contract.
+- **Messaging:** specify transactional direct-conversation RPC and durable outbox record contract, including stable idempotency key and retry state transitions.
+- **Wallet:** define canonical operation payload hashing and pending-intent lifecycle for purchase, reward, transfer and paid package; retain server authority.
+- **Media/moderation:** reconcile all media references and visibility helpers; complete moderation state machine, reporter identity and retention contracts.
+- **Reliability/release:** inventory Android platform files, build inputs, privacy disclosures, backup/restore and observability gaps without running a build.
+- **Integration:** maintain a dependency graph, cross-track acceptance criteria and evidence links; ensure each change remains on the unified repair branch until separately reviewed.
+
+## Explicit execution boundaries
+
+Branch-only source and documentation work is permitted. The following actions remain prohibited until the user grants explicit, specific authorization: running tests, Flutter/Dart analysis, executing the app, dispatching CI/workflows, building APK/AAB, applying SQL or changing live Supabase/Auth/Storage configuration, deploying Edge Functions, changing production secrets/schedules, merging PRs, or publishing releases.
+
+## Completion rule
+
+A track is not complete because its document exists. Each acceptance item must link to the source change, authoritative schema/policy, test evidence, environment and result. A cross-track dependency remains open until both sides are reconciled. The release remains **BLOCKED** while any P0 gate lacks evidence.
