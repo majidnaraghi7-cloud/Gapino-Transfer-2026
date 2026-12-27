@@ -837,3 +837,7 @@ See `docs/PR10_GROUP_CHANNEL_MEMBERSHIP_AND_PUBLISHING_SECURITY.md`. Current bra
 
 ## Feed/media/comments/reactions security gate — 2026-12-27
 See `docs/PR10_FEED_MEDIA_COMMENTS_AND_REACTIONS_SECURITY.md`. This branch does not evidence integrated feed/story/comment/reaction services or client call sites. Existing media code covers avatar/chat-image workflows; a branch-only SQL proposal covers media reference guards for posts, channel posts and stories, plus avatar/post media visibility extensions, but it is unapplied and does not establish comment/reaction authorization or story media audience enforcement. The new static audit gate remains unexecuted. Reconcile full deployed schema and policies before implementation.
+
+
+## Discovery/search/follow/recommendations gate — 2026-12-27
+See `docs/PR10_DISCOVERY_SEARCH_FOLLOW_AND_RECOMMENDATIONS_SECURITY.md`. Current branch evidence includes own-profile privacy settings and public/discoverable username lookup used for direct messaging, but no dedicated discovery, follow, follower-list or recommendation implementation. Search and relationship privacy must be enforced server-side and must not bypass private profiles, blocks or account suspension. The new static audit gate remains unexecuted. Reconcile deployed and legacy schemas before implementing follow state, relationship lists, recommendation ranking or search RPCs.
