@@ -821,3 +821,7 @@ See [PR10_OWNER_RECOVERY_AND_PRIVILEGE_BOUNDARY.md](PR10_OWNER_RECOVERY_AND_PRIV
 
 ## Moderation roles and case audit gate — 2026-12-27
 See [PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md](PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md). Repository review found no defined Supabase staff-role model, moderation review RPC, case audit schema or staff authorization helper. Search absence does not prove live absence. The static audit now checks role, RPC, audit and client-role-claim markers; any source evidence can only reach REVIEW, never production PASS. Client report submission still includes reporter_id and must not be trusted as identity proof.
+
+
+## Notification privacy and push lifecycle gate — 2026-12-27
+See `docs/PR10_NOTIFICATION_PRIVACY_AND_ACCOUNT_BOUNDARY.md`. Source review confirms recipient filtering and a fixed selected-column list in the notification service, but the NotificationsPage has no direct Auth listener to invalidate already loaded data after a subsequent account switch. Settings toggles are device-wide local preferences, not authoritative server opt-out. Push-token lifecycle and live notification RLS/grants remain unverified. The static audit now checks the service filter, selected columns, page Auth listener, and device-wide preference markers; it has not been run.
