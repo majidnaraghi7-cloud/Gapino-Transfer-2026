@@ -2818,6 +2818,138 @@ class _NotificationsPageState extends State<NotificationsPage> {
   ]);
 }
 
+class ModerationConsolePage extends StatefulWidget {
+  const ModerationConsolePage({super.key});
+
+  @override
+  State<ModerationConsolePage> createState() => _ModerationConsolePageState();
+}
+
+class _ModerationConsolePageState extends State<ModerationConsolePage> {
+  late Future<List<Map<String, dynamic>>> _reportsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _reportsFuture = SupabaseAccountService.instance.listModerationReports();
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _reportsFuture = SupabaseAccountService.instance.listModerationReports();
+    });
+    await _reportsFuture;
+  }
+
+  Future<void> _review(String id, String status) async {
+    try {
+      await SupabaseAccountService.instance.reviewReport(
+        reportId: id,
+        status: status,
+      );
+      if (!mounted) return;
+      await _reload();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('نتیجه رسیدگی به‌صورت امن ثبت شد.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('مرکز رسیدگی', 'گزارش‌های تخلف و تصمیم‌های مدیران مجاز'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _reportsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'دسترسی مدیران تأیید نشد یا دریافت گزارش‌ها با خطا روبه‌رو شد.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
+          final reports = snapshot.data ?? const <Map<String, dynamic>>[];
+          if (reports.isEmpty) {
+            return const Center(child: Text('گزارش در انتظار رسیدگی وجود ندارد.'));
+          }
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView.builder(
+              itemCount: reports.length,
+              itemBuilder: (context, index) {
+                final report = reports[index];
+                final id = report['id']?.toString() ?? '';
+                final status = report['status']?.toString() ?? 'pending';
+                return PremiumCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        report['reason']?.toString() ?? 'گزارش',
+                        style: const TextStyle(
+                          color: gold,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text('نوع هدف: ${report['target_type'] ?? 'نامشخص'}'),
+                      Text('وضعیت: $status'),
+                      if ((report['details']?.toString() ?? '').isNotEmpty)
+                        Text(report['details'].toString()),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: PopupMenuButton<String>(
+                          tooltip: 'ثبت نتیجه رسیدگی',
+                          onSelected: (value) => _review(id, value),
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(
+                              value: 'reviewing',
+                              child: Text('در حال بررسی'),
+                            ),
+                            PopupMenuItem(
+                              value: 'resolved',
+                              child: Text('رسیدگی تکمیل شد'),
+                            ),
+                            PopupMenuItem(
+                              value: 'rejected',
+                              child: Text('رد گزارش'),
+                            ),
+                          ],
+                          child: TextButton.icon(
+                            onPressed: null,
+                            icon: const Icon(Icons.fact_check, color: gold),
+                            label: const Text('رسیدگی مدیر'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  ]);
+}
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -2883,6 +3015,18 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('پیام‌ها'),
         subtitle: const Text('گفت‌وگوی محلی این نسخه'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: MessagesPage()))))),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.gavel, color: gold),
+        title: const Text('مرکز رسیدگی مدیران'),
+        subtitle: const Text('نمایش گزارش‌ها و ثبت تصمیم با مجوز سرور'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(child: _GapinoRouteBackground(child: ModerationConsolePage())),
+          ),
+        )),
       ),
     ])),
   ]);
