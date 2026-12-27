@@ -236,3 +236,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - Source review: phone OTP methods exist; report submission currently performs direct client table insert including client-supplied `reporter_id`. Existing report contract already specifies server-derived identity and server-side rate/duplicate controls. Production controls remain unverified.
 - Added `anti-abuse-account-integrity-and-appeals` audit gate and corrected regex escaping; fetched back source. Scanner not run.
 - No account, OTP setting, moderation record, report, wallet, SQL, RLS, tests, Flutter analysis, app execution, CI dispatch, build, deployment, live Supabase change or merge.
+
+
+### Real-money payment provider and client integration — 2026-12-27
+- Added `docs/PR10_PAYMENT_PROVIDER_DECISION_AND_INTEGRATION_GATES.md` covering distribution-channel policy, provider selection evidence, catalog/order/checkout/receipt handoff, server verification, restore/recovery, refunds, subscriptions, reconciliation, privacy and operations.
+- Rechecked source: `activeCoinPackages()` is not called in reviewed `main.dart`; `myGoldSubscription()` is used only to display subscription status; no payment SDK marker in `pubspec.yaml`; no checkout/order/receipt/restore client flow or payment webhook/server path found in inspected branch snapshot.
+- Added `payment-client-checkout-and-restore` static audit gate. Scanner not run; source fetch-back only.
+- No provider chosen, credentials, payment orders, Gold/subscription changes, live SQL/RLS/Auth changes, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge.
