@@ -83,6 +83,21 @@ jobs:
       - name: Resolve dependencies and create lockfile
         run: flutter pub get
 
+      - name: Set up Gradle toolchain
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Generate and verify Gradle wrapper
+        run: |
+          set -eu
+          gradle -p android wrapper --gradle-version 9.5.0 --distribution-type all
+          chmod +x android/gradlew
+          test -s android/gradlew
+          test -s android/gradlew.bat
+          test -s android/gradle/wrapper/gradle-wrapper.jar
+          (cd android && ./gradlew --version)
+
       - name: Commit restored Android project and lockfile
         run: |
           set -eu
@@ -114,3 +129,40 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_smoke_test.dart
+
+      - name: Prepare owner upload key
+        if: ${{ secrets.GAPINO_UPLOAD_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GAPINO_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -eu
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gapino-upload.jks"
+          test -s "$RUNNER_TEMP/gapino-upload.jks"
+
+      - name: Build signed Android release bundle
+        if: ${{ secrets.GAPINO_UPLOAD_KEYSTORE_BASE64 != '' && secrets.GAPINO_UPLOAD_STORE_PASSWORD != '' && secrets.GAPINO_UPLOAD_KEY_ALIAS != '' && secrets.GAPINO_UPLOAD_KEY_PASSWORD != '' && secrets.SUPABASE_URL != '' && secrets.SUPABASE_PUBLISHABLE_KEY != '' }}
+        env:
+          GAPINO_UPLOAD_STORE_FILE: ${{ runner.temp }}/gapino-upload.jks
+          GAPINO_UPLOAD_STORE_PASSWORD: ${{ secrets.GAPINO_UPLOAD_STORE_PASSWORD }}
+          GAPINO_UPLOAD_KEY_ALIAS: ${{ secrets.GAPINO_UPLOAD_KEY_ALIAS }}
+          GAPINO_UPLOAD_KEY_PASSWORD: ${{ secrets.GAPINO_UPLOAD_KEY_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -eu
+          flutter build appbundle --release --no-pub \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Upload signed Android release bundle
+        if: ${{ success() && secrets.GAPINO_UPLOAD_KEYSTORE_BASE64 != '' && secrets.GAPINO_UPLOAD_STORE_PASSWORD != '' && secrets.GAPINO_UPLOAD_KEY_ALIAS != '' && secrets.GAPINO_UPLOAD_KEY_PASSWORD != '' && secrets.SUPABASE_URL != '' && secrets.SUPABASE_PUBLISHABLE_KEY != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-android-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Record release signing prerequisites
+        if: ${{ secrets.GAPINO_UPLOAD_KEYSTORE_BASE64 == '' || secrets.GAPINO_UPLOAD_STORE_PASSWORD == '' || secrets.GAPINO_UPLOAD_KEY_ALIAS == '' || secrets.GAPINO_UPLOAD_KEY_PASSWORD == '' || secrets.SUPABASE_URL == '' || secrets.SUPABASE_PUBLISHABLE_KEY == '' }}
+        run: echo "::notice::Signed release bundle skipped because owner-controlled signing and Supabase build secrets are not all configured."
