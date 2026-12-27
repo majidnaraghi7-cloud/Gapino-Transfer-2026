@@ -3,10 +3,15 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'services/supabase_bootstrap.dart';
 import 'games/mind_arena.dart';
 import 'widgets/gapino_visual_background.dart';
 
-void main() => runApp(const GapinoApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseBootstrap.initializeIfConfigured();
+  runApp(const GapinoApp());
+}
 
 const gold = Color(0xFFD6AD55);
 const purple = Color(0xFFC8102E);
