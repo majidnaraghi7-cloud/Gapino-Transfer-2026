@@ -972,6 +972,52 @@ class SupabaseMessagingService {
     }
   }
 
+  Future<List<Map<String, dynamic>>> queuedOutboxRows({
+    required String expectedOwnerId,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری هنگام بازیابی پیام‌های در صف تغییر کرده است.');
+    }
+    final textItems = await DurableMessageOutbox.instance.queuedItems(ownerId);
+    final imageItems = await DurableMediaOutbox.instance.queuedItems(ownerId);
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام بازیابی پیام‌های در صف تغییر کرده است.');
+    }
+    final rows = <Map<String, dynamic>>[];
+    for (final item in textItems) {
+      final operationId = item['operation_id']?.toString() ?? '';
+      if (operationId.isEmpty) continue;
+      rows.add({
+        'id': 'pending:$operationId',
+        'conversation_id': item['conversation_id'],
+        'sender_id': ownerId,
+        'body': item['body'] ?? '',
+        'media_path': null,
+        'message_type': 'text',
+        'client_message_id': operationId,
+        'created_at': item['created_at'] ?? DateTime.now().toUtc().toIso8601String(),
+        'delivery_state': 'queued',
+      });
+    }
+    for (final item in imageItems) {
+      final operationId = item['operation_id']?.toString() ?? '';
+      if (operationId.isEmpty) continue;
+      rows.add({
+        'id': 'pending:$operationId',
+        'conversation_id': item['conversation_id'],
+        'sender_id': ownerId,
+        'body': '',
+        'media_path': null,
+        'message_type': 'image',
+        'client_message_id': operationId,
+        'created_at': item['created_at'] ?? DateTime.now().toUtc().toIso8601String(),
+        'delivery_state': 'queued',
+      });
+    }
+    return rows;
+  }
+
   Future<int> pendingMediaMessageCount(String expectedOwnerId) async {
     final ownerId = _currentUserId;
     if (ownerId != expectedOwnerId) {
