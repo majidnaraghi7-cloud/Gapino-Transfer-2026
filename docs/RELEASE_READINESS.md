@@ -294,3 +294,17 @@ This section is the current branch-level summary for PR #10 (`unified-repair/202
 ### Execution boundary reaffirmed
 
 This consolidated assessment is branch documentation only. It does not authorize or claim tests, Flutter analysis, app execution, CI dispatch, APK/AAB build, live Supabase/Auth/Storage changes, Edge Function deployment, secrets/schedule changes, store upload, merge or release.
+
+### Live Supabase owner and RLS read-only evidence — 2026-12-27
+
+A read-only inspection of the active Supabase project adds important precision to the earlier repository-only gates:
+
+- The live migration registry contains **26 migrations**, while the checked-in repository still lacks a canonical ordered `supabase/migrations/` chain. This migration-history drift is a P0 reconciliation gate before any schema change.
+- The live `private.app_owner` table has RLS enabled, no policies, no direct anon/authenticated table privileges, and exactly one row with `singleton=true` and a non-null Auth binding. Constraints enforce singleton primary key/check, unique `owner_uuid` and `auth_user_id`, Auth foreign key with ON DELETE RESTRICT, and fixed owner name.
+- No non-internal trigger is currently attached to live `private.app_owner`; the branch-only owner UUID/name immutability trigger is not deployed. The live owner binding functions do provide a server-side `auth.uid()` + verified-primary-email binding path, with authenticated-only EXECUTE and fixed search paths on the SECURITY DEFINER internal function. The public wrapper is SECURITY INVOKER and not executable by anon/PUBLIC.
+- The active `owner-bind` Edge Function has JWT verification enabled and forwards the caller bearer token to the RPC; it uses the publishable/anon API key, not a service-role key. Wildcard CORS remains a configuration-hardening item if browser clients invoke it.
+- **Owner assessment refined:** ordinary-client takeover/edit paths have meaningful live protections; owner lifecycle immutability, operational recovery and full migration-to-Git reconciliation remain open. This is not a claim of full release sign-off.
+- The Supabase table inventory flags `private.gold_plan_price_history` RLS-disabled. Direct catalog checks found no anon/authenticated table CRUD privileges and no policies, so direct client exposure is not established by the inspected grant state. Keep the RLS warning open as defense-in-depth/schema hygiene; do not describe it as a confirmed public data leak.
+- Supabase security issues also report leaked-password protection disabled. The inspected client currently uses OTP rather than password sign-in; enable/verify this setting if password sign-in is used or planned. OTP provider and rate-limit verification remain separate gates.
+
+All evidence above is read-only. No SQL, migration, grant, policy, trigger, function, Auth setting, secret or Edge Function was changed. No tests, analysis, build or deployment was performed.
