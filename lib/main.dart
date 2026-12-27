@@ -1425,7 +1425,8 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
   Future<void> _sendImage() async {
     final conversationId = activeConversationId;
     final generation = _sessionGeneration;
-    if (conversationId == null || sending || uploadingImage ||
+    final ownerId = _ownerId;
+    if (conversationId == null || ownerId == null || sending || uploadingImage ||
         !_isCurrentAccount(generation)) return;
     try {
       final picked = await ImagePicker().pickImage(
@@ -1461,13 +1462,13 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
         conversationId: conversationId,
         bytes: imageBytes,
         mimeType: mimeType,
-        expectedOwnerId: _ownerId,
+        expectedOwnerId: ownerId,
       );
       if (!_isCurrentAccount(generation)) return;
       await SupabaseMessagingService.instance.sendImageMessage(
         conversationId: conversationId,
         mediaPath: path,
-        expectedSenderId: _ownerId,
+        expectedSenderId: ownerId,
       );
     } catch (error) {
       if (_isCurrentAccount(generation)) {
@@ -1484,7 +1485,8 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
     final body = controller.text.trim();
     final conversationId = activeConversationId;
     final generation = _sessionGeneration;
-    if (body.isEmpty || conversationId == null || sending ||
+    final ownerId = _ownerId;
+    if (body.isEmpty || conversationId == null || ownerId == null || sending ||
         !_isCurrentAccount(generation)) return;
     final pendingKey = '$conversationId\n$body';
     final messageId = _pendingTextMessageIds.putIfAbsent(
@@ -1496,7 +1498,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
       final result = await SupabaseMessagingService.instance.sendTextMessage(
         conversationId: conversationId,
         text: body,
-        expectedSenderId: _ownerId,
+        expectedSenderId: ownerId,
         clientMessageId: messageId,
       );
       if (result['delivery_state'] == 'queued' && _isCurrentAccount(generation)) {
@@ -1524,10 +1526,11 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
 
   Future<void> _openGroups() async {
     final generation = _sessionGeneration;
-    if (!_isCurrentAccount(generation)) return;
+    final ownerId = _ownerId;
+    if (ownerId == null || !_isCurrentAccount(generation)) return;
     try {
       final groups = await SupabaseMessagingService.instance.listVisibleGroups(
-        expectedUserId: _ownerId,
+        expectedUserId: ownerId,
       );
       if (!_isCurrentAccount(generation)) return;
       if (!mounted) return;
@@ -1566,7 +1569,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
                                 await SupabaseMessagingService.instance
                                     .createOrGetGroupConversation(
                               groupId,
-                              expectedCreatorId: _ownerId,
+                              expectedCreatorId: ownerId,
                             );
                             if (!_isCurrentAccount(generation)) return;
                             if (!mounted) return;
@@ -1650,7 +1653,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
                     name: details['name'] ?? '',
                     description: details['description'],
                     visibility: 'private',
-                    expectedOwnerId: _ownerId,
+                    expectedOwnerId: ownerId,
                   );
                   final conversationId =
                       await SupabaseMessagingService.instance
@@ -1731,12 +1734,13 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
         ),
       );
       final generation = _sessionGeneration;
-      if (username == null || username.trim().isEmpty ||
+      final ownerId = _ownerId;
+      if (username == null || username.trim().isEmpty || ownerId == null ||
           !_isCurrentAccount(generation)) return;
       final profile = await SupabaseMessagingService.instance
           .findPublicProfileByUsername(
             username,
-            expectedUserId: _ownerId,
+            expectedUserId: ownerId,
           );
       if (!_isCurrentAccount(generation)) return;
       final conversationId = await SupabaseMessagingService.instance
@@ -1815,11 +1819,13 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
   Future<void> _handleConversationSafetyAction(String action) async {
     final conversationId = activeConversationId;
     final generation = _sessionGeneration;
-    if (conversationId == null || !_isCurrentAccount(generation)) return;
+    final ownerId = _ownerId;
+    if (conversationId == null || ownerId == null ||
+        !_isCurrentAccount(generation)) return;
     try {
       final peerId = await SupabaseMessagingService.instance.directPeerId(
         conversationId,
-        expectedUserId: _ownerId,
+        expectedUserId: ownerId,
       );
       if (!_isCurrentAccount(generation)) return;
       if (peerId == null) {
