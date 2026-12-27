@@ -82,3 +82,12 @@ A mutation may already have reached the server before a client detects an accoun
 - Signed chat-image URL creation rejects empty, absolute, or dot-segment paths before asking Storage to authorize the object. Storage RLS remains authoritative; this client validation is not a substitute for bucket policies.
 - If an upload completes and the account changes before the client post-upload identity check, the client rejects the result but cannot safely assume it may delete the object under the new session. Orphan cleanup still requires a server-authorized lifecycle design.
 - Source-only change. No live Storage policy, bucket, object, or database state was read or modified; no tests, analysis, app execution, CI dispatch, or build was run.
+
+
+## Media feature integration gate
+
+- The media service now validates supported image signatures and constrains chat-image object-key inputs, but repository readback shows no UI call sites for `SupabaseMediaService`, `updateAvatar`, `uploadChatImage`, or `createChatImageUrl` in `lib/main.dart`.
+- `pubspec.yaml` currently has no image/file picker dependency. Therefore avatar selection/upload and chat-image attachment selection/rendering are not yet end-to-end app features; the service methods alone must not be described as completed user-facing workflows.
+- Before wiring those flows, select and pin a maintained picker dependency compatible with the project's Flutter/Dart baseline, define image dimension/decode limits and user-facing progress/error states, and verify private bucket policies against the intended per-user/per-conversation path contract.
+- Do not add a cleanup delete after an account switch based solely on client state. Orphan cleanup needs an authenticated server-side policy or scheduled lifecycle with ownership checks.
+- No dependency was added and no live Storage policy was inspected or changed in this pass.
