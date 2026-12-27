@@ -194,14 +194,14 @@ def main() -> int:
         "After explicit authorization, resolve dependencies, commit the lockfile, inspect advisories and define controlled update cadence.")
 
     wallet_methods = {
-        "purchase": len(re.findall(r"Future<Map<String, dynamic>>\\s+purchaseStoreItem\\s*\\(", wallet)),
-        "reward": len(re.findall(r"Future<Map<String, dynamic>>\\s+claimReward\\s*\\(", wallet)),
-        "transfer": len(re.findall(r"Future<Map<String, dynamic>>\\s+transferCoins\\s*\\(", wallet)),
+        "purchase": len(re.findall(r"Future<Map<String, dynamic>>\s+purchaseStoreItem\s*\\(", wallet)),
+        "reward": len(re.findall(r"Future<Map<String, dynamic>>\s+claimReward\s*\\(", wallet)),
+        "transfer": len(re.findall(r"Future<Map<String, dynamic>>\s+transferCoins\s*\\(", wallet)),
     }
     wallet_rpc_calls = {
         "purchase": "'purchase_store_item'" in wallet and "'p_request_id': _resolveRequestId(requestId)" in wallet,
-        "reward": "'claim_reward'" in wallet and wallet.count("'p_request_id': _resolveRequestId(requestId)") >= 2,
-        "transfer": "'transfer_wallet_coins'" in wallet and wallet.count("'p_request_id': _resolveRequestId(requestId)") >= 3,
+        "reward": "'claim_reward'" in wallet and wallet.count("'p_request_id': _resolveRequestId(requestId)") == 3,
+        "transfer": "'transfer_wallet_coins'" in wallet and wallet.count("'p_request_id': _resolveRequestId(requestId)") == 3,
     }
     purchase_ui_key = ("_pendingPurchaseRequestIds" in main_dart
                        and "createRequestId" in main_dart
