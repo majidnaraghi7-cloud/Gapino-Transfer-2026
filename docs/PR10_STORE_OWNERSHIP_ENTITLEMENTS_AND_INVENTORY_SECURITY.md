@@ -124,3 +124,7 @@ The wallet service now exposes `ownsStoreItem(itemId, expectedUserId)`, which re
 - retains the in-memory request key when the RPC response or ownership confirmation is ambiguous.
 
 This closes the prior UI behavior that treated any non-throwing RPC response as successful delivery. It does **not** solve durable idempotency across page/process death, concurrent purchase replay normalization, payment-provider receipt verification, or broader store entitlement lifecycle. It is branch-source work only; no tests/build/runtime or live purchase was performed.
+
+### Live inventory-read policy confirmation — 2026-12-27
+
+A read-only Supabase policy inspection confirms `public.user_items` has an authenticated SELECT policy restricted to `user_id = auth.uid()`. This supports the new client ownership verification query without exposing another user's inventory. The query still requires authorized runtime verification; no inventory rows were read or changed as part of this policy check.
