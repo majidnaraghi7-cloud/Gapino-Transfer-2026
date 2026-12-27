@@ -44,3 +44,8 @@ Do not activate a UI publish button until the server workflow and payment/settle
 ## 5. Non-actions
 
 No Dart source was changed. No draft was submitted, no ad was published, no campaign/payment was created, and no server/database mutation, test, analysis, app execution, CI or build was performed.
+## Account-scoped local draft storage — 2026-12-27
+
+The five advertising draft slots now derive all five fields (title, description, contact, local status and proposed duration) from the authenticated Supabase UUID through `_accountPreferenceKey()`. The existing UI still describes these as device-local drafts, not submitted or published campaigns.
+
+The old unsuffixed `gapino_ad_*` preferences are intentionally not migrated or deleted because their owner cannot be determined. No advertiser identity, server submission, moderation, billing, scheduling or publication capability was added. Runtime verification of account switching and legacy preservation remains pending.
