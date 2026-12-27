@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 
 type BucketName = "avatars" | "chat-attachments";
 type Candidate = {
@@ -134,7 +134,11 @@ Deno.serve(async (req: Request) => {
   try {
     const raw = await req.text();
     if (raw.length > 4096) return json({ error: "Request too large" }, 413);
-    body = raw ? JSON.parse(raw) : {};
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "Invalid request body" }, 400);
+    }
+    body = parsed as { dryRun?: boolean; maxDeletes?: number };
   } catch {
     return json({ error: "Invalid JSON" }, 400);
   }
@@ -167,9 +171,10 @@ Deno.serve(async (req: Request) => {
     let deleted = 0;
     let failed = 0;
     let claimed = 0;
+    let deleteAttempts = 0;
 
     for (const candidate of candidates) {
-      if (deleted >= maxDeletes) break;
+      if (deleteAttempts >= maxDeletes) break;
       let inUse: boolean;
       try {
         inUse = await isReferenced(admin, candidate);
@@ -187,6 +192,7 @@ Deno.serve(async (req: Request) => {
         ? avatarDeleteEnabled
         : chatDeleteEnabled;
       if (dryRun || !bucketEnabled) continue;
+      deleteAttempts++;
 
       // This RPC takes a transaction-scoped advisory lock shared with the
       // profile/message RLS checks, then creates a durable tombstone only if
@@ -233,6 +239,7 @@ Deno.serve(async (req: Request) => {
       referenced,
       eligible,
       claimsCreatedOrReused: claimed,
+      deleteAttempts,
       deleted,
       failed,
       deletionEnabled: {
