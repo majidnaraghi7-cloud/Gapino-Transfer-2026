@@ -218,3 +218,8 @@ See `docs/PR9_CANONICAL_OWNER_IDENTITY_LIFECYCLE_CONTRACT.md` for the required s
 ## Notification privacy and account-boundary review — 2026-12-27
 
 The notification query selects explicit columns and filters by the captured `user_id`; mark-read also filters by notification ID and that owner ID, requests a returned row, and performs a post-await account check. However, `NotificationsPage` does not itself subscribe to Auth changes or clear an already loaded Future when a later account switch occurs. The Settings notification/sound toggles are device-wide SharedPreferences values, not server-side per-account consent. See `docs/PR10_NOTIFICATION_PRIVACY_AND_ACCOUNT_BOUNDARY.md`. Push-token registration/revocation, payload minimization and deployed RLS remain unverified. No live notification data or policy was inspected or changed.
+
+
+## Profile privacy, blocking and private access review — 2026-12-27
+
+Source review confirms owner-scoped profile read/update filters, public+discoverable username lookup, and a two-direction block lookup before direct conversation creation. The block lookup and conversation/membership writes are separate client requests; this is a check-then-act race and does not prove server-side enforcement. Messaging reads/streams are filtered by conversation ID on the client and rely on RLS for actual membership isolation. The repository snapshot has no authoritative Supabase migrations directory, so deployed profile/block/conversation/message RLS and grants remain unverified. See `docs/PR10_PROFILE_PRIVACY_BLOCKING_AND_PRIVATE_ACCESS.md`. No live state was queried or changed.
