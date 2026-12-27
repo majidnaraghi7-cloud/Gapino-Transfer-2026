@@ -13,7 +13,7 @@ This is a source-and-read-only-evidence status update, not a release certificati
 
 | Workstream | Current evidence / branch work | Remaining release gate |
 |---|---|---|
-| 1. Group messaging | Live group RPC contract inspected; branch service method calls `get_or_create_group_conversation(p_group_id)` and validates account continuity and returned group binding. | Group creation/list/invitation/member-management UI and end-to-end authorization tests. |
+| 1. Group messaging | Branch service methods and `MessagesPage` group entry/listing/private creation/conversation opening are present; public joining delegates to the live RPC. | Invitations, member lifecycle/moderation, compile/runtime checks and end-to-end authorization tests. |
 | 2. Offline outbox | Current app has only in-memory text retry keys; no encrypted durable outbox dependency or replay worker is present. | Choose compatible encrypted persistence, stable text/image operation IDs, account isolation, retry/backoff and process-death replay tests. |
 | 3. Media | Private bucket upload service validates image signatures and owner/conversation paths. Cleanup function exists in source but is not deployed; its claim RPC is not established in live migrations. | Reconcile object-reference schema, orphan-claim transaction, dry-run evidence, retention policy and operator authorization before deployment. |
 | 4. Authentication | Phone/email OTP request and verification services exist; profile provisioning and account-continuity checks are present. | Recovery, contact change, deletion/export, resend/cooldown UX, secure session storage, rate limits and provider configuration. |
@@ -22,7 +22,7 @@ This is a source-and-read-only-evidence status update, not a release certificati
 | 7. Android platform | Flutter manifest and package list read; current manifest does not prove a complete production Android project. | Verify Gradle wrapper, Android manifest, signing, permissions, app links, SDK versions and reproducible release configuration. |
 | 8. Legal / operations | Release-readiness documentation exists. | Final privacy policy, terms, support contact, data retention/deletion process, incident response and store declarations. |
 | 9. Quality assurance | No test or build evidence is claimed. | Unit, integration, RLS/security, offline, device compatibility, accessibility, performance and regression suites; execute only after authorization. |
-| 10. Release | PR10 remains Draft/open/unmerged and not mergeable. | Resolve base/branch history, review, explicit merge/build/deploy approval, signed artifact verification and store submission. |
+| 10. Release | PR8/9/10 remain Draft/open/unmerged; PR10 is not mergeable and its head is one commit behind/diverged from its base. No merge performed. | Reconcile stacked branch ancestry, review, explicit merge/build/deploy approval, signed artifact verification and store submission. |
 
 **Current gate:** BLOCKED. The ten workstreams are coordinated, but none is certified complete solely from source presence. The 26 live migration history entries still lack an authoritative tracked source reconstruction; do not fabricate migrations or apply schema changes from incomplete history.
 
