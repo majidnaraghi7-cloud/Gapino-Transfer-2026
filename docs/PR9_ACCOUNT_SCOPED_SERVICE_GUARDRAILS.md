@@ -71,3 +71,5 @@ A mutation may already have reached the server before a client detects an accoun
 - Failed mark-read requests are caught and surfaced to the user rather than escaping as unhandled asynchronous errors.
 - Notification list refresh now awaits the fetch, including the empty-list state, and checks `mounted` before updating widget state. FutureBuilder remains responsible for presenting fetch errors.
 - The route is still protected by the shared account-session boundary; backend RLS remains authoritative. No schema or live policy assumptions were added.
+
+- Profile text inputs are now disabled while a save is in flight, preventing edits made after request submission from being mistaken for values included in that save.
