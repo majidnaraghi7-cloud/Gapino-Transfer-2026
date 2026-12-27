@@ -55,3 +55,24 @@ A repository-only audit of the current PR9 head found the following:
 3. Extend owner protection only after confirming the full `private.app_owner` definition, canonical Auth binding field, allowed maintenance path, and delete/recreate requirements.
 4. Obtain and version the exact Storage bucket policies, including upload/upsert/read/delete and conversation-membership checks, before declaring media authorization complete.
 5. Keep these items as release blockers until evidenced. No live Supabase query or mutation, SQL execution, test, analysis, build, CI dispatch, deployment, or merge was performed as part of this repository-only audit.
+
+## Live Storage policy audit update — 2026-12-27
+
+This addendum supersedes the earlier statement that Storage policies had not yet been inspected.
+
+A read-only inspection of the configured Supabase project confirmed both `avatars` and `chat-attachments` are private buckets and found the following active `storage.objects` policies:
+
+- `avatars_upload_own_folder`: INSERT restricted to the authenticated user's first path segment.
+- `avatars_read_own_folder` and `avatars_read_visible_profile`: SELECT restricted to the owner's folder or the profile visibility helper.
+- `avatars_delete_own_folder`: DELETE restricted to the authenticated user's first path segment.
+- `chat_attachments_upload_member_folder`: INSERT checks conversation membership, sender path segment, extension, MIME and the 20 MiB limit.
+- `chat_attachments_read_members`: SELECT checks `private.is_conversation_member(conversation_id)`.
+- `chat_attachments_delete_sender`: DELETE checks sender ownership and current conversation membership.
+
+The live helper definitions were also inspected. `private.is_conversation_member(uuid)` checks caller membership and conversation block/group conditions. `private.can_view_avatar_media(text)` checks that the path is the profile's currently referenced avatar and applies visibility/follow/block rules.
+
+Both buckets are private. The avatar bucket limit is 5 MiB with JPEG/PNG/WebP; the chat bucket limit is 20 MiB and allows JPEG/PNG/WebP plus additional file types that the current UI does not expose.
+
+These results establish that the current live Storage policy layer contains the expected core ownership and membership checks. They do not prove runtime behavior for every SDK operation, nor do they make client checks an authorization boundary. No live policy or bucket was changed.
+
+The repository still lacks the complete 26-migration Supabase history. The live inspection is evidence about current production state, not a replayable migration source.
