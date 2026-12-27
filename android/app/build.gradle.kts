@@ -4,6 +4,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val releaseStoreFilePath = System.getenv("GAPINO_UPLOAD_STORE_FILE")
 val releaseStorePassword = System.getenv("GAPINO_UPLOAD_STORE_PASSWORD")
 val releaseKeyAlias = System.getenv("GAPINO_UPLOAD_KEY_ALIAS")
