@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/supabase_advertisement_service.dart';
@@ -14,13 +15,24 @@ class _PromotedAdvertisementsSectionState extends State<PromotedAdvertisementsSe
   @override
   void initState() {
     super.initState();
-    _future = SupabaseAdvertisementService.instance.activeAdvertisements(placement: 'feed');
+    _future = _loadAdvertisements();
   }
 
-  Future<void> _open(String? raw) async {
+  Future<List<Map<String, dynamic>>> _loadAdvertisements() async {
+    final service = SupabaseAdvertisementService.instance;
+    final rows = await service.activeAdvertisements(placement: 'feed');
+    for (final row in rows) {
+      final id = row['id']?.toString();
+      if (id != null && id.isNotEmpty) unawaited(service.trackEvent(id, 'impression'));
+    }
+    return rows;
+  }
+
+  Future<void> _open(String? raw, String campaignId) async {
     if (raw == null || raw.isEmpty) return;
     final uri = Uri.tryParse(raw);
     if (uri == null || uri.scheme != 'https') return;
+    await SupabaseAdvertisementService.instance.trackEvent(campaignId, 'click');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -53,6 +65,7 @@ class _PromotedAdvertisementsSectionState extends State<PromotedAdvertisementsSe
               if (ad is! Map) return const SizedBox.shrink();
               final image = ad['image_url']?.toString() ?? '';
               final destination = ad['destination_url']?.toString();
+              final campaignId = rows[index]['id']?.toString() ?? '';
               return SizedBox(
                 width: 250,
                 child: Card(
@@ -63,7 +76,7 @@ class _PromotedAdvertisementsSectionState extends State<PromotedAdvertisementsSe
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: () => _open(destination),
+                    onTap: () => _open(destination, campaignId),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (image.startsWith('https://'))
                         Image.network(image, height: 112, width: double.infinity, fit: BoxFit.cover,
