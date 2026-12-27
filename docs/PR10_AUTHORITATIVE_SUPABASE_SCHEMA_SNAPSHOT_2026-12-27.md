@@ -177,3 +177,22 @@ The live RPC source was also read directly from PostgreSQL:
 - The proposal replaces the private implementation, preserving the public wrapper contract. Its message guard has been narrowed to `BEFORE INSERT` only so existing message edits are not coupled to the new-message block check.
 
 **Recovery conclusion:** the 26 migrations are already recorded as deployed in the live database. The missing item is their original source history in Git. Re-applying the 26 migrations is not the next step; recovering the exact archive/deployment checkout is. Until that source appears, maintain a separately labelled current-state baseline and do not manufacture historical files.
+
+
+
+## 9. Production hardening migrations applied — 2026-12-27
+
+The live registry now contains **37 migrations**: the original 26 plus 11 new, separately versioned migrations applied during this work. New versions and source files are recorded under `backend/database/migrations/`.
+
+New live changes include:
+- Direct-message creation now rechecks public visibility, username discoverability and block state under the pair lock; the message guard runs before INSERT only.
+- `private.gold_plan_price_history` and `private.media_cleanup_claims` now have RLS enabled, with no client table grants/policies.
+- Moderator report review uses private SECURITY DEFINER functions, public SECURITY INVOKER wrappers and an audit table; direct client UPDATE on reports was revoked.
+- Media object references are guarded against missing/claimed paths. The `media-orphan-cleanup` Edge Function is deployed with JWT verification and owner-only authorization. It defaults to dry-run; deletion flags remain disabled until an operator enables them.
+- Account deletion requests are stored in a private queue with owner-scoped request/status/cancel RPCs. No deletion worker has been deployed; no account was deleted.
+- Payment receipt/event/refund tables and server-only idempotent payment/refund RPCs are present. Gold subscription fulfillment now links subscriptions to orders and supports lifetime plan purchases. The authenticated checkout-order Edge Function is deployed. No payment provider webhook/merchant integration is configured; no real payment has been processed.
+- Support tickets, replies, moderator queue and status audit are implemented in private tables with server-side authorization.
+
+All new application-private tables are RLS-enabled except where the live catalog query explicitly reports otherwise. The media claim table's initial RLS omission was corrected by a follow-up migration and verified enabled.
+
+**Remaining external gates:** the original 26 historical SQL bodies are still absent from all 29 repository branches; leaked-password protection remains disabled in Supabase Auth and cannot be toggled through the available project tools; provider-specific payment signature verification and refund API require a selected provider and merchant credentials; account-deletion worker and legal retention periods require final policy approval.
