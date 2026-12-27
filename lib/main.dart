@@ -1432,24 +1432,18 @@ class _MessagesPageState extends State<MessagesPage> {
       if (imageBytes.isEmpty || imageBytes.length > 20 * 1024 * 1024) {
         throw const FormatException('حجم تصویر باید حداکثر ۲۰ مگابایت باشد.');
       }
-      // Create one stable operation ID before upload and reuse it for both
-      // the deterministic Storage path and the message row.
-      final clientMessageId =
-          SupabaseMessagingService.instance.createClientMessageId();
       setState(() => uploadingImage = true);
       final path = await SupabaseMediaService.instance.uploadChatImage(
         conversationId: conversationId,
         bytes: imageBytes,
         mimeType: mimeType,
         expectedOwnerId: _ownerId!,
-        clientMessageId: clientMessageId,
       );
       if (!_isCurrentAccount(generation)) return;
       await SupabaseMessagingService.instance.sendImageMessage(
         conversationId: conversationId,
         mediaPath: path,
         expectedSenderId: _ownerId!,
-        clientMessageId: clientMessageId,
       );
     } catch (error) {
       if (_isCurrentAccount(generation)) {
