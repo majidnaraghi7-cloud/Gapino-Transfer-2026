@@ -9,6 +9,15 @@ Status: preparation plan only. No signing key has been generated, no store uploa
 - Keep the application ID and release signing identity stable across updates.
 - Never commit a keystore, `key.properties`, passwords, tokens, or signing material.
 
+## Current GitHub workflow status
+
+- `.github/workflows/build-apk.yml` is a manual-only internal artifact workflow.
+- It is explicitly labeled **unsigned internal APK**, not a store-release workflow.
+- It validates the expected application ID and requires the Supabase repository secrets.
+- It does not run Flutter Analyze or tests.
+- It does not configure release signing, create an AAB, create Bazaar's companion file, upload to a store, or publish anything.
+- It has not been dispatched. Its output and behavior remain unverified.
+
 ## Store outputs
 
 | Store | Primary artifact | Additional artifact | Release rule |
@@ -18,15 +27,16 @@ Status: preparation plan only. No signing key has been generated, no store uploa
 
 Do not assume that a generic Google Play AAB is directly uploadable to Bazaar without the Bazaar-specific signing/companion-file process. Do not assume Myket accepts AAB until its current publisher documentation or console confirms it.
 
-## Build pipeline design
+## Store-release pipeline still required
 
-1. Generate Android platform files deterministically from the pinned Flutter toolchain, then verify the generated Gradle DSL and Android Gradle Plugin versions.
-2. Apply the same secure release signing configuration to release APK and AAB outputs.
-3. Produce the universal APK for both stores.
-4. Produce the AAB as a separate artifact.
-5. For Bazaar AAB submission, run the current official Bazaar bundle-signing workflow and retain its required companion artifact alongside the AAB.
-6. Verify package ID, version name/code, signing certificate fingerprint, artifact existence, and artifact hashes before packaging release outputs.
-7. Publish separate, clearly named artifacts; never automatically upload or publish them to either store.
+1. Pin a Flutter toolchain version compatible with the project's dependencies and generated Android Gradle files.
+2. Generate Android platform files deterministically, then verify the generated Gradle DSL and Android Gradle Plugin versions.
+3. Apply the same secure, persistent release signing identity to APK and AAB outputs.
+4. Produce a signed APK for the compatible submission path.
+5. Produce the AAB as a separate artifact.
+6. For Bazaar AAB submission, use the current official Bazaar bundle-signing workflow and retain its required companion artifact alongside the AAB.
+7. Verify package ID, version name/code, signing certificate fingerprint, artifact existence, and artifact hashes before packaging release outputs.
+8. Publish separate, clearly named artifacts; never automatically upload or publish them to either store.
 
 ## Signing-secret contract (not yet configured)
 
@@ -49,9 +59,10 @@ The keystore must be a persistent owner-controlled release key with a secure bac
 - Configure the four signing secrets securely; do not send credentials in chat.
 - Confirm Supabase URL and publishable key are configured as repository secrets.
 - Resolve email OTP template configuration before claiming email login works.
-- Run the explicitly authorized build, static analysis, and tests; inspect both artifacts and signing certificate.
+- Obtain explicit authorization before running tests, Flutter Analyze, app execution, or any build.
+- Inspect signed artifacts and signing certificate after an authorized build.
 - Upload manually for review only after the owner authorizes publication.
 
 ## Safety and execution boundary
 
-This document does not authorize workflow dispatch, tests, Flutter analyze, app execution, APK/AAB builds, live Supabase changes, store uploads, deployment, merge, or release. Those actions remain blocked until explicit authorization.
+This document does not authorize workflow dispatch, tests, Flutter Analyze, app execution, APK/AAB builds, live Supabase changes, store uploads, deployment, merge, or release. Those actions remain blocked until explicit authorization.
