@@ -12,7 +12,7 @@ create table if not exists private.media_cleanup_claims (
   primary key (bucket_id, object_path)
 );
 
-revoke all on schema private from public, anon, authenticated;
+-- Preserve existing private-schema grants; add only the usage needed by the RLS helper.
 grant usage on schema private to authenticated, service_role;
 revoke all on table private.media_cleanup_claims from public, anon, authenticated;
 grant all on table private.media_cleanup_claims to service_role;
@@ -155,6 +155,49 @@ with check (
 -- sender into this same conversation. The lock prevents a concurrent cleanup
 -- claim from racing a new message reference.
 alter policy messages_insert_member on public.messages
+with check (
+  sender_id = (select auth.uid())
+  and private.is_conversation_member(conversation_id)
+  and (
+    media_path is null
+    or (
+      message_type = 'image'
+      and split_part(media_path, '/', 1) = conversation_id::text
+      and split_part(media_path, '/', 2) = sender_id::text
+      and private.media_path_available('chat-attachments', media_path)
+      and exists (
+        select 1 from storage.objects o
+        where o.bucket_id = 'chat-attachments'
+          and o.name = media_path
+          and o.owner = (select auth.uid())
+      )
+    )
+  )
+);
+
+-- Apply the same guard to profile creation so no new profile can point at a
+-- foreign or already-claimed avatar object.
+alter policy profiles_insert_self on public.profiles
+with check (
+  id = (select auth.uid())
+  and (
+    avatar_path is null
+    or (
+      split_part(avatar_path, '/', 1) = id::text
+      and private.media_path_available('avatars', avatar_path)
+      and exists (
+        select 1 from storage.objects o
+        where o.bucket_id = 'avatars'
+          and o.name = avatar_path
+          and o.owner = (select auth.uid())
+      )
+    )
+  )
+);
+
+-- Also guard edits to an existing message so an image path cannot be
+-- reintroduced after its cleanup claim has committed.
+alter policy messages_update_sender on public.messages
 with check (
   sender_id = (select auth.uid())
   and private.is_conversation_member(conversation_id)
