@@ -2950,6 +2950,34 @@ class _ModerationConsolePageState extends State<ModerationConsolePage> {
   ]);
 }
 
+class LegalInfoPage extends StatelessWidget {
+  const LegalInfoPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.only(bottom: 24),
+    children: [
+      const PageTitle('حریم خصوصی و شرایط', 'خلاصه سیاست‌ها و حقوق کاربران'),
+      PremiumCard(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: const [
+          Text('حریم خصوصی', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+          SizedBox(height: 8),
+          Text('گپینو برای ارائه حساب، پیام‌رسانی، گروه‌ها، محتوا، ایمنی و خدمات فروشگاه داده‌های لازم را پردازش می‌کند. دسترسی باید محدود و متناسب با هدف باشد. جزئیات کامل در سیاست حریم خصوصی منتشرشده در نسخه نهایی درج خواهد شد.'),
+          SizedBox(height: 14),
+          Text('شرایط استفاده', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+          SizedBox(height: 8),
+          Text('استفاده از گپینو برای آزار، جعل هویت، کلاهبرداری، نقض حریم خصوصی یا انتشار محتوای غیرقانونی ممنوع است. کاربران می‌توانند حساب‌ها را مسدود و تخلف‌ها را گزارش کنند.'),
+          SizedBox(height: 14),
+          Text('پشتیبانی و درخواست داده', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+          SizedBox(height: 8),
+          Text('مسیر درخواست حذف حساب و گزارش تخلف در برنامه فراهم شده است. اطلاعات تماس رسمی پشتیبانی و نسخه نهایی اسناد حقوقی پیش از انتشار عمومی باید تکمیل و تأیید شوند.'),
+        ],
+      )),
+    ],
+  );
+}
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -2976,6 +3004,117 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
+  Future<void> _requestAccountDeletion() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('درخواست حذف حساب'),
+        content: const Text(
+          'درخواست شما به‌صورت امن ثبت می‌شود. ثبت درخواست به معنی حذف فوری نیست؛ تکمیل حذف پس از پردازش سروری و بررسی موارد قانونی انجام می‌شود.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('ثبت درخواست'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final result = await SupabaseAccountService.instance.requestAccountDeletion();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('درخواست حذف ثبت شد: ${result['status'] ?? 'pending'}'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _showDeletionStatus() async {
+    try {
+      final request = await SupabaseAccountService.instance.myAccountDeletionRequest();
+      if (!mounted) return;
+      if (request == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('درخواستی برای حذف حساب ثبت نشده است.')),
+        );
+        return;
+      }
+      final requestId = request['id']?.toString() ?? '';
+      final status = request['status']?.toString() ?? 'نامشخص';
+      final cancel = status == 'pending' && requestId.isNotEmpty;
+      final shouldCancel = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('وضعیت درخواست حذف'),
+          content: Text('وضعیت فعلی: $status'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('بستن'),
+            ),
+            if (cancel)
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('لغو درخواست'),
+              ),
+          ],
+        ),
+      );
+      if (shouldCancel != true || !mounted) return;
+      await SupabaseAccountService.instance.cancelAccountDeletion(requestId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('درخواست حذف لغو شد.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _signOutEverywhere() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('خروج از همه دستگاه‌ها'),
+        content: const Text('نشست‌های تمدیدپذیر حساب در همه دستگاه‌ها لغو می‌شوند.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('خروج از همه'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await SupabaseAuthService.instance.signOutEverywhere();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
   Future<void> _save(String key, bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(key, value);
@@ -3000,6 +3139,38 @@ class _SettingsPageState extends State<SettingsPage> {
       subtitle: const Text('تنظیم ترجیح صداهای برنامه'),
       onChanged: (v) { setState(() => sound = v); _save('gapino_sound', v); },
     )),
+    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('حساب و حریم خصوصی', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.privacy_tip_outlined, color: gold),
+        title: const Text('حریم خصوصی و شرایط استفاده'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(child: _GapinoRouteBackground(child: LegalInfoPage())),
+          ),
+        )),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.delete_outline, color: gold),
+        title: const Text('درخواست حذف حساب'),
+        onTap: _requestAccountDeletion,
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.pending_actions, color: gold),
+        title: const Text('وضعیت یا لغو درخواست حذف'),
+        onTap: _showDeletionStatus,
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.logout, color: gold),
+        title: const Text('خروج از همه دستگاه‌ها'),
+        onTap: _signOutEverywhere,
+      ),
+    ])),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('ابزارهای بیشتر', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
       ListTile(
