@@ -233,18 +233,10 @@ class SupabaseMessagingService {
       ).single();
       inserted = Map<String, dynamic>.from(row);
     } catch (error, stackTrace) {
-      if (_client.auth.currentUser?.id == senderId) {
-        try {
-          await SupabaseMediaService.instance.deleteOwnedChatImage(
-            mediaPath,
-            conversationId: conversationId,
-            expectedOwnerId: senderId,
-          );
-        } catch (_) {
-          // Storage DELETE also checks current conversation membership.
-          // Preserve the message error if membership was revoked meanwhile.
-        }
-      }
+      // The insert may have committed even if its response was lost.
+      // Do not delete media on an ambiguous client exception: a committed
+      // messages.media_path may already reference this object. Leave it for
+      // reference-aware server reconciliation and cleanup.
       Error.throwWithStackTrace(error, stackTrace);
     }
     // Do not delete the object if the insert succeeded but the session changed:
