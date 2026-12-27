@@ -1,9 +1,6 @@
-
 name: Build Gapino Android APK
 
-# Release builds are manual-only until the owner explicitly authorizes
-# analysis, tests, and APK generation. This prevents PR updates from starting
-# build/test jobs unexpectedly.
+# Manual-only: no analysis, tests, or APK generation without explicit approval.
 on:
   workflow_dispatch:
 
@@ -19,7 +16,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Validate release backend configuration
+      - name: Validate release configuration
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -33,7 +30,11 @@ jobs:
             https://*.supabase.co) ;;
             *) echo "SUPABASE_URL must be an HTTPS Supabase project URL."; exit 1 ;;
           esac
-          if ! printf '%s' "$ANDROID_ORG" | grep -Eq '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+
+          if ! printf '%s' "$ANDROID_ORG" | grep -Eq '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$'; then
+            echo "Set repository variable ANDROID_ORG to the approved reverse-domain Android organization."
+            exit 1
+          fi
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -45,11 +46,6 @@ jobs:
         with:
           channel: stable
           cache: true
-
-; then
-            echo "Set the repository variable ANDROID_ORG to the approved reverse-domain Android organization."
-            exit 1
-          fi
 
       - name: Generate Android platform files
         env:
@@ -58,18 +54,6 @@ jobs:
           if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
             flutter create --platforms=android --org "$ANDROID_ORG" --project-name gapino .
           fi
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
 
       - name: Install dependencies
         run: flutter pub get
@@ -87,10 +71,10 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-        run: >-
-          flutter build apk --release
-          --dart-define=SUPABASE_URL="$SUPABASE_URL"
-          --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -99,4 +83,3 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
-
