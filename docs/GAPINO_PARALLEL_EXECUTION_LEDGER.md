@@ -266,3 +266,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - This is a design artifact only. No package selected, dependency added, client outbox implemented, RPC/migration changed, or runtime behavior verified.
 - Existing source still generates image storage paths from timestamps and image message IDs after upload; caller-retained operation identity remains a blocker. Text retry identity remains in-memory only.
 - No scanner, tests, Flutter analysis, CI, build, deployment, live Supabase operation or merge performed.
+
+
+### Encrypted local storage and key lifecycle decision gate — 2026-12-27
+- Added `docs/ADR_DURABLE_LOCAL_STORAGE_AND_KEY_LIFECYCLE.md` defining the proposed encrypted-database architecture, Android Keystore-protected key lifecycle, account isolation, backup exclusions, fail-closed key-loss behavior, package-selection criteria, and acceptance gates.
+- Re-fetched `pubspec.yaml`: current declared dependencies do not include an encrypted database or secure-key package. `pubspec.lock`, Android Gradle files, and the `android/` directory are absent from this branch snapshot.
+- Package/version selection is intentionally deferred until the actual Flutter/Dart/Android baseline is restored; no dependency or platform file was changed.
+- No scanner, tests, Flutter analysis, CI, build, deployment, live Supabase operation, or merge performed.
