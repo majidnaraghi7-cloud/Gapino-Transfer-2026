@@ -65,3 +65,8 @@ Then compare all insert/update/delete paths and test against an isolated databas
 ## Non-actions
 
 No live owner record, Auth user, binding, Edge Function, secret, policy, trigger, migration, test, build or deployment was changed in this pass.
+
+
+## Recovery and privilege-boundary supplement — 2026-12-27
+
+See [PR10_OWNER_RECOVERY_AND_PRIVILEGE_BOUNDARY.md](PR10_OWNER_RECOVERY_AND_PRIVILEGE_BOUNDARY.md) for the separation between authenticated principal, canonical owner record and public founder presentation; new-device checks; account-switch invalidation; and the two-person audited break-glass recovery process. The existing two-field UPDATE trigger remains partial and branch-only. No owner status may be inferred from display name, phone/email text, client metadata, device claims or a hard-coded UUID.
