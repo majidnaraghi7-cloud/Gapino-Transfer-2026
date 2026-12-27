@@ -227,6 +227,31 @@ def main() -> int:
          f"Direct conversation uses transactional server RPC: {direct_server_transaction}"],
         "Reconcile deployed profile and block RLS, public-field projections, Storage/Realtime policies and all messaging grants. Replace the client check-then-create sequence with an authenticated transaction that rechecks both participants and block state.")
 
+    group_service_exists = (root / "lib/services/supabase_group_service.dart").is_file()
+    channel_service_exists = (root / "lib/services/supabase_channel_service.dart").is_file()
+    group_client_markers = has(messaging + account + main_dart,
+                               "group_members", "create_group", "join_group", "approve_group_member")
+    channel_client_markers = has(messaging + account + main_dart,
+                                 "channel_members", "channel_posts", "publish_channel_post")
+    group_channel_sql = "\\n".join(read(root, p.relative_to(root).as_posix())
+                                    for p in sql_files
+                                    if any(word in p.name.lower() for word in ("group", "channel", "membership")))
+    group_rls_markers = has(group_channel_sql, "enable row level security", "create policy", "auth.uid()")
+    group_rpc_markers = bool(re.search(r"create\\s+(or\\s+replace\\s+)?function[^;]*(group|channel|membership|invitation)", group_channel_sql, re.I | re.S))
+    group_channel_evidenced = (group_service_exists and channel_service_exists and
+                               group_client_markers and channel_client_markers and
+                               group_rls_markers and group_rpc_markers)
+    add("group-channel-membership-and-publishing", "social-access-control",
+        "REVIEW" if group_channel_evidenced else "BLOCKED", "P0",
+        "Group/channel membership, roles and publishing require integrated client services and server-enforced RLS/RPC transactions; UI-only assumptions are insufficient.",
+        [f"Dedicated group service present: {group_service_exists}",
+         f"Dedicated channel service present: {channel_service_exists}",
+         f"Group client integration markers: {group_client_markers}",
+         f"Channel client integration markers: {channel_client_markers}",
+         f"Group/channel SQL RLS markers: {group_rls_markers}",
+         f"Group/channel transactional RPC markers: {group_rpc_markers}"],
+        "Reconcile deployed schema and legacy routes before implementing; then add authenticated transactional membership and publishing RPCs, strict RLS/Storage/Realtime boundaries, and account-scoped client services. Static markers cannot prove deployed enforcement.")
+
     android = (root / "android/app/build.gradle").is_file() or (root / "android/app/build.gradle.kts").is_file()
     add("android-reproducible-build-inputs", "release-reliability", "PASS" if android and lockfile else "BLOCKED", "P1",
         "Android platform configuration and lockfile are required for a reproducible release build.",
