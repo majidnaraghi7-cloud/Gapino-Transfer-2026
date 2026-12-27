@@ -927,3 +927,10 @@ The current `pubspec.yaml` was fetched from the active repair branch and its dec
 AGP, Gradle, Kotlin, JDK, compileSdk, targetSdk, and app minSdk remain intentionally unpinned because the active branch and inspected legacy archive both lack the Android project and Gradle wrapper. Firebase Messaging is optional, not an automatic addition; v17 introduces a breaking installation-ID registration model and Android minSdk 24 requirement. `shared_preferences` remains unsuitable for durable outbox and financial operation state.
 
 This is documentation only. No dependency or platform file was changed, no lockfile was generated, no dependency solver or scanner was run, and no tests, Flutter analysis, CI, build, deployment, live Supabase operation, or merge was performed.
+
+
+## 23. Auth, media and SDK upgrade readiness
+
+A source-level follow-up is recorded in `docs/PR10_AUTH_MEDIA_AND_SDK_UPGRADE_READINESS.md`. It reviewed the current branch's OTP service, profile/report service, media service, Supabase bootstrap and main application callsites. The review found no startup `image_picker.retrieveLostData()` recovery, no client OTP cooldown (server throttling must be authoritative), client-supplied `reporter_id` in report inserts (server must derive reporter identity from `auth.uid()`), and an avatar compensation path that may delete an object after an ambiguous profile-update result. Chat image upload still lacks caller-supplied stable operation identity and durable recovery.
+
+The compatibility matrix was clarified: `image_picker 1.2.4` requires Flutter 3.41 / Dart 3.11 and Android API 24+; `flutter_secure_storage 11.x` has a significant cipher migration gate and requires Android API 24+. The current bootstrap uses default Supabase session persistence, so secure storage is not a drop-in replacement. These findings are source-level and documentation-only; no code, dependencies, tests, build, live backend, or merge changes were made.
