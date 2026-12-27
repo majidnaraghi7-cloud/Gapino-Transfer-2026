@@ -30,3 +30,7 @@
 
 ## Source repair correction — 2026-12-27
 A subsequent full-file read-back found that the first retry-key implementation had left a malformed/duplicated fragment in `sendTextMessage`. The service method has now been replaced as one complete tail section: it validates the optional client key, generates one when absent, and inserts that exact resolved key into `client_message_id`. The UI continues to retain the key for the same conversation/text while a request is unresolved and clears it only after a successful response. This is a source-level repair and fetch-back check only. No Dart analysis, tests, build, database constraint inspection, or server-side idempotency verification was performed. Therefore retry keys are stable at the client handoff, but duplicate prevention is not guaranteed until the Supabase schema/RPC contract is confirmed.
+
+
+## Retry recovery lookup — 2026-12-27
+The text-send method now performs a best-effort lookup by conversation, authenticated sender, and client message key before inserting. If one matching row exists with the same body and text type, it returns that row; reusing the key with a different body/type is rejected. This can recover a sequential retry after a committed insert whose response was lost. It does **not** close the race between concurrent requests: only a verified server-side unique constraint plus atomic replay semantics can guarantee exactly-once behavior. Query/RLS compatibility has not been runtime-tested.
