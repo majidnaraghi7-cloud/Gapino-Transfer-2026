@@ -205,6 +205,13 @@ class DurableMediaOutbox {
     }).take(limit.clamp(1, 20).toInt()).toList();
   }
 
+  Future<List<Map<String, dynamic>>> queuedItems(String ownerId) async {
+    final items = await _read(ownerId);
+    return items
+        .where((item) => item['kind'] == 'image' && item['state'] == 'queued')
+        .toList();
+  }
+
   Future<Map<String, dynamic>?> getImage({
     required String ownerId,
     required String operationId,
