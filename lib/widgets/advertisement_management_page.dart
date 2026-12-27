@@ -340,7 +340,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
               return ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(title, style: const TextStyle(color: _adGold)),
-                subtitle: Text(_statusLabel(row['status']?.toString() ?? 'draft') + '\\n' + period),
+                subtitle: Text(_statusLabel(row['status']?.toString() ?? 'draft') + '\n' + period),
                 isThreeLine: true,
               );
             }).toList());
