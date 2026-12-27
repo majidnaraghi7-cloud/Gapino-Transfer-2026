@@ -332,3 +332,10 @@ All evidence above is read-only. No SQL, migration, grant, policy, trigger, func
 - The branch previously lacked the deployed `owner-bind` source. It has now been copied into `supabase/functions/owner-bind/index.ts`, and `supabase/config.toml` now records `verify_jwt=true` for it. This is branch-only source alignment; it was not redeployed.
 - Live Edge Function inventory does **not** contain `media-orphan-cleanup`. Its repository source/proposal is not an active cleanup service. Do not claim orphan cleanup is deployed or scheduled.
 - Live `owner-bind` uses wildcard CORS; narrow to explicit browser origins if needed, while retaining JWT and server-side authorization as the actual controls.
+
+### Store fulfillment UI correction — 2026-12-27
+
+- The store UI no longer treats any non-throwing purchase RPC response as a completed delivery. It checks the response status, confirms the same authenticated account, and reads `user_items` to verify canonical ownership before showing success.
+- The wallet service exposes an account-guarded `ownsStoreItem` query. The in-memory idempotency key is cleared only after inventory ownership is confirmed.
+- This improves client fulfillment evidence but does not establish durable request-key storage across process death, normalized concurrent replay, real-money payment verification, receipts/refunds, or subscription fulfillment. Do not enable paid purchases based on this change alone.
+- Branch-only source change; no tests, analysis, app execution, CI, build or live purchase was performed.
