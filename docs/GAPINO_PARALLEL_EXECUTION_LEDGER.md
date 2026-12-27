@@ -397,3 +397,10 @@ A track is not complete because its document exists. Each acceptance item must l
 
 - Read-only source search found no `owner-bind` Edge Function or `bind_gapino_owner_once` callsite in Flutter Auth service or `main.dart`. The live owner row is already bound, so normal login is not thereby shown broken; owner binding/recovery remains an operator-controlled flow, not an integrated user-facing feature.
 - Live Edge Function source was copied into the branch and its JWT verification setting recorded. No deployment was performed.
+
+### Store purchase result and ownership verification — 2026-12-27
+
+- Updated wallet service with `ownsStoreItem(itemId, expectedUserId)`, querying canonical `user_items` and enforcing account continuity.
+- Updated GoldStore UI to require `success` or `already_processed`, then confirm the same account and canonical inventory ownership before showing a success message. The in-memory request ID is cleared only after ownership is confirmed.
+- This removes the prior false-success path for a non-throwing but non-fulfilling RPC result. Durable idempotency, concurrent replay normalization, real-money receipts/refunds and entitlement lifecycle remain release gates.
+- Branch-only source update; no tests, analyzer, app execution, CI, build or live purchase.
