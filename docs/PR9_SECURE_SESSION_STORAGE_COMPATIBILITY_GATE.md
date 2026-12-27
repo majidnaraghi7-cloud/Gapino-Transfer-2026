@@ -69,3 +69,8 @@ Related contract: `docs/PR9_SECURE_SESSION_STORAGE_COMPATIBILITY_GATE.md`.
 ## Interruption-safe migration contract — 2026-12-27
 
 A separate state-machine contract now defines DISCOVER → READ_LEGACY → VALIDATE_LEGACY → WRITE_SECURE → VERIFY_SECURE → ACTIVATE_SECURE → REMOVE_LEGACY → COMPLETE, with interruption recovery and no plaintext fallback. See [PR10 secure session migration state machine](PR10_SECURE_SESSION_MIGRATION_STATE_MACHINE.md). This remains a design gate: the exact old storage key/serializer, resolved package source, lockfile, and Android platform settings are not present in the branch snapshot. No adapter or dependency was added.
+
+
+## Account lifecycle dependency — 2026-12-27
+
+The branch auth service currently exposes ordinary `signOut()` but no verified global session revocation workflow. Account deletion, deactivation and export are not evidenced in the reviewed account/auth services. Added `docs/PR10_ACCOUNT_LIFECYCLE_DELETION_AND_DATA_RIGHTS.md` to define server-authoritative lifecycle states, resumable deletion, data inventory, export boundaries and session revocation. This does not change the secure-session migration prerequisite: preserve and verify existing sessions before removing legacy storage. No Auth configuration or live account was changed.
