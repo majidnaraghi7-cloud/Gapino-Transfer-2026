@@ -412,3 +412,8 @@ A track is not complete because its document exists. Each acceptance item must l
 - Operations bind the actor to the current Supabase Auth UID; creation relies on the owner trigger, and public join requests only the regular active-member role.
 - No invitation, role escalation, owner transfer, leave/removal, or moderation workflow was added. Those require a fully reconciled server contract.
 - GitHub read-back confirmed the new method signatures in `lib/services/supabase_messaging_service.dart` (blob `10268467a60da5135130289285308104f556e9cd`). No tests/analyze/runtime/CI/build/live mutation/merge/deploy was performed.
+
+### Group UI wiring progress — 2026-12-27
+- Added the Groups entry to `MessagesPage`: visible group listing, opening an authorized group conversation, and creating a private group then opening its conversation.
+- UI relies on the server RPC for membership and conversation authorization; no client-side role escalation or private invitation flow was introduced.
+- This is source-only progress. No analyzer, tests, runtime, CI, build or live backend mutation was performed.
