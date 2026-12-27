@@ -223,3 +223,8 @@ The notification query selects explicit columns and filters by the captured `use
 ## Profile privacy, blocking and private access review — 2026-12-27
 
 Source review confirms owner-scoped profile read/update filters, public+discoverable username lookup, and a two-direction block lookup before direct conversation creation. The block lookup and conversation/membership writes are separate client requests; this is a check-then-act race and does not prove server-side enforcement. Messaging reads/streams are filtered by conversation ID on the client and rely on RLS for actual membership isolation. The repository snapshot has no authoritative Supabase migrations directory, so deployed profile/block/conversation/message RLS and grants remain unverified. See `docs/PR10_PROFILE_PRIVACY_BLOCKING_AND_PRIVATE_ACCESS.md`. No live state was queried or changed.
+
+
+## Group/channel membership and publishing capability audit — 2026-12-27
+
+Repository review found no dedicated Supabase group or channel service, no group/channel call sites in the current `main.dart`, and no code-search matches for `group_members`, `channel_members`, `groups`, `channels` or `channel_posts` in the indexed repository. The snapshot also lacks an authoritative `supabase/migrations` directory. This establishes that this branch does not evidence an integrated Supabase group/channel feature; it does not prove that no legacy PHP endpoint or deployed database object exists. Added the contract `docs/PR10_GROUP_CHANNEL_MEMBERSHIP_AND_PUBLISHING_SECURITY.md`. A static gate now checks dedicated client services, integration markers, SQL RLS and transactional RPC markers; it has not been run. No live state was inspected or changed.
