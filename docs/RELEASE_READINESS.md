@@ -137,7 +137,7 @@ This document records verified release gates. It is intentionally conservative: 
 
 ### 4. Messaging and social features
 - Replaced the local-only MessagesPage with Supabase conversation listing, realtime message display, and authenticated text sending.
-- Added direct-conversation creation with profile visibility and two-way block checks before inserting members.
+- Added username-based public profile lookup and a new-chat dialog; direct-conversation creation checks profile visibility and two-way blocks before inserting members.
 - The existing offline outbox and legacy room messaging are not yet migrated to Supabase; attachment UI and push notifications remain outstanding.
 
 ### 5. Wallet, Gold subscription, and store
@@ -147,11 +147,13 @@ This document records verified release gates. It is intentionally conservative: 
 
 ### 6. Media, profiles, notifications, and moderation
 - Added private avatar and chat-image upload helpers using user-owned storage paths and current bucket limits.
-- Added profile read/update/avatar, report submission, notification listing, and notification read operations.
-- Added a notifications screen. Upload and moderation flows have not been exercised against test accounts.
+- Added profile provisioning, profile read/update/avatar, report submission, notification listing, and notification read operations.
+- Added profile editor and notifications screens. Upload and moderation flows have not been exercised against test accounts.
 
 ### 7. Reliability and release readiness
 - Changed the APK workflow to manual dispatch only so code updates do not automatically start analysis, tests, or APK generation without explicit authorization.
 - GitHub Actions had already started PR build/test runs before this workflow change. The latest run reached Flutter analysis successfully, failed at the existing widget test, and skipped APK generation; the widget test was updated to reflect the new unauthenticated startup gate. These runs were triggered automatically by the pre-existing PR workflow, not manually. No further automatic runs are enabled on this branch.
 - Android platform files and `pubspec.lock` are not present in the repository baseline; the existing workflow generates Android files dynamically. Reproducible release signing, CI verification, backup/restore, and production load tests remain open.
 
+
+- Store UI is now connected to the active item catalog and purchase RPC with explicit confirmation; real-money checkout remains disabled.
