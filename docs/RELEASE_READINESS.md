@@ -7,6 +7,25 @@
 
 This document records verified release gates. It is intentionally conservative: a feature is not marked complete merely because a database table or an unfinished UI exists.
 
+## Unified ten-workstream execution status — 2026-12-27
+
+This is a source-and-read-only-evidence status update, not a release certification. No tests, Flutter analysis, app execution, CI dispatch, APK/AAB build, live database mutation, Edge Function deployment, PR merge, or store submission has been performed.
+
+| Workstream | Current evidence / branch work | Remaining release gate |
+|---|---|---|
+| 1. Group messaging | Live group RPC contract inspected; branch service method calls `get_or_create_group_conversation(p_group_id)` and validates account continuity and returned group binding. | Group creation/list/invitation/member-management UI and end-to-end authorization tests. |
+| 2. Offline outbox | Current app has only in-memory text retry keys; no encrypted durable outbox dependency or replay worker is present. | Choose compatible encrypted persistence, stable text/image operation IDs, account isolation, retry/backoff and process-death replay tests. |
+| 3. Media | Private bucket upload service validates image signatures and owner/conversation paths. Cleanup function exists in source but is not deployed; its claim RPC is not established in live migrations. | Reconcile object-reference schema, orphan-claim transaction, dry-run evidence, retention policy and operator authorization before deployment. |
+| 4. Authentication | Phone/email OTP request and verification services exist; profile provisioning and account-continuity checks are present. | Recovery, contact change, deletion/export, resend/cooldown UX, secure session storage, rate limits and provider configuration. |
+| 5. Moderation | Live block/report RLS contracts inspected; actor identity is constrained by RLS. | User-facing report/block flows, trusted moderation console, audit and abuse-response process. |
+| 6. Store / wallet | Earlier branch work verifies ownership after purchase RPC and avoids false-success UI. | Provider receipt verification, refund/revocation, subscription lifecycle, concurrency normalization and durable idempotency tests. |
+| 7. Android platform | Flutter manifest and package list read; current manifest does not prove a complete production Android project. | Verify Gradle wrapper, Android manifest, signing, permissions, app links, SDK versions and reproducible release configuration. |
+| 8. Legal / operations | Release-readiness documentation exists. | Final privacy policy, terms, support contact, data retention/deletion process, incident response and store declarations. |
+| 9. Quality assurance | No test or build evidence is claimed. | Unit, integration, RLS/security, offline, device compatibility, accessibility, performance and regression suites; execute only after authorization. |
+| 10. Release | PR10 remains Draft/open/unmerged and not mergeable. | Resolve base/branch history, review, explicit merge/build/deploy approval, signed artifact verification and store submission. |
+
+**Current gate:** BLOCKED. The ten workstreams are coordinated, but none is certified complete solely from source presence. The 26 live migration history entries still lack an authoritative tracked source reconstruction; do not fabricate migrations or apply schema changes from incomplete history.
+
 ## Release blockers
 
 ## Changes started on the release branch
