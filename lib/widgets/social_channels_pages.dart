@@ -151,6 +151,114 @@ class _SocialChannelsPageState extends State<SocialChannelsPage> {
     }
   }
 
+
+  Future<void> _leave(String channelId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _socialPanel,
+        title: const Text('خروج از کانال'),
+        content: const Text('پس از خروج، دسترسی اعضا به محتوای خصوصی کانال را نخواهید داشت.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('خروج')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await SupabaseSocialContentService.instance.leaveChannel(channelId);
+      if (mounted) setState(_reload);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _manageMembers(String channelId) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: _socialPanel,
+          title: const Text('مدیریت اعضای کانال'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: SupabaseSocialContentService.instance.listChannelMembers(channelId),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const SizedBox(height: 100, child: Center(child: CircularProgressIndicator()));
+                }
+                if (snapshot.hasError) return const Text('دریافت اعضا ممکن نیست.');
+                final members = snapshot.data ?? const <Map<String, dynamic>>[];
+                if (members.isEmpty) return const Text('عضوی وجود ندارد.');
+                return ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: members.length,
+                  itemBuilder: (context, index) {
+                    final member = members[index];
+                    final memberId = member['user_id']?.toString() ?? '';
+                    final profile = member['profiles'] is Map
+                        ? Map<String, dynamic>.from(member['profiles'] as Map)
+                        : const <String, dynamic>{};
+                    final isOwner = member['role'] == 'owner';
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(profile['display_name']?.toString() ?? 'کاربر'),
+                      subtitle: Text('${member['role']} • ${member['status']}'),
+                      trailing: memberId == _ownerId || isOwner
+                          ? const Icon(Icons.verified_user_outlined, color: _socialGold)
+                          : PopupMenuButton<String>(
+                              onSelected: (action) async {
+                                try {
+                                  if (action == 'remove') {
+                                    await SupabaseSocialContentService.instance.removeChannelMember(
+                                      channelId: channelId, memberId: memberId,
+                                    );
+                                  } else if (action.startsWith('role:')) {
+                                    await SupabaseSocialContentService.instance.updateChannelMember(
+                                      channelId: channelId, memberId: memberId,
+                                      role: action.substring(5),
+                                    );
+                                  } else if (action.startsWith('status:')) {
+                                    await SupabaseSocialContentService.instance.updateChannelMember(
+                                      channelId: channelId, memberId: memberId,
+                                      status: action.substring(7),
+                                    );
+                                  }
+                                  setDialogState(() {});
+                                } catch (error) {
+                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+                                  );
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'role:subscriber', child: Text('نقش عضو عادی')),
+                                PopupMenuItem(value: 'role:moderator', child: Text('ارتقا به ناظر')),
+                                PopupMenuItem(value: 'role:admin', child: Text('ارتقا به مدیر')),
+                                PopupMenuItem(value: 'status:active', child: Text('فعال‌سازی')),
+                                PopupMenuItem(value: 'status:muted', child: Text('محدودکردن ارسال')),
+                                PopupMenuItem(value: 'status:banned', child: Text('مسدودکردن عضو')),
+                                PopupMenuItem(value: 'remove', child: Text('حذف از کانال')),
+                              ],
+                            ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('بستن')),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _reportChannel(String channelId) async {
     if (_ownerId == null || SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
     final reasonController = TextEditingController();
@@ -293,7 +401,19 @@ class _SocialChannelsPageState extends State<SocialChannelsPage> {
                                 icon: const Icon(Icons.person_add_alt_1),
                                 label: const Text('عضویت در کانال'),
                               ),
+                            if (membership != null && role != 'owner' && status == 'active')
+                              TextButton.icon(
+                                onPressed: () => _leave(id),
+                                icon: const Icon(Icons.logout),
+                                label: const Text('خروج از کانال'),
+                              ),
+
                             if (isManager) ...[
+                              TextButton.icon(
+                                onPressed: () => _manageMembers(id),
+                                icon: const Icon(Icons.manage_accounts_outlined),
+                                label: const Text('مدیریت اعضا'),
+                              ),
                               TextButton.icon(
                                 onPressed: () => _invite(id),
                                 icon: const Icon(Icons.person_add_alt),
