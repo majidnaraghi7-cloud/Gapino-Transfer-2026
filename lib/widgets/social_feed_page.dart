@@ -5,6 +5,8 @@ import '../services/supabase_auth_service.dart';
 import '../services/supabase_feed_service.dart';
 import '../services/supabase_account_service.dart';
 import '../services/supabase_media_service.dart';
+import 'post_comments_sheet.dart';
+import 'gapino_video_player.dart';
 
 const _feedGold = Color(0xFFD6AD55);
 const _feedPanel = Color(0xFF1A1416);
@@ -79,12 +81,21 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
                   OutlinedButton.icon(
                     onPressed: () async {
                       final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88);
-                      if (picked != null) setDialogState(() => selectedImage = picked);
+                      if (picked != null) setDialogState(() { selectedImage = picked; selectedVideo = null; });
                     },
                     icon: const Icon(Icons.image_outlined),
                     label: Text(selectedImage == null ? 'افزودن تصویر' : 'تغییر تصویر'),
                   ),
                   if (selectedImage != null) Text('تصویر انتخاب شد: ${selectedImage!.name}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 2));
+                      if (picked != null) setDialogState(() { selectedVideo = picked; selectedImage = null; });
+                    },
+                    icon: const Icon(Icons.video_library_outlined),
+                    label: Text(selectedVideo == null ? 'افزودن ویدئو (حداکثر ۲ دقیقه)' : 'تغییر ویدئو'),
+                  ),
+                  if (selectedVideo != null) Text('ویدئو انتخاب شد: ${selectedVideo!.name}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
                   const Text(
                     'دیدگاه‌گذاری در حال تکمیل است؛ فعلاً نوشته و تصویر قابل انتشار است.',
                     style: TextStyle(color: Colors.white60, fontSize: 12),
@@ -111,7 +122,11 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
       if (draft == null || !_isCurrentAccount) return;
       setState(() => _creating = true);
       String? mediaPath;
-      if (selectedImage != null) {
+      if (selectedVideo != null) {
+        mediaPath = await SupabaseMediaService.instance.uploadPostVideo(
+          bytes: await selectedVideo!.readAsBytes(), expectedOwnerId: _ownerId!,
+        );
+      } else if (selectedImage != null) {
         final bytes = await selectedImage!.readAsBytes();
         final mime = selectedImage!.mimeType ?? switch (selectedImage!.name.toLowerCase().split('.').last) {
           'png' => 'image/png',
@@ -418,11 +433,13 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
                               child: FutureBuilder<String>(
                                 future: SupabaseMediaService.instance.createPostImageUrl(post['media_path'].toString()),
                                 builder: (context, mediaSnapshot) => mediaSnapshot.hasData
-                                    ? ClipRRect(
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Image.network(mediaSnapshot.data!, fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => const Text('نمایش تصویر ممکن نیست.')),
-                                      )
+                                    ? (post['media_path'].toString().toLowerCase().endsWith('.mp4')
+                                        ? GapinoVideoPlayer(url: mediaSnapshot.data!)
+                                        : ClipRRect(
+                                            borderRadius: BorderRadius.circular(12),
+                                            child: Image.network(mediaSnapshot.data!, fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => const Text('نمایش تصویر ممکن نیست.')),
+                                          ))
                                     : const LinearProgressIndicator(),
                               ),
                             ),
@@ -437,6 +454,14 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
                                 ),
                               ),
                               Text(likes.length.toString() + ' پسند'),
+                              IconButton(
+                                tooltip: 'دیدگاه‌ها',
+                                onPressed: post['comments_enabled'] == false ? null : () => showModalBottomSheet<void>(
+                                  context: context, isScrollControlled: true,
+                                  builder: (_) => PostCommentsSheet(postId: id),
+                                ),
+                                icon: const Icon(Icons.mode_comment_outlined, color: _feedGold),
+                              ),
                               const Spacer(),
                               Text(
                                 post['visibility'] == 'followers' ? 'دنبال‌کنندگان' : 'عمومی',
