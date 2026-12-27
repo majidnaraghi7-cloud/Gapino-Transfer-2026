@@ -128,6 +128,19 @@ class SupabaseAdvertisementService {
     return AdvertisementCheckoutSession(orderId: rawOrderId, redirectUrl: uri);
   }
 
+  Future<String?> orderStatus(String orderId) async {
+    final ownerId = _client.auth.currentUser?.id;
+    if (ownerId == null) return null;
+    final row = await _client.from('store_orders')
+        .select('status')
+        .eq('id', orderId)
+        .maybeSingle();
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام بررسی سفارش تغییر کرده است.');
+    }
+    return row?['status']?.toString();
+  }
+
   Future<List<Map<String, dynamic>>> pendingAdvertisements() async {
     final rows = await _client.from('business_advertisements')
         .select()
