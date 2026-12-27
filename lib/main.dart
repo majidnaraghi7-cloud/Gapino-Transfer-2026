@@ -15,6 +15,7 @@ import 'services/zarinpal_checkout_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'services/supabase_account_service.dart';
 import 'services/supabase_presence_service.dart';
+import 'services/push_notifications_service.dart';
 import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/social_channels_pages.dart';
@@ -28,6 +29,7 @@ import 'widgets/promoted_advertisements_section.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SupabaseBootstrap.initializeIfConfigured();
+  await PushNotificationsService.instance.initialize();
   runApp(const GapinoApp());
 }
 
