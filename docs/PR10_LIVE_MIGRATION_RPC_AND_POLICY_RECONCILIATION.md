@@ -167,3 +167,68 @@ Branch-only source alignment performed:
 - Added `supabase/functions/owner-bind/index.ts` matching the currently deployed source.
 - Added `[functions.owner-bind] verify_jwt = true` to `supabase/config.toml`.
 - No Edge Function was deployed or changed in Supabase. The wildcard CORS setting is preserved to match live behavior and remains a hardening item.
+
+
+## 13. Fresh authoritative catalog snapshot — 2026-12-27
+
+This section records a second read-only inspection against the active project `jibcjtvvzkixdcxzpzkm` (PostgreSQL 17.12.0.012, region `eu-west-1`). It does not change production.
+
+### Source recovery result
+
+- Live migration registry: exactly 26 applied version/name records. The exact registry is retained in section 1 above.
+- Git tree at the current repair head: no `supabase/migrations/` directory and no original 26 SQL migration files.
+- The only files under `backend/database/migrations/` are:
+  - `202612270001_enable_rls_gold_plan_price_history.sql` (blob `cec3e393b4e3b13a34814040316f4cae36f2f3f5`)
+  - `202612270002_protect_owner_identity.sql` (blob `f185b3e63ce2046524ad22ba5340b963b5223cd8`)
+- Both are branch-only files whose versions are not among the 26 live registry versions. They are not historical substitutes.
+- `backend/database/schema.sql` is a legacy schema using `users` and `rooms`; the current live application schema uses `profiles`, `groups`, and a substantially different model. It must not be used as the current Supabase baseline.
+- The Supabase MCP migration listing returns registry metadata (version/name), not original SQL text. No available connected action in this session retrieves the historical migration bodies. Exact recovery therefore still requires the original source archive, prior deployment checkout, or project-owner backup.
+
+### Current live application catalog
+
+| Object | Verified count |
+|---|---:|
+| Public application tables | 33 |
+| Private application tables | 2 |
+| Total application tables | 35 |
+| RLS policies in public/private | 76 |
+| Functions in public/private | 67 |
+| Non-internal triggers in public/private | 22 |
+| Indexes in public/private | 109 |
+| Constraints in public/private | 223 |
+| Views in public/private | 0 |
+
+All 33 public application tables and `private.app_owner` have RLS enabled. The one exception is `private.gold_plan_price_history`. A full non-system-schema table listing returned 77 tables across application and Supabase-managed schemas; the advisory identified this one application-table RLS exception.
+
+### Gold price history: exact access finding
+
+Read-only privilege inspection confirmed:
+- `anon` and `authenticated` have no direct SELECT/INSERT/UPDATE/DELETE privilege on `private.gold_plan_price_history`.
+- `service_role` also has no direct table CRUD privilege in the inspected grants.
+- The only discovered application routine referencing the table is `private.admin_set_gold_plan_price(p_plan_key text, p_new_price_minor_units bigint, p_change_reason text)`, SECURITY DEFINER, owned by `postgres`.
+- The existing branch migration `backend/database/migrations/202612270001_enable_rls_gold_plan_price_history.sql` enables RLS and adds a table comment; it does not add client policies and is explicitly marked NOT applied.
+
+This is a critical Supabase RLS advisory / defense-in-depth defect, but the catalog evidence does **not** establish direct anon/authenticated table access. Do not create broad policies. The narrow candidate statement already present in the branch is:
+
+```sql
+ALTER TABLE "private"."gold_plan_price_history" ENABLE ROW LEVEL SECURITY;
+```
+
+It has not been executed. Keep it pending explicit live-change approval and a final review of the owner-only SECURITY DEFINER path.
+
+### Additional production findings
+
+- Supabase Auth reports `auth_leaked_password_protection`: leaked-password protection is disabled. If password authentication is offered, enable and verify this before launch; do not treat OTP delivery as proof this setting is irrelevant without checking enabled auth methods.
+- All four Storage buckets are private: `avatars` (5 MiB), `chat-attachments` (20 MiB), `post-media` (15 MiB), and `story-media` (15 MiB). Bucket metadata allows more media types than the current Flutter uploader supports; do not advertise unsupported upload formats.
+- The `supabase_realtime` publication currently contains 11 public tables: blocks, conversation_members, conversations, follows, group_members, groups, messages, notifications, posts, profiles, stories. Publication membership does not replace RLS/Realtime authorization tests.
+- Current branch tree still lacks `android/`, `pubspec.lock`, and Gradle wrapper/build files. Android release packaging cannot be certified from this tree.
+
+### Required recovery sequence
+
+1. Obtain the original SQL source archive or the exact deployment checkout for the 26 recorded migration versions; preserve the registry version/name pairs exactly, including their differing embedded timestamps.
+2. Verify each source file against the deployed order and object definitions; do not fabricate 26 files from current state.
+3. Generate a separately labelled current-state baseline only after the original history is either recovered or formally declared unavailable; compare tables, grants, policies, functions, triggers, extensions and publication membership.
+4. Review the existing RLS-enable candidate and owner-only function path; obtain explicit approval before applying it live.
+5. Restore the authoritative Flutter Android platform project and lockfile before any dependency or build decisions.
+
+**Evidence boundary:** all catalog reads above were read-only. No migration, SQL write, policy change, Auth setting change, build, test, CI run, deployment, PR merge or store submission occurred.
