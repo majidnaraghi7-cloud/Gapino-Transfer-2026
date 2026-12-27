@@ -74,3 +74,19 @@ A further disclosure-only source change was made in `lib/main.dart`:
 - The messaging page subtitle now distinguishes the device-local notes from the online group/conversation features, and its initial empty-state text says the note is not sent to other users.
 
 This does **not** resolve the underlying ownership issue: the legacy SharedPreferences keys remain installation-wide and can still be visible to another account using the same installation. No data was migrated, deleted, cleared, or uploaded. Account-scoped migration remains a separate source change requiring a deliberate legacy-data policy. No tests, analysis, app execution, CI, build, or backend mutation was performed.
+
+## Account-scoped local profile and notes — 2026-12-27
+
+A source-only containment change now derives the three local content preference keys from the currently authenticated Supabase user UUID:
+
+- `gapino_profile_display_name`
+- `gapino_profile_bio`
+- `gapino_local_messages`
+
+The account suffix is added by `_accountPreferenceKey()`. If no authenticated user UUID is available, the helper throws instead of falling back to a shared installation-wide key. The existing UI continues to identify these values as local-only notes; this change does not turn them into public profile data or online messages.
+
+**Legacy-data policy:** the old unsuffixed SharedPreferences entries are intentionally left untouched. They are not copied into the first account that signs in, because their original owner cannot be established safely. This avoids silently assigning potentially shared device data to the wrong account. The old values may remain on the device until a separately approved user-facing export/review/cleanup flow exists.
+
+**Scope and remaining gaps:** this change covers only the local profile name, local profile bio and local message-note list. Game progress/currency/cosmetics and ad drafts still use installation-wide keys and require separate account-ownership design. Device-level theme, sound and motion preferences remain device-scoped by design. The source change has not been runtime-tested; verify signed-in read/write, account A to B switch, sign-out behavior, and preservation of the legacy unsuffixed values after the test hold is explicitly lifted.
+
+No local data was read, migrated, deleted or uploaded. No tests, Flutter analysis, app execution, CI, build, database write, RPC call, Auth change or deployment was performed.
