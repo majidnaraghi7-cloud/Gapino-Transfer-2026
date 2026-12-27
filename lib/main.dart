@@ -1358,6 +1358,9 @@ class _MessagesPageState extends State<MessagesPage> {
   bool uploadingImage = false;
   bool _accountChanged = false;
   int _sessionGeneration = 0;
+  // In-memory retry keys preserve the same message identity after an
+  // ambiguous network failure while this page remains open.
+  final Map<String, String> _pendingTextMessageIds = {};
 
   bool _isCurrentAccount(int generation) =>
       mounted &&
@@ -1448,14 +1451,24 @@ class _MessagesPageState extends State<MessagesPage> {
     final generation = _sessionGeneration;
     if (body.isEmpty || conversationId == null || sending ||
         !_isCurrentAccount(generation)) return;
+    final pendingKey = '$conversationId\n$body';
+    final messageId = _pendingTextMessageIds.putIfAbsent(
+      pendingKey,
+      SupabaseMessagingService.instance.createClientMessageId,
+    );
     setState(() => sending = true);
     try {
       await SupabaseMessagingService.instance.sendTextMessage(
         conversationId: conversationId,
         text: body,
         expectedSenderId: _ownerId!,
+        clientMessageId: messageId,
       );
-      if (_isCurrentAccount(generation)) controller.clear();
+      _pendingTextMessageIds.remove(pendingKey);
+      // Do not erase a newer draft typed while this request was in flight.
+      if (_isCurrentAccount(generation) && controller.text.trim() == body) {
+        controller.clear();
+      }
     } catch (_) {
       if (_isCurrentAccount(generation)) {
         ScaffoldMessenger.of(context).showSnackBar(
