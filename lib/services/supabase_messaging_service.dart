@@ -39,7 +39,7 @@ class SupabaseMessagingService {
     String conversationId, {
     int limit = 50,
   }) async {
-    final safeLimit = limit.clamp(1, 100);
+    final safeLimit = limit.clamp(1, 100).toInt();
     final rows = await _client
         .from('messages')
         .select(
