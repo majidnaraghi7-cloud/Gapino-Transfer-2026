@@ -833,3 +833,7 @@ See `docs/PR10_PROFILE_PRIVACY_BLOCKING_AND_PRIVATE_ACCESS.md`. Client code has 
 
 ## Group/channel access-control gate — 2026-12-27
 See `docs/PR10_GROUP_CHANNEL_MEMBERSHIP_AND_PUBLISHING_SECURITY.md`. Current branch review found no dedicated Supabase group/channel client services, matching integration call sites or indexed schema implementation. The repository snapshot lacks authoritative Supabase migrations. Group discovery, membership/invitation, role management, publishing, media and Realtime authorization therefore remain unimplemented or unverified in this branch. The static audit now requires dedicated services, integration markers, SQL RLS and transactional RPC markers; it has not been executed. Do not invent a schema until deployed and legacy contracts are reconciled.
+
+
+## Feed/media/comments/reactions security gate — 2026-12-27
+See `docs/PR10_FEED_MEDIA_COMMENTS_AND_REACTIONS_SECURITY.md`. This branch does not evidence integrated feed/story/comment/reaction services or client call sites. Existing media code covers avatar/chat-image workflows; a branch-only SQL proposal covers media reference guards for posts, channel posts and stories, plus avatar/post media visibility extensions, but it is unapplied and does not establish comment/reaction authorization or story media audience enforcement. The new static audit gate remains unexecuted. Reconcile full deployed schema and policies before implementation.
