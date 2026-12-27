@@ -3256,6 +3256,11 @@ class GoldRewardsPage extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('موجودی گلد', style: TextStyle(color: Colors.white70)),
           Text('$coins', style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          const Text(
+            'اعتبار محلی بازی روی همین دستگاه است؛ کیف پول سرور یا موجودی قابل انتقال محسوب نمی‌شود.',
+            style: TextStyle(color: Colors.orangeAccent, fontSize: 10, height: 1.5),
+          ),
         ])),
       ]),
     )),
