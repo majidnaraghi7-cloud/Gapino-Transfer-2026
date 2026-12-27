@@ -2200,7 +2200,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
                 ? Future<String?>.value(null)
                 : SupabaseMessagingService.instance.directPeerId(
                     id,
-                    expectedUserId: _ownerId!,
+                    expectedUserId: _ownerId,
                   ),
             builder: (context, peerSnapshot) {
               final peerId = peerSnapshot.data;
