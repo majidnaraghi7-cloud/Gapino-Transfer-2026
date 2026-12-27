@@ -199,10 +199,33 @@ def main() -> int:
         "Orphan cleanup design must be reconciled with all references and Storage policies before activation.",
         [p.relative_to(root).as_posix() for p in cleanup_files] or ["No cleanup SQL proposal found"],
         "Verify all bucket mappings, visibility helpers, object age and durable tombstones; retain dry-run and per-bucket deletion gates.")
-    add("profile-privacy-and-blocks", "media-profile", "REVIEW", "P1",
-        "Client visibility controls do not prove complete profile privacy or block enforcement.",
-        ["Visibility fields present" if has(account, "visibility", "discoverable_by_username") else "Visibility fields not found"],
-        "Audit profile SELECT policies, username search, block-aware visibility and indirect data exposure.")
+    my_profile_start = account.find("Future<Map<String, dynamic>> myProfile")
+    my_profile_end = account.find("Future<void> updateMyProfile", my_profile_start)
+    my_profile_body = account[my_profile_start:my_profile_end] if my_profile_start >= 0 and my_profile_end > my_profile_start else ""
+    update_start = account.find("Future<void> updateMyProfile")
+    update_end = account.find("Future<String> updateAvatar", update_start)
+    update_body = account[update_start:update_end] if update_start >= 0 and update_end > update_start else ""
+    username_start = messaging.find("Future<Map<String, dynamic>> findPublicProfileByUsername")
+    username_end = messaging.find("Future<String> createDirectConversation", username_start)
+    username_body = messaging[username_start:username_end] if username_start >= 0 and username_end > username_start else ""
+    direct_start_privacy = messaging.find("Future<String> createDirectConversation")
+    direct_end_privacy = messaging.find("Future<List<Map<String, dynamic>>> loadMessages", direct_start_privacy)
+    direct_body_privacy = messaging[direct_start_privacy:direct_end_privacy] if direct_start_privacy >= 0 and direct_end_privacy > direct_start_privacy else ""
+    profile_owner_read = bool(re.search(r"""\.eq\s*\(\s*['"]id['"]\s*,\s*ownerId\s*\)""", my_profile_body))
+    profile_owner_update = bool(re.search(r"""\.eq\s*\(\s*['"]id['"]\s*,\s*ownerId\s*\)""", update_body))
+    username_visibility_filter = all(x in username_body for x in ["visibility", "public", "discoverable_by_username", "true"])
+    block_both_directions = "blocker_id.eq.$creatorId" in direct_body_privacy and "blocked_id.eq.$creatorId" in direct_body_privacy
+    direct_server_transaction = bool(re.search(r"\.rpc\s*\(", direct_body_privacy))
+    profile_gate = profile_owner_read and profile_owner_update and username_visibility_filter and block_both_directions and direct_server_transaction
+    add("profile-privacy-and-blocks", "media-profile",
+        "REVIEW" if profile_gate else "BLOCKED", "P0",
+        "Client profile filters and a two-direction block lookup are useful, but privacy and block rules must be enforced atomically by the server for every access path.",
+        [f"Own-profile read scoped to owner UUID: {profile_owner_read}",
+         f"Profile update scoped to owner UUID: {profile_owner_update}",
+         f"Username lookup requires public and discoverable flags: {username_visibility_filter}",
+         f"Block lookup checks both directions: {block_both_directions}",
+         f"Direct conversation uses transactional server RPC: {direct_server_transaction}"],
+        "Reconcile deployed profile and block RLS, public-field projections, Storage/Realtime policies and all messaging grants. Replace the client check-then-create sequence with an authenticated transaction that rechecks both participants and block state.")
 
     android = (root / "android/app/build.gradle").is_file() or (root / "android/app/build.gradle.kts").is_file()
     add("android-reproducible-build-inputs", "release-reliability", "PASS" if android and lockfile else "BLOCKED", "P1",
