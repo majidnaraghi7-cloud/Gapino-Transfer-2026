@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
     let transientFailure = false;
     for (const device of devices) {
       const data = {
-        notification_id: deliveryId,
+        notification_id: String(item.notification_id ?? deliveryId),
         target_type: String(item.target_type ?? ""),
         target_id: String(item.target_id ?? ""),
       };
