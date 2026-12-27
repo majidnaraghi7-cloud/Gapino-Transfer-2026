@@ -1,4 +1,4 @@
-name: Prepare Gapino Internal APK (Unsigned)
+name: Prepare Gapino Internal APK (Debug-Signed)
 
 # Manual-only internal artifact. This workflow is NOT a store-release workflow.
 # It deliberately does not run tests or Flutter Analyze; those require separate approval.
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: Prepare unsigned internal APK
+    name: Prepare debug-signed internal APK
     runs-on: ubuntu-latest
 
     steps:
@@ -77,7 +77,7 @@ jobs:
       - name: Generate launcher icon
         run: dart run flutter_launcher_icons
 
-      - name: Build unsigned internal APK
+      - name: Build debug-signed internal APK
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -89,7 +89,7 @@ jobs:
       - name: Upload internal APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gapino-android-internal-unsigned-apk
+          name: gapino-android-internal-debug-signed-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7
