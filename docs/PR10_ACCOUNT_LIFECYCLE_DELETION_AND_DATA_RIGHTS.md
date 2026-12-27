@@ -101,3 +101,7 @@ Reconcile the complete deployed Supabase migration chain and Auth configuration;
 ## 10. Explicit non-claims
 
 No deletion/export/revocation endpoint, schema, Auth setting, retention job, backup policy or provider integration was inspected or changed in this pass. No live accounts or data were modified. No tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+## Account integrity and appeal dependency
+See `docs/PR10_ANTI_ABUSE_ACCOUNT_INTEGRITY_AND_APPEALS.md`. Account restrictions, OTP abuse controls and suspected-compromise recovery must be auditable, proportionate and appealable. Security telemetry needs documented retention and must not be retained indefinitely under the guise of account lifecycle management. Global session revocation semantics still require verification against the deployed Auth configuration.
