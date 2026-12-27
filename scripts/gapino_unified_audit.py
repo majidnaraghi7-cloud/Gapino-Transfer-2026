@@ -242,6 +242,30 @@ def main() -> int:
         [f"Financial controls: {ledger_reconciliation_markers}"],
         "Define immutable compensating entries, verified refund events, bounded reconciliation jobs, mismatch alerts and dual-approved manual adjustments. No balance or history correction may be performed directly from the client.")
 
+    payment_dart_text = "\\n".join(read(root, p.relative_to(root).as_posix())
+                                    for p in files(root, "lib", (".dart",)))
+    payment_catalog_ui = "activeCoinPackages()" in main_dart
+    payment_order_creation = has(payment_dart_text, "createPaymentOrder", "create_payment_order")
+    payment_checkout_handoff = has(payment_dart_text, "launchBillingFlow", "launchPurchase", "startCheckout", "openCheckout")
+    payment_receipt_handoff = has(payment_dart_text, "purchaseToken", "purchase_token", "serverVerification", "verifyPurchase")
+    payment_status_recovery = has(payment_dart_text, "paymentOrderStatus", "getPaymentOrder", "payment_order_status")
+    payment_restore_flow = has(payment_dart_text, "restorePurchases", "restore_purchases", "queryPastPurchases")
+    payment_durable_order = has(payment_dart_text, "PaymentPendingOperationStore", "persistPaymentOrder", "paymentOrderOutbox")
+    payment_client_ready = all((payment_catalog_ui, payment_order_creation, payment_checkout_handoff,
+                                payment_receipt_handoff, payment_status_recovery,
+                                payment_restore_flow, payment_durable_order))
+    add("payment-client-checkout-and-restore", "wallet-commerce",
+        "REVIEW" if payment_client_ready else "BLOCKED", "P0",
+        "A package catalog and subscription status reader are not a purchase flow; checkout, trusted verification handoff, recovery and restore must be evidenced before real-money UX is enabled.",
+        [f"Coin package catalog integrated in UI: {payment_catalog_ui}",
+         f"Authenticated payment order creation marker: {payment_order_creation}",
+         f"Approved checkout handoff marker: {payment_checkout_handoff}",
+         f"Receipt/token server handoff marker: {payment_receipt_handoff}",
+         f"Server order status recovery marker: {payment_status_recovery}",
+         f"Restore/recovery marker: {payment_restore_flow}",
+         f"Durable payment order persistence marker: {payment_durable_order}"],
+        "Select and document the permitted provider per distribution channel first; then implement server-created orders, provider checkout, trusted verification, durable recovery and supported restore without granting value from client callbacks.")
+
     dart_sources = files(root, "lib", (".dart",))
     dart_source_text = "\n".join(read(root, p.relative_to(root).as_posix()) for p in dart_sources)
     inventory_service_paths = [p.relative_to(root).as_posix() for p in dart_sources
