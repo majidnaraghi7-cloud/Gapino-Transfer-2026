@@ -232,3 +232,14 @@ It has not been executed. Keep it pending explicit live-change approval and a fi
 5. Restore the authoritative Flutter Android platform project and lockfile before any dependency or build decisions.
 
 **Evidence boundary:** all catalog reads above were read-only. No migration, SQL write, policy change, Auth setting change, build, test, CI run, deployment, PR merge or store submission occurred.
+
+
+## 14. Historical migration recovery sweep and direct-message RPC correction — 2026-12-27
+
+- Inspected recursive Git trees across all 29 repository branches. No branch contains the 26 deployed migration SQL bodies or a matching historical `supabase/migrations/` directory.
+- Other branches contain legacy `backend/database/migrations/001_*` through selected `011_*` files. Their names and purpose do not match the 26 live registry pairs; they are not valid substitutes and must not be copied into the live migration history.
+- The 26 registry entries are already present in the live Supabase migration registry. The blocker is missing source history, not an unperformed deployment.
+- Direct PostgreSQL inspection confirmed that public RPC `public.get_or_create_direct_conversation(uuid)` delegates to `private.get_or_create_direct_conversation(uuid)`. Flutter calls the correct public RPC name. The actual server-side gap is that the private implementation checks profile existence but not public visibility/username discoverability, and it checks the block pair before acquiring the pair advisory lock.
+- The existing proposal correctly targets the private implementation and retains the public wrapper. Its message trigger was corrected to run on INSERT only, avoiding unintended coupling of message edits to the new-message block guard.
+
+No live DDL was applied. The proposal remains unexecuted pending a narrowly scoped live-change approval and final SQL review.
