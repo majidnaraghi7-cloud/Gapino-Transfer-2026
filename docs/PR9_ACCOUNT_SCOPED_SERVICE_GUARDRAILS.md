@@ -46,3 +46,10 @@ A mutation may already have reached the server before a client detects an accoun
 - Profile edits and avatar metadata updates now request the updated profile `id` and require exactly one returned row (`select('id').single()`). A zero-row update can no longer be silently presented as a successful profile save.
 - The client still cannot prove that a Storage upload and profile metadata update are one atomic operation. If metadata update fails after an avatar upload, an unreferenced private object may remain; safe cleanup depends on the actual bucket delete policy and is not attempted speculatively.
 - No database schema, Storage policy, live data, or runtime behavior was changed outside this branch. No tests, analysis, app execution, CI dispatch, or build was run.
+
+
+## OTP failure-path preservation
+
+- If profile provisioning fails after phone OTP verification, cleanup sign-out is still attempted only when the verified user remains the active session.
+- A sign-out cleanup exception is now swallowed so it cannot mask the original profile-provisioning/authentication failure; the original error and stack trace are rethrown.
+- This is a client-side error-path improvement only. Session revocation and server-side authorization still require independent verification.
