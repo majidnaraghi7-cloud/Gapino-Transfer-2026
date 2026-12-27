@@ -64,3 +64,8 @@ No adapter or dependency was added in this pass. The source still has no `pubspe
 Adding `flutter_secure_storage` and switching to a new empty key now could sign out existing users or create an unsafe partial migration. The next safe step is to recover the exact dependency lock/resolution and Android platform project, then implement a version-pinned, read-verify-delete migration with an interruption-safe state machine. Until those prerequisites exist, keep the current session adapter unchanged and mark secure session storage as a release blocker.
 
 Related contract: `docs/PR9_SECURE_SESSION_STORAGE_COMPATIBILITY_GATE.md`.
+
+
+## Interruption-safe migration contract — 2026-12-27
+
+A separate state-machine contract now defines DISCOVER → READ_LEGACY → VALIDATE_LEGACY → WRITE_SECURE → VERIFY_SECURE → ACTIVATE_SECURE → REMOVE_LEGACY → COMPLETE, with interruption recovery and no plaintext fallback. See [PR10 secure session migration state machine](PR10_SECURE_SESSION_MIGRATION_STATE_MACHINE.md). This remains a design gate: the exact old storage key/serializer, resolved package source, lockfile, and Android platform settings are not present in the branch snapshot. No adapter or dependency was added.
