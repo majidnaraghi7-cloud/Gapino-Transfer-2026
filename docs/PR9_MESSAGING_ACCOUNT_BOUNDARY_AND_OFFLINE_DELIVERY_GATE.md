@@ -102,3 +102,14 @@ These are client-side stale-session protections only. Supabase RLS and server au
 ## 8. Verification
 
 The source changes above were committed to the PR branch only. A static read-back confirmed the new expected-owner call sites and that the current Dart tree has one caller for each changed service signature. No Flutter analysis, tests, app execution, CI dispatch, build, live database operation, deployment, merge or release was performed.
+
+
+### Additional read-side guards
+
+Commit: `671fe659219862e2f494d7b5396515ff499ecfa2`
+
+- `listMyConversations()` now captures the owner UUID and rejects a result if the authenticated UUID changed before the read completed.
+- `loadMessages()` applies the same captured-owner check after history retrieval.
+- `watchMessages()` captures the owner at subscription creation and emits a stream error rather than publishing rows after the active account changes.
+
+These guards reduce stale result publication in addition to the page-level auth listener. They do not replace RLS, nor do they constitute runtime proof.
