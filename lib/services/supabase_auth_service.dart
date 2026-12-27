@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'supabase_account_service.dart';
 import 'supabase_bootstrap.dart';
+import 'push_notifications_service.dart';
 
 /// Supabase Auth entry points. OTP delivery requires a configured provider.
 class SupabaseAuthService {
@@ -182,8 +183,13 @@ class SupabaseAuthService {
 
   /// Revokes refresh-token sessions. Existing access JWTs may remain valid
   /// until their configured expiry.
-  Future<void> signOutEverywhere() =>
-      _client.auth.signOut(scope: SignOutScope.global);
+  Future<void> signOutEverywhere() async {
+    await PushNotificationsService.instance.unregisterCurrentDevice();
+    await _client.auth.signOut(scope: SignOutScope.global);
+  }
 
-  Future<void> signOut() => _client.auth.signOut();
+  Future<void> signOut() async {
+    await PushNotificationsService.instance.unregisterCurrentDevice();
+    await _client.auth.signOut();
+  }
 }
