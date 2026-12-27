@@ -111,6 +111,42 @@ class _SocialChannelsPageState extends State<SocialChannelsPage> {
     }
   }
 
+  Future<void> _invite(String channelId) async {
+    final controller = TextEditingController();
+    try {
+      final username = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: _socialPanel,
+          title: const Text('دعوت عضو به کانال'),
+          content: TextField(
+            controller: controller,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(labelText: 'نام کاربری'),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context),
+              child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(context, controller.text),
+              child: const Text('ارسال دعوت')),
+          ],
+        ),
+      );
+      if (username == null) return;
+      await SupabaseSocialContentService.instance
+          .inviteChannelMemberByUsername(channelId, username);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('دعوت کانال ارسال شد.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(children: [
     Padding(
@@ -159,24 +195,49 @@ class _SocialChannelsPageState extends State<SocialChannelsPage> {
                       if ((channel['description']?.toString() ?? '').isNotEmpty)
                         Padding(padding: const EdgeInsets.all(12),
                           child: Text(channel['description'].toString())),
-                      FutureBuilder<String?>(
-                        future: SupabaseSocialContentService.instance.myChannelRole(id),
-                        builder: (context, roleSnapshot) {
-                          final role = roleSnapshot.data;
+                      FutureBuilder<Map<String, dynamic>?>(
+                        future: SupabaseSocialContentService.instance.myChannelMembership(id),
+                        builder: (context, membershipSnapshot) {
+                          final membership = membershipSnapshot.data;
+                          final role = membership?['role']?.toString();
+                          final status = membership?['status']?.toString();
                           final isManager = ['owner', 'admin', 'moderator'].contains(role);
                           return Column(children: [
-                            if (role == null && channel['visibility'] == 'public')
+                            if (status == 'invited')
+                              TextButton.icon(
+                                onPressed: () async {
+                                  try {
+                                    await SupabaseSocialContentService.instance
+                                        .acceptChannelInvitation(id);
+                                    if (mounted) setState(_reload);
+                                  } catch (error) {
+                                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+                                    );
+                                  }
+                                },
+                                icon: const Icon(Icons.check_circle_outline),
+                                label: const Text('پذیرش دعوت کانال'),
+                              ),
+                            if (membership == null && channel['visibility'] == 'public' &&
+                                !membershipSnapshot.hasError)
                               TextButton.icon(
                                 onPressed: () => _join(id),
                                 icon: const Icon(Icons.person_add_alt_1),
                                 label: const Text('عضویت در کانال'),
                               ),
-                            if (isManager)
+                            if (isManager) ...[
+                              TextButton.icon(
+                                onPressed: () => _invite(id),
+                                icon: const Icon(Icons.person_add_alt),
+                                label: const Text('دعوت عضو'),
+                              ),
                               TextButton.icon(
                                 onPressed: () => _composePost(id),
                                 icon: const Icon(Icons.post_add),
                                 label: const Text('انتشار پیام کانال'),
                               ),
+                            ],
                             FutureBuilder<List<Map<String, dynamic>>>(
                               future: SupabaseSocialContentService.instance.listChannelPosts(id),
                               builder: (context, postSnapshot) {
