@@ -40,10 +40,15 @@ class SupabaseAccountService {
     required String displayName,
     required String bio,
     String? username,
+    bool? discoverableByUsername,
+    String? visibility,
   }) async {
     final name = displayName.trim();
     final about = bio.trim();
-    final handle = username?.trim().toLowerCase();
+    final handle = username?.trim().replaceFirst(RegExp(r'^@'), '').toLowerCase();
+    if (visibility != null && !{'public', 'private'}.contains(visibility)) {
+      throw const FormatException('سطح نمایش پروفایل معتبر نیست.');
+    }
     if (name.isEmpty || name.length > 80 || about.length > 500) {
       throw const FormatException('نام نمایشی یا توضیحات پروفایل معتبر نیست.');
     }
@@ -57,6 +62,10 @@ class SupabaseAccountService {
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     };
     if (handle != null && handle.isNotEmpty) patch['username'] = handle;
+    if (discoverableByUsername != null) {
+      patch['discoverable_by_username'] = discoverableByUsername;
+    }
+    if (visibility != null) patch['visibility'] = visibility;
     await _client.from('profiles').update(patch).eq('id', _userId);
   }
 
