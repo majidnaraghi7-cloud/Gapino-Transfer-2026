@@ -53,3 +53,5 @@ A mutation may already have reached the server before a client detects an accoun
 - If profile provisioning fails after phone OTP verification, cleanup sign-out is still attempted only when the verified user remains the active session.
 - A sign-out cleanup exception is now swallowed so it cannot mask the original profile-provisioning/authentication failure; the original error and stack trace are rethrown.
 - This is a client-side error-path improvement only. Session revocation and server-side authorization still require independent verification.
+
+- Notification mark-read now also requires one returned row after filtering by both notification ID and authenticated user ID, preventing a zero-row no-op from appearing successful.
