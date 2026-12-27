@@ -770,7 +770,7 @@ class GamesPage extends StatelessWidget {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(title: Text(title), backgroundColor: panel),
-      body: SafeArea(child: _gapinoBackdrop(page)),
+      body: SafeArea(child: _GapinoRouteBackground(child: page)),
     )));
   }
   @override
