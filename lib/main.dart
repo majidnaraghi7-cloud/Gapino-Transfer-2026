@@ -36,6 +36,75 @@ class GapinoTheme {
   static final ValueNotifier<Color> accent = ValueNotifier<Color>(gold);
 }
 
+class _OutboxLifecycle extends StatefulWidget {
+  const _OutboxLifecycle({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_OutboxLifecycle> createState() => _OutboxLifecycleState();
+}
+
+class _OutboxLifecycleState extends State<_OutboxLifecycle>
+    with WidgetsBindingObserver {
+  Timer? _retryTimer;
+  StreamSubscription<AuthState>? _authSubscription;
+  bool _flushing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _authSubscription = SupabaseAuthService.instance.onAuthStateChange.listen((event) {
+      if (event.session != null) unawaited(_flushQueues());
+    });
+    _retryTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => unawaited(_flushQueues()),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_flushQueues());
+    });
+  }
+
+  Future<void> _flushQueues() async {
+    if (_flushing) return;
+    final ownerId = SupabaseAuthService.instance.currentUser?.id;
+    if (ownerId == null) return;
+    _flushing = true;
+    try {
+      await Future.wait([
+        SupabaseMessagingService.instance.flushPendingTextMessages(
+          expectedOwnerId: ownerId,
+        ),
+        SupabaseMessagingService.instance.flushPendingMediaMessages(
+          expectedOwnerId: ownerId,
+        ),
+      ]);
+    } catch (_) {
+      // The encrypted queues persist and will retry on the next resume/tick.
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_flushQueues());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _retryTimer?.cancel();
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class GapinoApp extends StatelessWidget {
   const GapinoApp({super.key});
 
@@ -55,7 +124,7 @@ class GapinoApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const AuthGate(),
+      home: const _OutboxLifecycle(child: AuthGate()),
       ),
     );
   }
