@@ -10,6 +10,7 @@ on:
     branches:
       - release-readiness/2026-12
       - unified-repair/2026-12
+      - feature/gapino-realtime-messaging-2026-12-27
 
 permissions:
   contents: read
