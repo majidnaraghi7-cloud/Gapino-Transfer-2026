@@ -1,34 +1,48 @@
-# Gapino — PR #9 account-switch and local game-state isolation blocker
+# Gapino — PR #9 account-switch and local game-state isolation
 
 **Branch:** `release-readiness/2026-12`  
-**Assessment:** static source review only, 2026-12-27
+**Status:** source remediation committed; runtime verification pending  
+**Assessment date:** 2026-12-27
 
-## Confirmed in current PR #9 source
+## Original finding
 
-- `AuthGate` in `lib/main.dart` is a `StatelessWidget` using `StreamBuilder` on Supabase Auth state.
-- When a session exists, the builder returns `const HomePage()` without a key derived from `session.user.id`. A change from account A to account B can therefore retain the same HomePage subtree unless another rebuild/disposal condition intervenes.
-- `GameScore` is process-global static state: `total`, `best`, `played`, `coins`, `coinBalance`, and `unlockedStages`.
-- `GameScore.loadCoins()` reads installation-wide SharedPreferences keys `gapino_coins` and `gapino_unlocked_stages`; these keys are not namespaced by Supabase Auth UUID.
-- `GameScore.unlockStage()` and `GameScore.add()` mutate the same global values and write to the same installation-wide keys.
-- `HomePage.initState()` calls `GameScore.loadCoins()`, but the static state is not synchronously reset when Auth identity changes.
+Static review found that `GameScore` used process-global state and installation-wide SharedPreferences keys (`gapino_coins`, `gapino_unlocked_stages`). `AuthGate` also returned an unkeyed `HomePage`, so account transitions had no explicit user-identity boundary.
 
-## Impact
+On a shared device, this could expose local game balance and unlocked-stage state between accounts. This local balance is separate from server Gold, but still requires account isolation.
 
-On a shared device, a second authenticated account can see or modify the prior account's local game balance and unlocked-stage state. This local balance is not server Gold, but cross-account exposure still violates account isolation and can confuse users about entitlements.
+## Source correction committed
 
-## Required source correction
+Commit: `7cbc4d051cb3cef06c5c9a443e5511bcdfe17127`
 
-1. Introduce an immutable account-session context containing Supabase user UUID and a monotonically increasing generation.
-2. On every identity transition, synchronously invalidate the previous generation and reset all account-owned in-memory GameScore state before rendering the new account shell.
-3. Namespace every account-owned preference key by the captured UUID; never resolve the active UUID after an await.
-4. Capture session context for each queued save, unlock, score update, and rollback. Stale operations may only write to their original account namespace and may not publish into current notifiers.
-5. Preserve old unsuffixed preferences as legacy device data; do not silently assign them to the first account or credit them to server Gold.
-6. Add account-switch tests for A→B, logout, A→B→A, stale load completion, queued save, and concurrent game callbacks after the test hold is explicitly lifted.
+Files changed:
+- `lib/main.dart`
 
-## Related integration note
+Implementation:
+1. `AuthGate` derives the authenticated Supabase user UUID and creates `HomePage` with a `ValueKey<String>(userId)`.
+2. `HomePage` receives the immutable UUID captured for that authenticated screen and binds GameScore to it.
+3. `GameScore.bindAccount()` synchronously resets in-memory totals, coins, notifier value, and unlocked stages before awaiting local preferences.
+4. Coin and unlocked-stage preference keys are namespaced by the captured Supabase UUID.
+5. Every asynchronous load/save captures the account UUID and generation; stale loads and writes are rejected before publishing or writing.
+6. On transition to signed-out state, `AuthGate` calls `GameScore.clearAccount()`, invalidating the previous generation and resetting in-memory state.
+7. The old unsuffixed preference keys are deliberately not imported or assigned to the first account. They remain untouched as legacy device data; local game coins are not credited to server Gold.
 
-PR #8 contains a more extensive GameScore call-graph and immutable session design. Its design can be adapted, but its source changes must not be copied blindly: PR #8's auth gate is PHP-ApiService based and incompatible with PR #9's Supabase-only sign-in.
+## Scope and limitations
 
-## Verification boundary
+- Repository-wide static scan of the current `lib/` tree found no additional `GameScore` references outside `lib/main.dart`.
+- `total`, `best`, and `played` remain in-memory session statistics, consistent with the previous implementation; this change isolates them by resetting on identity transition but does not add persistence.
+- This is local-device separation, not a server-authoritative entitlement system. Server Gold remains separate.
+- A storage failure can still surface through the existing caller path; this commit does not add a broader persistence-retry queue.
 
-This is a static source finding and remediation specification. No Dart code, preference values, database, Auth settings, tests, analysis, app execution, CI, build, or deployment were changed or run.
+## Verification still required
+
+The source change has not been validated by executing the app. After the user explicitly authorizes testing, add/run regression coverage for:
+- Account A → account B: no in-memory or preference leakage.
+- Logout: immediate reset and generation invalidation.
+- A → B → A: account A reloads only A's namespaced data.
+- Delayed A load completing after B becomes active: stale result is ignored.
+- Queued A save completing after B becomes active: it cannot update B's state or keys.
+- Multiple score callbacks and stage unlocks during account transitions.
+
+## Safety boundary
+
+This commit changes only source on the PR branch. No tests, Flutter analysis, app execution, CI dispatch, APK build, Supabase database/Auth mutation, deployment, merge, or release was performed.
