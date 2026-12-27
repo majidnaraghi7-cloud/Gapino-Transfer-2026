@@ -9,6 +9,13 @@ This document records verified release gates. It is intentionally conservative: 
 
 ## Release blockers
 
+## Changes started on the release branch
+
+- Added the stable Supabase Flutter v2 client dependency (minimum Dart SDK raised to 3.4, compatible with the existing project baseline).
+- App startup now initializes Supabase when `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are supplied as build-time defines; the app can still open without them, but Supabase-backed features remain unavailable.
+- Added a Supabase phone OTP service using the official Auth SDK. OTP delivery depends on a real SMS provider configured in Supabase Auth.
+- These changes are foundation work only: the existing screens and `ApiService` still use the legacy API and have not yet been migrated to Supabase. No database mutation, build, test, or deployment was performed.
+
 ### CRITICAL — live database exposure finding
 - [ ] The Supabase table inventory reports `private.gold_plan_price_history` with RLS disabled. The Supabase advisor classifies this as critical and warns that anon/authenticated client roles may access its rows. Do not assume the private schema name alone makes this safe.
 - [ ] Before enabling RLS, define the intended access model. Current schema shows a `changed_by` foreign key to `auth.users`; price history should normally be readable only through a trusted owner/admin path and never writable directly by clients.
