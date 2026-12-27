@@ -114,6 +114,7 @@ class SupabaseAccountService {
     final newPath = await SupabaseMediaService.instance.uploadAvatar(
       bytes: bytes,
       mimeType: mimeType,
+      expectedOwnerId: ownerId,
     );
     _requireSameAccount(ownerId);
     try {
