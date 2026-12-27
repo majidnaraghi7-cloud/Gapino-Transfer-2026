@@ -900,3 +900,12 @@ The detailed implementation contract is recorded in `docs/PR10_DURABLE_MESSAGE_O
 The image protocol must derive a deterministic safe storage path from the same operation identity used by the message row. A timeout or lost insert response is an unknown outcome: preserve media, reconcile by operation key, and never perform client-side deletion based only on an exception. Only the trusted reference-aware cleanup claim may authorize deletion of confirmed aged orphans.
 
 This addition is documentation only. Current source still lacks durable encrypted outbox persistence and caller-created image operation identity. No encrypted database dependency is selected because the branch snapshot lacks a lockfile/platform baseline. No authoritative migration history is available in this branch to prove server idempotency, RLS, RPC semantics, or grants. No scanner, tests, Flutter analysis, CI, build, deployment, live Supabase operation, or merge was performed.
+
+
+## 20. Encrypted local persistence and key lifecycle gate
+
+The proposed architecture and package-selection criteria are documented in `docs/ADR_DURABLE_LOCAL_STORAGE_AND_KEY_LIFECYCLE.md`. The current branch's `pubspec.yaml` does not declare an encrypted database or secure-key dependency, and the reviewed snapshot has no `pubspec.lock` or Android Gradle project. Therefore, package/version selection and platform edits are blocked until the exact build baseline is restored.
+
+The required direction is an encrypted local database for durable outbox records, app-private attachment staging, Android Keystore-protected encryption key, strict owner partitioning, explicit logout/key-loss behavior, and backup exclusions. Key loss must fail closed; never silently generate a replacement key and overwrite an existing encrypted queue.
+
+This is an architecture decision gate only. No package, Android configuration, database, key lifecycle, or outbox code has been implemented or tested.
