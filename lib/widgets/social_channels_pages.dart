@@ -5,10 +5,11 @@ import '../services/supabase_social_content_service.dart';
 import '../services/supabase_auth_service.dart';
 import '../services/supabase_account_service.dart';
 import '../services/supabase_media_service.dart';
+import '../theme/gapino_theme.dart';
 import 'gapino_video_player.dart';
 
-const _socialGold = Color(0xFFD6AD55);
-const _socialPanel = Color(0xFF1A1416);
+const _socialGold = GapinoPalette.gold;
+const _socialPanel = GapinoPalette.panel;
 
 class SocialChannelsPage extends StatefulWidget {
   const SocialChannelsPage({super.key});
@@ -757,7 +758,7 @@ class _StoriesPageState extends State<StoriesPage> {
                   margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: ListTile(
                     leading: const CircleAvatar(
-                      backgroundColor: Color(0x33D6AD55),
+                      backgroundColor: GapinoPalette.particle,
                       child: Icon(Icons.auto_awesome, color: _socialGold),
                     ),
                     title: Text(story['body']?.toString().isNotEmpty == true ? story['body'].toString() : 'استوری تصویری'),
