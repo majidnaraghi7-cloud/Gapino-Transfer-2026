@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
   // Keep Authority in store_orders.provider_reference after fulfillment so
   // repeated callbacks can find the same order and be idempotently rechecked.
   const { data: order, error: readError } = await admin.from("store_orders")
-    .select("id,status,amount_irr,currency_code,payment_provider,provider_reference")
+    .select("id,status,amount_irr,currency_code,payment_provider,provider_reference,provider_session_id")
     .eq("payment_provider", "zarinpal").eq("provider_reference", authority).maybeSingle();
 
   if (readError || !order || order.currency_code !== "IRR" ||
@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
   }
   const providerSessionId = typeof verifyData?.data?.session_id === "string"
     ? verifyData.data.session_id
-    : null;
+    : (typeof order.provider_session_id === "string" ? order.provider_session_id : null);
   if (providerSessionId && providerSessionId.length <= 256) {
     await admin.rpc("attach_gapino_provider_session", {
       p_order_id: order.id,
