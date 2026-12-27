@@ -3855,7 +3855,7 @@ class _ModerationConsolePageState extends State<ModerationConsolePage> {
         onPressed: () => Navigator.push(context, MaterialPageRoute(
           builder: (_) => const Scaffold(
             backgroundColor: Colors.transparent,
-            body: SafeArea(child: AdvertisementModerationPage()),
+            body: SafeArea(child: _GapinoRouteBackground(child: AdvertisementModerationPage())),
           ),
         )),
         icon: const Icon(Icons.campaign, color: gold),
