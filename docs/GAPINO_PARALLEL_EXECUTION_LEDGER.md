@@ -174,3 +174,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - The block check and conversation/membership inserts are separate requests, not one atomic server transaction. Client query filters do not prove RLS or Realtime authorization.
 - No authoritative Supabase migrations directory is present in this branch snapshot; deployed policies/grants remain unverified. Scanner gate strengthened but not run.
 - No live data, policies, grants, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+### Group/channel membership and publishing security — 2026-12-27
+- Added `docs/PR10_GROUP_CHANNEL_MEMBERSHIP_AND_PUBLISHING_SECURITY.md` defining group visibility, membership/invitation state, channel posting roles, moderation, atomic operations, media/Realtime enforcement and acceptance scenarios.
+- Repository audit found no dedicated Supabase group/channel services, no current UI call sites, and no indexed matches for `group_members`, `channel_members`, `groups`, `channels` or `channel_posts`. No authoritative `supabase/migrations` directory is present in this branch snapshot.
+- This means the branch does not evidence an integrated Supabase group/channel implementation; it does not prove that legacy PHP or deployed objects do not exist.
+- Added static audit gate for group/channel services, integration markers, SQL RLS and transactional RPC markers. Not run.
+- No live data, policies, grants, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
