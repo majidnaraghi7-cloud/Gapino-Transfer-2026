@@ -152,6 +152,18 @@ class SupabaseAdvertisementService {
     return row?['status']?.toString();
   }
 
+  Future<List<Map<String, dynamic>>> activeAdvertisements({String placement = 'feed'}) async {
+    final now = DateTime.now().toUtc().toIso8601String();
+    final rows = await _client.from('advertisement_campaigns')
+        .select('id,placement_snapshot,starts_at,ends_at,business_advertisements!inner(id,title,description,image_url,destination_url,category)')
+        .eq('status', 'active')
+        .eq('placement_snapshot', placement)
+        .lte('starts_at', now)
+        .gt('ends_at', now)
+        .order('starts_at', ascending: false);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
   Future<List<Map<String, dynamic>>> pendingAdvertisements() async {
     final rows = await _client.from('business_advertisements')
         .select()
