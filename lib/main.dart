@@ -2968,7 +2968,7 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
                         maxLength: 6,
                         textDirection: TextDirection.ltr,
                         textAlign: TextAlign.center,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: useEmail ? 'کد شش‌رقمی ارسال‌شده به ایمیل' : 'کد شش‌رقمی پیامک‌شده',
                           prefixIcon: Icon(Icons.password),
                         ),
