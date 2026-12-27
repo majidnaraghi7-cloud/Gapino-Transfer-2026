@@ -271,3 +271,6 @@ No account deletion, storage-object deletion, payment charge, refund transfer, C
 
 
 The final storage migration makes avatar/chat/post/story uploads consult the media cleanup claim lock and adds a narrowly scoped chat-attachment UPDATE policy for stable-path upsert retries. The private cleanup-claim table has RLS enabled and no direct client grants.
+
+
+The read-only security regression suite `supabase/tests/20261227_security_regression_assertions.sql` was executed against the live project; all 9 assertions passed. It is catalog/privilege verification only and does not claim full penetration testing.
