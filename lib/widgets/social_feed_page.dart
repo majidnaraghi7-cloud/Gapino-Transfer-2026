@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../services/supabase_auth_service.dart';
 import '../services/supabase_feed_service.dart';
 import '../services/supabase_account_service.dart';
+import '../services/supabase_media_service.dart';
 
 const _feedGold = Color(0xFFD6AD55);
 const _feedPanel = Color(0xFF1A1416);
@@ -73,8 +75,17 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
                     },
                   ),
                   const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88);
+                      if (picked != null) setDialogState(() => selectedImage = picked);
+                    },
+                    icon: const Icon(Icons.image_outlined),
+                    label: Text(selectedImage == null ? 'افزودن تصویر' : 'تغییر تصویر'),
+                  ),
+                  if (selectedImage != null) Text('تصویر انتخاب شد: ${selectedImage!.name}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
                   const Text(
-                    'در این نسخه نوشته‌ها متنی هستند و دیدگاه‌گذاری هنوز فعال نیست.',
+                    'دیدگاه‌گذاری در حال تکمیل است؛ فعلاً نوشته و تصویر قابل انتشار است.',
                     style: TextStyle(color: Colors.white60, fontSize: 12),
                   ),
                 ],
@@ -98,9 +109,22 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
       );
       if (draft == null || !_isCurrentAccount) return;
       setState(() => _creating = true);
+      String? mediaPath;
+      if (selectedImage != null) {
+        final bytes = await selectedImage!.readAsBytes();
+        final mime = selectedImage!.mimeType ?? switch (selectedImage!.name.toLowerCase().split('.').last) {
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          _ => 'image/jpeg',
+        };
+        mediaPath = await SupabaseMediaService.instance.uploadPostImage(
+          bytes: bytes, mimeType: mime, expectedOwnerId: _ownerId!,
+        );
+      }
       await SupabaseFeedService.instance.createTextPost(
         body: draft['body'] ?? '',
         visibility: draft['visibility'] ?? 'public',
+        mediaPath: mediaPath,
       );
       if (!_isCurrentAccount) return;
       setState(_reload);
@@ -385,7 +409,22 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          SelectableText(post['body']?.toString() ?? ''),
+                          if ((post['body']?.toString() ?? '').isNotEmpty)
+                            SelectableText(post['body']?.toString() ?? ''),
+                          if ((post['media_path']?.toString() ?? '').isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: FutureBuilder<String>(
+                                future: SupabaseMediaService.instance.createPostImageUrl(post['media_path'].toString()),
+                                builder: (context, mediaSnapshot) => mediaSnapshot.hasData
+                                    ? ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Image.network(mediaSnapshot.data!, fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const Text('نمایش تصویر ممکن نیست.')),
+                                      )
+                                    : const LinearProgressIndicator(),
+                              ),
+                            ),
                           const Divider(color: Colors.white12, height: 22),
                           Row(
                             children: [
