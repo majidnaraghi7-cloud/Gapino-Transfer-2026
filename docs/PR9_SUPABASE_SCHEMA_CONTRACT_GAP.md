@@ -107,3 +107,10 @@ This source-level finding does not replace the live Storage authorization audit 
 A direct read of `lib/services/supabase_wallet_service.dart` confirms the three mutating RPC calls and their parameter names: `purchase_store_item(p_item_id, p_request_id)`, `claim_reward(p_reward_key, p_request_id)`, and `transfer_wallet_coins(p_recipient_id, p_amount, p_request_id)`. The client generates a fresh random request UUID inside each method invocation. Therefore a second invocation after a timeout does not reuse the original request ID; client code alone does not provide retry idempotency. Post-RPC account checks prevent stale UI results but cannot roll back a server mutation already committed.
 
 The exact RPC bodies, uniqueness constraints, ledger transactionality, row-locking strategy, caller authorization, reward uniqueness, transfer concurrency, and payment receipt verification are not available in the repository's complete Supabase migration history. Treat all as unverified release gates. See `docs/PR9_WALLET_LEDGER_AND_PURCHASE_IDEMPOTENCY_CONTRACT.md`. No wallet RPC or live balance was queried or changed in this source-only pass.
+
+
+## Reporting and moderation security source audit — 2026-12-27
+
+The current `SupabaseAccountService.submitReport` inserts `reporter_id` supplied by the Flutter client together with `target_type`, `target_id`, `reason` and `details`. The client checks a six-value target-type allowlist and basic text lengths, but those checks are bypassable by a modified client. The database must derive reporter identity from `auth.uid()` or enforce an immutable reporter binding, validate target authorization, and prevent ordinary users and reported users from reading private report data. Moderator roles and decisions must be server-controlled and audited.
+
+Added `docs/PR9_REPORTING_AND_MODERATION_SECURITY_CONTRACT.md`. The exact Supabase reports table, RLS/grants, target visibility helpers, moderator role model and audit trail are not mirrored in the repository. The legacy PHP reports schema is not a valid substitute. No report rows or live policies were queried or changed in this source-only pass.
