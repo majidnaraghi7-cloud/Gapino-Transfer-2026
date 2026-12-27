@@ -3915,7 +3915,7 @@ class _ProfilePageState extends State<ProfilePage> {
         title: const Text('ویرایش اطلاعات پروفایل', style: TextStyle(color: gold)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: nameController, maxLength: 30,
-            decoration: const InputDecoration(labelText: 'نام نمایشی', hintText: 'نامی که دیگران می‌بینند')),
+            decoration: const InputDecoration(labelText: 'نام نمایشی', hintText: 'نام نمایشی محلی روی این دستگاه')),
           const SizedBox(height: 8),
           TextField(controller: bioController, maxLength: 120, maxLines: 3,
             decoration: const InputDecoration(labelText: 'درباره من', hintText: 'چند کلمه درباره خودت')),
@@ -3999,7 +3999,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
+    const PageTitle('پروفایل کاربری', 'اطلاعات محلی ذخیره‌شده روی این دستگاه'),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('اطلاعات پایه', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
       const SizedBox(height: 6),
@@ -4011,7 +4011,7 @@ class _ProfilePageState extends State<ProfilePage> {
       Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
         onPressed: !_profileLoaded || _profileSaving ? null : _editLocalProfile,
         icon: const Icon(Icons.edit_outlined, size: 17),
-        label: Text(_profileSaving ? 'در حال ذخیره…' : 'ویرایش نام و معرفی'),
+        label: Text(_profileSaving ? 'در حال ذخیره…' : 'ویرایش اطلاعات محلی'),
       )),
       const Text('این اطلاعات فعلاً فقط روی همین دستگاه ذخیره می‌شوند.',
         style: TextStyle(color: Colors.white38, fontSize: 10)),
