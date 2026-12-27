@@ -201,3 +201,8 @@ All new application-private tables are RLS-enabled except where the live catalog
 ### Storage upload/cleanup race guard — 2026-12-27
 
 A further live migration (12th new migration) added the cleanup-claim lock to Storage INSERT policies for avatars, chat attachments, post media and story media, and added a tightly scoped UPDATE policy for idempotent chat-image upserts. This closes the race where a cleanup claim could be acquired while a client upload was reusing the same object path. The chat-image client now uses stable numeric message IDs as object names and upsert, so retries after a lost upload response reuse the same object path.
+
+
+### Read-only security regression assertions — 2026-12-27
+
+A nine-check SQL regression suite was added at `supabase/tests/20261227_security_regression_assertions.sql` and executed against the live project. **9/9 checks passed**: private-table RLS and no direct SELECT grants, service-role-only verified payment/refund RPCs, invoker-only moderator wrappers, INSERT-only direct-message block trigger, direct-message discoverability/pair-lock guard, Storage cleanup-claim policies, and revoked client UPDATE on reports. This is catalog/privilege verification, not a substitute for authenticated multi-user runtime/penetration testing.
