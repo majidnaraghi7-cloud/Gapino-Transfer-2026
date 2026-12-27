@@ -59,11 +59,21 @@ def main() -> int:
 
     owner_files = [p for p in sql_files if "owner" in p.name.lower()]
     owner_sql = "\n".join(read(root, p.relative_to(root).as_posix()) for p in owner_files)
-    owner_guards = bool(owner_files) and has(owner_sql, "before update", "before insert", "before delete")
+    owner_guard_markers = {
+        "insert_guard": bool(re.search(r"before\\s+insert", owner_sql, re.I)),
+        "update_guard": bool(re.search(r"before\\s+update", owner_sql, re.I)),
+        "delete_guard": bool(re.search(r"before\\s+delete", owner_sql, re.I)),
+        "truncate_privilege_review": bool(re.search(r"revoke[^;]*truncate|truncate[^;]*revoke", owner_sql, re.I | re.S)),
+        "auth_uid_binding": "auth.uid()" in owner_sql.lower(),
+        "owner_check_helper": "is_gapino_owner" in owner_sql.lower(),
+        "audit_path": bool(re.search(r"owner.*audit|audit.*owner", owner_sql, re.I | re.S)),
+    }
+    owner_guards = bool(owner_files) and all(owner_guard_markers.values())
     add("founder-owner-lifecycle", "identity", "REVIEW" if owner_guards else "BLOCKED", "P0",
-        "Owner-related SQL exists, but complete owner-row and Auth-binding lifecycle protection is not proven.",
-        [p.relative_to(root).as_posix() for p in owner_files] or ["No owner SQL found"],
-        "Reconcile owner INSERT/UPDATE/DELETE paths, Auth binding, privileged RPCs and recovery against complete authoritative migrations.")
+        "A partial immutable-field trigger is not complete owner lifecycle protection; INSERT/UPDATE/DELETE, TRUNCATE privileges, Auth binding, owner checks and audit evidence are all required.",
+        [p.relative_to(root).as_posix() for p in owner_files] or ["No owner SQL found"] +
+         [f"{name}: {present}" for name, present in owner_guard_markers.items()],
+        "Reconcile canonical row constraints, every mutation path, auth.uid()-derived binding, privileged routines, operator recovery and audit against complete authoritative migrations. Static markers are not proof of deployed security.")
 
     secure_dep = bool(re.search(r"^\s*flutter_secure_storage\s*:", manifest, re.M))
     secure_adapter = ("FlutterAuthClientOptions" in bootstrap and "localStorage" in bootstrap)
