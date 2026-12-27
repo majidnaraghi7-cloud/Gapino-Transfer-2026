@@ -1290,7 +1290,7 @@ class _MessagesPageState extends State<MessagesPage> {
   final controller = TextEditingController();
   late Future<List<Map<String, dynamic>>> conversationsFuture;
   late final String? _ownerId;
-  StreamSubscription<AuthState>? _authSubscription;
+  StreamSubscription<dynamic>? _authSubscription;
   String? activeConversationId;
   bool sending = false;
   bool _accountChanged = false;
