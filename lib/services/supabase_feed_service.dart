@@ -97,6 +97,119 @@ class SupabaseFeedService {
     _requireSameAccount(ownerId);
   }
 
+
+  Future<List<Map<String, dynamic>>> listIncomingFollowRequests() async {
+    final ownerId = _userId;
+    final rows = await _client
+        .from('follows')
+        .select('follower_id, created_at, profiles!follows_follower_id_fkey(display_name, username, avatar_path)')
+        .eq('followed_id', ownerId)
+        .eq('status', 'pending')
+        .order('created_at', ascending: false)
+        .limit(100);
+    _requireSameAccount(ownerId);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> respondToFollowRequest({
+    required String followerId,
+    required bool accept,
+  }) async {
+    final ownerId = _userId;
+    final id = followerId.trim();
+    if (!RegExp(r'^[0-9a-fA-F-]{36}
+    required String body,
+    required String visibility,
+  }) async {
+    final ownerId = _userId;
+    final text = body.trim();
+    if (text.isEmpty || text.length > 4000) {
+      throw const FormatException('متن نوشته باید بین ۱ تا ۴۰۰۰ نویسه باشد.');
+    }
+    if (visibility != 'public' && visibility != 'followers') {
+      throw const FormatException('مخاطبان نوشته معتبر نیستند.');
+    }
+    await _client.from('posts').insert({
+      'author_id': ownerId,
+      'body': text,
+      'visibility': visibility,
+      'comments_enabled': false,
+    });
+    _requireSameAccount(ownerId);
+  }
+
+  Future<void> toggleLike(String postId) async {
+    final ownerId = _userId;
+    final id = postId.trim();
+    if (id.isEmpty) {
+      throw const FormatException('شناسه نوشته معتبر نیست.');
+    }
+    final existing = await _client
+        .from('post_likes')
+        .select('post_id')
+        .eq('post_id', id)
+        .eq('user_id', ownerId)
+        .maybeSingle();
+    _requireSameAccount(ownerId);
+    if (existing == null) {
+      await _client.from('post_likes').insert({
+        'post_id': id,
+        'user_id': ownerId,
+      });
+    } else {
+      await _client
+          .from('post_likes')
+          .delete()
+          .eq('post_id', id)
+          .eq('user_id', ownerId);
+    }
+    _requireSameAccount(ownerId);
+  }
+
+  Future<void> deleteMyPost(String postId) async {
+    final ownerId = _userId;
+    final id = postId.trim();
+    if (id.isEmpty) {
+      throw const FormatException('شناسه نوشته معتبر نیست.');
+    }
+    await _client
+        .from('posts')
+        .delete()
+        .eq('id', id)
+        .eq('author_id', ownerId);
+    _requireSameAccount(ownerId);
+  }
+}
+).hasMatch(id) || id == ownerId) {
+      throw const FormatException('شناسه درخواست دنبال‌کردن معتبر نیست.');
+    }
+    if (accept) {
+      final rows = await _client
+          .from('follows')
+          .update({'status': 'accepted'})
+          .eq('follower_id', id)
+          .eq('followed_id', ownerId)
+          .eq('status', 'pending')
+          .select('follower_id');
+      _requireSameAccount(ownerId);
+      if (rows.isEmpty) {
+        throw StateError('درخواست در دسترس نیست یا قبلاً رسیدگی شده است.');
+      }
+    } else {
+      final rows = await _client
+          .from('follows')
+          .delete()
+          .eq('follower_id', id)
+          .eq('followed_id', ownerId)
+          .eq('status', 'pending')
+          .select('follower_id');
+      _requireSameAccount(ownerId);
+      if (rows.isEmpty) {
+        throw StateError('درخواست در دسترس نیست یا قبلاً رسیدگی شده است.');
+      }
+    }
+  }
+
   Future<void> createTextPost({
     required String body,
     required String visibility,
