@@ -385,3 +385,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - Live RPCs for purchase, reward claim, coin transfer, item transfer, and group/direct conversation exist. `claim_reward` exists live and in wallet service; no confirmed UI callsite was found. Purchase RPC is transactional and has unique idempotency ledger key, but concurrent identical first requests may return a uniqueness error. Coin transfer uses deterministic wallet locking and post-lock idempotency recheck.
 - Four Storage buckets are private and have authenticated owner/member/visibility policies. Some bucket metadata accepts video/PDF while active upload policies/services are image-only. Realtime publication includes messages, memberships, conversations, blocks and notifications; publication alone does not prove authorization.
 - Branch-only code/docs/proposal changes; no live schema/policy/RPC/Storage changes, no tests/analyzer/app execution/CI/build/deployment/merge.
+
+### Live Edge Function deployment reconciliation — 2026-12-27
+
+- Live Edge Function inventory has one active function only: `owner-bind` v1 with JWT verification enabled. Live source forwards caller bearer token to the owner-bind RPC using publishable/anon key, not service-role.
+- Live owner-bind source was absent from branch. Added exact live source at `supabase/functions/owner-bind/index.ts` and recorded `verify_jwt=true` in `supabase/config.toml`. Branch-only; not deployed.
+- `media-orphan-cleanup` is present in repository source/config but absent from live Edge Function inventory. No production cleanup function or schedule is established; do not claim orphan cleanup is active.
+- Wildcard CORS in owner-bind preserved for source parity and flagged for explicit-origin hardening if browser invocation is required.
