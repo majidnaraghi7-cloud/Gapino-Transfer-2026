@@ -65,3 +65,12 @@ A source-side containment change was made in `lib/features/auth_gate.dart`:
 - Retain the refresh-generation guard and profile restore behavior.
 
 The updated file was fetched again from the review branch and statically confirmed to contain all three elements. This is not runtime proof. After the test hold is lifted, verify account A to B switch while a private conversation is open, A to logout, logout to B, token refresh without user change, and rapid A-B-A transitions; confirm realtime channels are removed and no prior account content is visible during bootstrap.
+
+
+## Local-only wording clarification — 2026-12-27
+
+A further disclosure-only source change was made in `lib/main.dart`:
+- The profile edit dialog now calls the content local profile notes; its name and bio fields explicitly state that the values remain on this device and are not published as the public profile.
+- The messaging page subtitle now distinguishes the device-local notes from the online group/conversation features, and its initial empty-state text says the note is not sent to other users.
+
+This does **not** resolve the underlying ownership issue: the legacy SharedPreferences keys remain installation-wide and can still be visible to another account using the same installation. No data was migrated, deleted, cleared, or uploaded. Account-scoped migration remains a separate source change requiring a deliberate legacy-data policy. No tests, analysis, app execution, CI, build, or backend mutation was performed.
