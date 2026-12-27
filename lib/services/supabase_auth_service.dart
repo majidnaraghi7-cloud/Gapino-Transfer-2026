@@ -48,7 +48,7 @@ class SupabaseAuthService {
     );
     final user = response.user;
     if (user == null) {
-      throw const AuthException('احراز هویت کامل نشد؛ دوباره تلاش کنید.');
+      throw AuthException('احراز هویت کامل نشد؛ دوباره تلاش کنید.');
     }
     return user;
   }
