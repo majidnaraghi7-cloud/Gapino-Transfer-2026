@@ -150,3 +150,11 @@ Gapino has useful source-level foundations (authenticated sessions, profile sync
 Static review of `lib/main.dart` found that `GameScore` stores coins, Gold history, cosmetic ownership/equipment, achievements, and game progress under device-wide SharedPreferences keys without a Supabase user UUID namespace or an auth-state listener to clear/reload this static state. This creates a cross-account data-bleed risk on shared devices, in addition to the already documented fact that game coins/rewards/purchases are local-only and not integrated with Supabase wallet/ledger.
 
 Added `docs/LOCAL_GAME_ECONOMY_ACCOUNT_ISOLATION_AND_SERVER_MIGRATION.md` with a phased design. Recommended safe default: preserve existing local progress only as non-transferable legacy progress, do not auto-credit untrusted local coins or cosmetics to server Gold, scope account-owned local data by immutable Auth UUID, invalidate stale writes on account switch, and make server wallet/reward/purchase RPCs authoritative before enabling commercial value. No Dart source or live database was changed in this pass.
+
+
+## Advertising and shared-device account isolation — 2026-12-27
+
+- Static review of `AdCenterPage` confirms the five ad slots are only local draft editors. Draft title/description/contact/status/duration are stored in device-wide SharedPreferences keys; the UI correctly says they are not submitted or published. These drafts are not an advertiser/campaign service and are not tied to an account UUID, creating cross-account exposure of contact details on shared devices.
+- `ManagementPage` keeps ad moderation/publication, group/channel administration, and user/access administration locked until secure server integration; this is safer than presenting mock actions as operational.
+- Added `docs/ADVERTISING_DRAFT_AND_ADMIN_WORKFLOW_READINESS.md` with the local-only findings, account-isolation requirement, and full server lifecycle needed before advertising can go live.
+- No Dart source or live backend was changed.
