@@ -393,20 +393,21 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
               final advertisementId = row['advertisement_id']?.toString();
               final campaignEnded = end != null && !end.isAfter(DateTime.now());
               final canRenew = campaignStatus == 'completed' || campaignStatus == 'expired' || campaignEnded;
+              final displayStatus = campaignStatus == 'active' && campaignEnded ? 'expired' : campaignStatus;
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(title, style: const TextStyle(color: _adGold)),
-                  subtitle: Text(_statusLabel(campaignStatus) + '\n' + period),
+                  subtitle: Text(_statusLabel(displayStatus) + '\n' + period),
                   isThreeLine: true,
                   trailing: Wrap(spacing: 2, children: [
                     if (canRenew && advertisementId != null)
                       TextButton.icon(onPressed: _busy ? null : () => _renewCampaign(advertisementId), icon: const Icon(Icons.refresh, size: 18), label: const Text('تمدید')),
-                    if (campaignStatus == 'active')
+                    if (campaignStatus == 'active' && !campaignEnded)
                       IconButton(tooltip: 'توقف موقت', onPressed: _busy ? null : () => _campaignAction(campaignId, 'pause'), icon: const Icon(Icons.pause_circle_outline)),
                     if (campaignStatus == 'paused')
                       IconButton(tooltip: 'ادامه کمپین', onPressed: _busy ? null : () => _campaignAction(campaignId, 'resume'), icon: const Icon(Icons.play_circle_outline)),
-                    if (campaignStatus == 'active' || campaignStatus == 'paused')
+                    if ((campaignStatus == 'active' && !campaignEnded) || campaignStatus == 'paused')
                       IconButton(tooltip: 'توقف دائمی', onPressed: _busy ? null : () => _campaignAction(campaignId, 'stop'), icon: const Icon(Icons.stop_circle_outlined)),
                   ]),
                 ),
