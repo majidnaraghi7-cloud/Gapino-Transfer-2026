@@ -1533,6 +1533,18 @@ class GoldRewardsPage extends StatelessWidget {
         ),
       ),
     ),
+    PremiumCard(
+      child: ListTile(
+        leading: const Icon(Icons.storefront, color: gold, size: 30),
+        title: const Text('فروشگاه گپینو'),
+        subtitle: const Text('اقلام دیجیتال و خرید با موجودی سرور'),
+        trailing: const Icon(Icons.chevron_left, color: gold),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: GoldStorePage())),
+        ))),
+      ),
+    ),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('کسب امتیاز و جایزه', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
@@ -1547,6 +1559,127 @@ class GoldRewardsPage extends StatelessWidget {
         label: const Text('ورود به مسابقه‌های دانستنی'),
       )),
     ])),
+  ]);
+}
+
+class GoldStorePage extends StatefulWidget {
+  const GoldStorePage({super.key});
+
+  @override
+  State<GoldStorePage> createState() => _GoldStorePageState();
+}
+
+class _GoldStorePageState extends State<GoldStorePage> {
+  late Future<List<Map<String, dynamic>>> itemsFuture;
+  bool purchasing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    itemsFuture = SupabaseWalletService.instance.activeStoreItems();
+  }
+
+  void _reload() {
+    setState(() {
+      itemsFuture = SupabaseWalletService.instance.activeStoreItems();
+    });
+  }
+
+  Future<void> _purchase(Map<String, dynamic> item) async {
+    final id = item['id']?.toString() ?? '';
+    if (id.isEmpty || purchasing) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF182235),
+        title: const Text('تأیید خرید'),
+        content: Text(
+          'آیا می‌خواهید «${item['title']}» را با ${item['price_gold']} گلد خریداری کنید؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأیید خرید'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => purchasing = true);
+    try {
+      await SupabaseWalletService.instance.purchaseStoreItem(id);
+      _reload();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('درخواست خرید با موفقیت ثبت شد.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('خرید انجام نشد؛ موجودی و وضعیت کالا را بررسی کنید.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => purchasing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('فروشگاه گپینو', 'خرید اقلام دیجیتال با کیف پول سرور'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: itemsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(onPressed: _reload,
+                child: const Text('فروشگاه بارگذاری نشد؛ تلاش دوباره')),
+            );
+          }
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) {
+            return const Center(child: Text('در حال حاضر کالای فعالی در فروشگاه نیست.'));
+          }
+          return RefreshIndicator(
+            onRefresh: () async => _reload(),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return PremiumCard(
+                  child: ListTile(
+                    leading: const Icon(Icons.card_giftcard, color: gold, size: 30),
+                    title: Text(item['title']?.toString() ?? 'کالای گپینو'),
+                    subtitle: Text(item['description']?.toString() ?? ''),
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('${item['price_gold']} گلد',
+                          style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                        TextButton(
+                          onPressed: purchasing ? null : () => _purchase(item),
+                          child: const Text('خرید'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
   ]);
 }
 
