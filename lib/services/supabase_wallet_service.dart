@@ -163,7 +163,7 @@ class SupabaseWalletService {
         .from('store_orders')
         .select(
           'id, order_type, plan_key, coin_package_id, amount_irr, '
-          'currency_code, status, created_at, paid_at, provider_reference',
+          'currency_code, status, created_at, paid_at, payment_provider, provider_reference',
         )
         .eq('purchaser_id', ownerId)
         .order('created_at', ascending: false)
