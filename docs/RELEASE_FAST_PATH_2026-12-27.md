@@ -69,3 +69,8 @@ This plan does not authorize live Supabase mutations, migrations, function deplo
 ## Latest PR10 comparison — 2026-12-27
 
 The current comparison is `unified-repair/2026-12` ahead by 276 commits and behind by 1 commit relative to `release-readiness/2026-12`. GitHub still reports PR10 as Draft and `mergeable=false`; do not merge or force-update the base until the divergence is reconciled and reviewed.
+
+
+## Latest PR10 comparison — 2026-12-27 (refresh)
+
+The current comparison is `unified-repair/2026-12` ahead by **360 commits** and behind by **1 commit** relative to `release-readiness/2026-12`. PR10 remains open and Draft; GitHub reports `mergeable=false`. Do not merge, force-push or rewrite the base while the branch histories are diverged. Reconcile the single base-side commit and review the complete 360-commit diff before any merge decision.
