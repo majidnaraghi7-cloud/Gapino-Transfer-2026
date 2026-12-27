@@ -2623,7 +2623,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ],
       ),
     );
-    if (confirmed != true || !mounted) {
+    if (confirmed != true || !_isCurrentOwner) {
       titleController.dispose();
       descriptionController.dispose();
       return;
@@ -2633,13 +2633,13 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         title: titleController.text,
         description: descriptionController.text,
       );
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('اتاق عمومی در سرور ثبت شد.'),
       ));
       await _loadRooms();
     } catch (error) {
-      if (mounted) {
+      if (_isCurrentOwner) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(error.toString().replaceFirst('Exception: ', '')),
         ));
@@ -2658,7 +2658,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     });
     try {
       final loadedRooms = await ApiService.instance.rooms();
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _rooms
           ..clear()
@@ -2676,7 +2676,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
   }
 
   Future<void> _loadMessages() async {
-    if (mounted) {
+    if (_isCurrentOwner) {
       setState(() {
         _messagesLoaded = false;
         _messageLoadFailed = false;
