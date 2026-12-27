@@ -6,7 +6,7 @@ void main() {
     'Gapino requires Supabase configuration before showing account features',
     (WidgetTester tester) async {
       await tester.pumpWidget(const GapinoApp());
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(GapinoApp), findsOneWidget);
       expect(
