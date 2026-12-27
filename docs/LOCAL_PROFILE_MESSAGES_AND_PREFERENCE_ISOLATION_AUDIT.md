@@ -90,3 +90,8 @@ The account suffix is added by `_accountPreferenceKey()`. If no authenticated us
 **Scope and remaining gaps:** this change covers only the local profile name, local profile bio and local message-note list. Game progress/currency/cosmetics and ad drafts still use installation-wide keys and require separate account-ownership design. Device-level theme, sound and motion preferences remain device-scoped by design. The source change has not been runtime-tested; verify signed-in read/write, account A to B switch, sign-out behavior, and preservation of the legacy unsuffixed values after the test hold is explicitly lifted.
 
 No local data was read, migrated, deleted or uploaded. No tests, Flutter analysis, app execution, CI, build, database write, RPC call, Auth change or deployment was performed.
+## Advertising draft account isolation — 2026-12-27
+
+All five local draft fields across all five slots now use account-suffixed preference keys based on the authenticated Supabase user UUID. This reduces cross-account exposure for new draft reads and writes. Legacy unsuffixed values remain untouched and are not automatically assigned to an account. The drafts remain local-only; this change does not create an advertiser workflow or publish ads.
+
+GameScore data remains a separate unresolved device-wide data set and must not be mechanically migrated or credited to server Gold.
