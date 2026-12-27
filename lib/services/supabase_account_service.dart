@@ -225,6 +225,43 @@ class SupabaseAccountService {
     _requireSameAccount(ownerId);
   }
 
+  Future<List<Map<String, dynamic>>> listModerationRefundRequests({
+    int limit = 50,
+  }) async {
+    final ownerId = _userId;
+    final result = await _client.rpc(
+      'list_order_refund_requests',
+      params: {'p_limit': limit.clamp(1, 100).toInt()},
+    );
+    _requireSameAccount(ownerId);
+    if (result is! List) {
+      throw StateError('فهرست درخواست‌های بازپرداخت مدیران معتبر نیست.');
+    }
+    return result
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> reviewRefundRequest({
+    required String requestId,
+    required String status,
+  }) async {
+    final ownerId = _userId;
+    if (!_isUuid(requestId) || !{'approved', 'rejected'}.contains(status)) {
+      throw const FormatException('درخواست رسیدگی به بازپرداخت معتبر نیست.');
+    }
+    final result = await _client.rpc(
+      'review_order_refund',
+      params: {'p_request_id': requestId, 'p_status': status},
+    );
+    _requireSameAccount(ownerId);
+    if (result is! Map) {
+      throw StateError('پاسخ سرور برای رسیدگی به بازپرداخت معتبر نیست.');
+    }
+    return Map<String, dynamic>.from(result);
+  }
+
   Future<List<Map<String, dynamic>>> listModerationReports({
     int limit = 50,
   }) async {
