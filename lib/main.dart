@@ -2558,14 +2558,14 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     });
     try {
       final loaded = await ApiService.instance.conversations();
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _conversations..clear()..addAll(loaded);
         _conversationsLoading = false;
         _conversationsLoadFailed = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _conversationsLoading = false;
         _conversationsLoadFailed = true;
@@ -2667,7 +2667,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         _roomsLoadFailed = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!_isCurrentOwner) return;
       setState(() {
         _roomsLoading = false;
         _roomsLoadFailed = true;
@@ -2730,7 +2730,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         if (controller.text.trim() == value) controller.clear();
       });
     } catch (_) {
-      if (mounted) {
+      if (_isCurrentOwner) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('ذخیرهٔ پیام با خطا روبه‌رو شد؛ پیام را دوباره ارسال کنید.'),
         ));
@@ -2755,7 +2755,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !_isCurrentOwner) return;
     setState(() => _savingMessage = true);
     try {
       final nextMessages = [...messages]..removeAt(index);
@@ -2776,7 +2776,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ));
       }
     } finally {
-      if (mounted) setState(() => _savingMessage = false);
+      if (_isCurrentOwner) setState(() => _savingMessage = false);
     }
   }
 
@@ -2809,7 +2809,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
         ));
       }
     } finally {
-      if (mounted) setState(() => _savingMessage = false);
+      if (_isCurrentOwner) setState(() => _savingMessage = false);
     }
   }
 
