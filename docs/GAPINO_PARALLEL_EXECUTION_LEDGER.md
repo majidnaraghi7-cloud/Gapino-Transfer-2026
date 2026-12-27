@@ -305,3 +305,12 @@ A track is not complete because its document exists. Each acceptance item must l
 - In `lib/services/supabase_messaging_service.dart`, removed immediate chat-image deletion from the catch path after message insert throws for the same ambiguous-commit reason.
 - Commits: `e8de62aeb578d22e8a8e00ea1e6016ca84f0da2c` and `a82e58c048867ca27db2f19894d23fe87c661358`. Both files were fetched back and the exact replacement snippets verified.
 - These are branch-only safety corrections; no tests, Flutter analysis, CI, build, live backend or merge were performed. Runtime behavior remains unverified.
+
+### Wallet UI call-site and purchase-result review — 2026-12-27
+
+- Re-read the wallet service and full relevant Gold/store sections of `lib/main.dart`. The store page is the only located UI caller of `purchaseStoreItem`; no caller for `claimReward` or `transferCoins` was found in the inspected UI.
+- Store purchase request IDs are retained only in page memory. The purchase page discards the RPC result map and reports success on a non-throwing return, without verifying a canonical entitlement/ownership record. This is not proof of item delivery.
+- Reward and transfer RPC wrappers are not user-facing features in the inspected UI. Their retry IDs and immutable payloads are not durably persisted by any located caller.
+- No complete current wallet migration chain or SQL definitions for the three wallet RPCs are present in the checked repository tree. Wallet RLS, ledger atomicity, payload-bound idempotency, purchase entitlements, reward eligibility and paired transfer ledger semantics remain blocked on authoritative schema/RPC evidence.
+- Track 5 remains **Blocked / P0**. Do not enable reward/transfer UI, real-money credit, or claim successful item delivery until server contracts, result shapes, durable pending-operation storage, and isolated acceptance evidence are established.
+- Source and repository-tree review only. No RPC, live database, tests, analyzer, app, CI, build, deployment, or merge was performed.
