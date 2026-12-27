@@ -3699,6 +3699,58 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
+  Future<void> _requestContactChange({required bool email}) async {
+    final controller = TextEditingController();
+    try {
+      final value = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(email ? 'تغییر ایمیل حساب' : 'تغییر شماره تلفن حساب'),
+          content: TextField(
+            controller: controller,
+            keyboardType: email ? TextInputType.emailAddress : TextInputType.phone,
+            decoration: InputDecoration(
+              labelText: email ? 'ایمیل جدید' : 'شماره جدید',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+              child: const Text('ارسال درخواست تأیید'),
+            ),
+          ],
+        ),
+      );
+      if (value == null || value.isEmpty || !mounted) return;
+      if (email) {
+        await SupabaseAuthService.instance.requestEmailChange(value);
+      } else {
+        await SupabaseAuthService.instance.requestPhoneChange(value);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            email
+                ? 'درخواست تغییر ایمیل ثبت شد؛ نشانی جدید باید تأیید شود.'
+                : 'درخواست تغییر شماره ثبت شد؛ شماره جدید باید تأیید شود.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
   Future<void> _requestAccountDeletion() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -3870,6 +3922,20 @@ class _SettingsPageState extends State<SettingsPage> {
             body: SafeArea(child: _GapinoRouteBackground(child: LegalInfoPage())),
           ),
         )),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.alternate_email, color: gold),
+        title: const Text('تغییر ایمیل حساب'),
+        subtitle: const Text('تغییر پس از تأیید ایمیل جدید نهایی می‌شود'),
+        onTap: () => _requestContactChange(email: true),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.phone_android, color: gold),
+        title: const Text('تغییر شماره تلفن'),
+        subtitle: const Text('شماره جدید باید با کد تأیید شود'),
+        onTap: () => _requestContactChange(email: false),
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
