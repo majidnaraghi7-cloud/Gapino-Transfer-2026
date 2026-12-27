@@ -2240,7 +2240,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               const SizedBox(height: 10),
               TextField(
                 controller: username,
-                enabled: !saving,
+                enabled: !saving && !uploadingAvatar,
                 maxLength: 24,
                 textDirection: TextDirection.ltr,
                 decoration: const InputDecoration(
