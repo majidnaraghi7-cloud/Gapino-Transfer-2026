@@ -791,3 +791,8 @@
 12. گزارش نهایی شامل شواهد، ریسک‌های باقی‌مانده، تأییدها و محدودیت‌ها باشد.
 
 **نتیجه:** این سند معیارنامهٔ جامع و مرجع کار است؛ تکمیل آن به‌تنهایی به معنای تکمیل محصول نیست. وضعیت انتشار فقط از روی شواهد واقعی کد، آزمون، زیرساخت و فروشگاه اعلام می‌شود.
+
+
+## Operational execution ledger
+
+The active seven-track parallel queue, current evidence-based statuses, cross-track blockers, and branch-safe next actions are maintained in [`GAPINO_PARALLEL_EXECUTION_LEDGER.md`](GAPINO_PARALLEL_EXECUTION_LEDGER.md). Update that ledger whenever source evidence or dependencies change. It does not supersede this comprehensive acceptance standard.
