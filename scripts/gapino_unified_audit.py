@@ -66,14 +66,30 @@ def main() -> int:
         "Reconcile owner INSERT/UPDATE/DELETE paths, Auth binding, privileged RPCs and recovery against complete authoritative migrations.")
 
     secure_dep = bool(re.search(r"^\s*flutter_secure_storage\s*:", manifest, re.M))
-    secure_adapter = has(bootstrap, "authOptions", "localStorage")
+    secure_adapter = ("FlutterAuthClientOptions" in bootstrap and "localStorage" in bootstrap)
     lockfile = (root / "pubspec.lock").is_file()
+    dart_sources = "\n".join(read(root, p.relative_to(root).as_posix())
+                              for p in files(root, "lib", (".dart",)))
+    migration_markers = {
+        "legacy_read": "readLegacySession" in dart_sources,
+        "secure_write": "writeSecureSession" in dart_sources,
+        "readback_verify": "verifySecureSession" in dart_sources,
+        "legacy_remove_after_verify": "removeLegacySessionAfterVerification" in dart_sources,
+        "resume_state": "sessionMigrationPhase" in dart_sources,
+    }
+    migration_complete = all(migration_markers.values())
+    android_platform = (root / "android").is_dir()
+    secure_ready = (secure_dep and secure_adapter and lockfile and
+                    migration_complete and android_platform)
     add("secure-session-and-lockfile", "authentication",
-        "PASS" if secure_dep and secure_adapter and lockfile else "BLOCKED", "P0",
-        "Secure session persistence and reproducible dependency resolution are not all evidenced.",
-        [f"Secure-storage dependency: {secure_dep}", f"Custom Supabase storage adapter marker: {secure_adapter}",
-         f"pubspec.lock present: {lockfile}"],
-        "Implement a version-verified platform-backed adapter with rollback-safe session migration; resolve and commit the lockfile only after authorized dependency resolution.")
+        "REVIEW" if secure_ready else "BLOCKED", "P0",
+        "Secure session persistence requires a pinned dependency, custom adapter, interruption-safe legacy migration and Android platform evidence.",
+        [f"Secure-storage dependency: {secure_dep}",
+         f"Custom Supabase storage adapter: {secure_adapter}",
+         f"pubspec.lock present: {lockfile}",
+         f"Migration markers: {migration_markers}",
+         f"Android platform directory present: {android_platform}"],
+        "Recover exact dependency/platform baseline; implement and review a version-specific read-verify-activate-delete migration before authorizing migration tests. Static markers are not proof of safe session restoration.")
     add("phone-otp-provider", "authentication", "REVIEW" if "verifyOTP" in auth and "signInWithOtp" in auth else "BLOCKED", "P1",
         "OTP source methods are not proof that a real provider, rate limits and recovery are configured.",
         ["OTP methods present in source" if "verifyOTP" in auth else "OTP methods not found"],
