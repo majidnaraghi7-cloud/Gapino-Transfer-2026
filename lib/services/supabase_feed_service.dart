@@ -30,13 +30,71 @@ class SupabaseFeedService {
         .from('posts')
         .select(
           'id, author_id, page_id, body, visibility, comments_enabled, created_at, '
-          'profiles!posts_author_id_fkey(display_name, username), '
+          'profiles!posts_author_id_fkey(display_name, username, visibility), '
           'post_likes(user_id)',
         )
         .order('created_at', ascending: false)
         .limit(limit.clamp(1, 100).toInt());
     _requireSameAccount(ownerId);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final follows = await _client
+        .from('follows')
+        .select('followed_id')
+        .eq('follower_id', ownerId)
+        .eq('status', 'accepted')
+        .limit(1000);
+    _requireSameAccount(ownerId);
+    final followingIds = follows.map((row) => row['followed_id'].toString()).toSet();
+    return rows.map((row) {
+      final post = Map<String, dynamic>.from(row);
+      post['is_following_author'] = followingIds.contains(post['author_id']?.toString());
+      return post;
+    }).toList();
+  }
+
+  Future<void> followPublicUser(String targetUserId) async {
+    final ownerId = _userId;
+    final targetId = targetUserId.trim();
+    if (!RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$').hasMatch(targetId) || targetId == ownerId) {
+      throw const FormatException('شناسه کاربر معتبر نیست.');
+    }
+    final profile = await _client
+        .from('profiles')
+        .select('id, visibility')
+        .eq('id', targetId)
+        .maybeSingle();
+    _requireSameAccount(ownerId);
+    if (profile == null || profile['visibility'] != 'public') {
+      throw const FormatException('فقط حساب‌های عمومی از این بخش قابل‌دنبال‌کردن هستند.');
+    }
+    final existing = await _client
+        .from('follows')
+        .select('follower_id')
+        .eq('follower_id', ownerId)
+        .eq('followed_id', targetId)
+        .maybeSingle();
+    _requireSameAccount(ownerId);
+    if (existing == null) {
+      await _client.from('follows').insert({
+        'follower_id': ownerId,
+        'followed_id': targetId,
+        'status': 'accepted',
+      });
+    }
+    _requireSameAccount(ownerId);
+  }
+
+  Future<void> unfollowUser(String targetUserId) async {
+    final ownerId = _userId;
+    final targetId = targetUserId.trim();
+    if (targetId.isEmpty || targetId == ownerId) {
+      throw const FormatException('شناسه کاربر معتبر نیست.');
+    }
+    await _client
+        .from('follows')
+        .delete()
+        .eq('follower_id', ownerId)
+        .eq('followed_id', targetId);
+    _requireSameAccount(ownerId);
   }
 
   Future<void> createTextPost({
