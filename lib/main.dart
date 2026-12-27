@@ -21,6 +21,7 @@ import 'widgets/social_channels_pages.dart';
 import 'widgets/gapino_visual_background.dart';
 import 'widgets/advertisement_management_page.dart';
 import 'widgets/advertisement_moderation_page.dart';
+import 'widgets/promoted_advertisements_section.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -562,6 +563,7 @@ class Dashboard extends StatelessWidget {
               ),
             ]),
           ])),
+          const PromotedAdvertisementsSection(),
           PremiumCard(
             onTap: () => Navigator.push(context, MaterialPageRoute(
               builder: (_) => const Scaffold(
