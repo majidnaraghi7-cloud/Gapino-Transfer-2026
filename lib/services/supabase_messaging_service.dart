@@ -117,6 +117,51 @@ class SupabaseMessagingService {
     return id;
   }
 
+  /// Creates or retrieves the authenticated user's conversation for a group.
+  ///
+  /// Membership and public/private group rules are enforced by the server RPC;
+  /// the client never writes group or conversation membership rows directly.
+  Future<String> createOrGetGroupConversation(
+    String groupId, {
+    required String expectedCreatorId,
+  }) async {
+    final creatorId = _currentUserId;
+    if (creatorId != expectedCreatorId) {
+      throw StateError('حساب کاربری هنگام ورود به گفتگوی گروهی تغییر کرده است.');
+    }
+    final targetGroupId = groupId.trim();
+    if (targetGroupId.isEmpty) {
+      throw const FormatException('شناسه گروه معتبر نیست.');
+    }
+
+    final result = await _client.rpc(
+      'get_or_create_group_conversation',
+      params: {'p_group_id': targetGroupId},
+    );
+    if (_client.auth.currentUser?.id != creatorId) {
+      throw StateError('حساب کاربری هنگام ورود به گفتگوی گروهی تغییر کرده است.');
+    }
+    final conversationId = result?.toString() ?? '';
+    if (conversationId.isEmpty) {
+      throw StateError('سرور شناسه گفتگوی گروهی معتبری برنگرداند.');
+    }
+
+    final conversation = await _client
+        .from('conversations')
+        .select('id, group_id, kind')
+        .eq('id', conversationId)
+        .eq('group_id', targetGroupId)
+        .eq('kind', 'group')
+        .maybeSingle();
+    if (_client.auth.currentUser?.id != creatorId) {
+      throw StateError('حساب کاربری هنگام بررسی گفتگوی گروهی تغییر کرده است.');
+    }
+    if (conversation == null) {
+      throw StateError('گفتگوی گروهی ایجاد شد اما دسترسی آن تأیید نشد.');
+    }
+    return conversationId;
+  }
+
   Future<List<Map<String, dynamic>>> loadMessages(
     String conversationId, {
     int limit = 50,
