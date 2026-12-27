@@ -269,10 +269,10 @@ def main() -> int:
                               for p in files(root, "lib", (".dart",)))
     reward_claim_ui = "claimReward(" in all_dart_text and "claimReward(" in main_dart
     reward_rpc_sql = bool(re.search(
-        r"create\\s+or\\s+replace\\s+function\\s+[^;]*claim_reward",
+        r"create\s+or\s+replace\s+function\s+[^;]*claim_reward",
         wallet_migration_text, re.I | re.S))
     reward_claim_schema = bool(re.search(
-        r"create\\s+table[^;]*(reward_claims|user_reward_claims)",
+        r"create\s+table[^;]*(reward_claims|user_reward_claims)",
         wallet_migration_text, re.I | re.S))
     reward_claim_unique = bool(re.search(
         r"unique[^;]*(user_id|claimant_id)[^;]*(reward_key|campaign_id)|(reward_key|campaign_id)[^;]*unique",
@@ -292,16 +292,16 @@ def main() -> int:
 
     transfer_ui = "transferCoins(" in all_dart_text and "transferCoins(" in main_dart
     transfer_rpc_sql = bool(re.search(
-        r"create\\s+or\\s+replace\\s+function\\s+[^;]*transfer_wallet_coins",
+        r"create\s+or\s+replace\s+function\s+[^;]*transfer_wallet_coins",
         wallet_migration_text, re.I | re.S))
     transfer_schema = bool(re.search(
-        r"create\\s+table[^;]*(wallet_transfers|coin_transfers)",
+        r"create\s+table[^;]*(wallet_transfers|coin_transfers)",
         wallet_migration_text, re.I | re.S))
     transfer_atomicity = (has(wallet_migration_text, "transfer_wallet_coins") and
                           has(wallet_migration_text, "for update", "advisory_xact_lock") and
                           has(wallet_migration_text, "gold_transactions", "wallet_ledger"))
     transfer_request_unique = bool(re.search(
-        r"(unique\\s*\\([^)]*request_id|request_id[^;]*unique|unique[^;]*request_id)",
+        r"(unique\s*\([^)]*request_id|request_id[^;]*unique|unique[^;]*request_id)",
         wallet_migration_text, re.I | re.S))
     transfer_request_persisted = reward_request_persisted
     add("gold-transfer-security", "wallet-commerce",
