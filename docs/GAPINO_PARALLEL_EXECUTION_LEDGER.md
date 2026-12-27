@@ -182,3 +182,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - This means the branch does not evidence an integrated Supabase group/channel implementation; it does not prove that legacy PHP or deployed objects do not exist.
 - Added static audit gate for group/channel services, integration markers, SQL RLS and transactional RPC markers. Not run.
 - No live data, policies, grants, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+### Feed, media, comments and reactions security — 2026-12-27
+- Added `docs/PR10_FEED_MEDIA_COMMENTS_AND_REACTIONS_SECURITY.md` with parent-inherited visibility, post/channel-post publishing, story expiry/audience, comment authorization, idempotent reactions, media/Storage, Realtime and account-switch requirements.
+- Repository searches found no feed/story/comment/reaction client call sites or dedicated services. Current media service covers avatar and chat-image flows only.
+- Existing unapplied media SQL proposal maps post-media to `posts`/`channel_posts` and story-media to `stories`; it adds parent media-path guards and proposed avatar/post visibility helper changes, but has no comments/reactions policy and does not prove live enforcement.
+- Added static audit gate for feed/story services, client call markers, post/channel-post media visibility, story media audience helper and comment/reaction SQL markers. Scanner not run.
+- No live data, policies, Storage configuration, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
