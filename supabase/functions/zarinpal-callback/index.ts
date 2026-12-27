@@ -50,12 +50,12 @@ Deno.serve(async (req: Request) => {
     .eq("payment_provider", "zarinpal").eq("provider_reference", authority).maybeSingle();
 
   if (readError || !order || order.currency_code !== "IRR" ||
-      !Number.isSafeInteger(Number(order.amount_irr)) || Number(order.amount_irr) < 1000 ||
+      !Number.isSafeInteger(Number(order.amount_irr)) || Number(order.amount_irr) < 10000 ||
       !["pending", "paid"].includes(order.status)) {
     return html("سفارش پیدا نشد", "سفارش متناظر با این پرداخت پیدا نشد.", 404);
   }
 
-  const apiBase = mode === "sandbox" ? "https://sandbox.zarinpal.com/pg/v4" : "https://api.zarinpal.com/pg/v4";
+  const apiBase = mode === "sandbox" ? "https://sandbox.zarinpal.com/pg/v4" : "https://payment.zarinpal.com/pg/v4";
   const verifyResponse = await fetch(`${apiBase}/payment/verify.json`, {
     method: "POST",
     headers: { "content-type": "application/json", "accept": "application/json" },
