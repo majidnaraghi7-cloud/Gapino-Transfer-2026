@@ -114,3 +114,11 @@ This is a source-marker gate, not proof of provider correctness. A REVIEW result
 ## 10. Explicit non-claims
 
 No payment provider was selected. No payment SDK/dependency, checkout UI, server function, database schema, provider credential, webhook, payment order, Gold balance, subscription, refund or live configuration was changed. No scanner, test, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+
+## Provider-neutral backend implementation — 2026-12-27
+
+The live database now contains private RLS-enabled payment event, receipt, refund request and refund audit tables. Service-role-only RPCs idempotently record verified payment/refund events, compare the paid amount and IRR currency to the order, create/extend Gold subscriptions (including lifetime purchases), credit coin packages, and reverse eligible refunds. Refund requests are user-owned, reviewed by moderators and tracked separately. The authenticated `create-checkout-order` Edge Function creates pending orders only.
+
+**Not yet production payment processing:** no provider has been selected, no merchant credentials are configured, and no provider-specific signature verification or refund API adapter is deployed. The verified-payment RPC must only be called after a trusted provider webhook validates the signature and event. A screenshot, redirect or client callback is never sufficient evidence of payment. Coin-package refunds are rejected for automatic processing if the credited coins have already been spent and require manual review.
