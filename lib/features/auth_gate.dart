@@ -18,13 +18,29 @@ class _AuthGateState extends State<AuthGate> {
   StreamSubscription<AuthState>? _subscription;
   bool _loading = true;
   bool _signedIn = false;
+  String? _activeUserId;
   int _refreshGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    _activeUserId = Supabase.instance.client.auth.currentUser?.id;
     _subscription = Supabase.instance.client.auth.onAuthStateChange.listen(
-      (_) => unawaited(_refreshSession()),
+      (state) {
+        final nextUserId = state.session?.user.id;
+        if (nextUserId != _activeUserId) {
+          _activeUserId = nextUserId;
+          // Remove the previous account's entire widget subtree immediately.
+          // This disposes open conversation pages before the next profile loads.
+          if (mounted) {
+            setState(() {
+              _loading = true;
+              _signedIn = false;
+            });
+          }
+        }
+        unawaited(_refreshSession());
+      },
     );
     _refreshSession();
   }
@@ -46,6 +62,7 @@ class _AuthGateState extends State<AuthGate> {
       return;
     }
     setState(() {
+      _activeUserId = activeUserId;
       _signedIn = activeUserId != null;
       _loading = false;
     });
@@ -64,7 +81,7 @@ class _AuthGateState extends State<AuthGate> {
         body: Center(child: CircularProgressIndicator()),
       );
     }
-    if (_signedIn) return widget.child;
+    if (_signedIn) return KeyedSubtree(key: ValueKey(_activeUserId), child: widget.child);
     return const GapinoPhoneAuthPage();
   }
 }
