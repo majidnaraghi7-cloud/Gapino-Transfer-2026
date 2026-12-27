@@ -14,6 +14,7 @@ on:
   pull_request:
     branches:
       - feature/gold-games-completion-2026-12-27
+      - feature/gapino-coin-checkout-final-2026-12-27
       - feature/zarinpal-multiprovider-checkout-2026-12-27
     paths:
       - 'lib/**'
