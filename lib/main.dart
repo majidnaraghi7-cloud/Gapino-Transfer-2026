@@ -1455,7 +1455,10 @@ class _MessagesPageState extends State<MessagesPage> {
       if (username == null || username.trim().isEmpty ||
           !_isCurrentAccount(generation)) return;
       final profile = await SupabaseMessagingService.instance
-          .findPublicProfileByUsername(username);
+          .findPublicProfileByUsername(
+            username,
+            expectedUserId: _ownerId!,
+          );
       if (!_isCurrentAccount(generation)) return;
       final conversationId = await SupabaseMessagingService.instance
           .createDirectConversation(
