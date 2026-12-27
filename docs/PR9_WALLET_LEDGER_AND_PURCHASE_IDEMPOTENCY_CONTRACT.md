@@ -113,3 +113,7 @@ The service reads active coin package catalog values including `price_irr` and r
 
 ## Store entitlement and ownership follow-up
 The current branch proves catalog display and a client call to `purchase_store_item`, but does not prove a durable owner inventory, entitlement read path, atomic purchase grant or the deployed RPC's failure semantics. The store UI currently ignores the returned result map and shows success if the call returns without throwing. Do not interpret this as proof of item delivery. See `docs/PR10_STORE_OWNERSHIP_ENTITLEMENTS_AND_INVENTORY_SECURITY.md` for the required ownership, inventory, consumption and revocation contract.
+
+
+## Reward claims and peer-to-peer transfer follow-up
+The service wrappers for `claim_reward` and `transfer_wallet_coins` exist and accept request IDs, but no UI/caller integration was found in the reviewed Dart files. If omitted, the service creates a fresh ID, and no durable retry store is evidenced. Server RPC bodies, reward eligibility/uniqueness, transfer atomicity, paired ledger constraints and recipient policy are not established by the repository snapshot. See `docs/PR10_REWARD_CLAIMS_AND_GOLD_TRANSFERS_SECURITY.md`; do not enable either action until deployed migrations and server behavior are reconciled.
