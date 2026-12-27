@@ -283,6 +283,33 @@ def main() -> int:
          f"Comment/reaction SQL schema/policy markers: {comments_reactions_sql}"],
         "Reconcile complete deployed migrations and legacy endpoints. Implement parent-scoped RLS, idempotent reactions, comment inheritance, expiry-aware story access, and Storage/Realtime checks. A branch proposal is not evidence that live policies are active.")
 
+    discovery_service_exists = (root / "lib/services/supabase_discovery_service.dart").is_file()
+    follow_service_exists = (root / "lib/services/supabase_follow_service.dart").is_file()
+    discovery_source = main_dart + account + messaging
+    public_search_filter = ("visibility" in messaging and
+                            "discoverable_by_username" in messaging)
+    search_client_markers = has(discovery_source, "search_profiles", "searchProfiles", "discover_profiles")
+    follow_client_markers = has(discovery_source, "follow_requests", "follower_id", "followed_id", "follow_user")
+    relationship_sql = "\\n".join(read(root, p.relative_to(root).as_posix())
+                                   for p in sql_files
+                                   if "supabase" in p.parts)
+    follow_rls = bool(re.search(r"alter\\s+table[^;]*(follow|follower)|create\\s+policy[^;]*(follow|follower)", relationship_sql, re.I | re.S))
+    follow_rpc = bool(re.search(r"create\\s+(or\\s+replace\\s+)?function[^;]*(follow|request_follow|approve_follow)", relationship_sql, re.I | re.S))
+    discovery_privacy_gate = (discovery_service_exists and follow_service_exists and
+                              public_search_filter and search_client_markers and
+                              follow_client_markers and follow_rls and follow_rpc)
+    add("discovery-search-follow-recommendations", "profile-privacy",
+        "REVIEW" if discovery_privacy_gate else "BLOCKED", "P0",
+        "Search, follow relationships and recommendations must not bypass private-profile, block, suspension or account-boundary rules.",
+        [f"Dedicated discovery service present: {discovery_service_exists}",
+         f"Dedicated follow service present: {follow_service_exists}",
+         f"Username lookup public/discoverable filter marker: {public_search_filter}",
+         f"Search client integration markers: {search_client_markers}",
+         f"Follow client integration markers: {follow_client_markers}",
+         f"Follow RLS markers: {follow_rls}",
+         f"Follow transactional RPC markers: {follow_rpc}"],
+        "Reconcile deployed and legacy schemas before implementation. Add bounded public-projection search, transactional follow requests/approval, privacy-aware relationship lists, block serialization and recommendation exclusions. Static markers cannot prove live enforcement.")
+
     android = (root / "android/app/build.gradle").is_file() or (root / "android/app/build.gradle.kts").is_file()
     add("android-reproducible-build-inputs", "release-reliability", "PASS" if android and lockfile else "BLOCKED", "P1",
         "Android platform configuration and lockfile are required for a reproducible release build.",
