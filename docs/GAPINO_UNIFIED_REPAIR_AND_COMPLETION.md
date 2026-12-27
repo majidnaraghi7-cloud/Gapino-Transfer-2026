@@ -817,3 +817,7 @@ See [PR10 secure session migration state machine](PR10_SECURE_SESSION_MIGRATION_
 
 ## Canonical owner recovery and privilege boundary — 2026-12-27
 See [PR10_OWNER_RECOVERY_AND_PRIVILEGE_BOUNDARY.md](PR10_OWNER_RECOVERY_AND_PRIVILEGE_BOUNDARY.md). The current migration guards only UPDATE of owner UUID/name; it does not prove INSERT/DELETE/TRUNCATE protection, immutable Auth binding, complete privileged-function coverage or audited recovery. The deployed owner-bind function source was not found at the expected repository path; its behavior remains unknown. The static audit now checks a broader set of lifecycle markers and remains conservative: missing markers keep the P0 gate BLOCKED, while static presence can only yield REVIEW.
+
+
+## Moderation roles and case audit gate — 2026-12-27
+See [PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md](PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md). Repository review found no defined Supabase staff-role model, moderation review RPC, case audit schema or staff authorization helper. Search absence does not prove live absence. The static audit now checks role, RPC, audit and client-role-claim markers; any source evidence can only reach REVIEW, never production PASS. Client report submission still includes reporter_id and must not be trusted as identity proof.
