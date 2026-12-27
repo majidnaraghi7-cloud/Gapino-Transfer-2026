@@ -60,7 +60,7 @@ function isValidObjectPath(bucket: BucketName, path: string): boolean {
   if (bucket === "avatars") {
     return segments.length === 2 &&
       isUuid(segments[0]) &&
-      /^avatar_[0-9]+\.(jpg|png|webp)$/i.test(segments[1]);
+      /^[A-Za-z0-9_-][A-Za-z0-9._-]*\.(jpg|jpeg|png|webp)$/i.test(segments[1]);
   }
   if (bucket === "chat-attachments") {
     return segments.length === 3 &&
