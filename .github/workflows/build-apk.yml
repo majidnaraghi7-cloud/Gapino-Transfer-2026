@@ -23,6 +23,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          ANDROID_ORG: ${{ vars.ANDROID_ORG }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
             echo "Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY repository secrets."
@@ -32,7 +33,7 @@ jobs:
             https://*.supabase.co) ;;
             *) echo "SUPABASE_URL must be an HTTPS Supabase project URL."; exit 1 ;;
           esac
-
+          if ! printf '%s' "$ANDROID_ORG" | grep -Eq '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -45,11 +46,30 @@ jobs:
           channel: stable
           cache: true
 
+; then
+            echo "Set the repository variable ANDROID_ORG to the approved reverse-domain Android organization."
+            exit 1
+          fi
+
       - name: Generate Android platform files
+        env:
+          ANDROID_ORG: ${{ vars.ANDROID_ORG }}
         run: |
           if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
-            flutter create --platforms=android --project-name gapino .
+            flutter create --platforms=android --org "$ANDROID_ORG" --project-name gapino .
           fi
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
 
       - name: Install dependencies
         run: flutter pub get
