@@ -35,6 +35,17 @@ begin
     return false;
   end if;
 
+  -- Do not use ordinary remove() when bucket versioning is enabled or
+  -- suspended; that may create a delete marker instead of freeing the bytes.
+  if not exists (
+    select 1 from storage.buckets b
+    where b.id = p_bucket
+      and b.public = false
+      and b.versioning_status = 'DISABLED'
+  ) then
+    return false;
+  end if;
+
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_bucket || ':' || p_object_path, 0)
   );
@@ -61,10 +72,6 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_owner uuid;
-  v_conversation uuid;
-  v_sender uuid;
 begin
   if p_bucket = 'avatars' then
     if p_object_path !~ '^[0-9a-fA-F-]{36}/avatar_[0-9]+[.](jpg|png|webp)$' then
