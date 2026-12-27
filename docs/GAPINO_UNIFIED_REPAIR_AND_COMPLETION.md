@@ -805,3 +805,7 @@ The branch's read-only static audit now defines 21 checks, including explicit co
 
 ## Static audit coverage update — 2026-12-27
 The read-only scanner now includes a wallet client idempotency handoff finding. It inspects the presence and uniqueness of the purchase/reward/transfer service methods, checks that wallet RPC calls forward a resolved request key, and checks that Gold Store purchase UI retains and passes a per-account/item key. A marker match is only REVIEW evidence; it does not prove server-side idempotency or transaction correctness. The scanner was not executed.
+
+
+## Offline messaging contract update — 2026-12-27
+See [PR10 offline outbox and transactional chat contract](PR10_OFFLINE_OUTBOX_AND_TRANSACTIONAL_CHAT_CONTRACT.md). Current implementation remains partial: text retry identity is memory-only at the chat page, image upload/message insert are separate operations with an internally generated image key, and direct conversation plus memberships are created in separate requests. Durable encrypted persistence and an authenticated transactional direct-chat RPC are release gates. The static scanner now requires concrete encrypted-persistence and queue-operation markers before it can classify an outbox as REVIEW, and checks for an RPC specifically inside the direct-conversation method. Marker checks are not runtime evidence; scanner execution remains unauthorized and unperformed.
