@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: gapino-android-quality-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   restore-and-verify:
