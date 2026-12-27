@@ -173,6 +173,9 @@ class GameScore {
 
   static String _coinsKey(String accountId) => 'gapino_coins_$accountId';
   static String _stagesKey(String accountId) => 'gapino_unlocked_stages_$accountId';
+  static String _totalKey(String accountId) => 'gapino_game_total_$accountId';
+  static String _bestKey(String accountId) => 'gapino_game_best_$accountId';
+  static String _playedKey(String accountId) => 'gapino_games_played_$accountId';
 
   static bool _isCurrent(String accountId, int generation) =>
       _accountId == accountId && _generation == generation;
@@ -206,6 +209,9 @@ class GameScore {
     if (!_isCurrent(accountId, generation)) return;
 
     coins = prefs.getInt(_coinsKey(accountId)) ?? 120;
+    total = prefs.getInt(_totalKey(accountId)) ?? 0;
+    best = prefs.getInt(_bestKey(accountId)) ?? 0;
+    played = prefs.getInt(_playedKey(accountId)) ?? 0;
     unlockedStages.addAll(
       prefs.getStringList(_stagesKey(accountId)) ?? const [],
     );
@@ -251,6 +257,12 @@ class GameScore {
     SharedPreferences.getInstance().then((prefs) async {
       if (!_isCurrent(accountId, generation)) return;
       await prefs.setInt(_coinsKey(accountId), savedCoins);
+      if (!_isCurrent(accountId, generation)) return;
+      await prefs.setInt(_totalKey(accountId), total);
+      if (!_isCurrent(accountId, generation)) return;
+      await prefs.setInt(_bestKey(accountId), best);
+      if (!_isCurrent(accountId, generation)) return;
+      await prefs.setInt(_playedKey(accountId), played);
     });
   }
 }
@@ -1143,7 +1155,7 @@ class QuestionBank {
         ['A', 'B12', 'C', 'D'], 3, 'زیست'),
     ];
 
-    for (int i = 0; i < 480; i++) {
+    for (int i = 0; i < 455; i++) {
       final a = 11 + (i * 7 % 89);
       final b = 2 + (i * 11 % 37);
       final op = i % 4;
@@ -1167,6 +1179,7 @@ class QuestionBank {
 
       q.add(_mathQuestion(a, b, symbol, answer, i));
     }
+    assert(q.length == 500, 'QuestionBank must contain exactly 500 questions.');
     return q;
   }
 
@@ -1297,9 +1310,18 @@ class _KnowledgePageState extends State<KnowledgePage> {
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6)),
         ])),
-        PremiumCard(child: Text(
-          'موضوعات قابل انتخاب: ادبیات، جغرافیا، آشپزی، تاریخ، ورزش، علوم، فناوری، روان‌شناسی، موسیقی و موضوعات عمومی و تخصصی دیگر.',
-          style: const TextStyle(height: 1.8))),
+        PremiumCard(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('بانک پرسش‌ها: ${QuestionBank.all.length} سؤال',
+              style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text(
+              'موضوعات قابل انتخاب: ادبیات، جغرافیا، آشپزی، تاریخ، ورزش، علوم، فناوری، روان‌شناسی، موسیقی و محاسبات ذهنی.',
+              style: TextStyle(height: 1.8),
+            ),
+          ],
+        )),
       ]);
     }
 
@@ -2461,20 +2483,22 @@ class GoldRewardsPage extends StatelessWidget {
     ),
     PremiumCard(
       child: FutureBuilder<Map<String, dynamic>?>(
-        future: SupabaseWalletService.instance.myGoldSubscription(),
+        future: SupabaseWalletService.instance.goldSubscriptionOverview(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const ListTile(
               leading: Icon(Icons.workspace_premium, color: gold),
               title: Text('اشتراک طلایی'),
-              subtitle: Text('وضعیت اشتراک در دسترس نیست.'),
+              subtitle: Text('وضعیت اشتراک از سرور دریافت نشد؛ دسترسی ویژه تا تأیید سرور فعال نمی‌شود.'),
             );
           }
           if (!snapshot.hasData) {
             return const ListTile(
               leading: Icon(Icons.workspace_premium, color: gold),
               title: Text('اشتراک طلایی'),
-              subtitle: Text('در حال دریافت وضعیت...'),
+              subtitle: Text('در حال بررسی اعتبار اشتراک از سرور...'),
+              trailing: SizedBox(width: 18, height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2)),
             );
           }
           final subscription = snapshot.data;
@@ -2482,16 +2506,89 @@ class GoldRewardsPage extends StatelessWidget {
             return const ListTile(
               leading: Icon(Icons.workspace_premium, color: gold),
               title: Text('اشتراک طلایی'),
-              subtitle: Text('اشتراک فعالی برای این حساب ثبت نشده است.'),
+              subtitle: Text('برای این حساب سابقه اشتراکی ثبت نشده است.'),
             );
           }
+          final active = subscription['has_active'] == true;
+          final lifetime = subscription['is_lifetime'] == true;
+          final end = DateTime.tryParse(subscription['ends_at']?.toString() ?? '');
+          final starts = DateTime.tryParse(subscription['starts_at']?.toString() ?? '');
+          final remaining = end == null ? null : end.toLocal().difference(DateTime.now()).inDays;
+          final status = active
+              ? (lifetime ? 'فعال • مادام‌العمر' : 'فعال')
+              : (subscription['status'] == 'pending' ? 'در انتظار تأیید' : 'منقضی یا غیرفعال');
+          final detail = active
+              ? (lifetime
+                  ? 'اعتبار اشتراک محدودیت زمانی ندارد.'
+                  : end == null
+                      ? 'زمان پایان اشتراک از سرور ثبت نشده است.'
+                      : 'پایان اعتبار: ${end.toLocal().toString().substring(0, 16)}'
+                        '${remaining != null ? ' • ${remaining < 0 ? 0 : remaining} روز باقی‌مانده' : ''}')
+              : (starts != null && starts.isAfter(DateTime.now())
+                  ? 'شروع اعتبار: ${starts.toLocal().toString().substring(0, 16)}'
+                  : 'برای فعال‌سازی، وضعیت سفارش باید از سمت سرور تأیید شود.');
           return ListTile(
-            leading: const Icon(Icons.workspace_premium, color: gold),
-            title: Text('اشتراک ${subscription['plan_key'] ?? 'طلایی'}'),
-            subtitle: Text('وضعیت: ${subscription['status'] ?? 'نامشخص'}'),
-            trailing: subscription['is_lifetime'] == true
-                ? const Text('مادام‌العمر', style: TextStyle(color: gold))
+            leading: Icon(Icons.workspace_premium, color: active ? gold : Colors.white54),
+            title: Text('اشتراک طلایی • $status'),
+            subtitle: Text(detail),
+            isThreeLine: true,
+            trailing: lifetime && active
+                ? const Icon(Icons.all_inclusive, color: gold)
                 : null,
+          );
+        },
+      ),
+    ),
+    PremiumCard(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: SupabaseWalletService.instance.activeGoldPlans(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const ListTile(
+              leading: Icon(Icons.card_membership, color: gold),
+              title: Text('طرح‌های گلد'),
+              subtitle: Text('فهرست طرح‌ها از سرور در دسترس نیست.'),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const ListTile(
+              leading: Icon(Icons.card_membership, color: gold),
+              title: Text('طرح‌های گلد'),
+              subtitle: Text('در حال دریافت فهرست طرح‌ها...'),
+            );
+          }
+          final plans = snapshot.data!;
+          if (plans.isEmpty) {
+            return const ListTile(title: Text('در حال حاضر طرح فعالی ارائه نشده است.'));
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('طرح‌های اشتراک گلد',
+                style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+              const SizedBox(height: 8),
+              ...plans.map((plan) {
+                final key = plan['plan_key']?.toString() ?? 'Gold';
+                final days = (plan['duration_days'] as num?)?.toInt();
+                final price = (plan['price_minor_units'] as num?)?.toInt() ?? 0;
+                final currency = plan['currency_code']?.toString() ?? '';
+                final label = key == 'gold_monthly' ? 'ماهانه'
+                    : key == 'gold_yearly' ? 'سالانه'
+                    : key == 'gold_lifetime' ? 'مادام‌العمر' : key;
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.workspace_premium, color: gold),
+                  title: Text(label),
+                  subtitle: Text(days == null ? 'بدون انقضای زمانی' : '$days روز اعتبار'),
+                  trailing: Text('$price $currency',
+                    style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                );
+              }),
+              const Text(
+                'نمایش طرح‌ها به معنی آماده‌بودن دریافت وجه نیست؛ سفارش تا اتصال و تأیید امن درگاه در وضعیت انتظار باقی می‌ماند.',
+                style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6),
+              ),
+            ],
           );
         },
       ),
