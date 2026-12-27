@@ -27,6 +27,16 @@ Status: preparation plan only. No signing key has been generated, no store uploa
 - Current image-message source still creates the Storage object path during upload and generates the message's `client_message_id` later in the message service. Those are separate identities; an upload followed by an interrupted/ambiguous message insert cannot yet be reliably resumed as one idempotent operation. This remains an implementation blocker, not a completed fix.
 - These are source/repository findings, not claims about live Supabase configuration. No live settings, database objects, or provider configuration were changed by this documentation update.
 
+## Account, moderation, wallet, and conversation release gates
+
+- Profile reads and updates are scoped in the client to the authenticated profile ID, and notification reads/updates include the authenticated `user_id` filter. These client query filters are useful defense-in-depth, not substitutes for verified live RLS policies.
+- Report submission currently sends `reporter_id` from the client alongside target fields. The release must verify that the live database derives or strictly validates reporter identity from `auth.uid()`, validates target access/type, rate-limits abuse, and records moderation actions in an auditable server-side case history. Client-supplied identity must never be trusted on its own.
+- The current purchase screen retains a request ID only in an in-memory map while that screen remains alive. It does not establish durable retry identity across app restarts. The wallet service also permits callers to generate a new request ID when none is supplied. Purchase, reward-claim, and transfer RPCs must bind each idempotency key to the authenticated owner and the complete operation payload (item/reward key or recipient/amount), with a server-side uniqueness guarantee and exact replay response.
+- The purchase screen is the only located UI caller of `purchaseStoreItem`; no UI caller for `claimReward` or `transferCoins` was found in the inspected `main.dart`. Do not present reward claims or coin transfers as verified user-facing flows until their UI, server RPCs, and recovery behavior are reconciled.
+- Text-message retry IDs are also held in an in-memory map scoped to the current messaging page. This can preserve a retry key while the page remains alive, but does not survive process termination. The existing preflight lookup is not race-safe without a matching server-side unique constraint and payload-bound idempotency.
+- Direct conversation creation currently inserts the conversation row and then inserts its two membership rows in a separate request. Best-effort cleanup cannot guarantee atomicity if the client loses connectivity or the process stops between requests. A server-side transactional RPC and a verified uniqueness rule for each direct pair are required before treating direct-chat creation as robust.
+- These are findings from the checked-out Flutter source only. The authoritative live RLS, RPC definitions, constraints, and moderation schema have not been verified or changed.
+
 ## Database compatibility gate
 
 - The Flutter client currently uses the Supabase schema (for example, `profiles`, `conversations`, `conversation_members`, `messages`, and `reports`).
