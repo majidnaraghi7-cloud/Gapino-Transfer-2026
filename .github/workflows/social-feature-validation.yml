@@ -1,0 +1,31 @@
+name: Gapino social feature validation
+
+on:
+  push:
+    branches:
+      - feature/gapino-social-live-commerce-2026-12-27
+  pull_request:
+    branches:
+      - release-readiness/2026-12
+      - unified-repair/2026-12
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-pub --no-fatal-infos
+      - name: Widget and unit tests
+        run: flutter test --no-pub

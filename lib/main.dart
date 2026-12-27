@@ -12,6 +12,7 @@ import 'services/supabase_wallet_service.dart';
 import 'services/supabase_account_service.dart';
 import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
+import 'widgets/social_channels_pages.dart';
 import 'widgets/gapino_visual_background.dart';
 
 Future<void> main() async {
@@ -618,6 +619,36 @@ class DiscoveryPage extends StatelessWidget {
                 )),
                 Text('پرسش‌های موضوعی و مسابقه با هوش مصنوعی',
                   style: TextStyle(color: Colors.white70)),
+              ],
+            )),
+            Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
+        PremiumCard(
+          onTap: () => _open(context, const SocialChannelsPage()),
+          child: const Row(children: [
+            Icon(Icons.campaign_outlined, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('کانال‌ها', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+                Text('ساخت کانال، عضویت و انتشار پیام برای اعضا', style: TextStyle(color: Colors.white70)),
+              ],
+            )),
+            Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
+        PremiumCard(
+          onTap: () => _open(context, const StoriesPage()),
+          child: const Row(children: [
+            Icon(Icons.auto_awesome, color: gold, size: 30),
+            SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('استوری‌ها', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 17)),
+                Text('انتشار استوری متنی با انقضای ۲۴ ساعته', style: TextStyle(color: Colors.white70)),
               ],
             )),
             Icon(Icons.chevron_left, color: gold),
@@ -1596,6 +1627,55 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
     }
   }
 
+  Future<void> _inviteGroupMember(
+    String groupId,
+    String ownerId,
+    int generation,
+  ) async {
+    final username = TextEditingController();
+    try {
+      final value = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: const Color(0xFF182235),
+          title: const Text('دعوت عضو به گروه'),
+          content: TextField(
+            controller: username,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(labelText: 'نام کاربری عمومی'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, username.text),
+              child: const Text('ارسال دعوت'),
+            ),
+          ],
+        ),
+      );
+      if (value == null || !_isCurrentAccount(generation)) return;
+      await SupabaseMessagingService.instance.inviteGroupMemberByUsername(
+        groupId, value, expectedOwnerId: ownerId,
+      );
+      if (mounted && _isCurrentAccount(generation)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('دعوت گروه ارسال شد.')),
+        );
+      }
+    } catch (error) {
+      if (mounted && _isCurrentAccount(generation)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      username.dispose();
+    }
+  }
+
   Future<void> _openGroups() async {
     final generation = _sessionGeneration;
     final ownerId = _ownerId;
@@ -1634,9 +1714,38 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
                         subtitle: Text(
                           visibility == 'public' ? 'عمومی' : 'خصوصی',
                         ),
-                        trailing: const Icon(Icons.chevron_left, color: gold),
+                        trailing: FutureBuilder<Map<String, dynamic>?>(
+                          future: SupabaseMessagingService.instance.myGroupMembership(
+                            groupId, expectedUserId: ownerId,
+                          ),
+                          builder: (context, memberSnapshot) {
+                            final role = memberSnapshot.data?['role']?.toString();
+                            if (['owner', 'admin', 'moderator'].contains(role)) {
+                              return IconButton(
+                                tooltip: 'دعوت عضو',
+                                onPressed: () => _inviteGroupMember(
+                                  groupId, ownerId, generation,
+                                ),
+                                icon: const Icon(Icons.person_add_alt, color: gold),
+                              );
+                            }
+                            return const Icon(Icons.chevron_left, color: gold);
+                          },
+                        ),
                         onTap: () async {
                           try {
+                            final membership = await SupabaseMessagingService.instance
+                                .myGroupMembership(groupId, expectedUserId: ownerId);
+                            if (!_isCurrentAccount(generation)) return;
+                            if (membership?['status'] == 'invited') {
+                              await SupabaseMessagingService.instance.acceptGroupInvitation(
+                                groupId, expectedUserId: ownerId,
+                              );
+                            } else if (membership == null && visibility == 'public') {
+                              await SupabaseMessagingService.instance.joinPublicGroup(
+                                groupId, expectedUserId: ownerId,
+                              );
+                            }
                             final conversationId =
                                 await SupabaseMessagingService.instance
                                     .createOrGetGroupConversation(
