@@ -93,11 +93,60 @@ class SupabaseWalletService {
     return row == null ? null : Map<String, dynamic>.from(row);
   }
 
-  Future<Map<String, dynamic>> purchaseStoreItem(String itemId) async {
+  String _resolveRequestId(String? requestId) {
+    final value = requestId?.trim();
+    if (value == null || value.isEmpty) return _requestId();
+    if (!RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}
+    _requireSameAccount(ownerId);
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  Future<Map<String, dynamic>> claimReward(String rewardKey, {String? requestId}) async {
+    final ownerId = _userId;
+    final key = rewardKey.trim();
+    if (key.isEmpty || key.length > 100) {
+      throw const FormatException('شناسه جایزه معتبر نیست.');
+    }
+    final result = await _client.rpc('claim_reward', params: {
+      'p_reward_key': key,
+      'p_request_id': _resolveRequestId(requestId),
+    });
+    _requireSameAccount(ownerId);
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  Future<Map<String, dynamic>> transferCoins({
+    required String recipientId,
+    required int amount,
+    String? requestId,
+  }) async {
+    final ownerId = _userId;
+    if (amount <= 0) throw const FormatException('مقدار انتقال باید مثبت باشد.');
+    if (recipientId == ownerId) {
+      throw const FormatException('انتقال به حساب خودتان مجاز نیست.');
+    }
+    final result = await _client.rpc('transfer_wallet_coins', params: {
+      'p_recipient_id': recipientId,
+      'p_amount': amount,
+      'p_request_id': _requestId(),
+    });
+    _requireSameAccount(ownerId);
+    return Map<String, dynamic>.from(result as Map);
+  }
+}
+).hasMatch(value)) {
+      throw const FormatException('شناسه یکتای عملیات معتبر نیست.');
+    }
+    return value;
+  }
+
+  Future<Map<String, dynamic>> purchaseStoreItem(
+    String itemId, {String? requestId}
+  ) async {
     final ownerId = _userId;
     final result = await _client.rpc('purchase_store_item', params: {
       'p_item_id': itemId,
-      'p_request_id': _requestId(),
+      'p_request_id': _resolveRequestId(requestId),
     });
     _requireSameAccount(ownerId);
     return Map<String, dynamic>.from(result as Map);
@@ -129,7 +178,7 @@ class SupabaseWalletService {
     final result = await _client.rpc('transfer_wallet_coins', params: {
       'p_recipient_id': recipientId,
       'p_amount': amount,
-      'p_request_id': _requestId(),
+      'p_request_id': _resolveRequestId(requestId),
     });
     _requireSameAccount(ownerId);
     return Map<String, dynamic>.from(result as Map);
