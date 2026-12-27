@@ -117,15 +117,15 @@ class SupabaseMessagingService {
         {'conversation_id': id, 'user_id': creatorId, 'role': 'member'},
         {'conversation_id': id, 'user_id': targetId, 'role': 'member'},
       ]);
-      if (_client.auth.currentUser?.id != creatorId) {
-        throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
-      }
-      return id;
     } catch (_) {
-      // Clean up a conversation that could not be initialized completely.
+      // Clean up only when member initialization itself failed.
       await _client.from('conversations').delete().eq('id', id);
       rethrow;
     }
+    if (_client.auth.currentUser?.id != creatorId) {
+      throw StateError('حساب کاربری هنگام ایجاد گفتگو تغییر کرده است.');
+    }
+    return id;
   }
 
   Future<List<Map<String, dynamic>>> loadMessages(
