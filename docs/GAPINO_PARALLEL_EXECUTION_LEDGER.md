@@ -150,3 +150,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - The deployed `owner-bind` Edge Function source was not found at the expected repository path; no assumptions were made about its implementation.
 - Static owner audit now requires markers for INSERT, UPDATE, DELETE, TRUNCATE privilege review, `auth.uid()` binding, owner-check helper and audit path. It cannot prove live enforcement and never reports production verification.
 - No live owner/Auth data, Edge Function, secret, policy, trigger, migration, test, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+### Moderation roles and report-case security — 2026-12-27
+- Added [PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md](PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md), defining proposed capability boundaries, case workflow, conflicts of interest, append-only audit and schema/RLS prerequisites.
+- Reconfirmed `SupabaseAccountService.submitReport` sends `reporter_id` from the client session UUID. No guessed RPC was wired because the exact deployed reports schema, target keys, grants/RLS and moderation role model are not established in the repository.
+- Repository search did not surface a staff-role model, moderation review RPC, case audit schema or staff authorization helper; this is not proof of live absence.
+- Static audit adds a moderation-role/case-audit gate and client-role-claim detection. It is not executed and cannot prove live authorization.
+- No live data, policies, roles, functions, secrets, tests, app execution, CI dispatch, build, deployment or merge was performed.
