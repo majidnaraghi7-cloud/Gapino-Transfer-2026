@@ -29,3 +29,10 @@ Reconcile the authoritative wallet migration history and deployed definitions fo
 
 ## Source integrity correction — 2026-12-27
 A full-file review found that the earlier wallet request-ID edits had left malformed and duplicated method fragments in the service file. The service tail has now been replaced as a complete section. The file contains exactly one resolver and one definition each for purchase, reward claim, and transfer; all three RPC calls pass the resolved request ID. The purchase UI continues to pass its retained per-account/per-item key. Reward and transfer callers must still retain and pass their own key explicitly. This is a fetch-back/source-text inspection only; no Dart analyzer, tests, build, RPC call, or live database verification was run. Server idempotency remains unproven.
+
+
+## Real-money purchase and ledger boundary — 2026-12-27
+
+The wallet service's `activeCoinPackages()` is a read-only catalog query. It returns package amount and displayed price/currency; this is not a checkout or receipt verification path. The inspected UI reads and displays the subscription row but has no proven provider checkout/grant flow. No payment webhook/receipt verifier, refund handler, or reconciliation worker was evidenced in the inspected branch. Do not enable paid coin credit or subscription grants from client callbacks or catalog rows. See `docs/PR10_REAL_MONEY_PAYMENTS_RECEIPTS_REFUNDS_AND_RECONCILIATION.md`.
+
+The client request-key handoff remains partial: store purchase keys are page-memory-only, while reward/transfer callers must supply and retain keys. Server-side uniqueness and payload binding are not established. The audit now separately blocks durable idempotency until owner-scoped persistence and authoritative migration uniqueness are evidenced.
