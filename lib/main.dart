@@ -10,6 +10,8 @@ import 'services/supabase_bootstrap.dart';
 import 'services/supabase_auth_service.dart';
 import 'services/supabase_messaging_service.dart';
 import 'services/supabase_wallet_service.dart';
+import 'services/zarinpal_checkout_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'services/supabase_account_service.dart';
 import 'services/supabase_presence_service.dart';
 import 'services/supabase_media_service.dart';
@@ -2426,8 +2428,78 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
   }
 }
 
-class GoldRewardsPage extends StatelessWidget {
+class GoldRewardsPage extends StatefulWidget {
   const GoldRewardsPage({super.key});
+
+  @override
+  State<GoldRewardsPage> createState() => _GoldRewardsPageState();
+}
+
+class _GoldRewardsPageState extends State<GoldRewardsPage>
+    with WidgetsBindingObserver {
+  final Map<String, String> _pendingCheckoutKeys = {};
+  bool _startingCheckout = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+  }
+
+  Future<void> _startGoldCheckout(String planKey) async {
+    if (_startingCheckout) return;
+    final userId = SupabaseAuthService.instance.currentUser?.id;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('برای خرید اشتراک ابتدا وارد حساب شوید.')),
+      );
+      return;
+    }
+    final operationKey = '$userId:$planKey';
+    final requestId = _pendingCheckoutKeys.putIfAbsent(
+      operationKey,
+      SupabaseWalletService.instance.createRequestId,
+    );
+    setState(() => _startingCheckout = true);
+    try {
+      final redirectUri = await ZarinpalCheckoutService.instance.startGoldCheckout(
+        planKey: planKey,
+        idempotencyKey: requestId,
+      );
+      if (!mounted) return;
+      final launched = await launchUrl(
+        redirectUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) throw StateError('مرورگر برای بازکردن درگاه در دسترس نیست.');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('پرداخت را در زرین‌پال تکمیل کنید؛ فعال‌سازی فقط پس از تأیید سرور انجام می‌شود.'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('شروع پرداخت انجام نشد: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _startingCheckout = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => ListView(children: [
@@ -2577,15 +2649,26 @@ class GoldRewardsPage extends StatelessWidget {
                     : key == 'gold_lifetime' ? 'مادام‌العمر' : key;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
+                  onTap: _startingCheckout ? null : () => _startGoldCheckout(key),
                   leading: const Icon(Icons.workspace_premium, color: gold),
                   title: Text(label),
                   subtitle: Text(days == null ? 'بدون انقضای زمانی' : '$days روز اعتبار'),
-                  trailing: Text('$price $currency',
-                    style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$price $currency',
+                        style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                      const SizedBox(width: 8),
+                      _startingCheckout
+                          ? const SizedBox(width: 16, height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.open_in_browser, color: gold, size: 18),
+                    ],
+                  ),
                 );
               }),
               const Text(
-                'نمایش طرح‌ها به معنی آماده‌بودن دریافت وجه نیست؛ سفارش تا اتصال و تأیید امن درگاه در وضعیت انتظار باقی می‌ماند.',
+                'با انتخاب هر طرح، درخواست پرداخت از سرور ایجاد و به درگاه زرین‌پال هدایت می‌شوید. فعال‌سازی اشتراک فقط پس از تأیید سرور انجام می‌شود.',
                 style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6),
               ),
             ],
