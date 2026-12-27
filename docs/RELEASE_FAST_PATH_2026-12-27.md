@@ -12,7 +12,7 @@ Reach a small, stable, privacy-safe first public release by closing launch-block
 
 1. **Recover source-of-truth backend history (P0).** Obtain the complete authoritative 26-entry Supabase migration source set from the project owner/backups. Compare exact order, schema, grants, RLS, triggers and RPC signatures. Never synthesize missing history.
 2. **Close identity and privacy contracts (P0).** Reconcile direct-message visibility/block enforcement and report identity against the full migration history. Implement server-side fixes only after the contract and exact migration baseline are reviewed.
-3. **Make core messaging usable (P0).** Finish group UI/member lifecycle within verified RLS/RPC capabilities; implement durable offline outbox only after encrypted storage and server idempotency are proven. Do not advertise offline delivery until process-death replay is verified.
+3. **Make core messaging usable (P0).** Group list/private creation/conversation opening are already wired in branch source; close invitation/member lifecycle and authorization checks. Implement durable offline outbox only after encrypted storage and server idempotency are proven. Do not advertise offline delivery until process-death replay is verified.
 4. **Close authentication lifecycle (P0).** Restore Android baseline first; then decide secure session storage migration, OTP throttling/provider limits, recovery, contact change, account deletion/export and session revocation.
 5. **Constrain media lifecycle (P1).** Reconcile object-reference schema and cleanup claims; keep cleanup dry-run-only until server guards and deletion behavior are tested. No cleanup deployment or deletion before approval.
 6. **Make store/wallet safe (P1).** Preserve server ownership verification; add provider receipt verification, refund/revocation and subscription lifecycle only for the payment provider actually selected. Do not sell items until fulfillment is end-to-end verified.
@@ -28,13 +28,20 @@ Reach a small, stable, privacy-safe first public release by closing launch-block
 | Owner identity and authorization | Existing owner-bind source/config reconciled; no deployment | Verify owner auth end-to-end and server-side controls |
 | Authentication | Existing OTP/session code reviewed | Android baseline, secure session migration, recovery and rate limits |
 | Database/RLS | Read-only inspection and proposals documented | Recover and reconcile all 26 authoritative migrations |
-| Messaging/groups | Direct RPC path and group service methods; MessagesPage group entry, listing, private creation and conversation opening added | Compile/test; invitations, member management, block/report UX; server privacy guard |
+| Messaging/groups | Direct RPC path and group service methods; MessagesPage group entry, listing, private creation and conversation opening added | Invitations/member lifecycle, block/report UX, server privacy guard and authorized compile/test |
 | Offline delivery | Durable outbox state machine documented | Encrypted durable store, replay worker, idempotent server contract and process-death tests |
 | Media | Private buckets and cleanup function source reviewed | Reference claims/guards, dry-run evidence and explicit deployment approval |
 | Wallet/store | Client ownership confirmation and RPC semantics reviewed | Provider receipts, refunds/revocations, subscription lifecycle and integration tests |
 | Android | Repository tree inspected | Recover real Android/Gradle project and signing setup |
 | Legal/operations | Required documents identified | Final policies, support and operational ownership |
 | QA/release | Release gates documented | Authorized tests, reproducible signed build, review and store submission |
+
+## Current pull-request hold — read-only snapshot 2026-12-27
+
+- PR #8: Draft/open/unmerged; base `design/no-ci-completion`, head `fix/gapino-update-story-duplicate-2026-12-27`; ancestry comparison reports 93 commits ahead and 0 behind.
+- PR #9: Draft/open/unmerged; base `main`, head `release-readiness/2026-12`; ancestry comparison reports 167 commits ahead and 0 behind.
+- PR #10: Draft/open/unmerged and `mergeable=false`; base `release-readiness/2026-12`, head `unified-repair/2026-12`; ancestry comparison reports 264 commits ahead and 1 behind (diverged).
+- Merge/release actions are intentionally on hold. Do not merge stacked PRs solely because a comparison reports zero commits behind; PR8/9 still require diff review and authorized QA. PR10 requires base-history reconciliation and conflict resolution.
 
 ## Shortening rules
 
