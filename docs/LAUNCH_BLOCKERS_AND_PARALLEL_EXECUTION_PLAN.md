@@ -180,3 +180,15 @@ Added `docs/LOCAL_GAME_ECONOMY_ACCOUNT_ISOLATION_AND_SERVER_MIGRATION.md` with a
 - This is a disclosure correction only. The local profile values remain device-wide SharedPreferences data and are still not account-isolated; the existing audit remains open. No automatic migration, deletion or upload of legacy local profile text was performed.
 - Revalidated the adjacent commerce boundary in `lib/main.dart`: the inspected Gold/cosmetic flow still calls local `GameScore.purchaseCosmetic()`; the app source does not show a connected checkout/provider purchase path. Existing commerce audits remain the authoritative design record; no subscription/payment feature was activated.
 - No tests, Flutter analysis, app execution, CI, PHP/Composer, SQL writes, RPC calls, builds or deployment were performed.
+
+## Local profile and note account isolation — 2026-12-27
+
+The review branch now derives the local profile display-name, profile-bio and local-message SharedPreferences keys from the authenticated Supabase user UUID. The helper refuses to produce a key when no authenticated UUID exists. This prevents future reads/writes through those three features from sharing the same preference key across signed-in accounts.
+
+The old unsuffixed keys are deliberately not imported into any account: their owner is unknown. They remain untouched on device and are not uploaded or deleted. This is a conservative containment step, not a complete local-data migration.
+
+Still outstanding:
+- GameScore balance, history, cosmetics, achievements and progress remain device-wide.
+- AdCenter drafts/contact fields remain device-wide.
+- Runtime account-switch, sign-out and persistence behavior still requires authorized testing.
+- No tests, analysis, app execution, CI, builds, SQL writes, RPC calls, Auth changes or deployment were performed.
