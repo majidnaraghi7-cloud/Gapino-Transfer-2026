@@ -419,3 +419,8 @@ Created dedicated Persian drafts for the privacy policy, terms of service, accou
 ### Live SQL security regression — 2026-12-27
 
 Added and executed `supabase/tests/20261227_security_regression_assertions.sql` against the live project. All nine read-only assertions passed. This verifies current RLS/grants, privileged RPC execution boundaries, moderation wrapper security, direct-message trigger/guard, and Storage cleanup-claim policy coverage. Authenticated multi-user abuse testing and external penetration testing remain outstanding.
+
+
+## Unified parallel execution
+
+The active seven-track repair queue and evidence-based status ledger are maintained on the `unified-repair/2026-12` branch in [`GAPINO_PARALLEL_EXECUTION_LEDGER.md`](GAPINO_PARALLEL_EXECUTION_LEDGER.md). The release remains blocked until P0 gates have reproducible evidence; branch-only preparation is not production verification.
