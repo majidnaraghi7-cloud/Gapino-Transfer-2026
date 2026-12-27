@@ -16,9 +16,16 @@ import 'features/real_room_page.dart';
 import 'features/real_conversation_page.dart';
 import 'widgets/gapino_visual_background.dart';
 
-String _accountPreferenceKey(String key) {
+String _requireAccountOwnerId() {
   final userId = Supabase.instance.client.auth.currentUser?.id;
   if (userId == null || userId.isEmpty) {
+    throw StateError('An authenticated account is required for account-owned local data.');
+  }
+  return userId;
+}
+
+String _accountPreferenceKeyForUser(String key, String userId) {
+  if (userId.isEmpty) {
     throw StateError('An authenticated account is required for account-owned local data.');
   }
   return '${key}_${userId}';
@@ -2289,6 +2296,10 @@ class AdCenterPage extends StatefulWidget {
 }
 
 class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderStateMixin {
+  late final String _ownerId = _requireAccountOwnerId();
+  bool get _isCurrentOwner =>
+      mounted && Supabase.instance.client.auth.currentUser?.id == _ownerId;
+
   late final TabController _tabs = TabController(length: 5, vsync: this);
   final titles = List.generate(5, (_) => TextEditingController());
   final descriptions = List.generate(5, (_) => TextEditingController());
@@ -2304,6 +2315,7 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
+    _ownerId; // Capture the account before any asynchronous work starts.
     _loadDrafts();
   }
 
@@ -2322,12 +2334,12 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
       final loadedStatuses = <String>[];
       final loadedDurations = <int>[];
       for (var i = 0; i < 5; i++) {
-        loadedTitles.add(prefs.getString(_accountPreferenceKey('gapino_ad_${i}_title')) ?? '');
-        loadedDescriptions.add(prefs.getString(_accountPreferenceKey('gapino_ad_${i}_description')) ?? '');
-        loadedContacts.add(prefs.getString(_accountPreferenceKey('gapino_ad_${i}_contact')) ?? '');
-        final savedStatus = prefs.getString(_accountPreferenceKey('gapino_ad_${i}_status')) ?? 'پیش‌نویس';
+        loadedTitles.add(prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${i}_title')) ?? '', _ownerId);
+        loadedDescriptions.add(prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${i}_description')) ?? '', _ownerId);
+        loadedContacts.add(prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${i}_contact')) ?? '', _ownerId);
+        final savedStatus = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${i}_status'), _ownerId) ?? 'پیش‌نویس';
         loadedStatuses.add(savedStatus == 'آمادهٔ بازبینی' ? 'ذخیره‌شده محلی' : savedStatus);
-        final duration = prefs.getInt(_accountPreferenceKey('gapino_ad_${i}_duration')) ?? 24;
+        final duration = prefs.getInt(_accountPreferenceKeyForUser('gapino_ad_${i}_duration'), _ownerId) ?? 24;
         loadedDurations.add([6, 12, 24, 48, 72].contains(duration) ? duration : 24);
       }
       if (!mounted) return;
@@ -2361,43 +2373,43 @@ class _AdCenterPageState extends State<AdCenterPage> with SingleTickerProviderSt
     setState(() => _savingDraft = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final oldTitle = prefs.getString(_accountPreferenceKey('gapino_ad_${index}_title'));
-      final oldDescription = prefs.getString(_accountPreferenceKey('gapino_ad_${index}_description'));
-      final oldContact = prefs.getString(_accountPreferenceKey('gapino_ad_${index}_contact'));
-      final oldStatus = prefs.getString(_accountPreferenceKey('gapino_ad_${index}_status'));
-      final oldDuration = prefs.getInt(_accountPreferenceKey('gapino_ad_${index}_duration'));
+      final oldTitle = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${index}_title'), _ownerId);
+      final oldDescription = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${index}_description'), _ownerId);
+      final oldContact = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${index}_contact'), _ownerId);
+      final oldStatus = prefs.getString(_accountPreferenceKeyForUser('gapino_ad_${index}_status'), _ownerId);
+      final oldDuration = prefs.getInt(_accountPreferenceKeyForUser('gapino_ad_${index}_duration'), _ownerId);
       try {
-        if (!await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_title'), titles[index].text.trim())) {
+        if (!await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_title', _ownerId), titles[index].text.trim())) {
           throw Exception('title save failed');
         }
-        if (!await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_description'), descriptions[index].text.trim())) {
+        if (!await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_description', _ownerId), descriptions[index].text.trim())) {
           throw Exception('description save failed');
         }
-        if (!await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_contact'), contacts[index].text.trim())) {
+        if (!await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_contact', _ownerId), contacts[index].text.trim())) {
           throw Exception('contact save failed');
         }
-        if (!await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_status'), 'ذخیره‌شده محلی')) {
+        if (!await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_status', _ownerId), 'ذخیره‌شده محلی')) {
           throw Exception('status save failed');
         }
-        if (!await prefs.setInt(_accountPreferenceKey('gapino_ad_${index}_duration'), durations[index])) {
+        if (!await prefs.setInt(_accountPreferenceKeyForUser('gapino_ad_${index}_duration', _ownerId), durations[index])) {
           throw Exception('duration save failed');
         }
       } catch (_) {
         final titleRestored = oldTitle == null
-            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_title'))
-            : await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_title'), oldTitle);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_title'), _ownerId)
+            : await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_title', _ownerId), oldTitle);
         final descriptionRestored = oldDescription == null
-            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_description'))
-            : await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_description'), oldDescription);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_description'), _ownerId)
+            : await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_description', _ownerId), oldDescription);
         final contactRestored = oldContact == null
-            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_contact'))
-            : await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_contact'), oldContact);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_contact'), _ownerId)
+            : await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_contact', _ownerId), oldContact);
         final statusRestored = oldStatus == null
-            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_status'))
-            : await prefs.setString(_accountPreferenceKey('gapino_ad_${index}_status'), oldStatus);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_status'), _ownerId)
+            : await prefs.setString(_accountPreferenceKeyForUser('gapino_ad_${index}_status', _ownerId), oldStatus);
         final durationRestored = oldDuration == null
-            ? await prefs.remove(_accountPreferenceKey('gapino_ad_${index}_duration'))
-            : await prefs.setInt(_accountPreferenceKey('gapino_ad_${index}_duration'), oldDuration);
+            ? await prefs.remove(_accountPreferenceKeyForUser('gapino_ad_${index}_duration'), _ownerId)
+            : await prefs.setInt(_accountPreferenceKeyForUser('gapino_ad_${index}_duration', _ownerId), oldDuration);
         final restored = titleRestored && descriptionRestored &&
             contactRestored && statusRestored && durationRestored;
         if (!restored) throw Exception('draft rollback failed');
@@ -2511,6 +2523,10 @@ class MessagesPage extends StatefulWidget {
 }
 
 class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderStateMixin {
+  late final String _ownerId = _requireAccountOwnerId();
+  bool get _isCurrentOwner =>
+      mounted && Supabase.instance.client.auth.currentUser?.id == _ownerId;
+
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final controller = TextEditingController();
   final messages = <String>[];
@@ -2527,6 +2543,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
+    _ownerId; // Capture the account before any asynchronous work starts.
     _loadMessages();
     _loadRooms();
     _loadConversations();
@@ -2667,7 +2684,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
-      final saved = prefs.getStringList(_accountPreferenceKey('gapino_local_messages'));
+      final saved = prefs.getStringList(_accountPreferenceKeyForUser('gapino_local_messages'), _ownerId);
       setState(() {
         messages
           ..clear()
@@ -2697,7 +2714,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     try {
       final nextMessages = [...messages, value];
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList(_accountPreferenceKey('gapino_local_messages'), nextMessages);
+      final saved = await prefs.setStringList(_accountPreferenceKeyForUser('gapino_local_messages', _ownerId), nextMessages);
       if (!mounted) return;
       if (!saved) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -2742,7 +2759,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     try {
       final nextMessages = [...messages]..removeAt(index);
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList(_accountPreferenceKey('gapino_local_messages'), nextMessages);
+      final saved = await prefs.setStringList(_accountPreferenceKeyForUser('gapino_local_messages', _ownerId), nextMessages);
       if (!saved) throw Exception('local message was not deleted');
       if (mounted) {
         setState(() {
@@ -2781,7 +2798,7 @@ class _MessagesPageState extends State<MessagesPage> with SingleTickerProviderSt
     setState(() => _savingMessage = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setStringList(_accountPreferenceKey('gapino_local_messages'), const []);
+      final saved = await prefs.setStringList(_accountPreferenceKeyForUser('gapino_local_messages', _ownerId), const []);
       if (!saved) throw Exception('local messages were not cleared');
       if (mounted) setState(messages.clear);
     } catch (_) {
@@ -3893,6 +3910,10 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  late final String _ownerId = _requireAccountOwnerId();
+  bool get _isCurrentOwner =>
+      mounted && Supabase.instance.client.auth.currentUser?.id == _ownerId;
+
   String _displayName = 'عضو گپینو';
   String _bio = 'هنوز توضیحی برای پروفایل ثبت نشده است.';
   bool _profileLoaded = false;
@@ -3901,6 +3922,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
+    _ownerId; // Capture the account before any asynchronous work starts.
     _loadLocalProfile();
   }
 
@@ -3909,8 +3931,8 @@ class _ProfilePageState extends State<ProfilePage> {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
-        _displayName = prefs.getString(_accountPreferenceKey('gapino_profile_display_name')) ?? 'عضو گپینو';
-        _bio = prefs.getString(_accountPreferenceKey('gapino_profile_bio')) ?? 'هنوز توضیحی برای پروفایل ثبت نشده است.';
+        _displayName = prefs.getString(_accountPreferenceKeyForUser('gapino_profile_display_name'), _ownerId) ?? 'عضو گپینو';
+        _bio = prefs.getString(_accountPreferenceKeyForUser('gapino_profile_bio'), _ownerId) ?? 'هنوز توضیحی برای پروفایل ثبت نشده است.';
         _profileLoaded = true;
       });
     } catch (_) {
@@ -3949,20 +3971,20 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() => _profileSaving = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final previousName = prefs.getString(_accountPreferenceKey('gapino_profile_display_name'));
-      final previousBio = prefs.getString(_accountPreferenceKey('gapino_profile_bio'));
-      final nameSaved = await prefs.setString(_accountPreferenceKey('gapino_profile_display_name'), nextName);
-      final bioSaved = nameSaved && await prefs.setString(_accountPreferenceKey('gapino_profile_bio'), nextBio);
+      final previousName = prefs.getString(_accountPreferenceKeyForUser('gapino_profile_display_name'), _ownerId);
+      final previousBio = prefs.getString(_accountPreferenceKeyForUser('gapino_profile_bio'), _ownerId);
+      final nameSaved = await prefs.setString(_accountPreferenceKeyForUser('gapino_profile_display_name', _ownerId), nextName);
+      final bioSaved = nameSaved && await prefs.setString(_accountPreferenceKeyForUser('gapino_profile_bio', _ownerId), nextBio);
       if (!nameSaved || !bioSaved) {
         if (previousName == null) {
-          await prefs.remove(_accountPreferenceKey('gapino_profile_display_name'));
+          await prefs.remove(_accountPreferenceKeyForUser('gapino_profile_display_name'), _ownerId);
         } else {
-          await prefs.setString(_accountPreferenceKey('gapino_profile_display_name'), previousName);
+          await prefs.setString(_accountPreferenceKeyForUser('gapino_profile_display_name', _ownerId), previousName);
         }
         if (previousBio == null) {
-          await prefs.remove(_accountPreferenceKey('gapino_profile_bio'));
+          await prefs.remove(_accountPreferenceKeyForUser('gapino_profile_bio'), _ownerId);
         } else {
-          await prefs.setString(_accountPreferenceKey('gapino_profile_bio'), previousBio);
+          await prefs.setString(_accountPreferenceKeyForUser('gapino_profile_bio', _ownerId), previousBio);
         }
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
