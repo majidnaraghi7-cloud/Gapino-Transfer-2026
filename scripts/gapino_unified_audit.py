@@ -242,7 +242,7 @@ def main() -> int:
         [f"Financial controls: {ledger_reconciliation_markers}"],
         "Define immutable compensating entries, verified refund events, bounded reconciliation jobs, mismatch alerts and dual-approved manual adjustments. No balance or history correction may be performed directly from the client.")
 
-    payment_dart_text = "\\n".join(read(root, p.relative_to(root).as_posix())
+    payment_dart_text = "\n".join(read(root, p.relative_to(root).as_posix())
                                     for p in files(root, "lib", (".dart",)))
     payment_catalog_ui = "activeCoinPackages()" in main_dart
     payment_order_creation = has(payment_dart_text, "createPaymentOrder", "create_payment_order")
