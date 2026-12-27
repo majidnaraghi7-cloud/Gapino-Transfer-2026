@@ -366,3 +366,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - Live `private.gold_plan_price_history` has RLS disabled and no policies, but catalog checks found no direct anon/authenticated CRUD privileges and no anon schema USAGE. Direct client exposure is not established; keep the critical RLS advisory as defense-in-depth/schema hygiene, not as a confirmed public leak.
 - Supabase also reports leaked-password protection disabled. The current reviewed client uses OTP rather than password sign-in; enable/verify if password auth is used or planned. OTP provider/rate limits remain separate.
 - Read-only queries and function retrieval only. No live object or setting was changed.
+
+### Database linter and privilege cross-check — 2026-12-27
+
+- Supabase linter identifies four RLS-enabled/no-policy tables: `private.app_owner`, `public.discount_campaigns`, `public.discount_codes`, and `public.discount_redemptions`.
+- Separate read-only catalog checks show no direct anon/authenticated table CRUD grants on those four tables. Do not add broad RLS policies simply to silence the linter; first confirm whether intended access is through narrow privileged RPCs only.
+- Performance linter reports 53 unused indexes. No index is approved for removal from this signal alone; review representative query plans, FK support, workload and write cost first.
+- The table inventory flags RLS-disabled `private.gold_plan_price_history`, but direct anon/authenticated CRUD privileges are absent in the inspected catalog state. Treat as defense-in-depth/schema hygiene until full grants/API exposure is reconciled, not as confirmed public access.
