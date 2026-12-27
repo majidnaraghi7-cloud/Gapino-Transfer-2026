@@ -48,6 +48,43 @@ class SupabaseWalletService {
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
+  Future<List<Map<String, dynamic>>> activeStoreItems() async {
+    final rows = await _client
+        .from('store_items')
+        .select('id, sku, title, description, category, price_gold, metadata')
+        .eq('is_active', true)
+        .order('created_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> activeCoinPackages() async {
+    final rows = await _client
+        .from('coin_packages')
+        .select('id, package_key, coin_amount, price_irr, currency_code, metadata')
+        .eq('is_active', true)
+        .order('coin_amount');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<Map<String, dynamic>?> myGoldSubscription() async {
+    final row = await _client
+        .from('gold_subscriptions')
+        .select('id, plan_key, status, starts_at, ends_at, is_lifetime, grant_source')
+        .eq('user_id', _userId)
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
+  Future<Map<String, dynamic>> purchaseStoreItem(String itemId) async {
+    final result = await _client.rpc('purchase_store_item', params: {
+      'p_item_id': itemId,
+      'p_request_id': _requestId(),
+    });
+    return Map<String, dynamic>.from(result as Map);
+  }
+
   Future<Map<String, dynamic>> claimReward(String rewardKey) async {
     final key = rewardKey.trim();
     if (key.isEmpty || key.length > 100) {
