@@ -3263,6 +3263,388 @@ class _ModerationConsolePageState extends State<ModerationConsolePage> {
   ]);
 }
 
+class SupportThreadPage extends StatefulWidget {
+  const SupportThreadPage({super.key, required this.requestId, required this.subject});
+  final String requestId;
+  final String subject;
+
+  @override
+  State<SupportThreadPage> createState() => _SupportThreadPageState();
+}
+
+class _SupportThreadPageState extends State<SupportThreadPage> {
+  late Future<List<Map<String, dynamic>>> _future;
+  final TextEditingController _replyController = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = SupabaseAccountService.instance.getSupportThread(widget.requestId);
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _future = SupabaseAccountService.instance.getSupportThread(widget.requestId);
+    });
+    await _future;
+  }
+
+  Future<void> _sendReply() async {
+    final body = _replyController.text.trim();
+    if (body.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await SupabaseAccountService.instance.replySupportRequest(
+        requestId: widget.requestId,
+        body: body,
+      );
+      _replyController.clear();
+      await _reload();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _replyController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    PageTitle('درخواست پشتیبانی', widget.subject),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return const Center(child: Text('گفتگوی پشتیبانی در دسترس نیست.'));
+          }
+          final messages = snapshot.data ?? const <Map<String, dynamic>>[];
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: messages.map((message) => PremiumCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      message['is_internal'] == true ? 'یادداشت داخلی مدیر' : 'پیام',
+                      style: const TextStyle(color: gold, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(message['body']?.toString() ?? ''),
+                  ],
+                ),
+              )).toList(),
+            ),
+          );
+        },
+      ),
+    ),
+    Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(children: [
+        Expanded(
+          child: TextField(
+            controller: _replyController,
+            maxLength: 3000,
+            minLines: 1,
+            maxLines: 4,
+            decoration: const InputDecoration(hintText: 'پیام به پشتیبانی'),
+          ),
+        ),
+        IconButton(
+          onPressed: _sending ? null : _sendReply,
+          icon: const Icon(Icons.send, color: gold),
+        ),
+      ]),
+    ),
+  ]);
+}
+
+class SupportPage extends StatefulWidget {
+  const SupportPage({super.key});
+
+  @override
+  State<SupportPage> createState() => _SupportPageState();
+}
+
+class _SupportPageState extends State<SupportPage> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = SupabaseAccountService.instance.listMySupportRequests();
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _future = SupabaseAccountService.instance.listMySupportRequests();
+    });
+    await _future;
+  }
+
+  Future<void> _createTicket() async {
+    final subjectController = TextEditingController();
+    final bodyController = TextEditingController();
+    var category = 'technical';
+    try {
+      final draft = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('درخواست جدید پشتیبانی'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: category,
+                    decoration: const InputDecoration(labelText: 'دسته‌بندی'),
+                    items: const [
+                      DropdownMenuItem(value: 'account', child: Text('حساب کاربری')),
+                      DropdownMenuItem(value: 'payments', child: Text('پرداخت و فروشگاه')),
+                      DropdownMenuItem(value: 'privacy', child: Text('حریم خصوصی')),
+                      DropdownMenuItem(value: 'safety', child: Text('ایمنی و تخلف')),
+                      DropdownMenuItem(value: 'technical', child: Text('مشکل فنی')),
+                      DropdownMenuItem(value: 'other', child: Text('سایر')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => category = value);
+                    },
+                  ),
+                  TextField(
+                    controller: subjectController,
+                    maxLength: 120,
+                    decoration: const InputDecoration(labelText: 'موضوع'),
+                  ),
+                  TextField(
+                    controller: bodyController,
+                    maxLength: 3000,
+                    maxLines: 4,
+                    decoration: const InputDecoration(labelText: 'شرح درخواست'),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('انصراف'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, {
+                  'category': category,
+                  'subject': subjectController.text,
+                  'body': bodyController.text,
+                }),
+                child: const Text('ثبت درخواست'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (draft == null || !mounted) return;
+      await SupabaseAccountService.instance.createSupportRequest(
+        category: draft['category'] ?? 'other',
+        subject: draft['subject'] ?? '',
+        body: draft['body'] ?? '',
+      );
+      await _reload();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      subjectController.dispose();
+      bodyController.dispose();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('پشتیبانی گپینو', 'ثبت درخواست و پیگیری پاسخ‌ها'),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: FilledButton.icon(
+          onPressed: _createTicket,
+          icon: const Icon(Icons.add),
+          label: const Text('درخواست جدید'),
+        ),
+      ),
+    ),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return const Center(child: Text('دریافت درخواست‌های پشتیبانی ناموفق بود.'));
+          }
+          final requests = snapshot.data ?? const <Map<String, dynamic>>[];
+          if (requests.isEmpty) {
+            return const Center(child: Text('درخواستی ثبت نشده است.'));
+          }
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView(
+              children: requests.map((request) => PremiumCard(
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(request['subject']?.toString() ?? 'درخواست'),
+                  subtitle: Text('وضعیت: ${request['status'] ?? 'open'}'),
+                  trailing: const Icon(Icons.chevron_left, color: gold),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => Scaffold(
+                      backgroundColor: Colors.transparent,
+                      body: SafeArea(
+                        child: _GapinoRouteBackground(
+                          child: SupportThreadPage(
+                            requestId: request['id'].toString(),
+                            subject: request['subject']?.toString() ?? 'پشتیبانی',
+                          ),
+                        ),
+                      ),
+                    ),
+                  )),
+                ),
+              )).toList(),
+            ),
+          );
+        },
+      ),
+    ),
+  ]);
+}
+
+class ModeratorSupportPage extends StatefulWidget {
+  const ModeratorSupportPage({super.key});
+
+  @override
+  State<ModeratorSupportPage> createState() => _ModeratorSupportPageState();
+}
+
+class _ModeratorSupportPageState extends State<ModeratorSupportPage> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = SupabaseAccountService.instance.listSupportRequests();
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _future = SupabaseAccountService.instance.listSupportRequests();
+    });
+    await _future;
+  }
+
+  Future<void> _setStatus(String id, String status) async {
+    try {
+      await SupabaseAccountService.instance.updateSupportRequestStatus(
+        requestId: id,
+        status: status,
+      );
+      if (mounted) await _reload();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('پشتیبانی مدیران', 'صف درخواست‌های کاربران'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return const Center(child: Text('دسترسی مدیران پشتیبانی تأیید نشد.'));
+          }
+          final requests = snapshot.data ?? const <Map<String, dynamic>>[];
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView(
+              children: requests.map((request) {
+                final id = request['id'].toString();
+                final status = request['status']?.toString() ?? 'open';
+                return PremiumCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(request['subject']?.toString() ?? 'درخواست',
+                        style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                      Text('دسته: ${request['category'] ?? 'other'}'),
+                      Text('وضعیت: $status'),
+                      Row(children: [
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(
+                              builder: (_) => Scaffold(
+                                backgroundColor: Colors.transparent,
+                                body: SafeArea(
+                                  child: _GapinoRouteBackground(
+                                    child: SupportThreadPage(
+                                      requestId: id,
+                                      subject: request['subject']?.toString() ?? 'پشتیبانی',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )),
+                            child: const Text('بازکردن گفتگو'),
+                          ),
+                        ),
+                        PopupMenuButton<String>(
+                          onSelected: (value) => _setStatus(id, value),
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(value: 'in_progress', child: Text('در حال رسیدگی')),
+                            PopupMenuItem(value: 'resolved', child: Text('حل‌شده')),
+                            PopupMenuItem(value: 'closed', child: Text('بستن درخواست')),
+                          ],
+                          child: const Icon(Icons.more_vert, color: gold),
+                        ),
+                      ]),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          );
+        },
+      ),
+    ),
+  ]);
+}
+
 class LegalInfoPage extends StatelessWidget {
   const LegalInfoPage({super.key});
 
@@ -3454,6 +3836,30 @@ class _SettingsPageState extends State<SettingsPage> {
     )),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('حساب و حریم خصوصی', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.support_agent, color: gold),
+        title: const Text('پشتیبانی گپینو'),
+        subtitle: const Text('ثبت و پیگیری درخواست پشتیبانی'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(child: _GapinoRouteBackground(child: SupportPage())),
+          ),
+        )),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.support, color: gold),
+        title: const Text('صف پشتیبانی مدیران'),
+        subtitle: const Text('رسیدگی به درخواست‌های کاربران با مجوز سرور'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(child: _GapinoRouteBackground(child: ModeratorSupportPage())),
+          ),
+        )),
+      ),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.privacy_tip_outlined, color: gold),
