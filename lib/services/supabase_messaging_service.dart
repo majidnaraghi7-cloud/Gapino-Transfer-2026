@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:math';
+
+import 'package:http/http.dart' as http;
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'supabase_bootstrap.dart';
+import 'durable_message_outbox.dart';
 import 'supabase_media_service.dart';
 
 /// Supabase-backed private messaging data access.
@@ -349,30 +354,19 @@ class SupabaseMessagingService {
     return inserted;
   }
 
-  Future<Map<String, dynamic>> sendTextMessage({
+  final Set<String> _inFlightOutboxIds = <String>{};
+
+  bool _isTransientTransportError(Object error) =>
+      error is SocketException ||
+      error is TimeoutException ||
+      error is http.ClientException;
+
+  Future<Map<String, dynamic>> _sendTextMessageDirect({
     required String conversationId,
-    required String text,
-    required String expectedSenderId,
-    String? clientMessageId,
+    required String body,
+    required String senderId,
+    required String messageKey,
   }) async {
-    final body = text.trim();
-    if (body.isEmpty || body.length > 5000) {
-      throw const FormatException('متن پیام باید بین ۱ تا ۵۰۰۰ نویسه باشد.');
-    }
-
-    final senderId = _currentUserId;
-    if (senderId != expectedSenderId) {
-      throw StateError('حساب کاربری هنگام ارسال پیام تغییر کرده است.');
-    }
-
-    final messageKey = clientMessageId ?? createClientMessageId();
-    if (!RegExp(r'^[0-9]{10,20}_[0-9]{1,10}$').hasMatch(messageKey)) {
-      throw const FormatException('شناسه پیام معتبر نیست.');
-    }
-
-    // Best-effort recovery for a retry after the previous insert committed
-    // but its response was lost. A database unique constraint is still needed
-    // to close concurrent-request races.
     final existing = await _client
         .from('messages')
         .select(
@@ -396,24 +390,206 @@ class SupabaseMessagingService {
       return Map<String, dynamic>.from(existing);
     }
 
-    final row = await _client
-        .from('messages')
-        .insert({
+    try {
+      final row = await _client
+          .from('messages')
+          .insert({
+            'conversation_id': conversationId,
+            'sender_id': senderId,
+            'body': body,
+            'message_type': 'text',
+            'client_message_id': messageKey,
+          })
+          .select(
+            'id, conversation_id, sender_id, body, message_type, '
+            'created_at, client_message_id',
+          )
+          .single();
+      if (_client.auth.currentUser?.id != senderId) {
+        throw StateError('حساب کاربری پس از ارسال پیام تغییر کرده است.');
+      }
+      return Map<String, dynamic>.from(row);
+    } on PostgrestException {
+      // A concurrent replay may have won the unique
+      // (sender_id, client_message_id) index. Resolve to its canonical row.
+      final canonical = await _client
+          .from('messages')
+          .select(
+            'id, conversation_id, sender_id, body, message_type, '
+            'created_at, client_message_id',
+          )
+          .eq('sender_id', senderId)
+          .eq('client_message_id', messageKey)
+          .maybeSingle();
+      if (_client.auth.currentUser?.id != senderId) {
+        throw StateError('حساب کاربری هنگام بازیابی پیام تغییر کرده است.');
+      }
+      if (canonical == null ||
+          canonical['conversation_id'] != conversationId ||
+          canonical['body'] != body ||
+          canonical['message_type'] != 'text') {
+        rethrow;
+      }
+      return Map<String, dynamic>.from(canonical);
+    }
+  }
+
+  Future<Map<String, dynamic>> sendTextMessage({
+    required String conversationId,
+    required String text,
+    required String expectedSenderId,
+    String? clientMessageId,
+  }) async {
+    final body = text.trim();
+    if (body.isEmpty || body.length > 5000) {
+      throw const FormatException('متن پیام باید بین ۱ تا ۵۰۰۰ نویسه باشد.');
+    }
+    final senderId = _currentUserId;
+    if (senderId != expectedSenderId) {
+      throw StateError('حساب کاربری هنگام ارسال پیام تغییر کرده است.');
+    }
+    final messageKey = clientMessageId ?? createClientMessageId();
+    if (!RegExp(r'^[0-9]{10,20}_[0-9]{1,10}$').hasMatch(messageKey)) {
+      throw const FormatException('شناسه پیام معتبر نیست.');
+    }
+
+    // Persist encrypted, account-scoped operation before any network request.
+    await DurableMessageOutbox.instance.enqueueText(
+      ownerId: senderId,
+      conversationId: conversationId,
+      operationId: messageKey,
+      body: body,
+    );
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری هنگام ثبت پیام در صف تغییر کرده است.');
+    }
+    if (!_inFlightOutboxIds.add(messageKey)) {
+      return {
+        'id': 'pending:$messageKey',
+        'conversation_id': conversationId,
+        'sender_id': senderId,
+        'body': body,
+        'message_type': 'text',
+        'client_message_id': messageKey,
+        'delivery_state': 'queued',
+      };
+    }
+
+    try {
+      final result = await _sendTextMessageDirect(
+        conversationId: conversationId,
+        body: body,
+        senderId: senderId,
+        messageKey: messageKey,
+      );
+      await DurableMessageOutbox.instance.complete(
+        ownerId: senderId,
+        operationId: messageKey,
+      );
+      return result;
+    } catch (error, stackTrace) {
+      if (_isTransientTransportError(error)) {
+        final attempts = await DurableMessageOutbox.instance.attemptCount(
+          ownerId: senderId,
+          operationId: messageKey,
+        );
+        await DurableMessageOutbox.instance.markRetry(
+          ownerId: senderId,
+          operationId: messageKey,
+          attemptCount: attempts + 1,
+          errorClass: error.runtimeType.toString(),
+        );
+        return {
+          'id': 'pending:$messageKey',
           'conversation_id': conversationId,
           'sender_id': senderId,
           'body': body,
           'message_type': 'text',
           'client_message_id': messageKey,
-        })
-        .select(
-          'id, conversation_id, sender_id, body, message_type, '
-          'created_at, client_message_id',
-        )
-        .single();
-
-    if (_client.auth.currentUser?.id != senderId) {
-      throw StateError('حساب کاربری پس از ارسال پیام تغییر کرده است.');
+          'delivery_state': 'queued',
+        };
+      }
+      await DurableMessageOutbox.instance.markFailed(
+        ownerId: senderId,
+        operationId: messageKey,
+        errorClass: error.runtimeType.toString(),
+      );
+      Error.throwWithStackTrace(error, stackTrace);
+    } finally {
+      _inFlightOutboxIds.remove(messageKey);
     }
-    return Map<String, dynamic>.from(row);
   }
+
+  /// Replays only this account's due operations. The server's unique
+  /// (sender_id, client_message_id) index makes ambiguous retries idempotent.
+  Future<void> flushPendingTextMessages({
+    required String expectedOwnerId,
+    int limit = 20,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری هنگام اجرای صف آفلاین تغییر کرده است.');
+    }
+    final due = await DurableMessageOutbox.instance.dueText(
+      ownerId: ownerId,
+      limit: limit,
+    );
+    for (final item in due) {
+      if (_client.auth.currentUser?.id != ownerId) return;
+      final operationId = item['operation_id']?.toString() ?? '';
+      final conversationId = item['conversation_id']?.toString() ?? '';
+      final body = item['body']?.toString() ?? '';
+      if (operationId.isEmpty || conversationId.isEmpty || body.isEmpty) {
+        await DurableMessageOutbox.instance.markFailed(
+          ownerId: ownerId,
+          operationId: operationId,
+          errorClass: 'InvalidOutboxRecord',
+        );
+        continue;
+      }
+      if (!_inFlightOutboxIds.add(operationId)) continue;
+      try {
+        await _sendTextMessageDirect(
+          conversationId: conversationId,
+          body: body,
+          senderId: ownerId,
+          messageKey: operationId,
+        );
+        await DurableMessageOutbox.instance.complete(
+          ownerId: ownerId,
+          operationId: operationId,
+        );
+      } catch (error) {
+        if (_isTransientTransportError(error)) {
+          final attempts = await DurableMessageOutbox.instance.attemptCount(
+            ownerId: ownerId,
+            operationId: operationId,
+          );
+          await DurableMessageOutbox.instance.markRetry(
+            ownerId: ownerId,
+            operationId: operationId,
+            attemptCount: attempts + 1,
+            errorClass: error.runtimeType.toString(),
+          );
+        } else {
+          await DurableMessageOutbox.instance.markFailed(
+            ownerId: ownerId,
+            operationId: operationId,
+            errorClass: error.runtimeType.toString(),
+          );
+        }
+      } finally {
+        _inFlightOutboxIds.remove(operationId);
+      }
+    }
+  }
+
+  Future<int> pendingTextMessageCount(String expectedOwnerId) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری هنگام شمارش صف تغییر کرده است.');
+    }
+    return DurableMessageOutbox.instance.pendingCount(ownerId);
+  }
+}
 }
