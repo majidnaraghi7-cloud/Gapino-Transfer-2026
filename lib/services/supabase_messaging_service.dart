@@ -117,6 +117,97 @@ class SupabaseMessagingService {
     return id;
   }
 
+  /// Creates a group using the authenticated owner identity.
+  ///
+  /// The database owner trigger creates the initial owner membership. The
+  /// client intentionally does not insert group_members directly.
+  Future<Map<String, dynamic>> createGroup({
+    required String name,
+    String? description,
+    required String visibility,
+    required String expectedOwnerId,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedOwnerId) {
+      throw StateError('حساب کاربری هنگام ایجاد گروه تغییر کرده است.');
+    }
+    final normalizedName = name.trim();
+    final normalizedDescription = description?.trim() ?? '';
+    if (normalizedName.length < 2 || normalizedName.length > 80) {
+      throw const FormatException('نام گروه باید بین ۲ تا ۸۰ نویسه باشد.');
+    }
+    if (normalizedDescription.length > 1000) {
+      throw const FormatException('توضیحات گروه حداکثر ۱۰۰۰ نویسه است.');
+    }
+    if (visibility != 'public' && visibility != 'private') {
+      throw const FormatException('نوع دسترسی گروه معتبر نیست.');
+    }
+
+    final row = await _client.from('groups').insert({
+      'owner_id': ownerId,
+      'name': normalizedName,
+      'description': normalizedDescription,
+      'visibility': visibility,
+    }).select(
+      'id, owner_id, name, description, visibility, created_at, updated_at',
+    ).single();
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری پس از ایجاد گروه تغییر کرده است.');
+    }
+    return Map<String, dynamic>.from(row);
+  }
+
+  /// Lists groups visible under the database's groups SELECT policy.
+  Future<List<Map<String, dynamic>>> listVisibleGroups({
+    required String expectedUserId,
+    int limit = 50,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedUserId) {
+      throw StateError('حساب کاربری هنگام دریافت گروه‌ها تغییر کرده است.');
+    }
+    final rows = await _client
+        .from('groups')
+        .select(
+          'id, owner_id, name, description, avatar_path, visibility, '
+          'created_at, updated_at',
+        )
+        .order('updated_at', ascending: false)
+        .limit(limit.clamp(1, 100).toInt());
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام دریافت گروه‌ها تغییر کرده است.');
+    }
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  /// Joins a public group as a regular active member.
+  ///
+  /// Private-group invitations and manager/owner role changes are deliberately
+  /// excluded; no supported invitation RPC was established in the live audit.
+  Future<void> joinPublicGroup(
+    String groupId, {
+    required String expectedUserId,
+  }) async {
+    final ownerId = _currentUserId;
+    if (ownerId != expectedUserId) {
+      throw StateError('حساب کاربری هنگام عضویت در گروه تغییر کرده است.');
+    }
+    final targetGroupId = groupId.trim();
+    if (targetGroupId.isEmpty) {
+      throw const FormatException('شناسه گروه معتبر نیست.');
+    }
+
+    await _client.from('group_members').insert({
+      'group_id': targetGroupId,
+      'user_id': ownerId,
+      'role': 'member',
+      'status': 'active',
+    });
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری پس از عضویت در گروه تغییر کرده است.');
+    }
+  }
+
   /// Creates or retrieves the authenticated user's conversation for a group.
   ///
   /// Membership and public/private group rules are enforced by the server RPC;
