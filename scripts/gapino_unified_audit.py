@@ -184,13 +184,13 @@ def main() -> int:
         [f"Authenticated RPC call in direct-conversation method: {direct_rpc}"],
         "Use an authenticated RPC to validate both participants and blocks, then create the conversation and memberships atomically; reconcile signature and grants with authoritative migrations.")
 
-    wallet_migration_text = "\\n".join(read(root, p.relative_to(root).as_posix()) for p in migrations)
-    wallet_pending_durable = has("\\n".join(read(root, p.relative_to(root).as_posix())
+    wallet_migration_text = "\n".join(read(root, p.relative_to(root).as_posix()) for p in migrations)
+    wallet_pending_durable = has("\n".join(read(root, p.relative_to(root).as_posix())
                                              for p in files(root, "lib", (".dart",))),
                                   "EncryptedWalletOutbox", "WalletPendingOperationStore",
                                   "walletPendingOperationStore", "persistWalletRequest")
     wallet_server_idempotency = bool(re.search(
-        r"(unique\\s*\\([^)]*request_id|request_id[^;]*unique|unique[^;]*request_id)",
+        r"(unique\s*\([^)]*request_id|request_id[^;]*unique|unique[^;]*request_id)",
         wallet_migration_text, re.I | re.S))
     wallet_client_key = ("_resolveRequestId(requestId)" in wallet and
                          "requestId: requestId" in main_dart and
@@ -204,13 +204,13 @@ def main() -> int:
         "Persist owner-scoped immutable operation intents until resolution; add server actor/operation/request/payload idempotency and atomic ledger replay only after reconciling the authoritative migration history.")
 
     payment_sources = files(root, "supabase/functions", (".ts",))
-    payment_source_text = "\\n".join(read(root, p.relative_to(root).as_posix()) for p in payment_sources)
+    payment_source_text = "\n".join(read(root, p.relative_to(root).as_posix()) for p in payment_sources)
     payment_source_paths = [p.relative_to(root).as_posix() for p in payment_sources
                             if any(word in p.as_posix().lower() for word in ("payment", "receipt", "billing", "purchase"))]
     payment_schema_markers = {
-        "payment_orders": bool(re.search(r"create\\s+table[^;]*payment_orders", wallet_migration_text, re.I | re.S)),
+        "payment_orders": bool(re.search(r"create\s+table[^;]*payment_orders", wallet_migration_text, re.I | re.S)),
         "provider_transaction_unique": bool(re.search(r"provider_transaction_id[^;]*unique|unique[^;]*provider_transaction_id", wallet_migration_text, re.I | re.S)),
-        "refund_events": bool(re.search(r"create\\s+table[^;]*(refund|chargeback)", wallet_migration_text, re.I | re.S)),
+        "refund_events": bool(re.search(r"create\s+table[^;]*(refund|chargeback)", wallet_migration_text, re.I | re.S)),
     }
     provider_verification = has(payment_source_text, "verifyPurchase", "verify_purchase", "purchaseToken") and has(
         payment_source_text, "webhook", "signature", "signedPayload")
