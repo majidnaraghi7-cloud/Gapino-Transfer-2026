@@ -865,3 +865,29 @@ Added `docs/PR10_ANTI_ABUSE_ACCOUNT_INTEGRITY_AND_APPEALS.md`. Source review con
 
 ## Payment provider and client checkout gate — 2026-12-27
 Added `docs/PR10_PAYMENT_PROVIDER_DECISION_AND_INTEGRATION_GATES.md`. Recheck confirms the package catalog reader and subscription status display exist, but the reviewed branch has no coin-package UI integration, checkout/order creation, receipt/token handoff, server order-status recovery, restore flow, or identifiable payment SDK. Existing receipt/refund/reconciliation gates remain blocked by absent branch evidence for trusted provider verification and authoritative schema. Added `payment-client-checkout-and-restore` static gate. No provider selected; no payment, subscription, wallet, live DB, tests, scanner, build, deployment or merge performed.
+
+
+## 18. Messaging reliability — durable operation identity and recovery
+
+The messaging workstream is not complete while retry identity is volatile, image upload and message commit use unrelated identities, or direct conversation creation spans independent client requests.
+
+### 18.1 Required invariants
+
+- One cryptographically random operation UUID is created and persisted before any upload or send request; retries reuse the exact UUID and immutable payload.
+- Two intentionally identical messages receive different operation UUIDs. Message text must never be used as the durable operation key.
+- Local outbox storage is encrypted and owner-scoped. Plaintext SharedPreferences is not an acceptable message-body or attachment store; auth tokens are never copied into the outbox.
+- Server idempotency binds authenticated actor, conversation, operation UUID, message kind and canonical payload hash under a unique constraint or equivalent atomic transaction.
+- Same-key/same-payload replay returns the original committed result; same-key/different-payload replay is rejected.
+- Image upload and message-reference finalization share one operation identity. Ambiguous commits are reconciled before cleanup.
+- Direct conversation creation validates privacy/block rules and creates both memberships atomically on the server.
+- Account switching pauses the prior owner's queue; no pending item is replayed under a different authenticated UUID.
+
+### 18.2 Recovery states and gates
+
+Represent local queue, sending, acknowledged, retry-wait and action-required as distinct states. Retry only bounded transient failures with backoff and jitter. Auth, membership, block, validation and payload conflicts require reconciliation or user action. A local enqueue is never reported as server delivery.
+
+Acceptance evidence must include process restart, lost response after commit, concurrent duplicate requests, changed-payload key reuse, account switch during image upload/insert, membership revocation, encrypted-at-rest inspection, and reference-safe orphan cleanup.
+
+### 18.3 Current assessment
+
+Current source has in-memory text retry IDs, service-generated image message IDs after upload, best-effort text preflight lookup, and two-step direct conversation creation. The durable encrypted outbox, atomic server idempotency, and transactional direct-chat RPC are not evidenced. This is a design/blocked assessment, not a claim that delivery is implemented or verified.
