@@ -31,6 +31,9 @@ class SupabaseMessagingService {
         .select('id, kind, created_at, conversation_members!inner(user_id)')
         .eq('conversation_members.user_id', userId)
         .order('created_at', ascending: false);
+    if (_client.auth.currentUser?.id != userId) {
+      throw StateError('حساب کاربری هنگام دریافت گفتگوها تغییر کرده است.');
+    }
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
@@ -132,6 +135,7 @@ class SupabaseMessagingService {
     String conversationId, {
     int limit = 50,
   }) async {
+    final ownerId = _currentUserId;
     final safeLimit = limit.clamp(1, 100).toInt();
     final rows = await _client
         .from('messages')
@@ -143,18 +147,24 @@ class SupabaseMessagingService {
         .eq('conversation_id', conversationId)
         .order('created_at', ascending: true)
         .limit(safeLimit);
+    if (_client.auth.currentUser?.id != ownerId) {
+      throw StateError('حساب کاربری هنگام دریافت پیام‌ها تغییر کرده است.');
+    }
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
   Stream<List<Map<String, dynamic>>> watchMessages(
     String conversationId,
   ) {
-    _currentUserId;
+    final ownerId = _currentUserId;
     return _client
         .from('messages')
         .stream(primaryKey: ['id'])
         .eq('conversation_id', conversationId)
         .map((rows) {
+          if (_client.auth.currentUser?.id != ownerId) {
+            throw StateError('حساب کاربری هنگام دریافت پیام‌ها تغییر کرده است.');
+          }
           final result =
               rows.map((row) => Map<String, dynamic>.from(row)).toList();
           result.sort((a, b) {
