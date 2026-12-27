@@ -105,6 +105,13 @@ class DurableMessageOutbox {
     }).take(limit.clamp(1, 50).toInt()).toList();
   }
 
+  Future<List<Map<String, dynamic>>> queuedItems(String ownerId) async {
+    final items = await _read(ownerId);
+    return items
+        .where((item) => item['kind'] == 'text' && item['state'] == 'queued')
+        .toList();
+  }
+
   Future<int> attemptCount({
     required String ownerId,
     required String operationId,
