@@ -102,6 +102,30 @@ class SupabaseWalletService {
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
+  /// Active Gold catalog is read-only and always comes from the server.
+  Future<List<Map<String, dynamic>>> activeGoldPlans() async {
+    final ownerId = _userId;
+    final rows = await _client
+        .from('gold_plans')
+        .select('plan_key, duration_days, price_minor_units, currency_code, is_active, features, is_lifetime')
+        .eq('is_active', true)
+        .order('price_minor_units');
+    _requireSameAccount(ownerId);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  /// Combines the latest subscription display row with the server entitlement
+  /// check. The RPC, not the device clock or cached client flag, is authoritative.
+  Future<Map<String, dynamic>?> goldSubscriptionOverview() async {
+    final ownerId = _userId;
+    final row = await myGoldSubscription();
+    _requireSameAccount(ownerId);
+    final active = await _client.rpc('has_active_gold_subscription');
+    _requireSameAccount(ownerId);
+    if (row == null) return null;
+    return <String, dynamic>{...row, 'has_active': active == true};
+  }
+
   Future<Map<String, dynamic>?> myGoldSubscription() async {
     final ownerId = _userId;
     final row = await _client
