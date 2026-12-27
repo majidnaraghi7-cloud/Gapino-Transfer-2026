@@ -70,6 +70,19 @@ create index if not exists advertisement_campaigns_delivery_idx
   on public.advertisement_campaigns(status, starts_at, ends_at)
   where status in ('scheduled','active');
 
+create table if not exists private.advertisement_moderation_audit (
+  id uuid primary key default gen_random_uuid(),
+  advertisement_id uuid not null references public.business_advertisements(id) on delete restrict,
+  actor_id uuid not null references auth.users(id) on delete restrict,
+  previous_status text not null,
+  new_status text not null check (new_status in ('approved','rejected')),
+  moderation_note text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists advertisement_moderation_audit_ad_created_idx
+  on private.advertisement_moderation_audit(advertisement_id, created_at desc);
+
 alter table public.business_advertisements enable row level security;
 alter table public.advertisement_packages enable row level security;
 alter table public.advertisement_campaigns enable row level security;
@@ -85,6 +98,11 @@ create policy business_ads_select_visible_or_owner
       and (ends_at is null or ends_at > now())
     )
   );
+
+drop policy if exists business_ads_moderator_select_queue on public.business_advertisements;
+create policy business_ads_moderator_select_queue
+  on public.business_advertisements for select to authenticated
+  using (private.is_gapino_moderator());
 
 drop policy if exists business_ads_insert_owner_draft on public.business_advertisements;
 create policy business_ads_insert_owner_draft
@@ -158,5 +176,70 @@ grant select, insert, update on public.advertisement_campaigns to authenticated;
 grant all on public.business_advertisements to service_role;
 grant all on public.advertisement_packages to service_role;
 grant all on public.advertisement_campaigns to service_role;
+
+
+create or replace function private.review_business_advertisement(
+  p_advertisement_id uuid,
+  p_decision text,
+  p_moderation_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_actor uuid := auth.uid();
+  v_ad public.business_advertisements%rowtype;
+  v_new_status text;
+  v_note text := nullif(btrim(coalesce(p_moderation_note, '')), '');
+begin
+  if v_actor is null or not private.is_gapino_moderator() then
+    raise exception 'Moderator access required' using errcode = '42501';
+  end if;
+  if p_advertisement_id is null or p_decision not in ('approve','reject')
+     or char_length(coalesce(v_note, '')) > 500 then
+    raise exception 'Invalid advertisement review request';
+  end if;
+  if p_decision = 'reject' and v_note is null then
+    raise exception 'A reason is required when rejecting an advertisement';
+  end if;
+
+  select * into v_ad
+  from public.business_advertisements
+  where id = p_advertisement_id
+  for update;
+
+  if not found or v_ad.status <> 'pending_review' then
+    raise exception 'Advertisement is not awaiting review';
+  end if;
+
+  v_new_status := case when p_decision = 'approve' then 'approved' else 'rejected' end;
+
+  update public.business_advertisements
+  set status = v_new_status,
+      moderation_note = v_note,
+      reviewed_by = v_actor,
+      reviewed_at = now(),
+      updated_at = now()
+  where id = p_advertisement_id;
+
+  insert into private.advertisement_moderation_audit(
+    advertisement_id, actor_id, previous_status, new_status, moderation_note
+  ) values (
+    p_advertisement_id, v_actor, v_ad.status, v_new_status, v_note
+  );
+
+  return jsonb_build_object(
+    'advertisement_id', p_advertisement_id,
+    'status', v_new_status,
+    'reviewed_at', now()
+  );
+end;
+$function$;
+
+revoke all on function private.review_business_advertisement(uuid,text,text) from public;
+grant execute on function private.review_business_advertisement(uuid,text,text) to authenticated;
+grant all on private.advertisement_moderation_audit to service_role;
 
 commit;
