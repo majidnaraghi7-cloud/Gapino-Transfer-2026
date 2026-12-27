@@ -64,3 +64,12 @@ Obtain the exact deployed notification table schema, constraints, triggers, RLS 
 ## 8. Explicit non-claims
 
 No live notification rows, RLS policies, grants, push tokens, provider settings, Edge Functions, secrets or delivery jobs were inspected or changed in this pass. This contract does not claim that a live cross-account leak exists. No test, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
+
+## Repository inventory update — 2026-12-27
+
+- The checked branch tree contains only one Supabase Edge Function directory: `media-orphan-cleanup`. No push-delivery Edge Function, notification-token registration/revocation function, or notification delivery worker is present in the repository tree inspected.
+- `pubspec.yaml` declares Flutter, HTTP, SharedPreferences, Supabase Flutter, and image_picker; it does not declare a Firebase Messaging or other push-notification client package in this snapshot.
+- The checked repository tree contains no Firebase/FCM configuration candidate such as `google-services.json`, and no push-specific Android configuration file was found by filename inventory. Android platform files are not present in the checked tree snapshot used for this review.
+- `supabase/config.toml` configures only `media-orphan-cleanup` and sets `verify_jwt = false` for that function. This is not a push implementation and does not establish that no provider exists outside the repository.
+- Therefore push notifications are not evidenced as implemented in this branch. Before describing them as available in a store listing, add a reviewed provider/client integration, authenticated token lifecycle, server-side delivery worker, privacy-safe payload contract, per-account preference semantics, and end-to-end verification.
+- This is a repository-only inventory. It does not inspect or prove the absence of provider settings, secrets, functions, or jobs in the live Supabase project or external provider consoles. No dependencies were installed, no Android configuration generated, and no tests/build/runtime or live operations were performed.
