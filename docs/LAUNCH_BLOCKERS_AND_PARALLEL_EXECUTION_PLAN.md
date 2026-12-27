@@ -227,3 +227,7 @@ A consolidated audit is now available at `docs/SEVEN_STAGE_PARALLEL_REMAINING_WO
 New source-level confirmations include: `sendPrivateImage` removes the uploaded object on any message insert exception, which is unsafe under an uncertain post-commit timeout; image sending has no offline retry path comparable to text outbox; text outbox is owner-filtered in one secure-storage key; and notification UI is Realtime/in-app, not evidence of OS push delivery.
 
 The audit explicitly marks unresolved risks as open and does not claim implementation or production verification. PR remains draft/unmerged. No tests, Flutter analysis, app execution, CI, builds, PHP execution, database/RPC/Auth mutation or deployment were performed.
+
+### Stage 3 implementation progress — chat image ownership and uncertain commit
+
+`lib/api_service.dart` now passes the sender's captured UUID into `uploadChatImage`, rejects a session mismatch before upload, checks the same session again before message insertion, and no longer deletes the uploaded object on an ambiguous insert exception. This avoids cross-account upload-path binding and avoids deleting media that may already be referenced by a committed message. It can leave an orphaned object, so server-side reconciliation remains required. Offline image retry and idempotent image-message reconciliation are still open. No runtime or test claim is made.
