@@ -109,26 +109,22 @@ class SupabaseAuthService {
 
   Future<void> resendPhoneOtp(String phone) async {
     final normalized = normalizePhoneNumber(phone);
-    await _client.auth.resend(
-      type: OtpType.sms,
-      phone: normalized,
-    );
+    await _client.auth.resend(type: OtpType.sms, phone: normalized);
   }
 
   Future<void> resendEmailOtp(String email) async {
     final normalized = email.trim().toLowerCase();
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+
-}
-).hasMatch(normalized)) {
+    final at = normalized.indexOf('@');
+    final dot = normalized.lastIndexOf('.');
+    if (at < 1 || at != normalized.lastIndexOf('@') ||
+        dot <= at + 1 || dot >= normalized.length - 1 ||
+        normalized.contains(' ')) {
       throw const FormatException('نشانی ایمیل معتبر نیست.');
     }
-    await _client.auth.resend(
-      type: OtpType.email,
-      email: normalized,
-    );
+    await _client.auth.resend(type: OtpType.email, email: normalized);
   }
 
-  /// Revokes refresh-token sessions. Existing access JWTs may remain valid
+  /// Revokes refresh-token sessions; existing access JWTs may remain valid
   /// until their configured expiry.
   Future<void> signOutEverywhere() =>
       _client.auth.signOut(scope: SignOutScope.global);
