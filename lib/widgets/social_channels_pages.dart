@@ -42,7 +42,7 @@ class _SocialChannelsPageState extends State<SocialChannelsPage> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(controller: name, maxLength: 80,
                   decoration: const InputDecoration(labelText: 'نام کانال')),
-                TextField(controller: slug, maxLength: 40,
+                TextField(controller: slug, maxLength: 32,
                   textDirection: TextDirection.ltr,
                   decoration: const InputDecoration(labelText: 'شناسه انگلیسی کانال')),
                 TextField(controller: description, maxLength: 1000, maxLines: 3,
