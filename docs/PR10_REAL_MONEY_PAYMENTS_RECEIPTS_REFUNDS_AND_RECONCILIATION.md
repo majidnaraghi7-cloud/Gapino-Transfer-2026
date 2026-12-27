@@ -1,13 +1,13 @@
 # Real-money payments, receipt verification, refunds and wallet reconciliation
 
-**Status: source audit and security contract only. No payment provider, checkout flow, database object, wallet balance, ledger row, Auth setting or live transaction was changed.**
+**Status: historical security contract updated by the 2026-12-27 implementation recheck below. The current branch and deployed Zarinpal checkout/callback flow are implemented for Gold, coin packages and paid advertising; live financial operations and deployments were not changed during the recheck.**
 
 ## 1. Confirmed source baseline
 
 - `SupabaseWalletService` reads the server wallet balance, Gold transaction history, active store items, active coin package catalog and the current Gold subscription row.
 - `activeCoinPackages()` selects `coin_amount`, `price_irr`, `currency_code` and display metadata. These are catalog values, not evidence that a customer paid.
 - `myGoldSubscription()` reads subscription status and dates. The UI displays this row but does not itself prove that a provider verified a payment.
-- The reviewed `main.dart` uses `myGoldSubscription()` to display subscription status. No call site for `activeCoinPackages()` was found in the reviewed main file; no checkout initiation, purchase-token verification, restore-purchases flow, provider webhook handler or payment callback integration was evidenced in the inspected source.
+- The current `main.dart` reads Gold and coin package catalogs, starts Gold and coin checkout through `ZarinpalCheckoutService`, persists pending checkout identifiers locally, opens the validated Zarinpal URL, and refreshes order status from the server on app resume. Paid advertisement checkout is wired through `SupabaseAdvertisementService` and the advertisement management page. The current deployed Zarinpal checkout and callback functions are present and match the checked-in source. This is a Zarinpal redirect/callback flow, not a Google Play Billing or Apple Store purchase-token flow.
 - The existing wallet client calls `purchase_store_item`, `claim_reward` and `transfer_wallet_coins`, passing a request UUID. Gold Store retains a purchase key only in page memory, scoped to account and item. It does not survive app restart/page recreation.
 - Reward and transfer callers must explicitly retain and pass their own request IDs; the service creates a fresh UUID when a caller omits one.
 - Exact RPC bodies, authoritative constraints, unique indexes, payment provider configuration, webhook deployment and the complete deployed migration history are not established by this repository snapshot.
