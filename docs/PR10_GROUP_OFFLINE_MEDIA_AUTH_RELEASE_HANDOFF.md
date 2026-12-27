@@ -12,7 +12,14 @@ Source inspection of `lib/services/supabase_messaging_service.dart`, `lib/main.d
 - No `group_members` or `createGroupConversation` callsite was found by repository search.
 - The live database inventory previously confirmed a group-conversation RPC exists. This does not establish that the client has a working group creation UI or that its contract is safe for release.
 
-**Required before implementation:** fetch the exact live RPC signature/body and ordered schema for conversations, memberships, groups, roles, and constraints; inspect all current group-related tables and RLS; define owner/admin/member invitation and removal semantics; establish block, leave, deletion, and account-switch behavior. Only then implement service + UI together. Do not guess RPC argument names or table shapes.
+**Read-only live contract inspection completed (2026-12-27):**
+- Public wrapper and private implementation both expose `get_or_create_group_conversation(p_group_id uuid) returns uuid`; private implementation is SECURITY DEFINER with an empty search_path.
+- Public groups use a server-side upsert of the caller's active `group_members` row; private groups require an existing active membership. The RPC creates/reuses the group's conversation and adds the caller to `conversation_members`; the conversation bootstrap trigger separately adds the creator as owner.
+- `private.is_conversation_member` requires both conversation membership and active group membership for group conversations. RLS limits group/conversation visibility and membership operations.
+- Branch-only client change: `SupabaseMessagingService.createOrGetGroupConversation(groupId, expectedCreatorId: ...)` now calls the exact RPC, checks account continuity, and confirms the returned conversation belongs to the requested group. It does not write membership rows directly.
+- Read-back verified after commit `8d6c7895536ab8032161d1dfda7907bfc4d8fc99`.
+
+**Still incomplete:** no group creation/list/invite/member-management/conversation-entry UI was found in the reviewed Flutter path. Before implementing that UI, inspect exact group creation requirements and the remaining group RPCs, decide invitation/removal/leave semantics, and cover account-switch and moderation behavior. Do not treat the service method alone as a complete group-chat feature.
 
 ## 2. Durable offline messaging — confirmed dependency gap
 
