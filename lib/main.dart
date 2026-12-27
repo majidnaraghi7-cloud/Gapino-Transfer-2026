@@ -1542,6 +1542,27 @@ class ProfilePage extends StatelessWidget {
       const Text('PLAY • LEARN • GROW',
         style: TextStyle(letterSpacing: 2, color: gold, fontWeight: FontWeight.bold)),
     ])),
+    PremiumCard(
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.logout, color: Colors.redAccent),
+        title: const Text(
+          'خروج امن از حساب',
+          style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold),
+        ),
+        onTap: () async {
+          try {
+            await SupabaseAuthService.instance.signOut();
+          } catch (_) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('خروج از حساب انجام نشد. دوباره تلاش کنید.')),
+              );
+            }
+          }
+        },
+      ),
+    ),
     const SizedBox(height: 20),
   ]);
 }
