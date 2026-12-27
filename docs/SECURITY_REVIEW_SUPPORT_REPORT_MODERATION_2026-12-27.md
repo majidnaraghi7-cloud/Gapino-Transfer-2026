@@ -35,3 +35,6 @@ The reviewed support and moderation RPCs have explicit server-side authorization
 
 ## Verification boundaries
 This review used read-only SQL inspection of function definitions, configuration, and ACLs plus source inspection of Flutter services/pages. No SQL mutation, migration, test, Flutter analyze, app execution, APK/AAB build, or deployment was performed.
+
+## Client wording correction
+The order-history and refund-moderation UI now explicitly label an `approved` refund request as a managerial approval only, and state that money is not returned until the provider refund flow is executed and server-confirmed. This is a wording safeguard, not a refund processor implementation.
