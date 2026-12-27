@@ -169,3 +169,13 @@ All four buckets are private and versioning is DISABLED. At the audit time, all 
 Two current visibility-helper gaps were identified: `private.can_view_avatar_media(text)` only recognizes profile avatars, not channel/group/page avatars; `private.can_view_post_media(text)` only recognizes regular posts, not channel posts. The branch-only SQL proposal extends both helpers and adds ownership/claim checks to INSERT and UPDATE policies for every media-reference table.
 
 The Edge Function now scans all four buckets and checks all eight reference tables. The durable-claim proposal also checks all eight tables before deletion. This proposal is not applied, the Edge Function is not deployed, and no cleanup is active. The complete migration history must be recovered and reconciled first.
+
+
+## Flutter media UI integration and session-race correction — 2026-12-27
+
+A fresh read of the current branch confirms the profile picker and chat image flow are already wired in `lib/main.dart` (the earlier UI-gap note is superseded):
+
+- `ProfileEditPage` opens the gallery, constrains image dimensions/quality, accepts JPG/PNG/WebP, uploads through `SupabaseAccountService.updateAvatar`, refreshes a signed preview, and shows upload/error state.
+- `MessagesPage` opens the gallery for an active conversation, uploads through `SupabaseMediaService.uploadChatImage`, inserts an image message through `SupabaseMessagingService.sendImageMessage`, and renders member-authorized signed image URLs.
+- The profile picker previously did not capture/verify the account across the asynchronous picker and upload sequence. A branch-only guard now captures the profile owner at initialization and verifies that the same account remains active before/after preview, picker, upload, and save completion. Stale callbacks no longer update the newly authenticated account's UI.
+- This is source inspection and a branch edit only. Android plugin/runtime behavior, dependency resolution, actual Storage policy execution, and end-to-end flows remain unverified because builds/tests are not authorized.
