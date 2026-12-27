@@ -151,28 +151,116 @@ class SupabaseAccountService {
     return newPath;
   }
 
+  bool _isUuid(String value) => RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+  ).hasMatch(value);
+
+  Future<void> blockUser(String targetUserId) async {
+    final ownerId = _userId;
+    final targetId = targetUserId.trim();
+    if (!_isUuid(targetId) || targetId == ownerId) {
+      throw const FormatException('شناسه کاربر برای مسدودسازی معتبر نیست.');
+    }
+    await _client.from('blocks').insert({
+      'blocker_id': ownerId,
+      'blocked_id': targetId,
+    });
+    _requireSameAccount(ownerId);
+  }
+
+  Future<void> unblockUser(String targetUserId) async {
+    final ownerId = _userId;
+    final targetId = targetUserId.trim();
+    if (!_isUuid(targetId) || targetId == ownerId) {
+      throw const FormatException('شناسه کاربر برای رفع مسدودی معتبر نیست.');
+    }
+    await _client
+        .from('blocks')
+        .delete()
+        .eq('blocker_id', ownerId)
+        .eq('blocked_id', targetId);
+    _requireSameAccount(ownerId);
+  }
+
+  Future<List<String>> blockedUserIds() async {
+    final ownerId = _userId;
+    final rows = await _client
+        .from('blocks')
+        .select('blocked_id')
+        .eq('blocker_id', ownerId);
+    _requireSameAccount(ownerId);
+    return rows.map((row) => row['blocked_id'].toString()).toList();
+  }
+
   Future<void> submitReport({
     required String targetType,
-    required String targetId,
+    String? targetId,
+    String? targetUserId,
     required String reason,
     String details = '',
   }) async {
     final ownerId = _userId;
-    const allowed = {'profile', 'post', 'message', 'story', 'group', 'page'};
+    const allowed = {'user', 'post', 'story', 'message', 'group', 'channel'};
     final type = targetType.trim();
     final why = reason.trim();
-    if (!allowed.contains(type) || targetId.trim().isEmpty ||
-        why.isEmpty || why.length > 120 || details.trim().length > 2000) {
+    final detailText = details.trim();
+    final userTarget = targetUserId?.trim();
+    final objectTarget = targetId?.trim();
+    if (!allowed.contains(type) ||
+        why.length < 3 || why.length > 80 ||
+        detailText.length > 1000 ||
+        (type == 'user'
+            ? userTarget == null || !_isUuid(userTarget)
+            : objectTarget == null || !_isUuid(objectTarget))) {
       throw const FormatException('اطلاعات گزارش تخلف معتبر نیست.');
     }
     await _client.from('reports').insert({
       'reporter_id': ownerId,
       'target_type': type,
-      'target_id': targetId.trim(),
+      'target_id': type == 'user' ? null : objectTarget,
+      'target_user_id': type == 'user' ? userTarget : null,
       'reason': why,
-      'details': details.trim(),
+      'details': detailText,
     });
     _requireSameAccount(ownerId);
+  }
+
+  Future<List<Map<String, dynamic>>> listModerationReports({
+    int limit = 50,
+  }) async {
+    final ownerId = _userId;
+    final result = await _client.rpc(
+      'list_gapino_reports',
+      params: {'p_limit': limit.clamp(1, 100).toInt()},
+    );
+    _requireSameAccount(ownerId);
+    if (result is! List) {
+      throw StateError('پاسخ سرور برای فهرست گزارش‌ها معتبر نیست.');
+    }
+    return result
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> reviewReport({
+    required String reportId,
+    required String status,
+  }) async {
+    final ownerId = _userId;
+    if (!_isUuid(reportId) ||
+        !{'reviewing', 'resolved', 'rejected'}.contains(status)) {
+      throw const FormatException('درخواست رسیدگی به گزارش معتبر نیست.');
+    }
+    final result = await _client.rpc(
+      'review_gapino_report',
+      params: {'p_report_id': reportId, 'p_status': status},
+    );
+    _requireSameAccount(ownerId);
+    if (result is! Map) {
+      throw StateError('پاسخ سرور برای ثبت نتیجه رسیدگی معتبر نیست.');
+    }
+    return Map<String, dynamic>.from(result);
   }
 
   Future<List<Map<String, dynamic>>> notifications({int limit = 50}) async {
