@@ -3869,7 +3869,7 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
         return;
       }
       setState(() {
-        _resendCooldown = (_resendCooldown - 1).clamp(0, 60);
+        _resendCooldown = (_resendCooldown - 1).clamp(0, 60).toInt();
         if (_resendCooldown == 0) timer.cancel();
       });
     });
