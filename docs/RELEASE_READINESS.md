@@ -308,3 +308,10 @@ A read-only inspection of the active Supabase project adds important precision t
 - Supabase security issues also report leaked-password protection disabled. The inspected client currently uses OTP rather than password sign-in; enable/verify this setting if password sign-in is used or planned. OTP provider and rate-limit verification remain separate gates.
 
 All evidence above is read-only. No SQL, migration, grant, policy, trigger, function, Auth setting, secret or Edge Function was changed. No tests, analysis, build or deployment was performed.
+
+### Live database linter and privilege cross-check — 2026-12-27
+
+- Supabase linter reports four RLS-enabled tables without policies: `private.app_owner`, `public.discount_campaigns`, `public.discount_codes`, and `public.discount_redemptions`.
+- Read-only privilege checks found no direct anon/authenticated SELECT/INSERT/UPDATE/DELETE grants on any of these four tables. For `private.app_owner`, authenticated has schema USAGE but no table privileges; anon has no private-schema USAGE. For the three discount tables, RLS is enabled and there are no direct client table privileges. These appear service/privileged-path-only at the inspected snapshot; confirm intended RPC paths and grants before adding policies. Do not add broad policies just to silence the linter.
+- Supabase performance linter reports 53 unused indexes. This is informational only: do not drop indexes based solely on "unused" status without workload, query-plan, FK and write-cost review.
+- The security issues endpoint returned no critical issue records, but the table inventory independently flags `private.gold_plan_price_history` RLS-disabled. Direct table grants to anon/authenticated are absent in the catalog snapshot, so this remains a defense-in-depth issue rather than a confirmed client-access path.
