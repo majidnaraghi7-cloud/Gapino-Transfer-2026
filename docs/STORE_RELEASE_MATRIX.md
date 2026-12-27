@@ -18,6 +18,14 @@ Status: preparation plan only. No signing key has been generated, no store uploa
 - It relies on the generated Android template's default debug signing identity; it is not signed with a persistent owner-controlled release key. It does not create an AAB, create Bazaar's companion file, upload to a store, or publish anything.
 - It has not been dispatched. Its output and behavior remain unverified.
 
+## Authentication and offline-messaging release gates
+
+- Phone and email OTP request/verification methods exist in the Flutter source. This does not establish that the production SMS provider, email OTP templates, rate limits, recovery flow, and account lifecycle are configured and verified.
+- The current source manifest does not declare a secure-storage package, and the repository audit does not establish a version-specific encrypted Supabase session adapter or a safe migration from any prior session store. Session persistence and account-switch behavior remain release blockers until reviewed and verified.
+- The current message outbox is not established as encrypted, durable, account-scoped storage with a process-death recovery worker. Do not describe offline message delivery as reliable across app restarts until that is implemented and verified.
+- A release must verify that a message's stable client operation ID is created before upload, reused for upload and message commit, and enforced server-side with payload-bound idempotency. Client-side preflight checks alone are not sufficient.
+- These are source/repository findings, not claims about live Supabase configuration. No live settings, database objects, or provider configuration were changed by this documentation update.
+
 ## Database compatibility gate
 
 - The Flutter client currently uses the Supabase schema (for example, `profiles`, `conversations`, `conversation_members`, `messages`, and `reports`).
