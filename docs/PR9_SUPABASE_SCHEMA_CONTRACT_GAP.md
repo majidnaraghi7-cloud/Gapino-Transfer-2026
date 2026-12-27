@@ -100,3 +100,10 @@ The orphan scanner and claim RPC now cover all four buckets and their complete r
 The branch's Flutter client already wires profile image selection/update and chat image sending. `image_picker` is declared in `pubspec.yaml`; profile editing uses the avatar service and chat uses the chat-attachment service plus image-message insertion. The profile editing flow has now gained account-session guards around asynchronous image selection, upload, preview, and save callbacks.
 
 This source-level finding does not replace the live Storage authorization audit above. Runtime tests and Android dependency/plugin verification have not been performed. The live visibility-helper gaps and missing migration history remain separate release blockers.
+
+
+## Wallet RPC source audit — 2026-12-27
+
+A direct read of `lib/services/supabase_wallet_service.dart` confirms the three mutating RPC calls and their parameter names: `purchase_store_item(p_item_id, p_request_id)`, `claim_reward(p_reward_key, p_request_id)`, and `transfer_wallet_coins(p_recipient_id, p_amount, p_request_id)`. The client generates a fresh random request UUID inside each method invocation. Therefore a second invocation after a timeout does not reuse the original request ID; client code alone does not provide retry idempotency. Post-RPC account checks prevent stale UI results but cannot roll back a server mutation already committed.
+
+The exact RPC bodies, uniqueness constraints, ledger transactionality, row-locking strategy, caller authorization, reward uniqueness, transfer concurrency, and payment receipt verification are not available in the repository's complete Supabase migration history. Treat all as unverified release gates. See `docs/PR9_WALLET_LEDGER_AND_PURCHASE_IDEMPOTENCY_CONTRACT.md`. No wallet RPC or live balance was queried or changed in this source-only pass.
