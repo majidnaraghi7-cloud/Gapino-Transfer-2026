@@ -1,5 +1,19 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 
+function secretKey(): string | null {
+  const plural = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (plural) {
+    try {
+      const parsed = JSON.parse(plural) as Record<string, string>;
+      if (typeof parsed.default === "string" && parsed.default.length > 20) return parsed.default;
+    } catch { return null; }
+  }
+  const singular = Deno.env.get("SUPABASE_SECRET_KEY");
+  if (singular && singular.length > 20) return singular;
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  return legacy && legacy.length > 20 ? legacy : null;
+}
+
 const buckets = ["avatars", "chat-attachments", "post-media", "story-media"];
 
 async function listUserObjects(admin: ReturnType<typeof createClient>, bucket: string, prefix: string): Promise<string[]> {
@@ -35,7 +49,7 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
   const url = Deno.env.get("SUPABASE_URL");
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const key = secretKey();
   if (!url || !key) return Response.json({ error: "Server is not configured" }, { status: 503 });
   const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: due, error: claimError } = await admin.rpc("claim_gapino_account_deletions", { p_limit: 10 });
