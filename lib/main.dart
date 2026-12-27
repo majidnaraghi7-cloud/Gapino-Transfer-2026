@@ -2438,6 +2438,7 @@ class GoldRewardsPage extends StatefulWidget {
 class _GoldRewardsPageState extends State<GoldRewardsPage>
     with WidgetsBindingObserver {
   final Map<String, String> _pendingCheckoutKeys = {};
+  final Map<String, String> _pendingOrderIds = {};
   bool _startingCheckout = false;
 
   @override
@@ -2454,7 +2455,27 @@ class _GoldRewardsPageState extends State<GoldRewardsPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshPendingCheckoutOrders());
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _refreshPendingCheckoutOrders() async {
+    for (final entry in Map<String, String>.from(_pendingOrderIds).entries) {
+      try {
+        final status = await ZarinpalCheckoutService.instance.orderStatus(entry.value);
+        if (status == 'paid' || status == 'cancelled' ||
+            status == 'expired' || status == 'refunded') {
+          _pendingOrderIds.remove(entry.key);
+          _pendingCheckoutKeys.remove(entry.key);
+        }
+      } catch (_) {
+        // Keep the idempotency key if status cannot be checked; never create
+        // another order merely because the device temporarily lost connection.
+      }
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _startGoldCheckout(String planKey) async {
@@ -2473,13 +2494,14 @@ class _GoldRewardsPageState extends State<GoldRewardsPage>
     );
     setState(() => _startingCheckout = true);
     try {
-      final redirectUri = await ZarinpalCheckoutService.instance.startGoldCheckout(
+      final checkout = await ZarinpalCheckoutService.instance.startGoldCheckout(
         planKey: planKey,
         idempotencyKey: requestId,
       );
+      _pendingOrderIds[operationKey] = checkout.orderId;
       if (!mounted) return;
       final launched = await launchUrl(
-        redirectUri,
+        checkout.redirectUrl,
         mode: LaunchMode.externalApplication,
       );
       if (!launched) throw StateError('مرورگر برای بازکردن درگاه در دسترس نیست.');
