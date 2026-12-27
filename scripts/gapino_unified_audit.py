@@ -193,6 +193,30 @@ def main() -> int:
         [f"pubspec.lock present: {lockfile}"],
         "After explicit authorization, resolve dependencies, commit the lockfile, inspect advisories and define controlled update cadence.")
 
+    wallet_methods = {
+        "purchase": len(re.findall(r"Future<Map<String, dynamic>>\\s+purchaseStoreItem\\s*\\(", wallet)),
+        "reward": len(re.findall(r"Future<Map<String, dynamic>>\\s+claimReward\\s*\\(", wallet)),
+        "transfer": len(re.findall(r"Future<Map<String, dynamic>>\\s+transferCoins\\s*\\(", wallet)),
+    }
+    wallet_rpc_calls = {
+        "purchase": "'purchase_store_item'" in wallet and "'p_request_id': _resolveRequestId(requestId)" in wallet,
+        "reward": "'claim_reward'" in wallet and wallet.count("'p_request_id': _resolveRequestId(requestId)") >= 2,
+        "transfer": "'transfer_wallet_coins'" in wallet and wallet.count("'p_request_id': _resolveRequestId(requestId)") >= 3,
+    }
+    purchase_ui_key = ("_pendingPurchaseRequestIds" in main_dart
+                       and "createRequestId" in main_dart
+                       and "purchaseStoreItem(id, requestId: requestId)" in main_dart)
+    wallet_shape_ok = all(count == 1 for count in wallet_methods.values())
+    wallet_args_ok = all(wallet_rpc_calls.values())
+    add("wallet-client-idempotency-handoff", "wallet",
+        "REVIEW" if wallet_shape_ok and wallet_args_ok and purchase_ui_key else "BLOCKED",
+        "P0",
+        "Client retry-key handoff is present only when each wallet mutation resolves and forwards a caller-retained key; server replay semantics remain a separate release gate.",
+        [f"Wallet method counts: {wallet_methods}",
+         f"RPC request-key forwarding markers: {wallet_rpc_calls}",
+         f"Gold Store retained purchase key: {purchase_ui_key}"],
+        "Wire retained keys into reward and transfer UI intents; then verify server-side actor/operation/payload uniqueness and atomic replay against authoritative migrations. Static markers are not runtime proof.")
+
     blocked = sum(x.status == "BLOCKED" for x in results)
     review = sum(x.status == "REVIEW" for x in results)
     passed = sum(x.status == "PASS" for x in results)
