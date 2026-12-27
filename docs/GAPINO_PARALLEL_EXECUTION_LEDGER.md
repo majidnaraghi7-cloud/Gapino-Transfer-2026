@@ -322,3 +322,10 @@ A track is not complete because its document exists. Each acceptance item must l
 - No owner-scoped inventory/entitlement query method exists in the checked wallet service. The legacy schema does not define the current wallet/store/purchase/inventory model, and the two other tracked SQL migrations do not supply those objects or purchase RPC definitions.
 - Store ownership, purchase-result semantics, inventory RLS and source-grant uniqueness remain **Blocked / P0**. Safer first-release choice, if digital items are not essential, is to disable/hide purchases until authoritative ownership can be proven.
 - Documentation updated and read back successfully in commit `e16ae73c263b4dfc1c3a6cb547360b943c8f6004`. No live database/RPC inspection, SQL, app execution, tests, analyzer, CI, build, deployment or merge was performed.
+
+### Reporting, blocking and moderation UI reconciliation — 2026-12-27
+
+- The account service exposes a direct `reports` insert with client-supplied `reporter_id`; the full inspected main UI contains no located report-submission action/call site. No block/unblock service methods, moderator case workflow, appeals or support action call sites were found in the inspected source.
+- Repository contracts describe required report intake, staff roles, case audit and appeals, but these are not implementation evidence. The only tracked Edge Function is media cleanup; no moderation function or authoritative ordered Supabase migration chain was found in the branch tree.
+- Reporting, blocking and moderation remain **Blocked / P0** as user-facing/security capabilities. Do not list these as available until the report UI and server-derived actor intake, block transaction enforcement, staff-only case workflow, appeals, immutable audit and RLS/grants are implemented and verified.
+- Source and repository-tree review only. No live reports/RLS/roles/staff accounts, tests, analyzer, app execution, CI, build, deployment or merge was performed. Supporting contract updated in commit `32a1a71bcdc2d0e76d3992c773807edd9f845a4d`.
