@@ -118,8 +118,7 @@ class SupabaseMediaService {
     }
     final normalizedMime = mimeType.trim().toLowerCase();
     final ext = _validatedImageExtension(uploadBytes, normalizedMime);
-    // The object path is deterministic for this message operation. The same
-    // caller-created ID is later stored on the message row for reconciliation.
+    // Deterministic path for the caller-retained message operation.
     final path = conversation + '/' + ownerId + '/' +
         clientMessageId + '.' + ext;
     await _client.storage.from('chat-attachments').uploadBinary(
@@ -141,7 +140,7 @@ class SupabaseMediaService {
     final valid = segments.length == 3 &&
         _isUuid(segments[0]) &&
         _isUuid(segments[1]) &&
-        RegExp(r'^[0-9]+[.](jpg|png|webp)$').hasMatch(segments[2]) &&
+        RegExp(r'^[0-9]{10,20}_[0-9]{1,10}[.](jpg|png|webp)$').hasMatch(segments[2]) &&
         segments[0] == conversationId;
     if (!valid) {
       throw const FormatException('مسیر تصویر گفتگو معتبر نیست.');
@@ -186,7 +185,7 @@ class SupabaseMediaService {
     if (segments.length != 3 ||
         segments[0] != conversationId ||
         segments[1] != ownerId ||
-        !RegExp(r'^[0-9]{10,20}_[0-9]{1,10}[.](jpg|png|webp)
+        !RegExp(r'^[0-9]{10,20}_[0-9]{1,10}[.](jpg|png|webp)$').hasMatch(segments[2])) {
       throw const FormatException('مسیر تصویر گفتگو برای پاک‌سازی معتبر نیست.');
     }
     await _client.storage.from('chat-attachments').remove([path.trim()]);
@@ -227,7 +226,7 @@ class SupabaseMediaService {
     final valid = segments.length == 3 &&
         _isUuid(segments[0]) &&
         _isUuid(segments[1]) &&
-        RegExp(r'^[0-9]+[.](jpg|png|webp)$').hasMatch(segments[2]) &&
+        RegExp(r'^[0-9]{10,20}_[0-9]{1,10}[.](jpg|png|webp)$').hasMatch(segments[2]) &&
         segments[0] == conversationId;
     if (!valid) {
       throw const FormatException('مسیر تصویر گفتگو معتبر نیست.');
@@ -272,101 +271,7 @@ class SupabaseMediaService {
     if (segments.length != 3 ||
         segments[0] != conversationId ||
         segments[1] != ownerId ||
-        !RegExp(r'^[0-9]+[.](jpg|png|webp)$').hasMatch(segments[2])) {
-      throw const FormatException('مسیر تصویر گفتگو برای پاک‌سازی معتبر نیست.');
-    }
-    await _client.storage.from('chat-attachments').remove([path.trim()]);
-    _requireSameAccount(ownerId);
-  }
-}
-)
-            .hasMatch(segments[2])) {
-      throw const FormatException('مسیر تصویر گفتگو برای پاک‌سازی معتبر نیست.');
-    }
-    await _client.storage.from('chat-attachments').remove([path.trim()]);
-    _requireSameAccount(ownerId);
-  }
-}
-).hasMatch(clientMessageId)) {
-      throw const FormatException('شناسه عملیات تصویر معتبر نیست.');
-    }
-    final uploadBytes = Uint8List.fromList(bytes);
-    final conversation = conversationId.trim();
-    if (!_isUuid(conversation)) {
-      throw const FormatException('شناسه گفتگو معتبر نیست.');
-    }
-    if (uploadBytes.isEmpty || uploadBytes.length > 20 * 1024 * 1024) {
-      throw const FormatException('حجم پیوست باید حداکثر ۲۰ مگابایت باشد.');
-    }
-    final normalizedMime = mimeType.trim().toLowerCase();
-    final ext = _validatedImageExtension(uploadBytes, normalizedMime);
-    final path = conversation + '/' + ownerId + '/' +
-        DateTime.now().microsecondsSinceEpoch.toString() + '.' + ext;
-    await _client.storage.from('chat-attachments').uploadBinary(
-      path, uploadBytes,
-      fileOptions: FileOptions(contentType: normalizedMime, upsert: false),
-    );
-    _requireSameAccount(ownerId);
-    return path;
-  }
-
-  Future<String> createChatImageUrl(
-    String path, {
-    required String conversationId,
-    int expiresInSeconds = 300,
-  }) async {
-    final ownerId = _userId;
-    final normalizedPath = path.trim();
-    final segments = normalizedPath.split('/');
-    final valid = segments.length == 3 &&
-        _isUuid(segments[0]) &&
-        _isUuid(segments[1]) &&
-        RegExp(r'^[0-9]+[.](jpg|png|webp)$').hasMatch(segments[2]) &&
-        segments[0] == conversationId;
-    if (!valid) {
-      throw const FormatException('مسیر تصویر گفتگو معتبر نیست.');
-    }
-    // Recipients may view another member's image. Storage SELECT policy must
-    // verify conversation membership before a signed URL can be issued.
-    final url = await _client.storage.from('chat-attachments').createSignedUrl(
-      normalizedPath, expiresInSeconds.clamp(60, 3600).toInt(),
-    );
-    _requireSameAccount(ownerId);
-    return url;
-  }
-
-  Future<void> deleteOwnedAvatar(
-    String path, {required String expectedOwnerId}
-  ) async {
-    final ownerId = _userId;
-    if (ownerId != expectedOwnerId) {
-      throw StateError('حساب کاربری برای حذف تصویر تغییر کرده است.');
-    }
-    final normalizedPath = path.trim();
-    final valid = RegExp(
-      r'^[0-9a-fA-F-]{36}/avatar_[0-9]+[.](jpg|png|webp)$',
-    ).hasMatch(normalizedPath);
-    if (!valid || normalizedPath.split('/').first != ownerId) {
-      throw const FormatException('مسیر تصویر نمایه برای حذف معتبر نیست.');
-    }
-    await _client.storage.from('avatars').remove([normalizedPath]);
-    _requireSameAccount(ownerId);
-  }
-
-  Future<void> deleteOwnedChatImage(
-    String path, {
-    required String conversationId,
-    required String expectedOwnerId,
-  }) async {
-    final ownerId = _userId;
-    if (ownerId != expectedOwnerId) {
-      throw StateError('حساب کاربری برای پاک‌سازی تصویر تغییر کرده است.');
-    }
-    final segments = path.trim().split('/');
-    if (segments.length != 3 ||
-        segments[0] != conversationId ||
-        segments[1] != ownerId ||
-        !RegExp(r'^[0-9]+[.](jpg|png|webp)$').hasMatch(segments[2])) {
+        !RegExp(r'^[0-9]{10,20}_[0-9]{1,10}[.](jpg|png|webp)$').hasMatch(segments[2])) {
       throw const FormatException('مسیر تصویر گفتگو برای پاک‌سازی معتبر نیست.');
     }
     await _client.storage.from('chat-attachments').remove([path.trim()]);
