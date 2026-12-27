@@ -2858,7 +2858,7 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
       if (!mounted) return;
       setState(() {
         errorMessage =
-            'ارسال کد انجام نشد. شماره و تنظیمات پیامک حساب را بررسی کنید.';
+            'ارسال کد انجام نشد. اطلاعات ورود و تنظیمات سرویس احراز هویت را بررسی کنید.';
       });
     } finally {
       if (mounted) setState(() => busy = false);
@@ -2969,7 +2969,7 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
                         textDirection: TextDirection.ltr,
                         textAlign: TextAlign.center,
                         decoration: const InputDecoration(
-                          labelText: 'کد شش‌رقمی پیامک‌شده',
+                          labelText: useEmail ? 'کد شش‌رقمی ارسال‌شده به ایمیل' : 'کد شش‌رقمی پیامک‌شده',
                           prefixIcon: Icon(Icons.password),
                         ),
                       ),
@@ -3010,14 +3010,14 @@ class _PhoneSignInPageState extends State<PhoneSignInPage> {
                                   errorMessage = null;
                                 });
                               },
-                        child: const Text('اصلاح شماره تلفن'),
+                        child: Text(useEmail ? 'اصلاح نشانی ایمیل' : 'اصلاح شماره تلفن'),
                       ),
                   ],
                 ),
               ),
               const SizedBox(height: 10),
               const Text(
-                'کد ورود فقط از طریق سرویس پیامک تأییدشده ارسال می‌شود.',
+                'کد ورود از طریق روش انتخاب‌شده و سرویس تأییدشده ارسال می‌شود.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white54, fontSize: 12),
               ),
