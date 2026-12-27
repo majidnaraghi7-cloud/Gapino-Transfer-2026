@@ -85,9 +85,18 @@ class SupabaseAuthService {
     }
 
     try {
-      await SupabaseAccountService.instance.ensureProfile();
+      await SupabaseAccountService.instance.ensureProfile(
+        expectedUserId: user.id,
+      );
+      if (_client.auth.currentUser?.id != user.id) {
+        throw StateError('حساب کاربری پس از تأیید تغییر کرده است.');
+      }
     } catch (_) {
-      await _client.auth.signOut();
+      // Never sign out a different account that may have signed in while
+      // profile provisioning was awaiting the network.
+      if (_client.auth.currentUser?.id == user.id) {
+        await _client.auth.signOut();
+      }
       rethrow;
     }
     return user;
