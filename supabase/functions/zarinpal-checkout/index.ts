@@ -86,7 +86,7 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(supabaseUrl, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: order, error: readError } = await admin
     .from("store_orders")
-    .select("id,status,amount_irr,currency_code,payment_provider,provider_reference")
+    .select("id,status,amount_irr,currency_code,payment_provider,provider_reference,provider_session_id")
     .eq("id", orderId)
     .maybeSingle();
 
@@ -129,6 +129,8 @@ Deno.serve(async (req: Request) => {
   });
   const providerData = await providerResponse.json().catch(() => null);
   const authority = providerData?.data?.authority;
+  const providerSessionId = typeof providerData?.data?.session_id === "string" && providerData.data.session_id.length <= 256
+    ? providerData.data.session_id : null;
   if (!providerResponse.ok || Number(providerData?.data?.code) !== 100 ||
       typeof authority !== "string" || authority.length < 8 || authority.length > 128) {
     return json({ error: "Zarinpal did not create a payment session" }, 502);
@@ -136,7 +138,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: updated, error: updateError } = await admin
     .from("store_orders")
-    .update({ payment_provider: "zarinpal", provider_reference: authority })
+    .update({ payment_provider: "zarinpal", provider_reference: authority, provider_session_id: providerSessionId })
     .eq("id", orderId).eq("status", "pending")
     .is("provider_reference", null)
     .select("id").maybeSingle();
@@ -144,7 +146,7 @@ Deno.serve(async (req: Request) => {
   if (updateError || !updated) {
     // A concurrent retry may have won the race. Reuse its saved authority.
     const { data: current } = await admin.from("store_orders")
-      .select("payment_provider,provider_reference,status").eq("id", orderId).maybeSingle();
+      .select("payment_provider,provider_reference,provider_session_id,status").eq("id", orderId).maybeSingle();
     if (current?.status === "pending" && current.payment_provider === "zarinpal" && current.provider_reference) {
       return json({
         order_id: orderId, provider: "zarinpal",
