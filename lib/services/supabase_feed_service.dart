@@ -29,7 +29,7 @@ class SupabaseFeedService {
     final rows = await _client
         .from('posts')
         .select(
-          'id, author_id, page_id, body, visibility, comments_enabled, created_at, '
+          'id, author_id, page_id, body, media_path, visibility, comments_enabled, created_at, '
           'profiles!posts_author_id_fkey(display_name, username, visibility), '
           'post_likes(user_id)',
         )
@@ -123,7 +123,7 @@ class SupabaseFeedService {
   }) async {
     final ownerId = _userId;
     final text = body.trim();
-    if (text.isEmpty || text.length > 4000) {
+    if ((text.isEmpty && (mediaPath == null || mediaPath.isEmpty)) || text.length > 4000) {
       throw const FormatException('متن نوشته باید بین ۱ تا ۴۰۰۰ نویسه باشد.');
     }
     if (visibility != 'public' && visibility != 'followers') {
@@ -132,6 +132,7 @@ class SupabaseFeedService {
     await _client.from('posts').insert({
       'author_id': ownerId,
       'body': text,
+      'media_path': mediaPath,
       'visibility': visibility,
       'comments_enabled': false,
     });
@@ -213,6 +214,7 @@ class SupabaseFeedService {
   Future<void> createTextPost({
     required String body,
     required String visibility,
+    String? mediaPath,
   }) async {
     final ownerId = _userId;
     final text = body.trim();
