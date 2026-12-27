@@ -3,11 +3,13 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
 import 'services/supabase_bootstrap.dart';
 import 'services/supabase_auth_service.dart';
 import 'services/supabase_messaging_service.dart';
 import 'services/supabase_wallet_service.dart';
 import 'services/supabase_account_service.dart';
+import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/gapino_visual_background.dart';
 
@@ -1353,6 +1355,7 @@ class _MessagesPageState extends State<MessagesPage> {
   StreamSubscription<dynamic>? _authSubscription;
   String? activeConversationId;
   bool sending = false;
+  bool uploadingImage = false;
   bool _accountChanged = false;
   int _sessionGeneration = 0;
 
@@ -1390,6 +1393,53 @@ class _MessagesPageState extends State<MessagesPage> {
       conversationsFuture =
           SupabaseMessagingService.instance.listMyConversations();
     });
+  }
+
+  Future<void> _sendImage() async {
+    final conversationId = activeConversationId;
+    final generation = _sessionGeneration;
+    if (conversationId == null || sending || uploadingImage ||
+        !_isCurrentAccount(generation)) return;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 2048,
+        maxHeight: 2048,
+      );
+      if (picked == null || !_isCurrentAccount(generation)) return;
+      final name = picked.name.toLowerCase();
+      final mimeType = name.endsWith('.png')
+          ? 'image/png'
+          : name.endsWith('.webp')
+              ? 'image/webp'
+              : name.endsWith('.jpg') || name.endsWith('.jpeg')
+                  ? 'image/jpeg'
+                  : null;
+      if (mimeType == null) {
+        throw const FormatException('فقط تصاویر JPG، PNG و WebP پشتیبانی می‌شوند.');
+      }
+      setState(() => uploadingImage = true);
+      final path = await SupabaseMediaService.instance.uploadChatImage(
+        conversationId: conversationId,
+        bytes: await picked.readAsBytes(),
+        mimeType: mimeType,
+      );
+      if (!_isCurrentAccount(generation)) return;
+      await SupabaseMessagingService.instance.sendImageMessage(
+        conversationId: conversationId,
+        mediaPath: path,
+        expectedSenderId: _ownerId!,
+      );
+    } catch (error) {
+      if (_isCurrentAccount(generation)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ارسال تصویر ناموفق بود: ${error.toString().replaceFirst('Exception: ', '')}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => uploadingImage = false);
+    }
   }
 
   Future<void> _send() async {
@@ -1577,7 +1627,35 @@ class _MessagesPageState extends State<MessagesPage> {
                       color: mine ? const Color(0x443D8B65) : const Color(0x332D3B50),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text(row['body']?.toString() ?? ''),
+                    child: row['message_type'] == 'image' &&
+                            (row['media_path']?.toString().isNotEmpty ?? false)
+                        ? FutureBuilder<String>(
+                            future: SupabaseMediaService.instance.createChatImageUrl(
+                              row['media_path'].toString(),
+                              conversationId: id,
+                            ),
+                            builder: (context, imageSnapshot) {
+                              if (imageSnapshot.hasError) {
+                                return const Text('تصویر در دسترس نیست.');
+                              }
+                              if (!imageSnapshot.hasData) {
+                                return const SizedBox(
+                                  width: 180, height: 140,
+                                  child: Center(child: CircularProgressIndicator()),
+                                );
+                              }
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.network(
+                                  imageSnapshot.data!,
+                                  width: 220, height: 220, fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const Text('بارگذاری تصویر ناموفق بود.'),
+                                ),
+                              );
+                            },
+                          )
+                        : Text(row['body']?.toString() ?? ''),
                   ),
                 );
               },
@@ -1598,7 +1676,15 @@ class _MessagesPageState extends State<MessagesPage> {
             ),
           ),
           IconButton(
-            onPressed: sending ? null : _send,
+            tooltip: 'ارسال تصویر',
+            onPressed: sending || uploadingImage ? null : _sendImage,
+            icon: uploadingImage
+                ? const SizedBox(width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.image_outlined, color: gold),
+          ),
+          IconButton(
+            onPressed: sending || uploadingImage ? null : _send,
             icon: sending
                 ? const SizedBox(width: 18, height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
@@ -2002,6 +2088,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   late Future<Map<String, dynamic>> profileFuture;
   bool loaded = false;
   bool saving = false;
+  bool uploadingAvatar = false;
+  String? avatarUrl;
   bool discoverableByUsername = false;
   String visibility = 'public';
 
@@ -2009,6 +2097,66 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   void initState() {
     super.initState();
     profileFuture = SupabaseAccountService.instance.myProfile();
+    _loadAvatarPreview();
+  }
+
+  Future<void> _loadAvatarPreview() async {
+    try {
+      final profile = await profileFuture;
+      final path = profile['avatar_path']?.toString() ?? '';
+      if (path.isEmpty) return;
+      final url = await SupabaseMediaService.instance.createAvatarImageUrl(path);
+      if (mounted) setState(() => avatarUrl = url);
+    } catch (_) {
+      // A missing avatar or denied Storage policy is shown as the fallback icon.
+    }
+  }
+
+  Future<void> _pickAvatar() async {
+    if (saving || uploadingAvatar) return;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 2048,
+        maxHeight: 2048,
+      );
+      if (picked == null || !mounted) return;
+      final name = picked.name.toLowerCase();
+      final mimeType = name.endsWith('.png')
+          ? 'image/png'
+          : name.endsWith('.webp')
+              ? 'image/webp'
+              : name.endsWith('.jpg') || name.endsWith('.jpeg')
+                  ? 'image/jpeg'
+                  : null;
+      if (mimeType == null) {
+        throw const FormatException('فقط تصاویر JPG، PNG و WebP پشتیبانی می‌شوند.');
+      }
+      setState(() => uploadingAvatar = true);
+      final path = await SupabaseAccountService.instance.updateAvatar(
+        bytes: await picked.readAsBytes(),
+        mimeType: mimeType,
+      );
+      final url = await SupabaseMediaService.instance.createAvatarImageUrl(path);
+      if (mounted) {
+        setState(() {
+          avatarUrl = url;
+          profileFuture = SupabaseAccountService.instance.myProfile();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تصویر پروفایل به‌روزرسانی شد.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تغییر تصویر انجام نشد: ${error.toString().replaceFirst('Exception: ', '')}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => uploadingAvatar = false);
+    }
   }
 
   Future<void> _save() async {
@@ -2062,9 +2210,30 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           }
           return ListView(padding: const EdgeInsets.all(16), children: [
             PremiumCard(child: Column(children: [
+              CircleAvatar(
+                radius: 48,
+                backgroundColor: const Color(0x33D4AF37),
+                backgroundImage: avatarUrl == null ? null : NetworkImage(avatarUrl!),
+                child: avatarUrl == null
+                    ? const Icon(Icons.person, color: gold, size: 48)
+                    : null,
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: saving || uploadingAvatar ? null : _pickAvatar,
+                icon: uploadingAvatar
+                    ? const SizedBox(width: 16, height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.add_a_photo),
+                label: Text(uploadingAvatar ? 'در حال بارگذاری تصویر...' : 'انتخاب یا تغییر تصویر پروفایل'),
+              ),
+              const Text('حداکثر ۵ مگابایت؛ JPG، PNG یا WebP',
+                style: TextStyle(color: Colors.white54, fontSize: 11)),
+            ])),
+            PremiumCard(child: Column(children: [
               TextField(
                 controller: displayName,
-                enabled: !saving,
+                enabled: !saving && !uploadingAvatar,
                 maxLength: 80,
                 decoration: const InputDecoration(labelText: 'نام نمایشی'),
               ),
@@ -2096,14 +2265,14 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                   DropdownMenuItem(value: 'public', child: Text('عمومی')),
                   DropdownMenuItem(value: 'private', child: Text('خصوصی')),
                 ],
-                onChanged: saving ? null : (value) {
+                onChanged: saving || uploadingAvatar ? null : (value) {
                   if (value != null) setState(() => visibility = value);
                 },
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: discoverableByUsername,
-                onChanged: saving || visibility == 'private' ? null : (value) {
+                onChanged: saving || uploadingAvatar || visibility == 'private' ? null : (value) {
                   setState(() => discoverableByUsername = value ?? false);
                 },
                 title: const Text('قابل جستجو با نام کاربری'),
@@ -2113,7 +2282,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: saving ? null : _save,
+                  onPressed: saving || uploadingAvatar ? null : _save,
                   child: saving
                       ? const CircularProgressIndicator(strokeWidth: 2)
                       : const Text('ذخیره تغییرات'),
