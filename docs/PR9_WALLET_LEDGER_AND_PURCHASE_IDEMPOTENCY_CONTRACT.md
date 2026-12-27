@@ -102,3 +102,10 @@ Test concurrent purchases/transfers, insufficient funds, duplicate same-payload 
 ## Non-actions
 
 This contract adds no client code, SQL, RPC, payment provider, live schema, wallet balance, ledger row, test, build, deployment or release.
+
+
+## Source reconciliation addendum — 2026-12-27
+
+The current unified-repair branch supersedes the earlier per-call UUID description in this document: `SupabaseWalletService` now accepts optional caller-supplied request IDs for store purchase, reward claim and transfer, validates and forwards them to the corresponding RPCs. The Gold Store page retains a key scoped by authenticated owner and item only in page memory. It is not durable across app restart/page recreation; reward and transfer UI callers still need to retain their own IDs. Server uniqueness, payload binding, transaction atomicity and canonical replay remain unverified because the complete authoritative migration history and RPC bodies are not available in this branch snapshot.
+
+The service reads active coin package catalog values including `price_irr` and reads a subscription row; the reviewed UI only displays subscription status. No coin package checkout, provider receipt verification, webhook, restore flow, refund/chargeback processing or payment reconciliation integration was evidenced in the inspected client/server source. Catalog price is not payment proof. Real-money checkout and automatic credit must remain disabled until the trusted payment contract in `docs/PR10_REAL_MONEY_PAYMENTS_RECEIPTS_REFUNDS_AND_RECONCILIATION.md` is implemented and verified.
