@@ -68,3 +68,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - Corrected the migration-baseline classification: the mere presence of SQL files now yields `REVIEW`, never `PASS`, because static file presence cannot establish complete ordered history or equivalence with the live project.
 - The scanner remains read-only with respect to project services and does not connect to Supabase or execute SQL. It writes local report artifacts only when deliberately run.
 - **The scanner has not been run**, and no tests, analysis, app execution, CI dispatch, build, deployment, merge or live database change was performed.
+
+
+### Report identity contract — 2026-12-27
+
+- Added [PR10 report identity and moderation contract](PR10_REPORT_IDENTITY_AND_MODERATION_CONTRACT.md) after confirming the current Flutter report insert sends `reporter_id` from the client.
+- The contract requires the server to derive reporter identity from `auth.uid()`, validates targets/rate limits server-side, separates user submission from staff moderation, and defines abuse/privacy acceptance evidence.
+- This is a design contract only. The repository branch has no authoritative ordered `supabase/migrations` baseline; exact report schema, RLS, grants, target key types, and moderation roles remain unresolved. No guessed RPC was wired into the client and no live schema was changed.
+- Track 6 remains **Partial / P0–P1**; report identity remains an open P0 release gate until schema reconciliation, implementation, and isolated verification.
