@@ -276,6 +276,32 @@ class SupabaseMessagingService {
       throw const FormatException('شناسه پیام معتبر نیست.');
     }
 
+    // Best-effort recovery for a retry after the previous insert committed
+    // but its response was lost. A database unique constraint is still needed
+    // to close concurrent-request races.
+    final existing = await _client
+        .from('messages')
+        .select(
+          'id, conversation_id, sender_id, body, message_type, '
+          'created_at, client_message_id',
+        )
+        .eq('conversation_id', conversationId)
+        .eq('sender_id', senderId)
+        .eq('client_message_id', messageKey)
+        .maybeSingle();
+
+    if (_client.auth.currentUser?.id != senderId) {
+      throw StateError('حساب کاربری هنگام بررسی پیام تغییر کرده است.');
+    }
+    if (existing != null) {
+      if (existing['body'] != body || existing['message_type'] != 'text') {
+        throw const FormatException(
+          'شناسه پیام قبلاً برای محتوای دیگری استفاده شده است.',
+        );
+      }
+      return Map<String, dynamic>.from(existing);
+    }
+
     final row = await _client
         .from('messages')
         .insert({
