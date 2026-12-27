@@ -163,7 +163,9 @@ class SupabaseAccountService {
         .from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
         .eq('id', notificationId)
-        .eq('user_id', ownerId);
+        .eq('user_id', ownerId)
+        .select('id')
+        .single();
     _requireSameAccount(ownerId);
   }
 }
