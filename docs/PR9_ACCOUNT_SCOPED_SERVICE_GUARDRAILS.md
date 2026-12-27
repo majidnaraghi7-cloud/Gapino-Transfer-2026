@@ -139,3 +139,17 @@ Read-only inspection of the configured Supabase project confirmed:
 - **Residual reliability gap:** client-side compensation cannot guarantee cleanup after app termination, device loss, network interruption, or a revoked conversation membership. A scheduled server-side orphan reconciler with reference checks and retention is still required before describing cleanup as fully reliable. No such job was deployed or added without a reviewed server execution environment and a confirmed migration workflow.
 - The Supabase project currently reports 26 database migrations. The repository branch still does not contain the full corresponding Supabase migration chain; the live policy inspection is recorded here as an audit result, not a claim that the repository can recreate the live database.
 - This audit used read-only migration/table/policy/function-definition queries. No live schema, policy, bucket, object, or row was modified.
+
+
+## Media orphan cleanup — guarded server-side design added (2026-12-27)
+
+This section supersedes earlier notes that a cleanup design had not yet been added. PR9 now contains a server-side Edge Function, an atomic-claim SQL proposal, a dry-run schedule template and an activation runbook.
+
+- The Edge Function scans only generated avatar and chat-image key formats in the two private buckets, applies a 30-day grace period, defaults to dry-run, returns counts only, and caps delete attempts at 50 per invocation.
+- Deletion requires a secret header plus explicit server-side per-bucket flags. Both flags default off. The function uses Storage API removal, never direct SQL deletion from `storage.objects`.
+- The SQL proposal introduces a private durable claim/tombstone table and transaction advisory locks. The cleanup RPC locks a path, rechecks object age and references, and records the claim. Matching RLS helpers lock the same path during profile/message reference changes. This closes the reference-check/delete race if the proposal is reconciled and applied as designed.
+- The proposal guards profile INSERT/UPDATE and message INSERT/UPDATE; media paths must point to an existing object owned by the sender and match the expected owner/conversation path. The claim RPC refuses public or versioned buckets.
+- Live read-only inspection on 2026-12-27 confirmed both buckets are private and versioning is DISABLED. Vault exists; pg_cron and pg_net are not installed. Only `owner-bind` is currently deployed.
+- **Not activated:** the SQL is a proposal only; the Edge Function has not been deployed; no secret has been created; no cron job has been scheduled; and no object has been deleted. The project migration history is not fully represented in this repository, so the SQL must be reconciled before application.
+
+See `docs/PR9_MEDIA_ORPHAN_CLEANUP_RUNBOOK.md` for the activation order and explicit safety gates. No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge or release was performed.
