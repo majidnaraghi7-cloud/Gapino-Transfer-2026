@@ -239,7 +239,67 @@ class _GapinoRouteBackground extends StatelessWidget {
   const _GapinoRouteBackground({required this.child});
 
   @override
-  Widget build(BuildContext context) => _gapinoBackdrop(child);
+  Widget build(BuildContext context) =>
+      _AccountSessionBoundary(child: _gapinoBackdrop(child));
+}
+
+/// Prevents a route opened by one account from remaining interactive after an
+/// authentication transition. Server-side RLS remains the security boundary.
+class _AccountSessionBoundary extends StatefulWidget {
+  final Widget child;
+  const _AccountSessionBoundary({required this.child});
+
+  @override
+  State<_AccountSessionBoundary> createState() =>
+      _AccountSessionBoundaryState();
+}
+
+class _AccountSessionBoundaryState extends State<_AccountSessionBoundary> {
+  late final String? _ownerId;
+  StreamSubscription<dynamic>? _authSubscription;
+  bool _invalidated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownerId = SupabaseBootstrap.isConfigured
+        ? SupabaseBootstrap.client.auth.currentUser?.id
+        : null;
+    if (_ownerId == null) {
+      _invalidated = true;
+      return;
+    }
+    _authSubscription =
+        SupabaseBootstrap.client.auth.onAuthStateChange.listen((_) {
+      final currentId = SupabaseBootstrap.client.auth.currentUser?.id;
+      if (currentId != _ownerId && mounted && !_invalidated) {
+        setState(() => _invalidated = true);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_invalidated) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'حساب کاربری تغییر کرده است. این صفحه را ببندید و دوباره وارد بخش موردنظر شوید.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, height: 1.7),
+          ),
+        ),
+      );
+    }
+    return widget.child;
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
 }
 
 class PageTitle extends StatelessWidget {
