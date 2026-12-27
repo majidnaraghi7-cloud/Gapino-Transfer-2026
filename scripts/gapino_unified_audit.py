@@ -184,15 +184,57 @@ def main() -> int:
         [f"Authenticated RPC call in direct-conversation method: {direct_rpc}"],
         "Use an authenticated RPC to validate both participants and blocks, then create the conversation and memberships atomically; reconcile signature and grants with authoritative migrations.")
 
-    fresh_ids = bool(re.search(r"""p_request_id['"]?\s*:\s*_requestId\(\)""", wallet))
-    add("wallet-operation-idempotency", "wallet-commerce", "BLOCKED" if fresh_ids else "REVIEW", "P0",
-        "A fresh UUID per method call cannot identify a retry of the same user intent.",
-        [f"Fresh request ID created inside RPC call: {fresh_ids}"],
-        "Persist pending operation IDs client-side; bind IDs to actor, operation and canonical payload server-side with atomic ledger updates.")
-    add("trusted-payment-receipts", "wallet-commerce", "BLOCKED", "P0",
-        "Client source does not establish trusted real-money receipt verification.",
-        ["No payment provider/webhook verification is proven by this repository audit"],
-        "Keep checkout disabled until a trusted backend verifies signed receipts/webhooks and records atomic ledger entries.")
+    wallet_migration_text = "\\n".join(read(root, p.relative_to(root).as_posix()) for p in migrations)
+    wallet_pending_durable = has("\\n".join(read(root, p.relative_to(root).as_posix())
+                                             for p in files(root, "lib", (".dart",))),
+                                  "EncryptedWalletOutbox", "WalletPendingOperationStore",
+                                  "walletPendingOperationStore", "persistWalletRequest")
+    wallet_server_idempotency = bool(re.search(
+        r"(unique\\s*\\([^)]*request_id|request_id[^;]*unique|unique[^;]*request_id)",
+        wallet_migration_text, re.I | re.S))
+    wallet_client_key = ("_resolveRequestId(requestId)" in wallet and
+                         "requestId: requestId" in main_dart and
+                         "_pendingPurchaseRequestIds" in main_dart)
+    add("wallet-operation-idempotency", "wallet-commerce",
+        "REVIEW" if wallet_client_key and wallet_pending_durable and wallet_server_idempotency else "BLOCKED", "P0",
+        "Retry safety requires a durable owner-scoped client intent and authoritative server uniqueness/payload binding; an in-memory UI key is insufficient.",
+        [f"Caller-supplied request ID forwarded by service/UI: {wallet_client_key}",
+         f"Durable wallet pending-operation store marker: {wallet_pending_durable}",
+         f"Authoritative migration request-ID uniqueness marker: {wallet_server_idempotency}"],
+        "Persist owner-scoped immutable operation intents until resolution; add server actor/operation/request/payload idempotency and atomic ledger replay only after reconciling the authoritative migration history.")
+
+    payment_sources = files(root, "supabase/functions", (".ts",))
+    payment_source_text = "\\n".join(read(root, p.relative_to(root).as_posix()) for p in payment_sources)
+    payment_source_paths = [p.relative_to(root).as_posix() for p in payment_sources
+                            if any(word in p.as_posix().lower() for word in ("payment", "receipt", "billing", "purchase"))]
+    payment_schema_markers = {
+        "payment_orders": bool(re.search(r"create\\s+table[^;]*payment_orders", wallet_migration_text, re.I | re.S)),
+        "provider_transaction_unique": bool(re.search(r"provider_transaction_id[^;]*unique|unique[^;]*provider_transaction_id", wallet_migration_text, re.I | re.S)),
+        "refund_events": bool(re.search(r"create\\s+table[^;]*(refund|chargeback)", wallet_migration_text, re.I | re.S)),
+    }
+    provider_verification = has(payment_source_text, "verifyPurchase", "verify_purchase", "purchaseToken") and has(
+        payment_source_text, "webhook", "signature", "signedPayload")
+    payment_backend_ready = bool(payment_source_paths) and provider_verification and all(payment_schema_markers.values())
+    add("trusted-payment-receipts", "wallet-commerce",
+        "REVIEW" if payment_backend_ready else "BLOCKED", "P0",
+        "Real-money credit requires provider-side receipt verification, unique provider transaction binding and auditable refund events; catalog prices and client callbacks are not proof of payment.",
+        [f"Payment/receipt/billing server function paths: {payment_source_paths or ['none found']}",
+         f"Provider verification/signature markers: {provider_verification}",
+         f"Payment schema markers: {payment_schema_markers}",
+         f"Coin package catalog reader exists: {'activeCoinPackages' in wallet}",
+         f"Subscription is read-only in current client service: {'myGoldSubscription' in wallet and 'grantSubscription' not in wallet}"],
+        "Keep real-money checkout and automatic grants disabled until trusted provider verification, unique transaction constraints, atomic wallet credit, subscription lifecycle, refunds and reconciliation are implemented and reviewed.")
+
+    ledger_reconciliation_markers = {
+        "append_only_or_compensating_entries": has(wallet_migration_text, "append only", "compensating transaction", "wallet_ledger"),
+        "refund_reversal_rpc": has(wallet_migration_text, "refund_payment", "reverse_payment", "chargeback"),
+        "reconciliation_job": has(payment_source_text, "reconcilePayments", "reconcile_payments", "payment_reconciliation"),
+    }
+    add("wallet-ledger-refunds-and-reconciliation", "wallet-commerce",
+        "REVIEW" if all(ledger_reconciliation_markers.values()) else "BLOCKED", "P0",
+        "Financial integrity requires append-only ledger corrections, verified refunds/chargebacks and repeatable provider-to-ledger reconciliation.",
+        [f"Financial controls: {ledger_reconciliation_markers}"],
+        "Define immutable compensating entries, verified refund events, bounded reconciliation jobs, mismatch alerts and dual-approved manual adjustments. No balance or history correction may be performed directly from the client.")
 
     cleanup_files = [p for p in sql_files if "media_cleanup" in p.name.lower()]
     add("media-reference-cleanup", "media-profile", "REVIEW" if cleanup_files else "BLOCKED", "P1",
