@@ -135,3 +135,10 @@ A track is not complete because its document exists. Each acceptance item must l
 ### Offline messaging contract reference
 - Detailed implementation requirements: [PR10 offline outbox and transactional chat contract](PR10_OFFLINE_OUTBOX_AND_TRANSACTIONAL_CHAT_CONTRACT.md).
 - Current branch remains blocked on durable encrypted outbox persistence, image-send idempotency, and atomic direct-conversation creation.
+
+
+### Secure-session migration preparation — 2026-12-27
+- Added [PR10 secure session migration state machine](PR10_SECURE_SESSION_MIGRATION_STATE_MACHINE.md), defining safe migration phases, recovery, logout/account-switch behavior, backup considerations and acceptance cases.
+- Strengthened the static audit to require dependency + custom adapter + lockfile + migration phase markers + Android platform directory before treating secure-session readiness as REVIEW. Missing prerequisites keep it BLOCKED.
+- Current branch still lacks the secure-storage dependency, lockfile, custom adapter and Android platform directory. No source adapter or dependency was added because the exact legacy storage key/serializer and platform baseline cannot be established.
+- No test, Flutter analysis, app execution, CI dispatch, build, live Supabase operation, deployment, merge or release was performed.
