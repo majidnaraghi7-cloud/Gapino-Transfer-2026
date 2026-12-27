@@ -4362,21 +4362,21 @@ class LegalInfoPage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.only(bottom: 24),
     children: [
-      const PageTitle('حریم خصوصی و شرایط', 'خلاصه سیاست‌ها و حقوق کاربران'),
+      const PageTitle('حریم خصوصی و شرایط', 'پیش‌نویس؛ نیازمند تکمیل اطلاعات ناشر و بررسی حقوقی'),
       PremiumCard(child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: const [
-          Text('حریم خصوصی', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+          Text('پیش‌نویس سیاست حریم خصوصی', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
           SizedBox(height: 8),
-          Text('گپینو برای ارائه حساب، پیام‌رسانی، گروه‌ها، محتوا، ایمنی و خدمات فروشگاه داده‌های لازم را پردازش می‌کند. دسترسی باید محدود و متناسب با هدف باشد. جزئیات کامل در سیاست حریم خصوصی منتشرشده در نسخه نهایی درج خواهد شد.'),
+          Text('داده‌های پردازش‌شده ممکن است شامل اطلاعات حساب و راه‌های تماس، نمایه، پیام‌ها و پیوست‌ها، نوشته‌ها و استوری‌ها، عضویت‌ها، گزارش‌های ایمنی، شناسه توکن اعلان دستگاه، سوابق سفارش و پرداخت و تنظیمات برنامه باشد. اهداف شامل احراز هویت، ارائه پیام‌رسانی و محتوا، امنیت، پشتیبانی و انجام تراکنش‌هاست. ارائه‌دهندگان زیرساختی احتمالی شامل Supabase، Firebase/Google و زرین‌پال هستند. محل پردازش، مبنای انتقال برون‌مرزی، مدت نگهداری و روش‌های درخواست دسترسی/حذف باید با واقعیت کسب‌وکار تکمیل شود.'),
           SizedBox(height: 14),
           Text('شرایط استفاده', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
           SizedBox(height: 8),
-          Text('استفاده از گپینو برای آزار، جعل هویت، کلاهبرداری، نقض حریم خصوصی یا انتشار محتوای غیرقانونی ممنوع است. کاربران می‌توانند حساب‌ها را مسدود و تخلف‌ها را گزارش کنند.'),
+          Text('این متن هنوز شرایط قراردادی نهایی نیست. پیش از انتشار باید سن مجاز، قواعد محتوای کاربر، مالکیت فکری، سازوکار مسدودسازی و اعتراض، خرید و اشتراک، لغو و بازپرداخت، محدودیت مسئولیت و قانون حاکم به‌صورت دقیق و سازگار با حوزه انتشار درج شود.'),
           SizedBox(height: 14),
           Text('پشتیبانی و درخواست داده', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
           SizedBox(height: 8),
-          Text('مسیر درخواست حذف حساب و گزارش تخلف در برنامه فراهم شده است. اطلاعات تماس رسمی پشتیبانی و نسخه نهایی اسناد حقوقی پیش از انتشار عمومی باید تکمیل و تأیید شوند.'),
+          Text('درخواست حذف حساب و گزارش تخلف در برنامه ثبت می‌شود؛ پردازش نهایی حذف هنوز به تکمیل سیاست نگهداری و راه‌اندازی امن پردازشگر سرور وابسته است. اطلاعات حقوقی ناشر، نام/شناسه کسب‌وکار، نشانی و ایمیل رسمی پشتیبانی، کشور ثبت و حوزه قضایی، مسئول حریم خصوصی و مهلت پاسخ‌گویی باید پیش از انتشار درج و بررسی شوند.'),
         ],
       )),
     ],
@@ -4391,7 +4391,7 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  bool notifications = true;
+  bool notifications = false;
   bool sound = true;
 
   @override
@@ -4404,7 +4404,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
-      notifications = prefs.getBool('gapino_notifications') ?? true;
+      notifications = prefs.getBool('gapino_notifications') ?? false;
       sound = prefs.getBool('gapino_sound') ?? true;
     });
   }
@@ -4585,7 +4585,7 @@ class _SettingsPageState extends State<SettingsPage> {
       value: notifications,
       activeThumbColor: gold,
       title: const Text('اعلان‌ها'),
-      subtitle: const Text('ترجیح محلی ذخیره می‌شود؛ اعلان فوری دستگاه هنوز به سرویس ارسال اعلان متصل نیست.'),
+      subtitle: const Text('درخواست مجوز و ثبت توکن دستگاه با فعال‌سازی این گزینه انجام می‌شود؛ ارسال سراسری پس از راه‌اندازی سرویس سرور فعال خواهد شد.'),
       onChanged: (v) async {
         setState(() => notifications = v);
         await _save('gapino_notifications', v);
@@ -4769,7 +4769,7 @@ class _ThemesPageState extends State<ThemesPage> {
       )).toList()),
       const SizedBox(height: 10),
       Text('انتخاب فعلی: $selected', style: const TextStyle(color: gold)),
-      const Text('هماهنگ‌سازی کامل رنگ همه صفحات با تم انتخابی در مرحله بعدی اتصال سراسری تم انجام می‌شود.',
+      const Text('رنگ اصلی کنترل‌ها و اجزای مبتنی بر تم با این انتخاب تغییر می‌کند؛ تعدادی از رنگ‌های ثابت در صفحات اختصاصی هنوز نیازمند جایگزینی با توکن‌های سراسری هستند.',
         style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 12)),
     ])),
   ]);
