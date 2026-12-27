@@ -1572,6 +1572,18 @@ class GoldRewardsPage extends StatelessWidget {
     ),
     PremiumCard(
       child: ListTile(
+        leading: const Icon(Icons.receipt_long, color: gold),
+        title: const Text('تاریخچه تراکنش‌ها'),
+        subtitle: const Text('گردش رسمی گلد ثبت‌شده در سرور'),
+        trailing: const Icon(Icons.chevron_left, color: gold),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(child: _GapinoRouteBackground(child: GoldTransactionsPage())),
+        ))),
+      ),
+    ),
+    PremiumCard(
+      child: ListTile(
         leading: const Icon(Icons.storefront, color: gold, size: 30),
         title: const Text('فروشگاه گپینو'),
         subtitle: const Text('اقلام دیجیتال و خرید با موجودی سرور'),
@@ -1596,6 +1608,83 @@ class GoldRewardsPage extends StatelessWidget {
         label: const Text('ورود به مسابقه‌های دانستنی'),
       )),
     ])),
+  ]);
+}
+
+class GoldTransactionsPage extends StatefulWidget {
+  const GoldTransactionsPage({super.key});
+
+  @override
+  State<GoldTransactionsPage> createState() => _GoldTransactionsPageState();
+}
+
+class _GoldTransactionsPageState extends State<GoldTransactionsPage> {
+  late Future<List<Map<String, dynamic>>> future;
+
+  @override
+  void initState() {
+    super.initState();
+    future = SupabaseWalletService.instance.transactions();
+  }
+
+  void _reload() {
+    setState(() => future = SupabaseWalletService.instance.transactions());
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const PageTitle('تراکنش‌های گلد', 'سوابق ثبت‌شده در کیف پول سرور'),
+    Expanded(
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(onPressed: _reload,
+                child: const Text('دریافت تراکنش‌ها ناموفق بود؛ تلاش دوباره')),
+            );
+          }
+          final rows = snapshot.data ?? [];
+          if (rows.isEmpty) {
+            return const Center(child: Text('تراکنشی برای نمایش وجود ندارد.'));
+          }
+          return RefreshIndicator(
+            onRefresh: () async => _reload(),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                final amount = (row['amount'] as num?)?.toInt() ?? 0;
+                final positive = amount >= 0;
+                return PremiumCard(
+                  child: ListTile(
+                    leading: Icon(
+                      positive ? Icons.add_circle_outline : Icons.remove_circle_outline,
+                      color: positive ? Colors.greenAccent : Colors.orangeAccent,
+                    ),
+                    title: Text(row['description']?.toString().isNotEmpty == true
+                        ? row['description'].toString()
+                        : row['transaction_type']?.toString() ?? 'تراکنش'),
+                    subtitle: Text(row['created_at']?.toString() ?? ''),
+                    trailing: Text(
+                      '${positive ? '+' : ''}$amount',
+                      style: TextStyle(
+                        color: positive ? Colors.greenAccent : Colors.orangeAccent,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
   ]);
 }
 
