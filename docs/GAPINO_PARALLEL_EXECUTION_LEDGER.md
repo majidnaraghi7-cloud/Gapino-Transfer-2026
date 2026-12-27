@@ -158,3 +158,11 @@ A track is not complete because its document exists. Each acceptance item must l
 - Repository search did not surface a staff-role model, moderation review RPC, case audit schema or staff authorization helper; this is not proof of live absence.
 - Static audit adds a moderation-role/case-audit gate and client-role-claim detection. It is not executed and cannot prove live authorization.
 - No live data, policies, roles, functions, secrets, tests, app execution, CI dispatch, build, deployment or merge was performed.
+
+
+### Notification privacy and account isolation — 2026-12-27
+- Added `docs/PR10_NOTIFICATION_PRIVACY_AND_ACCOUNT_BOUNDARY.md`, covering recipient-only reads, account-switch invalidation, update restrictions, payload minimization, per-account preferences, device token lifecycle and acceptance scenarios.
+- Source review: notification service uses explicit selected columns and `user_id = ownerId`; mark-read filters by both notification ID and owner ID. `NotificationsPage` has no direct Auth listener to invalidate an already loaded Future after a later account switch.
+- Settings notification/sound toggles use device-wide SharedPreferences; they do not prove server-side opt-out or account-level preference enforcement.
+- Push-token bind/revoke, delivery idempotency, payload minimization, and live RLS/grants remain unverified. Static audit checks were added but not executed.
+- No live data, policies, push tokens, provider settings, tests, Flutter analysis, app execution, CI dispatch, build, deployment or merge was performed.
