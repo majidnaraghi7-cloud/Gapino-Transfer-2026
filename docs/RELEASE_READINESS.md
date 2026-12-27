@@ -161,3 +161,17 @@ This document records verified release gates. It is intentionally conservative: 
 - Store UI is now connected to the active item catalog and purchase RPC with explicit confirmation; real-money checkout remains disabled.
 
 - Founder identity immutability migration: `backend/database/migrations/202612270002_protect_owner_identity.sql` (branch-only, not applied).
+
+
+## Current branch correction — 2026-12-27 follow-up
+
+This addendum supersedes earlier implementation-status bullets above where they conflict with the current PR9 source.
+
+- PR9 now has an active Supabase Auth gate and Supabase-backed messaging, wallet, profile, notification, report, and media service code. This does **not** mean those flows are production-verified; test-account validation remains blocked by the explicit no-test/no-build authorization gate.
+- The standalone PHP REST API under `backend/` remains a separate legacy trust and schema domain. Its `backend/database/schema.sql` is **not** the complete schema for the active Supabase Flutter services. See `docs/PR9_SUPABASE_SCHEMA_CONTRACT_GAP.md`.
+- Account-switch protections now cover local GameScore isolation, MessagesPage, messaging service reads/writes, profile/account service methods, wallet service methods, media service methods, OTP profile provisioning, and nested route presentation. These are client-side defense-in-depth; server-side RLS and authorization remain authoritative.
+- The secure Supabase session-storage adapter is not implemented. The branch still has no Android platform files and no `pubspec.lock`; exact dependency resolution, session-key migration, Android Keystore and backup behavior must be reconciled before changing session persistence. See `docs/PR9_SECURE_SESSION_STORAGE_COMPATIBILITY_GATE.md`.
+- Offline message delivery/retry is not implemented. The Supabase idempotency constraint and same-payload replay behavior have not been verified from the complete Supabase migration SQL. Do not infer this from the legacy PHP schema.
+- The ZIP extraction workflow is now read-only and artifact-only; it no longer pushes extracted contents to `main`. See `docs/PR9_GITHUB_WORKFLOW_SAFETY.md`.
+- The Supabase client/schema contract is incomplete in the repository. Table names, selected columns, RPC parameters, Storage buckets, grants and RLS must be compared against the exact live migration history before integration tests or any live change.
+- PR #9 remains draft/open/unmerged. The branch has not been tested or built in this follow-up. No live Supabase change, CI dispatch, deployment, merge or release was performed.
