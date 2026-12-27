@@ -190,3 +190,12 @@ Fresh source inspection confirms the current message page and service are accoun
 - Text messages still lack durable offline queue/reconnect delivery and a verified idempotent retry contract.
 
 Do not represent these as solved by client-side session checks. No runtime tests, live changes, or deployment were performed.
+
+
+## Wallet RPC idempotency review — 2026-12-27
+
+The current wallet client performs post-await account checks, but each call to `purchaseStoreItem`, `claimReward`, or `transferCoins` creates a new random request UUID. This protects one invocation from accidental request-ID reuse; it does not preserve the same logical intent across a user retry. If a timed-out RPC committed on the server, a second invocation may be a distinct operation unless the RPC enforces a separate business uniqueness rule.
+
+The exact live RPC bodies and ledger constraints are not mirrored in the repository. The server must derive caller identity from `auth.uid()`, bind request IDs to immutable payloads, atomically mutate balances and ledger rows, serialize concurrent spending/transfers, and verify paid receipts server-side. The client must retain one request ID per pending intent after the server contract is proven. See `docs/PR9_WALLET_LEDGER_AND_PURCHASE_IDEMPOTENCY_CONTRACT.md`.
+
+No wallet code or live Supabase state was changed in this pass; this is a source audit and design contract only.
