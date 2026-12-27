@@ -44,13 +44,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
+      - run: flutter pub get
       - name: Restore Gradle wrapper if absent
         run: |
           if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
             gradle -p android wrapper --gradle-version 9.5.0 --distribution-type all
           fi
           chmod +x android/gradlew
-      - run: flutter pub get
       - run: flutter build apk --debug --no-pub
       - uses: actions/upload-artifact@v4
         with:
