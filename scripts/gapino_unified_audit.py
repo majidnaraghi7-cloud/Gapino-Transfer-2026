@@ -242,6 +242,29 @@ def main() -> int:
         [f"Financial controls: {ledger_reconciliation_markers}"],
         "Define immutable compensating entries, verified refund events, bounded reconciliation jobs, mismatch alerts and dual-approved manual adjustments. No balance or history correction may be performed directly from the client.")
 
+    dart_sources = files(root, "lib", (".dart",))
+    dart_source_text = "\n".join(read(root, p.relative_to(root).as_posix()) for p in dart_sources)
+    inventory_service_paths = [p.relative_to(root).as_posix() for p in dart_sources
+                               if "inventory" in p.name.lower() or "entitlement" in p.name.lower()]
+    inventory_read_api = has(dart_source_text, "listMyInventory", "myInventory", "loadMyEntitlements")
+    inventory_ui_integration = has(main_dart, "InventoryPage", "MyInventoryPage", "currentInventory")
+    inventory_schema = bool(re.search(
+        r"create\\s+table[^;]*(user_inventory|inventory_items|user_entitlements|store_entitlements)",
+        wallet_migration_text, re.I | re.S))
+    purchase_result_checked = bool(re.search(
+        r"(final|var)\\s+\\w+\\s*=\\s*await\\s+SupabaseWalletService\\.instance\\.purchaseStoreItem",
+        main_dart))
+    add("store-ownership-and-inventory", "wallet-commerce",
+        "REVIEW" if inventory_service_paths and inventory_read_api and inventory_ui_integration and inventory_schema else "BLOCKED",
+        "P0",
+        "Catalog visibility and a successful RPC response do not prove durable user ownership; inventory reads and grants need account-scoped server authorization and authoritative schema.",
+        [f"Inventory/entitlement service paths: {inventory_service_paths or ['none found']}",
+         f"Owner inventory read API markers: {inventory_read_api}",
+         f"Inventory UI integration markers: {inventory_ui_integration}",
+         f"Inventory/entitlement migration marker: {inventory_schema}",
+         f"Purchase response captured for validation: {purchase_result_checked}"],
+        "Implement an owner-scoped inventory read and atomic server-side purchase+grant transaction only after reconciling deployed migrations, SKU semantics, RLS, unique grant constraints and RPC response contract. Make the UI distinguish owned, pending, failed, consumed, expired and revoked states.")
+
     cleanup_files = [p for p in sql_files if "media_cleanup" in p.name.lower()]
     add("media-reference-cleanup", "media-profile", "REVIEW" if cleanup_files else "BLOCKED", "P1",
         "Orphan cleanup design must be reconciled with all references and Storage policies before activation.",
