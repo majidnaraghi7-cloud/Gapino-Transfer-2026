@@ -5,11 +5,12 @@ import '../services/supabase_auth_service.dart';
 import '../services/supabase_feed_service.dart';
 import '../services/supabase_account_service.dart';
 import '../services/supabase_media_service.dart';
+import '../theme/gapino_theme.dart';
 import 'post_comments_sheet.dart';
 import 'gapino_video_player.dart';
 
-const _feedGold = Color(0xFFD6AD55);
-const _feedPanel = Color(0xFF1A1416);
+const _feedGold = GapinoPalette.gold;
+const _feedPanel = GapinoPalette.panel;
 
 class SocialFeedPage extends StatefulWidget {
   const SocialFeedPage({super.key});
@@ -382,7 +383,7 @@ class _SocialFeedPageState extends State<SocialFeedPage> {
                           Row(
                             children: [
                               const CircleAvatar(
-                                backgroundColor: Color(0x33D6AD55),
+                                backgroundColor: GapinoPalette.particle,
                                 child: Icon(Icons.person, color: _feedGold),
                               ),
                               const SizedBox(width: 10),
