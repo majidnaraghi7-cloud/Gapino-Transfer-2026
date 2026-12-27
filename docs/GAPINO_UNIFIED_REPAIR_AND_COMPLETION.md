@@ -825,3 +825,7 @@ See [PR10_MODERATION_ROLES_AND_CASE_AUDIT_CONTRACT.md](PR10_MODERATION_ROLES_AND
 
 ## Notification privacy and push lifecycle gate — 2026-12-27
 See `docs/PR10_NOTIFICATION_PRIVACY_AND_ACCOUNT_BOUNDARY.md`. Source review confirms recipient filtering and a fixed selected-column list in the notification service, but the NotificationsPage has no direct Auth listener to invalidate already loaded data after a subsequent account switch. Settings toggles are device-wide local preferences, not authoritative server opt-out. Push-token lifecycle and live notification RLS/grants remain unverified. The static audit now checks the service filter, selected columns, page Auth listener, and device-wide preference markers; it has not been run.
+
+
+## Profile privacy, blocking and private conversation gate — 2026-12-27
+See `docs/PR10_PROFILE_PRIVACY_BLOCKING_AND_PRIVATE_ACCESS.md`. Client code has owner-scoped own-profile access, public/discoverable username lookup and a two-direction block query before direct conversation creation. The block check is separate from conversation and membership inserts, so concurrent changes can race. Client-side conversation/message filters are not authorization boundaries; authoritative Supabase migrations and deployed RLS/grants are absent from this repository snapshot. The static audit now checks owner scoping, public discovery flags, both block directions and transactional RPC presence. It has not been run.
