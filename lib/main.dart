@@ -1289,17 +1289,43 @@ class MessagesPage extends StatefulWidget {
 class _MessagesPageState extends State<MessagesPage> {
   final controller = TextEditingController();
   late Future<List<Map<String, dynamic>>> conversationsFuture;
+  late final String? _ownerId;
+  StreamSubscription<AuthState>? _authSubscription;
   String? activeConversationId;
   bool sending = false;
+  bool _accountChanged = false;
+  int _sessionGeneration = 0;
+
+  bool _isCurrentAccount(int generation) =>
+      mounted &&
+      !_accountChanged &&
+      generation == _sessionGeneration &&
+      _ownerId != null &&
+      SupabaseAuthService.instance.currentUser?.id == _ownerId;
 
   @override
   void initState() {
     super.initState();
+    _ownerId = SupabaseAuthService.instance.currentUser?.id;
     conversationsFuture =
         SupabaseMessagingService.instance.listMyConversations();
+    _authSubscription =
+        SupabaseAuthService.instance.onAuthStateChange.listen((event) {
+      final nextId = event.session?.user.id;
+      if (nextId == _ownerId || _accountChanged) return;
+      _sessionGeneration++;
+      if (mounted) {
+        setState(() {
+          _accountChanged = true;
+          activeConversationId = null;
+        });
+      }
+    });
   }
 
   void _refreshConversations() {
+    if (_accountChanged || _ownerId == null ||
+        SupabaseAuthService.instance.currentUser?.id != _ownerId) return;
     setState(() {
       conversationsFuture =
           SupabaseMessagingService.instance.listMyConversations();
@@ -1309,16 +1335,19 @@ class _MessagesPageState extends State<MessagesPage> {
   Future<void> _send() async {
     final body = controller.text.trim();
     final conversationId = activeConversationId;
-    if (body.isEmpty || conversationId == null || sending) return;
+    final generation = _sessionGeneration;
+    if (body.isEmpty || conversationId == null || sending ||
+        !_isCurrentAccount(generation)) return;
     setState(() => sending = true);
     try {
       await SupabaseMessagingService.instance.sendTextMessage(
         conversationId: conversationId,
         text: body,
+        expectedSenderId: _ownerId!,
       );
-      controller.clear();
+      if (_isCurrentAccount(generation)) controller.clear();
     } catch (_) {
-      if (mounted) {
+      if (_isCurrentAccount(generation)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('ارسال پیام انجام نشد؛ اتصال و عضویت گفتگو را بررسی کنید.'),
@@ -1362,19 +1391,25 @@ class _MessagesPageState extends State<MessagesPage> {
           ],
         ),
       );
-      if (username == null || username.trim().isEmpty || !mounted) return;
+      final generation = _sessionGeneration;
+      if (username == null || username.trim().isEmpty ||
+          !_isCurrentAccount(generation)) return;
       final profile = await SupabaseMessagingService.instance
           .findPublicProfileByUsername(username);
+      if (!_isCurrentAccount(generation)) return;
       final conversationId = await SupabaseMessagingService.instance
-          .createDirectConversation(profile['id'].toString());
-      if (!mounted) return;
+          .createDirectConversation(
+            profile['id'].toString(),
+            expectedCreatorId: _ownerId!,
+          );
+      if (!_isCurrentAccount(generation)) return;
       setState(() {
         activeConversationId = conversationId;
         conversationsFuture =
             SupabaseMessagingService.instance.listMyConversations();
       });
     } catch (error) {
-      if (mounted) {
+      if (_isCurrentAccount(_sessionGeneration)) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
         );
@@ -1512,7 +1547,20 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) {
+    if (_accountChanged || _ownerId == null ||
+        SupabaseAuthService.instance.currentUser?.id != _ownerId) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'حساب کاربری تغییر کرده است. برای جلوگیری از نمایش اطلاعات حساب قبلی، این صفحه را ببندید و دوباره وارد پیام‌ها شوید.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    return Column(children: [
     const PageTitle('پیام‌ها', 'گفتگوهای متصل به حساب کاربری'),
     if (activeConversationId == null)
       Align(
@@ -1532,9 +1580,12 @@ class _MessagesPageState extends State<MessagesPage> {
           : _messageView(),
     ),
   ]);
+  }
 
   @override
   void dispose() {
+    _sessionGeneration++;
+    _authSubscription?.cancel();
     controller.dispose();
     super.dispose();
   }
