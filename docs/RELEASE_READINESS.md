@@ -190,3 +190,16 @@ Read-only inspection of the configured Supabase project confirmed the `avatars` 
 **Remaining release blocker:** no media-cleanup Edge Function or scheduled orphan reconciler exists in the project (the only deployed Edge Function found is `owner-bind`). Client compensation cannot clean objects left by app termination, network loss or revoked conversation membership. A server-side reconciler with reference checks, a retention window and controlled service-role access remains required before media cleanup can be called fully reliable.
 
 The image-picker dependency is declared, but dependency resolution, Android plugin wiring, end-to-end testing and actual runtime Storage/message operations have not been tested. No tests, Flutter analysis, app execution, CI dispatch, build, deployment, merge or release was performed.
+
+## Server-side media orphan cleanup — branch implementation, not activated (2026-12-27)
+
+This addendum supersedes the earlier statement that no server cleanup design existed; the function and safety proposal are now present in PR9, but are **not deployed or active**.
+
+- Added `supabase/functions/media-orphan-cleanup/index.ts`: private-bucket scan, 30-day retention, strict generated-path allowlist, dry-run by default, per-bucket deletion flags off by default, maximum 50 delete attempts per invocation, and fail-closed handling for reference/list/claim/delete errors.
+- Added `supabase/proposals/202612270001_media_cleanup_claims_and_reference_guards.sql`: proposed transaction-scoped advisory locks and durable tombstones shared by the cleanup RPC and profile/message RLS checks. The proposal guards profile INSERT/UPDATE and message INSERT/UPDATE against re-referencing claimed objects. It also checks private bucket status and rejects versioned buckets. **It has not been applied.**
+- Added `supabase/operations/media_orphan_cleanup_schedule.sql.example` and `docs/PR9_MEDIA_ORPHAN_CLEANUP_RUNBOOK.md`.
+- Read-only live inspection confirms both buckets are private and report `versioning_status = 'DISABLED'`. `supabase_vault` is installed; `pg_cron` and `pg_net` are not installed. Only `owner-bind` is deployed; `media-orphan-cleanup` is not deployed.
+- The scheduler template starts in dry-run mode. A real scheduled cleanup requires extension enablement, secret configuration, reviewed SQL application, function deployment, and inspection of dry-run reports.
+- The complete live 26-migration history is still absent from the repository. The proposal cannot be safely applied until reconciled with that history and current policies.
+
+No live migration, function deployment, secret creation, extension enablement, cron scheduling, object deletion, test, Flutter analysis, app execution, CI dispatch, build, merge or release was performed. All Supabase inspection in this follow-up was read-only.
