@@ -369,3 +369,12 @@ All evidence above is read-only. No SQL, migration, grant, policy, trigger, func
 ### Group UI wiring — 2026-12-27
 - `MessagesPage` now includes group discovery, private group creation and group-conversation opening using the existing RLS/RPC-backed service methods.
 - The source update has been committed to the repair branch. This is not a tested or analyzed build; the release gate remains BLOCKED pending compile/runtime and authorization verification.
+
+
+## Fresh database and platform evidence — 2026-12-27
+
+A new read-only Supabase catalog pass confirmed 35 application tables (33 public, 2 private), 76 policies, 67 functions, 22 non-internal triggers, 109 indexes and 223 constraints. A full non-system-schema listing returned 77 tables. The sole application-table RLS exception is `private.gold_plan_price_history`; anon/authenticated/service_role have no direct CRUD grants, and the only discovered application routine referencing it is the owner-guarded SECURITY DEFINER function `private.admin_set_gold_plan_price`. The branch already contains a narrow RLS-enable candidate, but it is NOT applied and must remain pending explicit approval.
+
+The same inspection confirmed the 26 live migration records but no original `supabase/migrations/` source directory in the repair branch. Only two new branch-only SQL candidates exist under `backend/database/migrations/`; the legacy `backend/database/schema.sql` is not the current schema. See [the authoritative catalog snapshot](PR10_AUTHORITATIVE_SUPABASE_SCHEMA_SNAPSHOT_2026-12-27.md). Supabase Auth also reports leaked-password protection disabled.
+
+**Release remains BLOCKED.** The missing original migration source, missing Android/Gradle project and lockfile, direct-message server/client contract mismatch, incomplete durable offline outbox, unverified auth lifecycle, media cleanup guards, moderation UX, payment receipt/refund lifecycle, and absent authorized QA/build evidence remain release gates.
