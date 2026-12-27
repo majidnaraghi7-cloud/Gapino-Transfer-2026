@@ -94,3 +94,5 @@ Never mark an advertisement paid from the client redirect. The server callback a
 - The advertiser campaign list now exposes a dedicated renewal action for completed/expired campaigns. The owner chooses one of the currently active packages and completes a fresh server-priced checkout against the same approved advertisement; it does not extend an existing paid campaign or issue a refund.
 
 - Live catalog verification after rollback-only tests: all three tariff packages remain active; the production advertisement, campaign and daily-metric row counts are currently zero. This is expected before businesses submit approved ads and pay for campaigns; no synthetic test rows remain.
+
+- A separate rollback-only owner RPC check changed a package's duration, price and active flag in a transaction, read back the exact values, then rolled back. This confirms the manager edit/deactivation path without altering the live 12/24/32-hour tariff values.
