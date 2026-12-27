@@ -113,9 +113,13 @@ Prepare Android Platform
 
 If Android platform files are missing:
 
-flutter create --platforms=android --project-name gapino .
+flutter create --platforms=android --org com.gapino --project-name app .
 
 Build Release APK
+
+The production Android application ID is `com.gapino.app`. Keep this identifier unchanged for all future updates.
+
+A publishable release also requires a privately stored Android signing keystore and its credentials. Never commit the keystore or passwords to this repository. The current workflow does not yet configure production signing.
 
 flutter build apk --release
 
@@ -162,3 +166,4 @@ Project: Gapino
 Repository: gapino_v2
 Version: 0.9.0
 Platform: Android
+Application ID: `com.gapino.app`
