@@ -378,3 +378,31 @@ A new read-only Supabase catalog pass confirmed 35 application tables (33 public
 The same inspection confirmed the 26 live migration records but no original `supabase/migrations/` source directory in the repair branch. Only two new branch-only SQL candidates exist under `backend/database/migrations/`; the legacy `backend/database/schema.sql` is not the current schema. See [the authoritative catalog snapshot](PR10_AUTHORITATIVE_SUPABASE_SCHEMA_SNAPSHOT_2026-12-27.md). Supabase Auth also reports leaked-password protection disabled.
 
 **Release remains BLOCKED.** The missing original migration source, missing Android/Gradle project and lockfile, direct-message server-side privacy/block enforcement gap (the Flutter client calls the existing public RPC wrapper correctly), incomplete durable offline outbox, unverified auth lifecycle, media cleanup guards, moderation UX, payment receipt/refund lifecycle, and absent authorized QA/build evidence remain release gates.
+
+
+
+## Production execution update — 2026-12-27
+
+Completed and read back on `unified-repair/2026-12`:
+- Restored the Android platform scaffold using Flutter stable 3.50.4, package id `com.gapino.app`, Android Gradle Kotlin DSL and minSdk 23; generated and committed `pubspec.lock`.
+- Added encrypted account-scoped durable text-message outbox with stable client IDs, exponential retry, app-resume/foreground replay and server-side unique-key reconciliation. Image/file payloads are not yet in the durable outbox.
+- Added platform secure session storage with verified migration from legacy SharedPreferences, email/phone OTP request/verify/resend methods, resend cooldown UI and global refresh-session revocation control.
+- Added user block/report actions, moderator report review and audit, refund review console, support ticket/reply workflows, support moderator inbox, account deletion request/status/cancel UI, privacy/terms summary and Persian legal drafts.
+- Added server-side media reference guards, owner-only dry-run cleanup Edge Function, private account deletion queue, payment receipt/event/refund ledger, verified-payment subscription/coin fulfillment RPCs and checkout-order Edge Function.
+- Corrected the direct-message RPC assessment: Flutter already calls the public RPC wrapper correctly; the server-side private implementation was missing discoverability checks and a shared pair lock.
+
+Live Supabase now has 37 migration registry entries. All 11 newly applied migration sources are recorded in `backend/database/migrations/`. No payment provider webhook is configured, no live charge/refund has been processed, no deletion worker has deleted accounts, and media cleanup remains dry-run only.
+
+### Current quality gate
+
+Android scaffold and lockfile are committed. Flutter 3.50.4 analysis previously found only 15 informational deprecation notices (no compile errors); the quality workflow was changed to keep infos non-fatal while errors/warnings remain fatal. The current workflow run is still pending/in progress; widget tests and Android emulator smoke test have not yet been confirmed successful. No release APK/AAB has been built or signed.
+
+### Remaining hard blockers
+
+1. Original SQL bodies for the first 26 deployed migrations are still missing from all 29 branches; the 26 historical files must come from the deployment archive/checkout.
+2. Supabase Auth leaked-password protection remains disabled; the available connector does not expose the Auth security configuration mutation.
+3. Payment provider selection, merchant account credentials and provider-specific signed webhook/refund integration are not configured.
+4. Account deletion queue exists, but a reviewed retention policy and deletion worker are still required before claiming full deletion.
+5. Durable outbox currently covers text messages only; media bytes need encrypted local-file persistence and replay.
+6. Physical-device testing on a real Android handset remains unavailable from this GitHub Actions environment.
+7. Legal drafts need the responsible legal entity, contact details, market/age policy, retention schedule and professional review.
