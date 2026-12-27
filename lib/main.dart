@@ -1461,13 +1461,13 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
         conversationId: conversationId,
         bytes: imageBytes,
         mimeType: mimeType,
-        expectedOwnerId: _ownerId!,
+        expectedOwnerId: _ownerId,
       );
       if (!_isCurrentAccount(generation)) return;
       await SupabaseMessagingService.instance.sendImageMessage(
         conversationId: conversationId,
         mediaPath: path,
-        expectedSenderId: _ownerId!,
+        expectedSenderId: _ownerId,
       );
     } catch (error) {
       if (_isCurrentAccount(generation)) {
@@ -1496,7 +1496,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
       final result = await SupabaseMessagingService.instance.sendTextMessage(
         conversationId: conversationId,
         text: body,
-        expectedSenderId: _ownerId!,
+        expectedSenderId: _ownerId,
         clientMessageId: messageId,
       );
       if (result['delivery_state'] == 'queued' && _isCurrentAccount(generation)) {
@@ -1527,7 +1527,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
     if (!_isCurrentAccount(generation)) return;
     try {
       final groups = await SupabaseMessagingService.instance.listVisibleGroups(
-        expectedUserId: _ownerId!,
+        expectedUserId: _ownerId,
       );
       if (!_isCurrentAccount(generation)) return;
       if (!mounted) return;
@@ -1566,7 +1566,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
                                 await SupabaseMessagingService.instance
                                     .createOrGetGroupConversation(
                               groupId,
-                              expectedCreatorId: _ownerId!,
+                              expectedCreatorId: _ownerId,
                             );
                             if (!_isCurrentAccount(generation)) return;
                             if (!mounted) return;
@@ -1650,13 +1650,13 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
                     name: details['name'] ?? '',
                     description: details['description'],
                     visibility: 'private',
-                    expectedOwnerId: _ownerId!,
+                    expectedOwnerId: _ownerId,
                   );
                   final conversationId =
                       await SupabaseMessagingService.instance
                           .createOrGetGroupConversation(
                     group['id'].toString(),
-                    expectedCreatorId: _ownerId!,
+                    expectedCreatorId: _ownerId,
                   );
                   if (!_isCurrentAccount(generation) || !mounted) return;
                   Navigator.pop(dialogContext);
@@ -1736,13 +1736,13 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
       final profile = await SupabaseMessagingService.instance
           .findPublicProfileByUsername(
             username,
-            expectedUserId: _ownerId!,
+            expectedUserId: _ownerId,
           );
       if (!_isCurrentAccount(generation)) return;
       final conversationId = await SupabaseMessagingService.instance
           .createDirectConversation(
             profile['id'].toString(),
-            expectedCreatorId: _ownerId!,
+            expectedCreatorId: _ownerId,
           );
       if (!_isCurrentAccount(generation)) return;
       setState(() {
@@ -1819,7 +1819,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
     try {
       final peerId = await SupabaseMessagingService.instance.directPeerId(
         conversationId,
-        expectedUserId: _ownerId!,
+        expectedUserId: _ownerId,
       );
       if (!_isCurrentAccount(generation)) return;
       if (peerId == null) {
