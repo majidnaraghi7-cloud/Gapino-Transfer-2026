@@ -129,7 +129,7 @@ This document records verified release gates. It is intentionally conservative: 
 ### 2. Authentication and account security
 - Added Supabase phone OTP sign-in, an authenticated app gate, and sign-out.
 - Newly verified accounts provision their own `profiles` row under the existing self-insert RLS policy.
-- Legacy PHP JWT persistence in `ApiService` is not yet retired; secure session-storage and full legacy-auth migration remain open.
+- Removed the unused Flutter `ApiService` that persisted legacy PHP JWTs in SharedPreferences; a repository-wide check of the Flutter source files found no remaining imports or references. The standalone PHP backend and its legacy schema still require retirement or a deliberate migration plan. Secure Supabase session-storage review remains open.
 
 ### 3. Database permissions and security
 - Added a release-branch migration to enable RLS on `private.gold_plan_price_history`.
