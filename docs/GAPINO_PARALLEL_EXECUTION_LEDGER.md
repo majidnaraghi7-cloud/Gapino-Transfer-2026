@@ -355,3 +355,14 @@ A track is not complete because its document exists. Each acceptance item must l
 - Updated `README.md` to state clearly that Gapino is not yet production/store-ready; OTP source does not prove provider delivery; reliable offline messaging, push, block/report enforcement and paid fulfillment are not certified; and the current manual workflow is internal debug-signed only.
 - Corrected public build/release wording so an internal debug-signed APK is not represented as a Bazaar/Myket submission artifact.
 - Documentation-only branch changes. No tests, Flutter analysis, app execution, CI dispatch, build, live backend change, deployment, store upload, merge or release was performed.
+
+### Live Supabase owner and migration reconciliation — 2026-12-27
+
+- Read-only live migration registry contains 26 recorded migrations; the repository still lacks the corresponding complete ordered `supabase/migrations/` chain. Reconcile this drift before any schema changes.
+- Live `private.app_owner`: RLS enabled, no policies, no direct anon/authenticated table CRUD privileges, exactly one canonical singleton row with a non-null Auth binding. Constraints enforce singleton primary key/check, unique owner UUID and Auth UUID, Auth FK with ON DELETE RESTRICT, and fixed owner name.
+- No non-internal trigger is currently attached to live `private.app_owner`; the branch-only owner UUID/name UPDATE trigger is not deployed.
+- Live owner binding functions derive caller from `auth.uid()`, require verified primary-email match, and are not executable by anon/PUBLIC. The internal SECURITY DEFINER function uses a fixed search path; the public wrapper is SECURITY INVOKER. The active `owner-bind` Edge Function has JWT verification enabled and forwards the caller bearer token, using a publishable/anon key rather than service-role credentials. Wildcard CORS is a hardening item, not an authorization control.
+- Owner ordinary-client protections now have meaningful live evidence. Full lifecycle immutability, break-glass recovery and Git/live migration reconciliation remain open; do not mark owner track fully release-verified.
+- Live `private.gold_plan_price_history` has RLS disabled and no policies, but catalog checks found no direct anon/authenticated CRUD privileges and no anon schema USAGE. Direct client exposure is not established; keep the critical RLS advisory as defense-in-depth/schema hygiene, not as a confirmed public leak.
+- Supabase also reports leaked-password protection disabled. The current reviewed client uses OTP rather than password sign-in; enable/verify if password auth is used or planned. OTP provider/rate limits remain separate.
+- Read-only queries and function retrieval only. No live object or setting was changed.
