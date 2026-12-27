@@ -182,11 +182,11 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
   }
 
   Future<void> _savePackage() async {
-    final price = int.tryParse(_packagePrice.text.trim());
+    final priceToman = int.tryParse(_packagePrice.text.trim());
     final hours = int.tryParse(_packageDuration.text.trim());
     if (_packageKey.text.trim().isEmpty || _packageTitle.text.trim().isEmpty ||
-        price == null || price < 10000 || hours == null || hours < 1 || hours > 8760) {
-      _message('نام بسته، عنوان، مدت ۱ تا ۸۷۶۰ ساعت و مبلغ حداقل ۱۰٬۰۰۰ ریال را وارد کن.');
+        priceToman == null || priceToman < 1000 || hours == null || hours < 1 || hours > 8760) {
+      _message('نام بسته، عنوان، مدت ۱ تا ۸۷۶۰ ساعت و مبلغ را به تومان وارد کن.');
       return;
     }
     setState(() => _busy = true);
@@ -195,7 +195,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
         packageId: _editingPackageId,
         packageKey: _packageKey.text, title: _packageTitle.text,
         description: _packageDescription.text, durationHours: hours,
-        priceIrr: price, placement: _placement, active: _packageActive,
+        priceIrr: priceToman * 10, placement: _placement, active: _packageActive,
       );
       _packageKey.clear(); _packageTitle.clear(); _packageDescription.clear(); _packagePrice.clear();
       _packageDuration.text = '24'; _editingPackageId = null;
@@ -337,7 +337,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
                           ...packages.map((pkg) => ListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(pkg['title']?.toString() ?? 'بسته تبلیغاتی'),
-                            subtitle: Text((pkg['duration_hours']?.toString() ?? '') + ' ساعت • ' + (pkg['price_irr']?.toString() ?? '') + ' ریال'),
+                            subtitle: Text((pkg['duration_hours']?.toString() ?? '') + ' ساعت • ' + (((pkg['price_irr'] as num?)?.toInt() ?? 0) ~/ 10).toString() + ' تومان'),
                             trailing: IconButton(
                               onPressed: _busy ? null : () => _startCampaign(adId, pkg),
                               icon: const Icon(Icons.payment, color: _adGold),
@@ -413,7 +413,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
                   return Column(children: items.map((item) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(item['title']?.toString() ?? ''),
-                    subtitle: Text('${item['duration_hours']} ساعت • ${item['price_irr']} ریال • ${item['is_active'] == true ? 'فعال' : 'غیرفعال'}'),
+                    subtitle: Text('${item['duration_hours']} ساعت • ${((item['price_irr'] as num?)?.toInt() ?? 0) ~/ 10} تومان • ${item['is_active'] == true ? 'فعال' : 'غیرفعال'}'),
                     trailing: IconButton(tooltip: 'ویرایش بسته', icon: const Icon(Icons.edit, color: _adGold), onPressed: _busy ? null : () => _editPackage(item)),
                   )).toList());
                 },
@@ -427,7 +427,7 @@ class _AdvertisementManagementPageState extends State<AdvertisementManagementPag
               _field(_packageTitle, 'عنوان بسته'),
               _field(_packageDescription, 'توضیحات'),
               _field(_packageDuration, 'مدت به ساعت', keyboard: TextInputType.number),
-              _field(_packagePrice, 'قیمت به ریال', keyboard: TextInputType.number),
+              _field(_packagePrice, 'قیمت به تومان', keyboard: TextInputType.number),
               const ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text('جایگاه نمایش'),
