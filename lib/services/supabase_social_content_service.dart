@@ -52,7 +52,135 @@ class SupabaseSocialContentService {
     if (safeName.length < 2 || safeName.length > 80) {
       throw const FormatException('نام کانال باید بین ۲ تا ۸۰ نویسه باشد.');
     }
-    if (!RegExp(r'^[a-z0-9][a-z0-9_-]{2,39}$').hasMatch(safeSlug)) {
+    if (!RegExp(r'^[a-z0-9_]{3,32}).hasMatch(safeSlug)) {
+      throw const FormatException(
+        'شناسه کانال باید ۳ تا ۳۲ نویسه و شامل حروف انگلیسی کوچک، عدد یا زیرخط باشد.',
+      );
+    }
+    if (safeDescription.length > 1000) {
+      throw const FormatException('توضیحات کانال حداکثر ۱۰۰۰ نویسه است.');
+    }
+    if (visibility != 'public' && visibility != 'private') {
+      throw const FormatException('نوع دسترسی کانال معتبر نیست.');
+    }
+    final row = await _client.from('channels').insert({
+      'owner_id': ownerId,
+      'name': safeName,
+      'slug': safeSlug,
+      'description': safeDescription,
+      'visibility': visibility,
+    }).select(
+      'id, owner_id, name, slug, description, visibility, created_at',
+    ).single();
+    _requireSameAccount(ownerId);
+    return Map<String, dynamic>.from(row);
+  }
+
+  Future<String?> myChannelRole(String channelId) async {
+    final ownerId = _userId;
+    final row = await _client
+        .from('channel_members')
+        .select('role, status')
+        .eq('channel_id', channelId)
+        .eq('user_id', ownerId)
+        .maybeSingle();
+    _requireSameAccount(ownerId);
+    if (row == null || row['status'] != 'active') return null;
+    return row['role']?.toString();
+  }
+
+  Future<void> joinPublicChannel(String channelId) async {
+    final ownerId = _userId;
+    final id = channelId.trim();
+    if (id.isEmpty) throw const FormatException('شناسه کانال معتبر نیست.');
+    await _client.from('channel_members').insert({
+      'channel_id': id,
+      'user_id': ownerId,
+      'role': 'subscriber',
+      'status': 'active',
+    });
+    _requireSameAccount(ownerId);
+  }
+
+  Future<List<Map<String, dynamic>>> listChannelPosts(
+    String channelId,
+  ) async {
+    final ownerId = _userId;
+    final rows = await _client
+        .from('channel_posts')
+        .select('id, channel_id, author_id, body, media_path, created_at')
+        .eq('channel_id', channelId)
+        .order('created_at', ascending: false)
+        .limit(50);
+    _requireSameAccount(ownerId);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> publishChannelPost({
+    required String channelId,
+    required String body,
+  }) async {
+    final ownerId = _userId;
+    final text = body.trim();
+    if (text.isEmpty || text.length > 4000) {
+      throw const FormatException('متن پیام کانال باید بین ۱ تا ۴۰۰۰ نویسه باشد.');
+    }
+    await _client.from('channel_posts').insert({
+      'channel_id': channelId,
+      'author_id': ownerId,
+      'body': text,
+    });
+    _requireSameAccount(ownerId);
+  }
+
+  Future<List<Map<String, dynamic>>> listActiveStories() async {
+    final ownerId = _userId;
+    final now = DateTime.now().toUtc().toIso8601String();
+    final rows = await _client
+        .from('stories')
+        .select('id, author_id, body, media_path, visibility, expires_at, created_at')
+        .gt('expires_at', now)
+        .order('created_at', ascending: false)
+        .limit(100);
+    _requireSameAccount(ownerId);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> createTextStory({
+    required String body,
+    required String visibility,
+  }) async {
+    final ownerId = _userId;
+    final text = body.trim();
+    if (text.isEmpty || text.length > 500) {
+      throw const FormatException('متن استوری باید بین ۱ تا ۵۰۰ نویسه باشد.');
+    }
+    if (visibility != 'public' && visibility != 'followers') {
+      throw const FormatException('مخاطبان استوری معتبر نیستند.');
+    }
+    final expiresAt = DateTime.now().toUtc().add(
+      const Duration(hours: 24),
+    ).toIso8601String();
+    await _client.from('stories').insert({
+      'author_id': ownerId,
+      'body': text,
+      'visibility': visibility,
+      'expires_at': expiresAt,
+    });
+    _requireSameAccount(ownerId);
+  }
+
+  Future<void> deleteStory(String storyId) async {
+    final ownerId = _userId;
+    await _client
+        .from('stories')
+        .delete()
+        .eq('id', storyId)
+        .eq('author_id', ownerId);
+    _requireSameAccount(ownerId);
+  }
+}
+).hasMatch(safeSlug)) {
       throw const FormatException(
         'شناسه کانال باید ۳ تا ۴۰ نویسه و شامل حروف انگلیسی، عدد، خط تیره یا زیرخط باشد.',
       );
