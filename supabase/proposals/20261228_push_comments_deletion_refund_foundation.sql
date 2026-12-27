@@ -117,6 +117,7 @@ create index if not exists account_deletion_due_idx
   on private.account_deletion_requests(scheduled_for)
   where status = 'pending';
 
+-- Keep this worker's authorization strict even when a JWT role claim is absent.
 create or replace function public.claim_gapino_account_deletions(p_limit integer default 10)
 returns table(request_id uuid, user_id uuid)
 language plpgsql
@@ -124,7 +125,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' then
     raise exception 'Service role required' using errcode='42501';
   end if;
   return query
@@ -164,7 +165,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' then
     raise exception 'Service role required' using errcode='42501';
   end if;
   update private.account_deletion_requests
@@ -197,7 +198,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' then
     raise exception 'Service role required' using errcode='42501';
   end if;
   if p_order_id is null or nullif(btrim(p_session_id),'') is null or length(p_session_id)>256 then
@@ -219,7 +220,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' then
     raise exception 'Service role required' using errcode='42501';
   end if;
   return query
@@ -261,7 +262,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' then
     raise exception 'Service role required' using errcode='42501';
   end if;
   if p_request_id is null or nullif(btrim(p_provider_refund_reference),'') is null
@@ -324,7 +325,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' then
     raise exception 'Service role required' using errcode='42501';
   end if;
   return query
@@ -359,7 +360,7 @@ set search_path = ''
 as $function$
 declare v_attempts integer;
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' then
     raise exception 'Service role required' using errcode='42501';
   end if;
   select attempts into v_attempts from private.push_delivery_queue
