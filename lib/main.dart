@@ -2971,7 +2971,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
       case 'refunded': return 'بازپرداخت‌شده';
       case 'cancelled': return 'لغوشده';
       case 'requested': return 'درخواست ثبت‌شده';
-      case 'approved': return 'تأیید بازپرداخت';
+      case 'approved': return 'تأیید مدیریتی؛ وجه هنوز بازپرداخت نشده';
       case 'processing': return 'در حال پردازش';
       case 'completed': return 'تکمیل‌شده';
       case 'rejected': return 'ردشده';
@@ -3675,6 +3675,13 @@ class _RefundModerationPageState extends State<RefundModerationPage> {
     await _future;
   }
 
+  String _statusLabel(String status) => switch (status) {
+    'requested' => 'در انتظار بررسی',
+    'approved' => 'تأیید مدیریتی؛ وجه هنوز بازپرداخت نشده',
+    'rejected' => 'ردشده',
+    _ => status,
+  };
+
   Future<void> _review(String id, String status) async {
     try {
       await SupabaseAccountService.instance.reviewRefundRequest(
@@ -3699,6 +3706,13 @@ class _RefundModerationPageState extends State<RefundModerationPage> {
   @override
   Widget build(BuildContext context) => Column(children: [
     const PageTitle('رسیدگی به بازپرداخت', 'بررسی درخواست‌ها و ثبت تصمیم مدیریتی'),
+    const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: Text(
+        'تأیید مدیریتی به‌تنهایی به معنی برگشت وجه نیست؛ بازپرداخت فقط پس از اجرای فرایند درگاه و تأیید سرور تکمیل می‌شود.',
+        style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.5),
+      ),
+    ),
     Expanded(
       child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
@@ -3732,7 +3746,7 @@ class _RefundModerationPageState extends State<RefundModerationPage> {
                         style: const TextStyle(color: gold, fontWeight: FontWeight.bold),
                       ),
                       Text('مبلغ: ${request['refund_amount_irr'] ?? '—'} ریال'),
-                      Text('وضعیت: $status'),
+                      Text('وضعیت: ${_statusLabel(status)}'),
                       Text(request['reason']?.toString() ?? ''),
                       if (status == 'requested')
                         Align(
