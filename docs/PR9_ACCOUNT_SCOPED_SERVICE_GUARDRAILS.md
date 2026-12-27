@@ -24,3 +24,10 @@ A mutation may already have reached the server before a client detects an accoun
 - The repaired account service no longer contains the truncated regular expression or the duplicated trailing block.
 - Wallet and media services contain the account identity checks.
 - No Flutter analyze, tests, app execution, CI dispatch, APK/AAB build, or live Supabase operation was run. Those remain gated pending explicit user authorization.
+
+## Nested route boundary
+
+- `lib/main.dart` now wraps nested route content in an account-session boundary.
+- The boundary captures the authenticated UUID when the route opens, listens for Auth state transitions, and replaces the route content with an account-changed notice when the UUID differs.
+- This prevents already-loaded profile, notification, wallet-history, and store screens from remaining interactive under a different signed-in account. Messages retain their additional page/service-level checks.
+- The boundary is client-side presentation protection; it does not replace server-side RLS or authorization.
