@@ -71,7 +71,7 @@ def main() -> int:
     owner_guards = bool(owner_files) and all(owner_guard_markers.values())
     add("founder-owner-lifecycle", "identity", "REVIEW" if owner_guards else "BLOCKED", "P0",
         "A partial immutable-field trigger is not complete owner lifecycle protection; INSERT/UPDATE/DELETE, TRUNCATE privileges, Auth binding, owner checks and audit evidence are all required.",
-        [p.relative_to(root).as_posix() for p in owner_files] or ["No owner SQL found"] +
+        ([p.relative_to(root).as_posix() for p in owner_files] or ["No owner SQL found"]) +
          [f"{name}: {present}" for name, present in owner_guard_markers.items()],
         "Reconcile canonical row constraints, every mutation path, auth.uid()-derived binding, privileged routines, operator recovery and audit against complete authoritative migrations. Static markers are not proof of deployed security.")
 
