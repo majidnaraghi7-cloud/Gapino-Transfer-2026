@@ -5,6 +5,7 @@ import '../services/supabase_social_content_service.dart';
 import '../services/supabase_auth_service.dart';
 import '../services/supabase_account_service.dart';
 import '../services/supabase_media_service.dart';
+import 'gapino_video_player.dart';
 
 const _socialGold = Color(0xFFD6AD55);
 const _socialPanel = Color(0xFF1A1416);
@@ -625,6 +626,7 @@ class _StoriesPageState extends State<StoriesPage> {
     final controller = TextEditingController();
     String visibility = _visibility;
     XFile? selectedImage;
+    XFile? selectedVideo;
     try {
       final values = await showDialog<Map<String, String>>(
         context: context,
@@ -638,12 +640,21 @@ class _StoriesPageState extends State<StoriesPage> {
               OutlinedButton.icon(
                 onPressed: () async {
                   final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88);
-                  if (picked != null) setDialogState(() => selectedImage = picked);
+                  if (picked != null) setDialogState(() { selectedImage = picked; selectedVideo = null; });
                 },
                 icon: const Icon(Icons.image_outlined),
                 label: Text(selectedImage == null ? 'افزودن تصویر' : 'تغییر تصویر'),
               ),
               if (selectedImage != null) Text('تصویر انتخاب شد: ${selectedImage!.name}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 1));
+                  if (picked != null) setDialogState(() { selectedVideo = picked; selectedImage = null; });
+                },
+                icon: const Icon(Icons.video_library_outlined),
+                label: Text(selectedVideo == null ? 'افزودن ویدئو (حداکثر ۱ دقیقه)' : 'تغییر ویدئو'),
+              ),
+              if (selectedVideo != null) Text('ویدئو انتخاب شد: ${selectedVideo!.name}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
               DropdownButtonFormField<String>(
                 initialValue: visibility,
                 decoration: const InputDecoration(labelText: 'مخاطبان'),
@@ -670,7 +681,11 @@ class _StoriesPageState extends State<StoriesPage> {
       if (values == null || !mounted) return;
       setState(() => _publishing = true);
       String? mediaPath;
-      if (selectedImage != null) {
+      if (selectedVideo != null) {
+        mediaPath = await SupabaseMediaService.instance.uploadStoryVideo(
+          bytes: await selectedVideo!.readAsBytes(), expectedOwnerId: _ownerId!,
+        );
+      } else if (selectedImage != null) {
         final bytes = await selectedImage!.readAsBytes();
         final mime = selectedImage!.mimeType ?? switch (selectedImage!.name.toLowerCase().split('.').last) {
           'png' => 'image/png',
@@ -752,11 +767,13 @@ class _StoriesPageState extends State<StoriesPage> {
                         FutureBuilder<String>(
                           future: SupabaseMediaService.instance.createStoryImageUrl(story['media_path'].toString()),
                           builder: (context, mediaSnapshot) => mediaSnapshot.hasData
-                              ? Padding(padding: const EdgeInsets.only(top: 8), child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Image.network(mediaSnapshot.data!, height: 180, width: double.infinity, fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Text('نمایش تصویر ممکن نیست.')),
-                                ))
+                              ? Padding(padding: const EdgeInsets.only(top: 8), child: story['media_path'].toString().toLowerCase().endsWith('.mp4')
+                                  ? GapinoVideoPlayer(url: mediaSnapshot.data!, height: 180)
+                                  : ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Image.network(mediaSnapshot.data!, height: 180, width: double.infinity, fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => const Text('نمایش تصویر ممکن نیست.')),
+                                    ))
                               : const LinearProgressIndicator(),
                         ),
                     ]),
