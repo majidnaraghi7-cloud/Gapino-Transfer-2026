@@ -91,13 +91,18 @@ class SupabaseAuthService {
       if (_client.auth.currentUser?.id != user.id) {
         throw StateError('حساب کاربری پس از تأیید تغییر کرده است.');
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
       // Never sign out a different account that may have signed in while
-      // profile provisioning was awaiting the network.
+      // profile provisioning was awaiting the network. A cleanup failure
+      // must not replace the original provisioning/authentication failure.
       if (_client.auth.currentUser?.id == user.id) {
-        await _client.auth.signOut();
+        try {
+          await _client.auth.signOut();
+        } catch (_) {
+          // Preserve the original failure; session cleanup can be retried.
+        }
       }
-      rethrow;
+      Error.throwWithStackTrace(error, stackTrace);
     }
     return user;
   }
