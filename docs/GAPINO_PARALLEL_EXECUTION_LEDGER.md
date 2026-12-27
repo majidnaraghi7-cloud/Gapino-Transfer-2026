@@ -59,3 +59,12 @@ Branch-only source and documentation work is permitted. The following actions re
 ## Completion rule
 
 A track is not complete because its document exists. Each acceptance item must link to the source change, authoritative schema/policy, test evidence, environment and result. A cross-track dependency remains open until both sides are reconciled. The release remains **BLOCKED** while any P0 gate lacks evidence.
+
+
+## Latest branch-only progress — 2026-12-27
+
+- Expanded `scripts/gapino_unified_audit.py` from 14 to 21 static checks across the seven tracks plus privacy governance.
+- Added explicit checks for privacy export/account deletion, moderation operations, observability/incident response, backup/restore evidence, accessibility/reduced motion, Android signing posture and dependency reproducibility.
+- Corrected the migration-baseline classification: the mere presence of SQL files now yields `REVIEW`, never `PASS`, because static file presence cannot establish complete ordered history or equivalence with the live project.
+- The scanner remains read-only with respect to project services and does not connect to Supabase or execute SQL. It writes local report artifacts only when deliberately run.
+- **The scanner has not been run**, and no tests, analysis, app execution, CI dispatch, build, deployment, merge or live database change was performed.
