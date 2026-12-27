@@ -1487,6 +1487,7 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
   // In-memory retry keys preserve the same message identity after an
   // ambiguous network failure while this page remains open.
   final Map<String, String> _pendingTextMessageIds = {};
+  final List<Map<String, dynamic>> _pendingTextRows = <Map<String, dynamic>>[];
 
   bool _isCurrentAccount(int generation) =>
       mounted &&
@@ -1629,8 +1630,22 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
         clientMessageId: messageId,
       );
       if (result['delivery_state'] == 'queued' && _isCurrentAccount(generation)) {
+        setState(() {
+          if (!_pendingTextRows.any((row) => row['client_message_id'] == messageId)) {
+            _pendingTextRows.add({
+              'id': 'pending:$messageId',
+              'conversation_id': conversationId,
+              'sender_id': ownerId,
+              'body': body,
+              'message_type': 'text',
+              'client_message_id': messageId,
+              'created_at': DateTime.now().toUtc().toIso8601String(),
+              'delivery_state': 'queued',
+            });
+          }
+        });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('اتصال برقرار نیست؛ پیام به‌صورت رمزگذاری‌شده ذخیره شد و خودکار دوباره ارسال می‌شود.')),
+          const SnackBar(content: Text('پیام در صف امن قرار گرفت و پس از اتصال دوباره ارسال می‌شود.')),
         );
       }
       _pendingTextMessageIds.remove(pendingKey);
@@ -2196,14 +2211,31 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
               return const Center(child: CircularProgressIndicator());
             }
             final rows = snapshot.data!;
-            if (rows.isEmpty) {
+            final deliveredIds = rows
+                .map((row) => row['client_message_id']?.toString())
+                .whereType<String>()
+                .toSet();
+            final pendingRows = _pendingTextRows.where((row) =>
+                row['conversation_id'] == id &&
+                !deliveredIds.contains(row['client_message_id'])).toList();
+            final displayRows = <Map<String, dynamic>>[
+              ...rows.map((row) => Map<String, dynamic>.from(row)),
+              ...pendingRows,
+            ]..sort((a, b) {
+                final left = DateTime.tryParse(a['created_at']?.toString() ?? '') ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
+                final right = DateTime.tryParse(b['created_at']?.toString() ?? '') ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
+                return left.compareTo(right);
+              });
+            if (displayRows.isEmpty) {
               return const Center(child: Text('هنوز پیامی در این گفتگو نیست.'));
             }
             return ListView.builder(
               padding: const EdgeInsets.all(12),
-              itemCount: rows.length,
+              itemCount: displayRows.length,
               itemBuilder: (context, index) {
-                final row = rows[index];
+                final row = displayRows[index];
                 final mine = row['sender_id'] ==
                     SupabaseAuthService.instance.currentUser?.id;
                 return Align(
@@ -2244,7 +2276,21 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
                               );
                             },
                           )
-                        : Text(row['body']?.toString() ?? ''),
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(row['body']?.toString() ?? ''),
+                              if (row['delivery_state'] == 'queued')
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 5),
+                                  child: Text(
+                                    'در انتظار اتصال',
+                                    style: TextStyle(fontSize: 10, color: gold),
+                                  ),
+                                ),
+                            ],
+                          ),
                   ),
                 );
               },
