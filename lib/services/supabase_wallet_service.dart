@@ -72,6 +72,25 @@ class SupabaseWalletService {
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
+  /// Confirms canonical inventory ownership from the server after a purchase.
+  Future<bool> ownsStoreItem(
+    String itemId, {
+    required String expectedUserId,
+  }) async {
+    final ownerId = _userId;
+    if (ownerId != expectedUserId) {
+      throw StateError('حساب کاربری هنگام بررسی مالکیت کالا تغییر کرده است.');
+    }
+    final row = await _client
+        .from('user_items')
+        .select('item_id')
+        .eq('user_id', ownerId)
+        .eq('item_id', itemId)
+        .maybeSingle();
+    _requireSameAccount(ownerId);
+    return row != null;
+  }
+
   Future<List<Map<String, dynamic>>> activeCoinPackages() async {
     final ownerId = _userId;
     final rows = await _client
