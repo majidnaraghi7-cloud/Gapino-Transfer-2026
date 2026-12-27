@@ -112,7 +112,7 @@ def main() -> int:
     direct_start = messaging.find("Future<String> createDirectConversation")
     direct_end = messaging.find("Future<List<Map<String, dynamic>>> loadMessages", direct_start)
     direct_body = messaging[direct_start:direct_end] if direct_start >= 0 and direct_end > direct_start else ""
-    direct_rpc = bool(re.search(r"\\.rpc\\s*\\(", direct_body))
+    direct_rpc = bool(re.search(r"\.rpc\s*\(", direct_body))
     add("atomic-direct-conversation", "messaging",
         "REVIEW" if direct_rpc else "BLOCKED", "P1",
         "Conversation and membership creation require one trusted server transaction.",
