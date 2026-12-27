@@ -4,3 +4,6 @@ project_id = "jibcjtvvzkixdcxzpzkm"
 verify_jwt = true
 [functions.owner-bind]
 verify_jwt = true
+
+[functions.create-checkout-order]
+verify_jwt = true
