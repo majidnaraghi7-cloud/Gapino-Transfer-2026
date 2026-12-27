@@ -51,6 +51,7 @@ Deno.serve(async (req: Request) => {
   const coinPackageId = body.coinPackageId;
   const recipientId = body.recipientId;
   const discountCode = body.discountCode;
+  const advertisementCampaignId = body.advertisementCampaignId;
   const idempotencyKey = body.idempotencyKey;
 
   if (!isUuid(idempotencyKey)) return json({ error: "A valid idempotencyKey is required" }, 400);
@@ -71,17 +72,37 @@ Deno.serve(async (req: Request) => {
     if (!isUuid(coinPackageId) || planKey !== undefined && planKey !== null) {
       return json({ error: "Invalid coin package selection" }, 400);
     }
+  } else if (orderType === "advertisement_campaign") {
+    if (!isUuid(advertisementCampaignId) ||
+        planKey !== undefined && planKey !== null ||
+        coinPackageId !== undefined && coinPackageId !== null ||
+        discountCode !== undefined && discountCode !== null ||
+        recipientId !== undefined && recipientId !== null) {
+      return json({ error: "Invalid advertisement campaign selection" }, 400);
+    }
   } else {
     return json({ error: "Unsupported order type" }, 400);
   }
 
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
-    Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  let publishableKey: string | null = null;
+  const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (publishableKeys) {
+    try {
+      const parsed = JSON.parse(publishableKeys) as Record<string, string>;
+      if (typeof parsed.default === "string" && parsed.default.length > 20) {
+        publishableKey = parsed.default;
+      }
+    } catch {
+      return json({ error: "Server publishable-key configuration is invalid" }, 503);
+    }
+  }
+  publishableKey ??= Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
+    Deno.env.get("SUPABASE_ANON_KEY");
   const key = serviceKey();
-  if (!url || !anonKey || !key) return json({ error: "Server configuration incomplete" }, 503);
+  if (!url || !publishableKey || !key) return json({ error: "Server configuration incomplete" }, 503);
 
-  const caller = createClient(url, anonKey, {
+  const caller = createClient(url, publishableKey, {
     global: { headers: { Authorization: authorization } },
     auth: { autoRefreshToken: false, persistSession: false },
   });
@@ -99,6 +120,7 @@ Deno.serve(async (req: Request) => {
     p_coin_package_id: orderType === "coin_package" ? coinPackageId : null,
     p_discount_code: typeof discountCode === "string" ? discountCode.trim() : null,
     p_idempotency_key: idempotencyKey,
+    p_advertisement_campaign_id: orderType === "advertisement_campaign" ? advertisementCampaignId : null,
   });
   if (error || !data || typeof data !== "object") {
     return json({ error: "Checkout order could not be created" }, 400);

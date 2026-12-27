@@ -1,0 +1,382 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../services/supabase_advertisement_service.dart';
+import '../services/supabase_wallet_service.dart';
+
+const _adGold = Color(0xFFD6AD55);
+const _adPanel = Color(0xFF1A1416);
+
+class AdvertisementManagementPage extends StatefulWidget {
+  const AdvertisementManagementPage({super.key});
+  @override
+  State<AdvertisementManagementPage> createState() => _AdvertisementManagementPageState();
+}
+
+class _AdvertisementManagementPageState extends State<AdvertisementManagementPage>
+    with WidgetsBindingObserver {
+  static const _pendingStorageKey = 'gapino.ad.checkout.pending.v1';
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  final _category = TextEditingController(text: 'کسب‌وکار');
+  final _imageUrl = TextEditingController();
+  final _destinationUrl = TextEditingController();
+  final _contact = TextEditingController();
+  final _packageKey = TextEditingController();
+  final _packageTitle = TextEditingController();
+  final _packageDescription = TextEditingController();
+  final _packagePrice = TextEditingController();
+  final _packageDuration = TextEditingController(text: '7');
+  String _placement = 'feed';
+  bool _packageActive = false;
+  bool _busy = false;
+  late Future<List<Map<String, dynamic>>> _adsFuture;
+  late Future<List<Map<String, dynamic>>> _packagesFuture;
+  late Future<List<Map<String, dynamic>>> _campaignsFuture;
+  late Future<bool> _ownerFuture;
+  final Map<String, String> _pendingKeys = {};
+  final Map<String, String> _pendingOrders = {};
+  SupabaseAdvertisementService get _service => SupabaseAdvertisementService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+    _restorePending();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _title.dispose(); _description.dispose(); _category.dispose();
+    _imageUrl.dispose(); _destinationUrl.dispose(); _contact.dispose();
+    _packageKey.dispose(); _packageTitle.dispose(); _packageDescription.dispose();
+    _packagePrice.dispose(); _packageDuration.dispose();
+    super.dispose();
+  }
+
+  void _load() {
+    _adsFuture = _service.myAdvertisements();
+    _packagesFuture = _service.packages();
+    _campaignsFuture = _service.myCampaigns();
+    _ownerFuture = _service.isOwner();
+  }
+
+  Future<void> _refresh() async {
+    setState(_load);
+    await Future.wait([_adsFuture, _packagesFuture, _campaignsFuture, _ownerFuture]);
+  }
+
+  Future<void> _restorePending() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_pendingStorageKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            if (entry.key is String && entry.value is Map) {
+              final values = entry.value as Map;
+              if (values['key'] is String) _pendingKeys[entry.key as String] = values['key'] as String;
+              if (values['order'] is String) _pendingOrders[entry.key as String] = values['order'] as String;
+            }
+          }
+        }
+      }
+      await _reconcilePending();
+    } catch (_) {}
+  }
+
+  Future<void> _persistPending() async {
+    final prefs = await SharedPreferences.getInstance();
+    final data = <String, dynamic>{};
+    for (final id in _pendingKeys.keys) {
+      data[id] = {'key': _pendingKeys[id], 'order': _pendingOrders[id]};
+    }
+    await prefs.setString(_pendingStorageKey, jsonEncode(data));
+  }
+
+  Future<void> _reconcilePending() async {
+    final finished = <String>[];
+    for (final entry in _pendingOrders.entries) {
+      try {
+        final status = await _service.orderStatus(entry.value);
+        if (status == 'paid' || status == 'failed' || status == 'cancelled' || status == 'refunded') {
+          finished.add(entry.key);
+        }
+      } catch (_) {}
+    }
+    for (final id in finished) {
+      _pendingKeys.remove(id);
+      _pendingOrders.remove(id);
+    }
+    if (finished.isNotEmpty) await _persistPending();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _reconcilePending();
+      _refresh();
+    }
+  }
+
+  void _message(String value) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  Future<void> _submitAdvertisement() async {
+    if (_busy) return;
+    if (_title.text.trim().length < 3 || _description.text.trim().isEmpty || _category.text.trim().length < 2) {
+      _message('عنوان، توضیحات و دسته‌بندی را کامل کن.');
+      return;
+    }
+    for (final url in [_imageUrl.text.trim(), _destinationUrl.text.trim()]) {
+      if (url.isNotEmpty && !url.startsWith('https://')) {
+        _message('نشانی تصویر و مقصد باید با https:// شروع شود.');
+        return;
+      }
+    }
+    setState(() => _busy = true);
+    try {
+      final id = await _service.createAdvertisement(
+        title: _title.text, description: _description.text, category: _category.text,
+        imageUrl: _imageUrl.text, destinationUrl: _destinationUrl.text,
+        contactDetails: _contact.text,
+      );
+      await _service.submitForReview(id);
+      _title.clear(); _description.clear(); _imageUrl.clear(); _destinationUrl.clear(); _contact.clear();
+      await _refresh();
+      _message('آگهی ثبت شد و برای بررسی مدیران ارسال شد.');
+    } catch (error) {
+      _message('ثبت آگهی انجام نشد: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _startCampaign(String advertisementId, Map<String, dynamic> package) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final campaignId = await _service.createCampaign(advertisementId: advertisementId, package: package);
+      final key = _pendingKeys.putIfAbsent(campaignId, SupabaseWalletService.instance.createRequestId);
+      await _persistPending();
+      final session = await _service.startCampaignCheckout(campaignId: campaignId, idempotencyKey: key);
+      _pendingOrders[campaignId] = session.orderId;
+      await _persistPending();
+      final launched = await launchUrl(session.redirectUrl, mode: LaunchMode.externalApplication);
+      if (!launched) throw StateError('مرورگر برای بازکردن درگاه در دسترس نیست.');
+      _message('پرداخت تبلیغ را تکمیل کن؛ آگهی فقط پس از تأیید پرداخت سرور فعال می‌شود.');
+    } catch (error) {
+      _message('شروع پرداخت تبلیغ انجام نشد: $error');
+    } finally {
+      if (mounted) {
+        await _refresh();
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _savePackage() async {
+    final price = int.tryParse(_packagePrice.text.trim());
+    final days = int.tryParse(_packageDuration.text.trim());
+    if (_packageKey.text.trim().isEmpty || _packageTitle.text.trim().isEmpty ||
+        price == null || price < 10000 || days == null || days < 1 || days > 365) {
+      _message('نام بسته، عنوان، مدت ۱ تا ۳۶۵ روز و مبلغ حداقل ۱۰٬۰۰۰ ریال را وارد کن.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await _service.savePackage(
+        packageKey: _packageKey.text, title: _packageTitle.text,
+        description: _packageDescription.text, durationDays: days,
+        priceIrr: price, placement: _placement, active: _packageActive,
+      );
+      _packageKey.clear(); _packageTitle.clear(); _packageDescription.clear(); _packagePrice.clear();
+      await _refresh();
+      _message('بسته تبلیغاتی ذخیره شد.');
+    } catch (error) {
+      _message('ذخیره تعرفه انجام نشد: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _statusLabel(String value) => switch (value) {
+    'draft' => 'پیش‌نویس',
+    'pending_review' => 'در انتظار بررسی',
+    'approved' => 'تأیید شده',
+    'rejected' => 'نیازمند اصلاح',
+    'paused' => 'متوقف',
+    'expired' => 'پایان‌یافته',
+    'awaiting_payment' => 'در انتظار پرداخت',
+    'active' => 'فعال',
+    'scheduled' => 'زمان‌بندی‌شده',
+    'completed' => 'تکمیل‌شده',
+    'cancelled' => 'لغوشده',
+    _ => value,
+  };
+
+  Widget _section(String title, Widget child) => Card(
+    color: _adPanel,
+    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(color: _adGold, fontWeight: FontWeight.bold, fontSize: 17)),
+        const SizedBox(height: 10), child,
+      ]),
+    ),
+  );
+
+  Widget _field(TextEditingController controller, String label, {int lines = 1, TextInputType? keyboard}) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TextField(controller: controller, maxLines: lines, keyboardType: keyboard,
+        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())),
+    );
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: _refresh,
+    child: ListView(
+      padding: const EdgeInsets.only(bottom: 24, top: 8),
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('تبلیغات گپینو', style: TextStyle(color: _adGold, fontSize: 22, fontWeight: FontWeight.bold)),
+            Text('ثبت آگهی، بررسی مدیران و فعال‌سازی با پرداخت امن'),
+          ]),
+        ),
+        _section('ثبت آگهی کسب‌وکار', Column(children: [
+          _field(_title, 'عنوان آگهی'),
+          _field(_description, 'توضیحات', lines: 3),
+          _field(_category, 'دسته‌بندی'),
+          _field(_imageUrl, 'نشانی تصویر (اختیاری، HTTPS)'),
+          _field(_destinationUrl, 'نشانی مقصد یا وب‌سایت (اختیاری، HTTPS)'),
+          _field(_contact, 'راه ارتباطی (اختیاری)'),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: _busy ? null : _submitAdvertisement,
+            icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send),
+            label: const Text('ثبت و ارسال برای بررسی'),
+          )),
+          const SizedBox(height: 6),
+          const Text('آگهی پس از تأیید مدیر و انتخاب تعرفه، آماده پرداخت و انتشار می‌شود.',
+            style: TextStyle(color: Colors.white60, fontSize: 12)),
+        ])),
+        _section('آگهی‌های من', FutureBuilder<List<Map<String, dynamic>>>(
+          future: _adsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+            if (snapshot.hasError) return const Text('دریافت آگهی‌ها با خطا روبه‌رو شد.');
+            final ads = snapshot.data ?? const <Map<String, dynamic>>[];
+            if (ads.isEmpty) return const Text('هنوز آگهی ثبت نکرده‌ای.');
+            return FutureBuilder<List<Map<String, dynamic>>>(
+              future: _packagesFuture,
+              builder: (context, packageSnapshot) {
+                final packages = (packageSnapshot.data ?? const <Map<String, dynamic>>[])
+                    .where((p) => p['is_active'] == true).toList();
+                return Column(children: ads.map((ad) {
+                  final adId = ad['id'].toString();
+                  final status = ad['status']?.toString() ?? 'draft';
+                  final image = ad['image_url']?.toString() ?? '';
+                  return Container(
+                    width: double.infinity, margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(12)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (image.startsWith('https://'))
+                        ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(
+                          image, height: 120, width: double.infinity, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox(height: 60, child: Center(child: Text('تصویر در دسترس نیست'))),
+                        )),
+                      Text(ad['title']?.toString() ?? 'آگهی', style: const TextStyle(color: _adGold, fontWeight: FontWeight.bold)),
+                      Text(_statusLabel(status)),
+                      if (status == 'approved') ...[
+                        const SizedBox(height: 8),
+                        if (packageSnapshot.connectionState == ConnectionState.waiting)
+                          const LinearProgressIndicator()
+                        else if (packages.isEmpty)
+                          const Text('تعرفه فعالی برای خرید ثبت نشده است.')
+                        else
+                          ...packages.map((pkg) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(pkg['title']?.toString() ?? 'بسته تبلیغاتی'),
+                            subtitle: Text((pkg['duration_days']?.toString() ?? '') + ' روز • ' + (pkg['price_irr']?.toString() ?? '') + ' ریال'),
+                            trailing: IconButton(
+                              onPressed: _busy ? null : () => _startCampaign(adId, pkg),
+                              icon: const Icon(Icons.payment, color: _adGold),
+                              tooltip: 'پرداخت و فعال‌سازی',
+                            ),
+                          )),
+                      ],
+                    ]),
+                  );
+                }).toList());
+              },
+            );
+          },
+        )),
+        _section('وضعیت کمپین‌های تبلیغاتی', FutureBuilder<List<Map<String, dynamic>>>(
+          future: _campaignsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+            if (snapshot.hasError) return const Text('دریافت وضعیت کمپین‌ها با خطا روبه‌رو شد.');
+            final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+            if (rows.isEmpty) return const Text('هنوز کمپین تبلیغاتی ایجاد نشده است.');
+            return Column(children: rows.map((row) {
+              final ad = row['business_advertisements'];
+              final title = ad is Map ? (ad['title']?.toString() ?? 'آگهی') : 'آگهی';
+              final start = DateTime.tryParse(row['starts_at']?.toString() ?? '');
+              final end = DateTime.tryParse(row['ends_at']?.toString() ?? '');
+              final period = start == null || end == null
+                  ? 'زمان‌بندی پس از تأیید پرداخت ثبت می‌شود.'
+                  : 'از ' + start.toLocal().toString().substring(0,16) + ' تا ' + end.toLocal().toString().substring(0,16);
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(title, style: const TextStyle(color: _adGold)),
+                subtitle: Text(_statusLabel(row['status']?.toString() ?? 'draft') + '\n' + period),
+                isThreeLine: true,
+              );
+            }).toList());
+          },
+        )),
+        FutureBuilder<bool>(
+          future: _ownerFuture,
+          builder: (context, snapshot) {
+            if (snapshot.data != true) return const SizedBox.shrink();
+            return _section('مدیریت تعرفه‌های تبلیغات', Column(children: [
+              _field(_packageKey, 'شناسه انگلیسی بسته'),
+              _field(_packageTitle, 'عنوان بسته'),
+              _field(_packageDescription, 'توضیحات'),
+              _field(_packageDuration, 'مدت به روز', keyboard: TextInputType.number),
+              _field(_packagePrice, 'قیمت به ریال', keyboard: TextInputType.number),
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('جایگاه نمایش'),
+                subtitle: Text('صفحه اصلی گپینو (فعلاً تنها جایگاه فعال)'),
+                leading: Icon(Icons.home, color: _adGold),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero, title: const Text('فعال‌سازی برای خرید کاربران'),
+                value: _packageActive,
+                onChanged: _busy ? null : (value) => setState(() => _packageActive = value),
+              ),
+              SizedBox(width: double.infinity, child: FilledButton.icon(
+                onPressed: _busy ? null : _savePackage,
+                icon: const Icon(Icons.save), label: const Text('ذخیره تعرفه'),
+              )),
+              const Text('قیمت از این بخش تعیین می‌شود و مبلغ نهایی در سمت سرور کنترل خواهد شد.',
+                style: TextStyle(color: Colors.white60, fontSize: 12)),
+            ]));
+          },
+        ),
+      ],
+    ),
+  );
+}
