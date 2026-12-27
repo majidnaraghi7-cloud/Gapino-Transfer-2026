@@ -75,3 +75,9 @@ The inspected Auth service supports phone/email OTP request, verification, profi
 - No public group create/invite/manage RPC appeared in the inspected function inventory; do not invent one. A future UI must use the exact RLS-protected insert/update/delete semantics and must not offer owner transfer.
 - Blocks are actor-scoped: only the blocker can insert/delete their own block; participants can read the pair. Reports allow authenticated users to insert only as themselves; reporters and trusted moderators can read according to policy, and only moderators can update. No Flutter report or block UI callsite was established in the reviewed path.
 - These contracts are read-only observations; no live row was inserted, updated, or deleted.
+
+### Branch-only group service expansion — 2026-12-27
+- Added `createGroup`, `listVisibleGroups`, and `joinPublicGroup` to `SupabaseMessagingService` on the unified repair branch.
+- Group creation supplies the authenticated `owner_id` and relies on the database owner trigger for initial owner membership; no client-side owner membership write is performed.
+- Group listing relies on the live `groups` SELECT RLS policy. Public joining inserts only the caller as an active regular `member`; private invitations, manager promotion, owner transfer, leave/removal and moderation controls are intentionally not implemented because no complete supported contract was established.
+- The updated service was fetched back from GitHub and the four expected group methods were found. This is source read-back only, not Dart analysis, runtime or RLS verification. The Flutter Messages UI still needs integration.
