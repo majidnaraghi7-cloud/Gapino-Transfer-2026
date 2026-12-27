@@ -131,3 +131,13 @@ Remaining correctness/reliability gates:
 4. None of these behaviors has been runtime-tested under the current no-test/no-build authorization hold.
 
 This addendum is a source-review correction only; no database, Storage, function, or deployment changes were made.
+
+
+## Current implementation plan links — 2026-12-27
+
+The remaining server/client reliability work is now specified in separate contracts:
+
+- `docs/PR9_TRANSACTIONAL_DIRECT_CONVERSATION_RPC_CONTRACT.md`: one server transaction for conversation + both memberships, authenticated caller derivation, concurrency uniqueness, and idempotent retry.
+- `docs/PR9_DURABLE_MESSAGE_OUTBOX_CONTRACT.md`: owner-partitioned durable queue, stable message UUID, server idempotency prerequisite, bounded retry/backoff, truthful delivery states, and no offline attachment queue until reconciliation exists.
+
+These are design-only documents. The exact live table/index/policy definitions and full migration history are still required before authoring SQL or enabling retry behavior. No runtime tests, live changes, or deployment were performed.
