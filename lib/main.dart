@@ -11,6 +11,7 @@ import 'services/supabase_auth_service.dart';
 import 'services/supabase_messaging_service.dart';
 import 'services/supabase_wallet_service.dart';
 import 'services/supabase_account_service.dart';
+import 'services/supabase_presence_service.dart';
 import 'services/supabase_media_service.dart';
 import 'games/mind_arena.dart';
 import 'widgets/social_channels_pages.dart';
@@ -60,8 +61,17 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
     super.initState();
     if (!SupabaseBootstrap.isInitialized) return;
     WidgetsBinding.instance.addObserver(this);
+    final initialUserId = SupabaseAuthService.instance.currentUser?.id;
+    if (initialUserId != null) {
+      unawaited(SupabasePresenceService.instance.startForCurrentUser());
+    }
     _authSubscription = SupabaseAuthService.instance.onAuthStateChange.listen((event) {
-      if (event.session != null) unawaited(_flushQueues());
+      if (event.session != null) {
+        unawaited(SupabasePresenceService.instance.startForCurrentUser());
+        unawaited(_flushQueues());
+      } else {
+        unawaited(SupabasePresenceService.instance.stop());
+      }
     });
     // Reconnect promptly when Android reports network availability. Transport
     // errors remain authoritative because Wi-Fi does not guarantee Internet.
@@ -102,7 +112,10 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_flushQueues());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_flushQueues());
+      unawaited(SupabasePresenceService.instance.startForCurrentUser());
+    }
   }
 
   @override
@@ -111,6 +124,7 @@ class _OutboxLifecycleState extends State<_OutboxLifecycle>
     _retryTimer?.cancel();
     _authSubscription?.cancel();
     _connectivitySubscription?.cancel();
+    unawaited(SupabasePresenceService.instance.stop());
     super.dispose();
   }
 
@@ -2125,9 +2139,41 @@ class _MessagesPageState extends State<MessagesPage> with WidgetsBindingObserver
           onPressed: () => setState(() => activeConversationId = null),
           icon: const Icon(Icons.arrow_back, color: gold),
         ),
-        const Expanded(
-          child: Text('گفتگوی گپینو',
-            style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+        Expanded(
+          child: FutureBuilder<String?>(
+            future: _ownerId == null
+                ? Future<String?>.value(null)
+                : SupabaseMessagingService.instance.directPeerId(
+                    id,
+                    expectedUserId: _ownerId!,
+                  ),
+            builder: (context, peerSnapshot) {
+              final peerId = peerSnapshot.data;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('گفتگوی گپینو',
+                    style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                  if (peerId != null)
+                    StreamBuilder<Set<String>>(
+                      stream: SupabasePresenceService.instance.onlineUserIds,
+                      initialData: SupabasePresenceService.instance.currentOnlineUserIds,
+                      builder: (context, presenceSnapshot) {
+                        final online = presenceSnapshot.data?.contains(peerId) ?? false;
+                        return Text(
+                          online ? 'آنلاین' : 'آفلاین',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: online ? Colors.lightGreenAccent : Colors.white54,
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              );
+            },
+          ),
         ),
         PopupMenuButton<String>(
           tooltip: 'امنیت گفتگو',
