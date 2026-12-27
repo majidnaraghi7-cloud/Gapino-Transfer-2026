@@ -270,8 +270,14 @@ class SupabaseMessagingService {
     if (senderId != expectedSenderId) {
       throw StateError('حساب کاربری هنگام ارسال پیام تغییر کرده است.');
     }
+
     final messageKey = clientMessageId ?? createClientMessageId();
-    if (!RegExp(r'^[0-9]{10,20}_[0-9]{1,10}
+    if (!RegExp(r'^[0-9]{10,20}_[0-9]{1,10}$').hasMatch(messageKey)) {
+      throw const FormatException('شناسه پیام معتبر نیست.');
+    }
+
+    final row = await _client
+        .from('messages')
         .insert({
           'conversation_id': conversationId,
           'sender_id': senderId,
@@ -284,30 +290,7 @@ class SupabaseMessagingService {
           'created_at, client_message_id',
         )
         .single();
-    if (_client.auth.currentUser?.id != senderId) {
-      throw StateError('حساب کاربری پس از ارسال پیام تغییر کرده است.');
-    }
-    return Map<String, dynamic>.from(row);
-  }
-}
-).hasMatch(messageKey)) {
-      throw const FormatException('شناسه پیام معتبر نیست.');
-    }
 
-    final row = await _client
-        .from('messages')
-        .insert({
-          'conversation_id': conversationId,
-          'sender_id': senderId,
-          'body': body,
-          'message_type': 'text',
-          'client_message_id': clientMessageId,
-        })
-        .select(
-          'id, conversation_id, sender_id, body, message_type, '
-          'created_at, client_message_id',
-        )
-        .single();
     if (_client.auth.currentUser?.id != senderId) {
       throw StateError('حساب کاربری پس از ارسال پیام تغییر کرده است.');
     }
