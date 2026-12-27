@@ -277,10 +277,11 @@ class SupabaseSocialContentService {
   Future<void> createTextStory({
     required String body,
     required String visibility,
+    String? mediaPath,
   }) async {
     final ownerId = _userId;
     final text = body.trim();
-    if (text.isEmpty || text.length > 500) {
+    if ((text.isEmpty && (mediaPath == null || mediaPath.isEmpty)) || text.length > 500) {
       throw const FormatException('متن استوری باید بین ۱ تا ۵۰۰ نویسه باشد.');
     }
     if (visibility != 'public' && visibility != 'followers') {
@@ -293,6 +294,7 @@ class SupabaseSocialContentService {
     await _client.from('stories').insert({
       'author_id': ownerId,
       'body': text,
+      'media_path': mediaPath,
       'visibility': visibility,
       'expires_at': expiresAt,
     });
