@@ -365,3 +365,7 @@ All evidence above is read-only. No SQL, migration, grant, policy, trigger, func
 - Branch-only group data methods now exist in `SupabaseMessagingService`: create group, list groups visible under RLS, join a public group as a regular active member, and obtain/validate the group's conversation through the live RPC.
 - GitHub read-back verified the new method signatures and current blob SHA `10268467a60da5135130285308104f556e9cd`.
 - Group UI integration and safe handling of duplicate membership, leave/removal, invitations, member management and moderation remain open. This source change has not been tested or analyzed; release gate remains BLOCKED.
+
+### Group UI wiring — 2026-12-27
+- `MessagesPage` now includes group discovery, private group creation and group-conversation opening using the existing RLS/RPC-backed service methods.
+- The source update has been committed to the repair branch. This is not a tested or analyzed build; the release gate remains BLOCKED pending compile/runtime and authorization verification.
