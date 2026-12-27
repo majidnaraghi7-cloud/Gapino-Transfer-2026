@@ -182,7 +182,7 @@ The live RPC source was also read directly from PostgreSQL:
 
 ## 9. Production hardening migrations applied — 2026-12-27
 
-The live registry now contains **37 migrations**: the original 26 plus 11 new, separately versioned migrations applied during this work. New versions and source files are recorded under `backend/database/migrations/`.
+The live registry now contains **38 migrations**: the original 26 plus 12 new, separately versioned migrations applied during this work. New versions and source files are recorded under `backend/database/migrations/`.
 
 New live changes include:
 - Direct-message creation now rechecks public visibility, username discoverability and block state under the pair lock; the message guard runs before INSERT only.
@@ -196,3 +196,8 @@ New live changes include:
 All new application-private tables are RLS-enabled except where the live catalog query explicitly reports otherwise. The media claim table's initial RLS omission was corrected by a follow-up migration and verified enabled.
 
 **Remaining external gates:** the original 26 historical SQL bodies are still absent from all 29 repository branches; leaked-password protection remains disabled in Supabase Auth and cannot be toggled through the available project tools; provider-specific payment signature verification and refund API require a selected provider and merchant credentials; account-deletion worker and legal retention periods require final policy approval.
+
+
+### Storage upload/cleanup race guard — 2026-12-27
+
+A further live migration (12th new migration) added the cleanup-claim lock to Storage INSERT policies for avatars, chat attachments, post media and story media, and added a tightly scoped UPDATE policy for idempotent chat-image upserts. This closes the race where a cleanup claim could be acquired while a client upload was reusing the same object path. The chat-image client now uses stable numeric message IDs as object names and upsert, so retries after a lost upload response reuse the same object path.
