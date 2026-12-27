@@ -84,3 +84,34 @@ A safe refactor cannot consist of changing only the key strings. `GameScore` kee
 **Current decision:** no GameScore key migration was applied in this pass. Legacy keys remain untouched. Local coins/Gold remain untrusted client-side game data and must never be imported as authoritative server wallet balance or used to mint server Gold. A future implementation should preserve legacy data as a clearly identified local-only archive or provide an explicit, user-reviewed export path; do not silently assign it to whichever account happens to sign in first.
 
 **Verification boundary:** source inventory only. No tests, Flutter analysis, runtime, CI, builds or backend changes were performed.
+
+## Home-page loading and Gold disclosure correction — 2026-12-27
+
+The current call-site review found that `HomePage.initState()` invokes `GameScore.loadCoins()`, but the static `GameScore` class does not subscribe to Supabase auth changes or clear its in-memory notifiers when the active UUID changes. `AuthGate` keys and disposes the signed-in widget subtree on account changes, but static class state survives that widget disposal. Consequently, the next account can display the previous account's in-memory values before/while the device-wide preferences are loaded again. The current load path also reads and may repair the same global preference keys.
+
+The Gold balance UI now explicitly states that this is local game credit on the current device, not a server wallet or transferable balance. This is a disclosure correction only; it does not fix the shared storage or make local purchases authoritative.
+
+### Required implementation order before changing GameScore
+
+1. Introduce an explicit account-session binding owned by the game-state layer, keyed by immutable Supabase Auth UUID; sign-out must bind to no account.
+2. On every identity transition, synchronously invalidate the prior generation and reset all static counters, notifiers, owned/equipped sets, stage unlocks, progress maps, warnings and pending purchase markers to safe defaults before rendering account-owned game UI.
+3. Capture `userId` and a monotonically increasing generation at the start of every load, mutation, purchase, history write and queued progress write. Recheck both after every await and before mutating memory or writing a preference.
+4. Partition progress/history save queues by captured account (or use one queue whose closures carry the captured UUID); never resolve the account from `currentUser` only after waiting in a queue.
+5. Namespace every fixed and dynamic GameScore key by the captured UUID, including checkpoint subkeys. A key helper must accept an explicit user ID; it must not implicitly read whichever account is current later.
+6. Make load a single-flight operation per account/generation. An old account's completion must not set `coinsLoaded`, clear warnings, or overwrite the current account's notifiers.
+7. Make purchase rollback operate only on the captured account namespace and restore the matching account's state only if its generation is still active.
+8. Preserve all legacy unsuffixed values untouched. Do not assign them to the first signed-in account, merge them into a new namespace, or credit them to server Gold.
+9. Keep local game credits clearly labelled as local-only until a server-authoritative reward/purchase ledger exists. Do not imply that local credits are transferable or have cash value.
+
+### Required regression coverage after test authorization
+
+- A→B while a load is pending; A's completion cannot alter B's state.
+- A→B while a progress/history save is queued; the write remains in A's namespace.
+- Sign-out during load, save, purchase and rollback.
+- Rapid A→B→A transitions with monotonically increasing generations.
+- Same-account token refresh does not reset progress.
+- Legacy unsuffixed keys remain byte-for-byte unchanged.
+- Cosmetic ownership/equipment and stage checkpoints remain isolated by UUID.
+- No client-held local balance is credited to the server wallet.
+
+No GameScore storage keys or purchase mechanics were changed in this pass. Only a visible local-credit disclosure and this implementation specification were added. No tests, Flutter analysis, app execution, CI, build, database/RPC/Auth mutation or deployment was performed.
