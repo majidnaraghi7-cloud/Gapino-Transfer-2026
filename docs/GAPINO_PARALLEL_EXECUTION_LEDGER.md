@@ -123,3 +123,10 @@ A track is not complete because its document exists. Each acceptance item must l
 ### Static audit coverage — wallet retry-key handoff — 2026-12-27
 - Expanded the read-only scanner to inspect the wallet purchase, reward, and transfer method signatures, the three RPC request-key handoffs, and the Gold Store retained purchase key.
 - Static marker presence is REVIEW evidence only; it cannot prove server-side atomic replay or live schema correctness. The scanner remains unexecuted under the current restriction.
+
+
+### Offline messaging and direct-chat transaction contract — 2026-12-27
+- Added `docs/PR10_OFFLINE_OUTBOX_AND_TRANSACTIONAL_CHAT_CONTRACT.md` based on current service/UI inspection.
+- Records that text retry keys are memory-only at the chat page, image send currently creates its key inside the service and uploads separately, and direct conversation creation is a two-request sequence.
+- Defines encrypted account-scoped outbox requirements, stable idempotency, retry state machine, image upload recovery, and a single transactional server operation for direct conversations.
+- Design only. No local persistence dependency, SQL/RPC, source behavior, or live database was changed. No tests, analysis, runtime, CI, or build was performed.
