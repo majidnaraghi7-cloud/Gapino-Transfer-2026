@@ -83,5 +83,14 @@ Deno.serve(async (req: Request) => {
   if (recordError || !recorded || !["paid", "already_processed"].includes(String(recorded.status))) {
     return html("ثبت پرداخت کامل نشد", "وضعیت سفارش هنوز از پایگاه داده تأیید نشده است.", 503);
   }
+  const providerSessionId = typeof verifyData?.data?.session_id === "string"
+    ? verifyData.data.session_id
+    : null;
+  if (providerSessionId && providerSessionId.length <= 256) {
+    await admin.rpc("attach_gapino_provider_session", {
+      p_order_id: order.id,
+      p_session_id: providerSessionId,
+    });
+  }
   return html("پرداخت با موفقیت تأیید شد", "سفارش گپینو در سرور ثبت و پردازش شد.");
 });
