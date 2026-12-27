@@ -93,3 +93,10 @@ All four buckets currently report `public=false` and `versioning_status='DISABLE
 The existing live `private.can_view_avatar_media(text)` helper only resolves `profiles.avatar_path`; it does not account for channel, group or page avatar references. The existing `private.can_view_post_media(text)` helper only resolves `posts.media_path`; it does not account for `channel_posts.media_path`. The branch-only SQL proposal extends these helpers to the corresponding entity visibility/member checks and adds reference guards for all eight tables.
 
 The orphan scanner and claim RPC now cover all four buckets and their complete reference mapping. The proposal is still not applied. The complete 26-migration live history is not present in the repository, so the SQL must be reconciled before use. The Edge Function remains undeployed, all deletion flags remain unset/off, and no cron schedule exists.
+
+
+## Flutter media-flow source review — 2026-12-27
+
+The branch's Flutter client already wires profile image selection/update and chat image sending. `image_picker` is declared in `pubspec.yaml`; profile editing uses the avatar service and chat uses the chat-attachment service plus image-message insertion. The profile editing flow has now gained account-session guards around asynchronous image selection, upload, preview, and save callbacks.
+
+This source-level finding does not replace the live Storage authorization audit above. Runtime tests and Android dependency/plugin verification have not been performed. The live visibility-helper gaps and missing migration history remain separate release blockers.
