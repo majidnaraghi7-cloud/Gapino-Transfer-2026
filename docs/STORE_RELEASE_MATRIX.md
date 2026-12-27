@@ -105,3 +105,11 @@ The keystore must be a persistent owner-controlled release key with a secure bac
 ## Safety and execution boundary
 
 This document does not authorize workflow dispatch, tests, Flutter Analyze, app execution, APK/AAB builds, live Supabase changes, store uploads, deployment, merge, or release. Those actions remain blocked until explicit authorization.
+
+## Profile, report, and notification identity boundaries
+
+- Profile bootstrap uses an authenticated client-side upsert with `id = auth.currentUser.id` and ignores duplicate IDs. Profile reads and edits also filter by that ID. The live database must still enforce that inserts/updates can affect only the row whose ID equals `auth.uid()`; client-supplied IDs and query filters are not authorization controls.
+- Profile avatar replacement uploads a new object, updates `profiles.avatar_path`, then attempts to delete the previous object. If the profile update has an ambiguous network result, the client deliberately retains the new object rather than risking deletion of an object that may already be referenced. Confirm the live Storage policies and reference-aware cleanup path before enabling destructive orphan cleanup.
+- Report submission validates the target type against a client-side allowlist and sends `reporter_id` from the authenticated client. The live insert policy or server-side function must independently bind reporter identity to `auth.uid()`, validate that the target exists and is reportable, and apply abuse controls; the client allowlist is not a security boundary.
+- Notification list and mark-read requests both filter by the current authenticated `user_id`. Verify live RLS for both reads and updates, including that a user cannot change another user's notification or protected fields such as actor, target, or message content. Client filtering alone is insufficient.
+- These observations are from `lib/services/supabase_account_service.dart` on the checked branch. No live policy, table, Storage object, or account record was inspected or modified as part of this source review.
