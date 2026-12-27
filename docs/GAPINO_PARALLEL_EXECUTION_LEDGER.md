@@ -406,3 +406,9 @@ A track is not complete because its document exists. Each acceptance item must l
 - Branch-only source update; no tests, analyzer, app execution, CI, build or live purchase.
 
 - Read-only live policy check confirms `public.user_items` SELECT is limited to `user_id = auth.uid()`, supporting the account-scoped ownership verification added to the store UI. No inventory records were read or changed.
+
+### Group service progress — 2026-12-27
+- Added branch-only service operations for group creation, visible-group listing and public self-join, complementing the existing RPC-backed group conversation method.
+- Operations bind the actor to the current Supabase Auth UID; creation relies on the owner trigger, and public join requests only the regular active-member role.
+- No invitation, role escalation, owner transfer, leave/removal, or moderation workflow was added. Those require a fully reconciled server contract.
+- GitHub read-back confirmed the new method signatures in `lib/services/supabase_messaging_service.dart` (blob `10268467a60da5135130289285308104f556e9cd`). No tests/analyze/runtime/CI/build/live mutation/merge/deploy was performed.
