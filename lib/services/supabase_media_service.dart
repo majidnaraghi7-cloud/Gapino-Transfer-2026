@@ -144,6 +144,56 @@ class SupabaseMediaService {
     return path;
   }
 
+
+  String _validatedMp4Extension(Uint8List bytes, String mimeType) {
+    final mime = mimeType.trim().toLowerCase();
+    final isMp4 = mime == 'video/mp4' && bytes.length >= 12 &&
+        bytes[4] == 0x66 && bytes[5] == 0x74 &&
+        bytes[6] == 0x79 && bytes[7] == 0x70;
+    if (!isMp4) throw const FormatException('فایل ویدئویی باید MP4 معتبر باشد.');
+    return 'mp4';
+  }
+
+  Future<String> uploadPostVideo({
+    required Uint8List bytes,
+    required String expectedOwnerId,
+  }) async {
+    final ownerId = _userId;
+    if (ownerId != expectedOwnerId) throw StateError('حساب کاربری تغییر کرده است.');
+    final copy = Uint8List.fromList(bytes);
+    if (copy.isEmpty || copy.length > 15 * 1024 * 1024) {
+      throw const FormatException('حجم ویدئوی نوشته حداکثر ۱۵ مگابایت است.');
+    }
+    final ext = _validatedMp4Extension(copy, 'video/mp4');
+    final path = ownerId + '/post_video_' +
+        DateTime.now().microsecondsSinceEpoch.toString() + '.' + ext;
+    await _client.storage.from('post-media').uploadBinary(
+      path, copy, fileOptions: const FileOptions(contentType: 'video/mp4', upsert: false),
+    );
+    _requireSameAccount(ownerId);
+    return path;
+  }
+
+  Future<String> uploadStoryVideo({
+    required Uint8List bytes,
+    required String expectedOwnerId,
+  }) async {
+    final ownerId = _userId;
+    if (ownerId != expectedOwnerId) throw StateError('حساب کاربری تغییر کرده است.');
+    final copy = Uint8List.fromList(bytes);
+    if (copy.isEmpty || copy.length > 15 * 1024 * 1024) {
+      throw const FormatException('حجم ویدئوی استوری حداکثر ۱۵ مگابایت است.');
+    }
+    final ext = _validatedMp4Extension(copy, 'video/mp4');
+    final path = ownerId + '/story_video_' +
+        DateTime.now().microsecondsSinceEpoch.toString() + '.' + ext;
+    await _client.storage.from('story-media').uploadBinary(
+      path, copy, fileOptions: const FileOptions(contentType: 'video/mp4', upsert: false),
+    );
+    _requireSameAccount(ownerId);
+    return path;
+  }
+
   Future<String> createPostImageUrl(String path, {int expiresInSeconds = 300}) async {
     final ownerId = _userId;
     final value = path.trim();
