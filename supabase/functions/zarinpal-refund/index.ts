@@ -1,5 +1,19 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 
+function secretKey(): string | null {
+  const plural = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (plural) {
+    try {
+      const parsed = JSON.parse(plural) as Record<string, string>;
+      if (typeof parsed.default === "string" && parsed.default.length > 20) return parsed.default;
+    } catch { return null; }
+  }
+  const singular = Deno.env.get("SUPABASE_SECRET_KEY");
+  if (singular && singular.length > 20) return singular;
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  return legacy && legacy.length > 20 ? legacy : null;
+}
+
 const GRAPHQL_URL = "https://next.zarinpal.com/api/v4/graphql/";
 
 async function graphql(accessToken: string, query: string, variables: Record<string, unknown>) {
@@ -33,7 +47,7 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Provider refunds are not enabled" }, { status: 503 });
   }
   const serviceUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceKey = secretKey();
   const accessToken = Deno.env.get("ZARINPAL_ACCESS_TOKEN");
   const successStatuses = (Deno.env.get("ZARINPAL_REFUND_SUCCESS_STATUSES") ?? "")
     .split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
