@@ -8,6 +8,7 @@ import 'services/gapino_backend.dart';
 import 'services/game_progress_service.dart';
 import 'widgets/gapino_visual_background.dart';
 import 'widgets/online_account_page.dart';
+import 'widgets/online_chat_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1228,52 +1229,11 @@ class _AdCenterPageState extends State<AdCenterPage> {
   }
 }
 
-class MessagesPage extends StatefulWidget {
+class MessagesPage extends StatelessWidget {
   const MessagesPage({super.key});
 
   @override
-  State<MessagesPage> createState() => _MessagesPageState();
-}
-
-class _MessagesPageState extends State<MessagesPage> {
-  final controller = TextEditingController();
-  final messages = <String>[
-    'به گپینو خوش آمدید! این بخش فعلاً محلی است.',
-  ];
-
-  void send() {
-    final value = controller.text.trim();
-    if (value.isEmpty) return;
-    setState(() {
-      messages.add(value);
-      controller.clear();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(children: [
-    const PageTitle('پیام‌ها', 'گفت‌وگوی آزمایشی روی همین دستگاه'),
-    Expanded(child: ListView(
-      children: messages.map((m) => PremiumCard(child: Text(m))).toList(),
-    )),
-    Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(children: [
-        Expanded(child: TextField(
-          controller: controller,
-          decoration: const InputDecoration(hintText: 'پیام خود را بنویسید'),
-        )),
-        IconButton(onPressed: send,
-          icon: const Icon(Icons.send, color: gold)),
-      ]),
-    ),
-  ]);
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
+  Widget build(BuildContext context) => const OnlineChatPage();
 }
 
 class GoldRewardsPage extends StatelessWidget {
