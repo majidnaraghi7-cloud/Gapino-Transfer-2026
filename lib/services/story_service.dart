@@ -12,7 +12,7 @@ class StoryService {
   }
 
   Future<List<Map<String, dynamic>>> feed({int limit = 100}) async {
-    final rows = await _client.from('stories').select('id,author_id,body,media_path,visibility,expires_at,created_at')
+    final rows = await _client.from('stories').select('id,author_id,body,media_path,visibility,expires_at,created_at,author:profiles!stories_author_id_fkey(display_name,username)')
         .gt('expires_at', DateTime.now().toUtc().toIso8601String())
         .order('created_at', ascending: false).limit(limit);
     return List<Map<String, dynamic>>.from(rows);
