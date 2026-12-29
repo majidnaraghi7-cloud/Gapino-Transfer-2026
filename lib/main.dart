@@ -29,6 +29,22 @@ const panel = Color(0xFF1A1416);
 const royalRed = Color(0xFF8B001B);
 const charcoal = Color(0xFF111214);
 
+/// Distinct visual identity for each primary Gapino destination.
+class GapinoPagePalette {
+  static const dashboard = Color(0xFFD6AD55); // signature champagne gold
+  static const games = Color(0xFF63C7F2); // electric blue
+  static const rewards = Color(0xFFE6B94F); // rich amber
+  static const profile = Color(0xFF9DABFF); // royal periwinkle
+  static const settings = Color(0xFF67CDB8); // calm jade
+  static const themes = Color(0xFFE49ACB); // vivid orchid
+
+  static const all = <Color>[
+    dashboard, games, rewards, profile, settings, themes,
+  ];
+
+  static Color forTab(int index) => all[index.clamp(0, all.length - 1)];
+}
+
 Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
   tint: const Color(0xFF8B001B),
   imageOpacity: 0.34,
@@ -153,18 +169,17 @@ class _HomePageState extends State<HomePage> {
       child: Scaffold(
         body: SafeArea(
           child: GapinoVisualBackground(
-            tint: tab == 2
-                ? const Color(0xFFD6AD55)
-                : tab == 3
-                    ? const Color(0xFF303744)
-                    : tab == 4
-                        ? const Color(0xFF25282D)
-                        : tab == 5
-                            ? Theme.of(context).colorScheme.primary
-                            : const Color(0xFF8B001B),
+            tint: GapinoPagePalette.forTab(tab),
             imageOpacity: tab == 4 ? 0.20 : 0.34,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
+            child: Theme(
+              data: Theme.of(context).copyWith(
+                colorScheme: Theme.of(context).colorScheme.copyWith(
+                  primary: GapinoPagePalette.forTab(tab),
+                  secondary: gold,
+                ),
+              ),
+              child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 360),
               reverseDuration: const Duration(milliseconds: 180),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
@@ -182,12 +197,13 @@ class _HomePageState extends State<HomePage> {
                 key: ValueKey<int>(tab),
                 child: pages[tab],
               ),
+              ),
             ),
           ),
         ),
         bottomNavigationBar: NavigationBar(
           backgroundColor: panel,
-          indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
+          indicatorColor: GapinoPagePalette.forTab(tab).withValues(alpha: 0.24),
           selectedIndex: tab,
           onDestinationSelected: (v) => setState(() => tab = v),
           destinations: const [
@@ -227,11 +243,10 @@ class PageTitle extends StatelessWidget {
         Text(title, style: const TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w900,
-          color: Color(0xFFFFE4A0),
+          color: Theme.of(context).colorScheme.primary,
           shadows: [
-            Shadow(color: Color(0xFF8B001B), offset: Offset(0, 2), blurRadius: 4),
-            Shadow(color: Color(0x99D6AD55), offset: Offset(0, 0), blurRadius: 13),
-            Shadow(color: Color(0xAA000000), offset: Offset(0, 5), blurRadius: 8),
+            Shadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45), offset: Offset(0, 2), blurRadius: 8),
+            Shadow(color: Color(0x66000000), offset: Offset(0, 5), blurRadius: 8),
           ],
         )),
         const SizedBox(height: 5),
@@ -253,16 +268,20 @@ class PremiumCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF321019), Color(0xFF171214)],
+      gradient: LinearGradient(
+        colors: [
+          Theme.of(context).colorScheme.primary.withValues(alpha: 0.19),
+          const Color(0xFF171719),
+          const Color(0xFF101012),
+        ],
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
       ),
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: gold.withValues(alpha: 0.35)),
+      border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.38)),
       boxShadow: [
-        BoxShadow(color: purple.withValues(alpha: 0.22), blurRadius: 22, spreadRadius: 1, offset: const Offset(0, 7)),
-        BoxShadow(color: gold.withValues(alpha: 0.08), blurRadius: 12, spreadRadius: -2, offset: const Offset(0, -2)),
+        BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.17), blurRadius: 22, spreadRadius: 1, offset: const Offset(0, 7)),
+        BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09), blurRadius: 14, spreadRadius: -2, offset: const Offset(0, -2)),
         const BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 9)),
       ],
     ),
