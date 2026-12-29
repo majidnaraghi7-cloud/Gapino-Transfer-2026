@@ -68,7 +68,7 @@ class _MysteryCasePageState extends State<MysteryCasePage> {
           Text('امتیاز: $_score', style: const TextStyle(color: Color(0xFFFFC857), fontWeight: FontWeight.bold)),
         ]),
         const SizedBox(height: 14),
-        Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: const Color(0xFF211A32), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFFC857).withOpacity(.45))),
+        Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: const Color(0xFF211A32), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFFC857).withValues(alpha: .45))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Icon(Icons.folder_special, color: Color(0xFFFFC857), size: 42),
             const SizedBox(height: 10),

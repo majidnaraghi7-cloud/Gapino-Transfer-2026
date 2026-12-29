@@ -1,0 +1,47 @@
+name: Create Gapino Source Backup
+
+on:
+  push:
+    branches:
+      - unified-repair/2026-12
+    paths:
+      - '.github/workflows/create_gapino_backup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current repair branch
+        uses: actions/checkout@v4
+        with:
+          ref: unified-repair/2026-12
+          fetch-depth: 1
+
+      - name: Package tracked project source
+        run: |
+          set -eu
+          mkdir -p /tmp/gapino-backup
+          git archive HEAD | tar -x -C /tmp/gapino-backup
+          cat > /tmp/gapino-backup/BACKUP_INFO.txt <<EOF
+          Gapino source backup
+          Branch: unified-repair/2026-12
+          Commit: $(git rev-parse HEAD)
+          Created (UTC): $(date -u +'%Y-%m-%dT%H:%M:%SZ')
+          Contents: tracked repository files at the commit above.
+          Excludes: Git history (.git), untracked files, GitHub Secrets, Supabase live database data.
+          Note: This is a source snapshot, not a built APK/AAB.
+          EOF
+          cd /tmp
+          zip -qr gapino-source-backup.zip gapino-backup
+
+      - name: Upload source backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-source-backup
+          path: /tmp/gapino-source-backup.zip
+          if-no-files-found: error
+          retention-days: 30

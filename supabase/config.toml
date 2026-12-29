@@ -1,0 +1,24 @@
+project_id = "jibcjtvvzkixdcxzpzkm"
+
+[functions.media-orphan-cleanup]
+verify_jwt = true
+[functions.owner-bind]
+verify_jwt = true
+
+[functions.create-checkout-order]
+verify_jwt = true
+
+[functions.zarinpal-checkout]
+verify_jwt = true
+
+[functions.zarinpal-callback]
+verify_jwt = false
+
+[functions.send-push-notification]
+verify_jwt = false
+
+[functions.process-account-deletion]
+verify_jwt = false
+
+[functions.zarinpal-refund]
+verify_jwt = false

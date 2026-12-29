@@ -1,0 +1,54 @@
+name: Gapino Flutter Quality Gates
+
+on:
+  push:
+    branches:
+      - feature/gapino-marketplace-foundation-2026-12-27
+      - feature/zarinpal-multiprovider-checkout-2026-12-27
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/gapino-quality-gates.yml'
+  pull_request:
+    branches:
+      - feature/gapino-marketplace-foundation-2026-12-27
+      - feature/zarinpal-multiprovider-checkout-2026-12-27
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/gapino-quality-gates.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gapino-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos
+      - name: Unit and widget tests
+        run: |
+          if [ -d test ] && find test -type f -name '*_test.dart' | grep -q .; then
+            flutter test
+          else
+            echo "No Dart tests are currently present; test step skipped."
+          fi

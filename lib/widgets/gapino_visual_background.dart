@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/gapino_theme.dart';
+
 /// Shared visual layer for Gapino pages.
 /// The optimized image is registered in pubspec.yaml. A branded gradient
 /// remains as a safe fallback if the asset cannot be loaded.
@@ -7,7 +9,7 @@ class GapinoVisualBackground extends StatelessWidget {
   const GapinoVisualBackground({
     super.key,
     required this.child,
-    this.tint = const Color(0xFF8B001B),
+    this.tint = GapinoPalette.deepRed,
     this.imageOpacity = 0.42,
     this.assetPath = 'assets/gapino_home_background.webp',
   });
@@ -28,8 +30,8 @@ class GapinoVisualBackground extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFF09090B),
-                Color(0xFF250711),
+                GapinoPalette.background,
+                GapinoPalette.panel,
                 Color(0xFF09090B),
               ],
             ),
@@ -70,11 +72,11 @@ class GapinoBrandSlogan extends StatelessWidget {
           'در لحظه زندگی کن',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: const Color(0xFFFFD978),
+            color: GapinoPalette.brightGold,
             fontSize: compact ? 17 : 22,
             fontWeight: FontWeight.w900,
             shadows: const [
-              Shadow(color: Color(0xAA8B001B), blurRadius: 12),
+              Shadow(color: GapinoPalette.deepRed, blurRadius: 12),
             ],
           ),
         ),

@@ -1,0 +1,176 @@
+name: Restore Android Platform and Run Quality Gates
+
+on:
+  push:
+    branches:
+      - unified-repair/2026-12
+    paths:
+      - '.github/workflows/restore_android_and_quality.yml'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'android/**'
+      - 'lib/**'
+      - 'test/**'
+      - 'integration_test/**'
+      - 'test_driver/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gapino-android-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  restore-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout repair branch
+        uses: actions/checkout@v4
+        with:
+          ref: unified-repair/2026-12
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Restore Android platform scaffold
+        run: |
+          set -eu
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            flutter create --platforms=android --org com.gapino --project-name app .
+          fi
+          if [ -f android/app/build.gradle.kts ]; then
+            GRADLE_FILE=android/app/build.gradle.kts
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          s, count = re.subn(r'minSdk\s*=\s*[^\n]+', 'minSdk = 23', s, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely set Android minSdk to 23")
+          p.write_text(s)
+          PY
+          elif [ -f android/app/build.gradle ]; then
+            GRADLE_FILE=android/app/build.gradle
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s, count = re.subn(r'minSdkVersion\s+[^\n]+', 'minSdkVersion 23', s, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely set Android minSdk to 23")
+          p.write_text(s)
+          PY
+          else
+            echo "Android Gradle project was not generated."
+            exit 1
+          fi
+          grep -Eq 'applicationId[[:space:]]*(=)?[[:space:]]*["\x27]com\.gapino\.app["\x27]' "$GRADLE_FILE"
+          grep -Eq 'minSdk(Version)?[[:space:]]*(=)?[[:space:]]*23' "$GRADLE_FILE"
+
+      - name: Resolve dependencies and create lockfile
+        run: flutter pub get
+
+      - name: Set up Gradle toolchain
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Generate and verify Gradle wrapper
+        run: |
+          set -eu
+          wrapper_ready=0
+          for attempt in 1 2 3 4; do
+            if gradle -p android wrapper --gradle-version 9.5.0 --distribution-type all; then
+              wrapper_ready=1
+              break
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "Gradle wrapper setup failed; retrying after transient repository/network errors (attempt $attempt/4)."
+              sleep $((attempt * 15))
+            fi
+          done
+          test "$wrapper_ready" -eq 1
+          chmod +x android/gradlew
+          test -s android/gradlew
+          test -s android/gradlew.bat
+          test -s android/gradle/wrapper/gradle-wrapper.jar
+          (cd android && ./gradlew --version)
+
+      - name: Commit restored Android project and lockfile
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git stash push --include-untracked -m "gapino-generated-android-and-lock"
+          git fetch origin unified-repair/2026-12
+          git rebase origin/unified-repair/2026-12
+          if git stash list | grep -q "gapino-generated-android-and-lock"; then
+            git stash pop
+          fi
+          git add android pubspec.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "build(android): restore platform scaffold and lock dependencies"
+            git push origin HEAD:unified-repair/2026-12
+          fi
+
+      - name: Flutter static analysis
+        run: flutter analyze --no-fatal-infos
+
+      - name: Flutter widget tests
+        run: flutter test
+
+      - name: Android emulator smoke test
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_smoke_test.dart
+
+      - name: Build signed Android release bundle when signing is configured
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GAPINO_UPLOAD_KEYSTORE_BASE64 }}
+          GAPINO_UPLOAD_STORE_PASSWORD: ${{ secrets.GAPINO_UPLOAD_STORE_PASSWORD }}
+          GAPINO_UPLOAD_KEY_ALIAS: ${{ secrets.GAPINO_UPLOAD_KEY_ALIAS }}
+          GAPINO_UPLOAD_KEY_PASSWORD: ${{ secrets.GAPINO_UPLOAD_KEY_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -eu
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$GAPINO_UPLOAD_STORE_PASSWORD" ] || \
+             [ -z "$GAPINO_UPLOAD_KEY_ALIAS" ] || [ -z "$GAPINO_UPLOAD_KEY_PASSWORD" ] || \
+             [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::notice::Signed release bundle skipped; owner-controlled signing and Supabase build secrets are not all configured."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gapino-upload.jks"
+          test -s "$RUNNER_TEMP/gapino-upload.jks"
+          export GAPINO_UPLOAD_STORE_FILE="$RUNNER_TEMP/gapino-upload.jks"
+          flutter build appbundle --release --no-pub \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Upload signed Android release bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapino-android-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: ignore
+          retention-days: 14
