@@ -151,8 +151,8 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
 
     if (conversationId == null) {
       return Column(children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(18, 18, 18, 10),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('گفت‌وگوها', style: TextStyle(color: accent, fontSize: 24, fontWeight: FontWeight.w900)),
             SizedBox(height: 5),
