@@ -12,6 +12,7 @@ import 'widgets/online_account_page.dart';
 import 'widgets/online_chat_page.dart';
 import 'widgets/ad_center_page.dart';
 import 'widgets/admin_dashboard_page.dart';
+import 'widgets/story_center_page.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -378,6 +379,30 @@ class Dashboard extends StatelessWidget {
                     color: gold, fontSize: 19, fontWeight: FontWeight.w900,
                   )),
                   Text('ورود به گروه‌های عمومی و شروع گفت‌وگوی خصوصی با کاربران',
+                    style: TextStyle(color: Colors.white70, height: 1.5)),
+                ],
+              )),
+              Icon(Icons.arrow_back_ios_new, color: gold, size: 17),
+            ]),
+          ),
+          PremiumCard(
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => Scaffold(
+                backgroundColor: Colors.transparent,
+                appBar: AppBar(title: const Text('استوری‌های گپینو')),
+                body: SafeArea(child: _gapinoBackdrop(const StoryCenterPage())),
+              ),
+            )),
+            child: const Row(children: [
+              Icon(Icons.auto_awesome, color: gold, size: 32),
+              SizedBox(width: 12),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('استوری‌های گپینو', style: TextStyle(
+                    color: gold, fontSize: 19, fontWeight: FontWeight.w900,
+                  )),
+                  Text('انتشار لحظه‌ها و دیدن استوری‌های تازه کاربران',
                     style: TextStyle(color: Colors.white70, height: 1.5)),
                 ],
               )),
