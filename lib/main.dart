@@ -357,6 +357,32 @@ class Dashboard extends StatelessWidget {
               const Icon(Icons.arrow_back_ios_new, color: gold, size: 17),
             ]),
           ),
+          PremiumCard(
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => Scaffold(
+                backgroundColor: Colors.transparent,
+                appBar: AppBar(title: const Text('گفت‌وگوی آنلاین')),
+                body: const SafeArea(
+                  child: _GapinoRouteBackground(child: OnlineChatPage()),
+                ),
+              ),
+            )),
+            child: const Row(children: [
+              Icon(Icons.forum_rounded, color: gold, size: 32),
+              SizedBox(width: 12),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('گفت‌وگوی آنلاین', style: TextStyle(
+                    color: gold, fontSize: 19, fontWeight: FontWeight.w900,
+                  )),
+                  Text('ورود به گروه‌های عمومی و شروع گفت‌وگوی خصوصی با کاربران',
+                    style: TextStyle(color: Colors.white70, height: 1.5)),
+                ],
+              )),
+              Icon(Icons.arrow_back_ios_new, color: gold, size: 17),
+            ]),
+          ),
           const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
           PremiumCard(child: Row(children: [
             const Icon(Icons.sports_esports, color: gold, size: 30),
