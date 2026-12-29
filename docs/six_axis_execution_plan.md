@@ -39,7 +39,7 @@ Live streaming and other heavy super-app capabilities are deferred to later vers
 
 ### 4. Advertisements and administration
 - Connect advertisement creation, image/media references, campaign duration, moderation, and owner/admin management.
-- Preserve the approved 12h / 24h / 36h product durations. The current database's 32h package is a known mismatch; do not change duration or price until the 36h price is approved.
+- Preserve the user-confirmed 12h / 24h / 32h product durations. The live package catalog was read and confirmed as 12h, 24h, and 32h; do not change these durations or their prices without the user's approval.
 - Keep admin controls server-authorized; do not rely on hidden client buttons.
 - Acceptance: an advertiser can submit an ad, an authorized reviewer can moderate it, and an owner can manage packages and campaign state with an auditable trail.
 
@@ -71,11 +71,11 @@ The following first-pass service layer is now present on the isolated work branc
 
 | Axis | Implemented foundation | Still required |
 |---|---|---|
-| 1. Platform/auth | Supabase Flutter dependency, app bootstrap, Iranian phone normalization, SMS OTP send/verify, profile access | Verify hosted SMS provider/settings; add and test the actual login/profile UI |
-| 2. Chat | Public-group discovery/join, direct/group conversation RPCs, message send/read, realtime message stream | Connect chat screens; test with two separate accounts; validate pagination, media, block/report |
-| 3. Gold/payment | Read plans/subscription and call server-side Zarinpal checkout with an idempotency key | Confirm provider configuration/mode; handle browser return and refresh entitlement from server; controlled payment tests |
-| 4. Ads/admin | Read active packages, submit ad for moderation, create draft campaign, server-authorized moderation/package RPC wrappers | Build in-app admin/advertiser UI; correct 32h-vs-36h package only after the 36h price is approved |
-| 5. Stories/notifications | Story feed/create/delete, notification inbox/read, push-token registration wrappers | Connect media upload and UI; implement/verify push dispatcher and delivery retries |
+| 1. Platform/auth | Supabase Flutter dependency, app bootstrap, Iranian phone normalization, SMS OTP send/verify, profile access, login/profile UI | Verify hosted SMS provider/settings and test a fresh account, session restoration, profile loading, and logout |
+| 2. Chat | Public-group discovery/join, direct/group conversation RPCs, message send/read, realtime message stream, online chat UI | Test with two separate accounts; validate pagination, media, block/report, reconnect and duplicate-send behavior |
+| 3. Gold/payment | Gold plans/subscription UI, server-side Zarinpal checkout request with idempotency key; purchase remains gated | Activate provider account, verify callback/return and server entitlement refresh in a controlled environment; only then enable purchase |
+| 4. Ads/admin | Advertiser submission UI, active package catalog, draft campaign creation, in-app moderation dashboard, server-authorized admin RPCs | Verify advertiser-to-reviewer flow end-to-end; confirm campaign activation/payment lifecycle; preserve 12h/24h/32h packages |
+| 5. Stories/notifications | Story feed/create/delete services, notification inbox/read UI, push-token registration wrappers | Verify story/media UI and storage ownership; implement/verify push dispatcher and delivery retries |
 | 6. Games | Preserve Mind Room and Brain Arena; persist overall and per-game practice scores locally | Connect score history to account where appropriate; no client-trusted paid rewards or leaderboard claims |
 
 ### Validation and safety notes
