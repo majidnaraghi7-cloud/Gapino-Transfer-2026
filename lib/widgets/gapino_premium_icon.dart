@@ -25,7 +25,9 @@ class GapinoPremiumIcon extends StatelessWidget {
         size: Size.square(size),
         painter: _GapinoIconPainter(
           kind: kind,
-          color: selected ? const Color(0xFFFFD978) : const Color(0xFFB9A98B),
+          color: selected
+              ? Theme.of(context).colorScheme.primary
+              : const Color(0xFFB9A98B),
           selected: selected,
         ),
       ),
