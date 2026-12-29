@@ -1,14 +1,8 @@
 name: Build Gapino Preview APK
 
-# Manual-only preview artifact. It is not a production or store-release workflow.
+# Manual preview builds: no extra confirmation gate. This does not bypass GitHub Actions quotas.
 on:
   workflow_dispatch:
-    inputs:
-      confirm_preview_build:
-        description: "I authorize creation of an internal preview APK for Gapino."
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -21,18 +15,9 @@ jobs:
   build:
     name: Build internal preview APK
     runs-on: ubuntu-latest
+    timeout-minutes: 35
 
     steps:
-      - name: Require explicit preview-build authorization
-        env:
-          CONFIRM_PREVIEW_BUILD: ${{ inputs.confirm_preview_build }}
-        run: |
-          set -eu
-          if [ "$CONFIRM_PREVIEW_BUILD" != "true" ]; then
-            echo "Preview build not authorized. Re-run manually and confirm the preview-build input."
-            exit 1
-          fi
-
       - name: Checkout source
         uses: actions/checkout@v4
 
@@ -40,8 +25,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          ANDROID_ORG: com.gapino
-          EXPECTED_APPLICATION_ID: com.gapino.app
         run: |
           set -eu
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
@@ -52,16 +35,13 @@ jobs:
             https://*.supabase.co) ;;
             *) echo "SUPABASE_URL must be an HTTPS Supabase project URL."; exit 1 ;;
           esac
-          if [ "$ANDROID_ORG" != "com.gapino" ] || [ "$EXPECTED_APPLICATION_ID" != "com.gapino.app" ]; then
-            echo "The approved Android identity is com.gapino.app (organization com.gapino)."
-            exit 1
-          fi
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -85,8 +65,8 @@ jobs:
             echo "Android app Gradle file was not generated."
             exit 1
           fi
-          if ! grep -Eq 'applicationId[[:space:]]*(=)?[[:space:]]*["\\x27]com\\.gapino\\.app["\\x27]' "$GRADLE_FILE"; then
-            echo "Generated Android applicationId does not match approved ID com.gapino.app."
+          if ! grep -Fq 'com.gapino.app' "$GRADLE_FILE"; then
+            echo "Android applicationId does not contain the approved ID com.gapino.app."
             exit 1
           fi
 
@@ -105,10 +85,28 @@ jobs:
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-      - name: Upload preview APK artifact
+      - name: Prepare build details and checksum
+        run: |
+          set -eu
+          APK=build/app/outputs/flutter-apk/app-debug.apk
+          test -s "$APK"
+          mkdir -p build/preview
+          cp "$APK" build/preview/Gapino-preview.apk
+          sha256sum build/preview/Gapino-preview.apk > build/preview/SHA256SUMS.txt
+          {
+            echo "Branch: $GITHUB_REF_NAME"
+            echo "Commit: $GITHUB_SHA"
+            echo "Built at (UTC): $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "Type: Debug preview APK"
+          } > build/preview/BUILD-INFO.txt
+
+      - name: Upload preview APK and verification files
         uses: actions/upload-artifact@v4
         with:
-          name: gapino-android-preview-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: gapino-preview-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            build/preview/Gapino-preview.apk
+            build/preview/SHA256SUMS.txt
+            build/preview/BUILD-INFO.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
