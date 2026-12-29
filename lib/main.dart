@@ -646,32 +646,35 @@ class GamesPage extends StatelessWidget {
     )));
   }
   @override
-  Widget build(BuildContext context) => ListView(children: [
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return ListView(children: [
     const PageTitle('استودیو بازی گپینو', 'دو تجربهٔ تازه برای تقویت ذهن و رقابت مهارتی'),
     PremiumCard(child: Row(children: [
-      const Icon(Icons.psychology_alt, color: gold, size: 30),
+      Icon(Icons.psychology_alt, color: accent, size: 30),
       const SizedBox(width: 12),
       const Expanded(child: Text('هر دو بازی برای تمرین رایگان‌اند. امتیازها فقط برای ثبت پیشرفت هستند و خرید سکه یا پرداخت ورودی برای رقابت لازم نیست.', style: TextStyle(height: 1.6))),
     ])),
     PremiumCard(onTap: () => _open(context, MindRoomPage(onScore: (score) => _recordScore('mind_room', score)), 'اتاق ذهن'),
-      child: const Row(children: [
-        Icon(Icons.lightbulb_outline, color: gold, size: 36), SizedBox(width: 14),
+      child: Row(children: [
+        Icon(Icons.lightbulb_outline, color: accent, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('اتاق ذهن | Mind Room', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
+          Text('اتاق ذهن | Mind Room', style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('معماهای منطق، الگو، استدلال و توجه؛ با توضیح پاسخ‌ها.', style: TextStyle(color: Colors.white70, height: 1.5)),
           SizedBox(height: 5), Text('تک‌نفره • ۸ پرسش', style: TextStyle(color: Colors.white54, fontSize: 12)),
-        ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
+        ])), Icon(Icons.arrow_forward_ios, color: accent, size: 16),
       ])),
     PremiumCard(onTap: () => _open(context, BrainArenaPage(onScore: (score) => _recordScore('brain_arena', score)), 'نبرد نخبگان'),
-      child: const Row(children: [
-        Icon(Icons.emoji_events_outlined, color: gold, size: 36), SizedBox(width: 14),
+      child: Row(children: [
+        Icon(Icons.emoji_events_outlined, color: accent, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('نبرد نخبگان | Brain Arena', style: TextStyle(color: gold, fontWeight: FontWeight.w900, fontSize: 18)),
+          Text('نبرد نخبگان | Brain Arena', style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 18)),
           SizedBox(height: 5), Text('چالش امتیازی با حریف تمرینی رایانه‌ای؛ دقت مهم‌تر از سرعت است.', style: TextStyle(color: Colors.white70, height: 1.5)),
           SizedBox(height: 5), Text('تمرین رقابتی محلی • ۸ دور', style: TextStyle(color: Colors.white54, fontSize: 12)),
-        ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
+        ])), Icon(Icons.arrow_forward_ios, color: accent, size: 16),
       ])),
   ]);
+  }
 }
 
 class GamePage extends StatelessWidget {
