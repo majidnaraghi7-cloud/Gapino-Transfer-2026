@@ -25,7 +25,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>{
   if(decision=='reject'){
    final ctl=TextEditingController();
    note=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('دلیل رد آگهی'),content:TextField(controller:ctl,maxLines:3,decoration:const InputDecoration(hintText:'دلیل را وارد کن')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,ctl.text.trim()),child:const Text('ثبت'))]));
-   ctl.dispose();if(note==null||note!.trim().isEmpty)return;
+   ctl.dispose();if(note==null||note.trim().isEmpty)return;
   }
   setState(()=>busy=true);
   try{await AdminService.instance.reviewAdvertisement(advertisementId:ad['id'].toString(),decision:decision,note:note);await load();}
