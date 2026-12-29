@@ -75,7 +75,7 @@ The following first-pass service layer is now present on the isolated work branc
 | 2. Chat | Public-group discovery/join, direct/group conversation RPCs, message send/read, realtime message stream, online chat UI | Test with two separate accounts; validate pagination, media, block/report, reconnect and duplicate-send behavior |
 | 3. Gold/payment | Gold plans/subscription UI, server-side Zarinpal checkout request with idempotency key; purchase remains gated | Activate provider account, verify callback/return and server entitlement refresh in a controlled environment; only then enable purchase |
 | 4. Ads/admin | Advertiser submission UI, active package catalog, draft campaign creation, in-app moderation dashboard, server-authorized admin RPCs | Verify advertiser-to-reviewer flow end-to-end; confirm campaign activation/payment lifecycle; preserve 12h/24h/32h packages |
-| 5. Stories/notifications | Story feed/create/delete services, notification inbox/read UI, push-token registration wrappers | Verify story/media UI and storage ownership; implement/verify push dispatcher and delivery retries |
+| 5. Stories/notifications | Text-story composer/feed/delete UI, notification inbox/read UI, story visibility enforced by RLS, push-token registration wrappers | Add and verify image/video upload and display through private storage; implement/verify push dispatcher and delivery retries |
 | 6. Games | Preserve Mind Room and Brain Arena; persist overall and per-game practice scores locally | Connect score history to account where appropriate; no client-trusted paid rewards or leaderboard claims |
 
 ### Validation and safety notes
