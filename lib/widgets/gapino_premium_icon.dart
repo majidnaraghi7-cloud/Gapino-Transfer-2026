@@ -103,7 +103,7 @@ class _GapinoIconPainter extends CustomPainter {
         break;
       case 'themes':
         canvas.drawCircle(const Offset(14, 14), 10, p);
-        canvas.drawArc(const Rect.fromCircle(center: const Offset(14, 14), radius: 10), -1.5708, 3.14159, false, p..style = PaintingStyle.fill);
+        canvas.drawArc(Rect.fromCircle(center: const Offset(14, 14), radius: 10), -1.5708, 3.14159, false, p..style = PaintingStyle.fill);
         p.style = PaintingStyle.stroke;
         canvas.drawCircle(const Offset(10, 10), 1.1, Paint()..color = color);
         canvas.drawCircle(const Offset(18, 10), 1.1, Paint()..color = color);
