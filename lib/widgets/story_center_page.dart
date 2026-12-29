@@ -377,7 +377,7 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
           const SizedBox(height: 18),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'استوری‌های تازه',
                   style: TextStyle(color: accent, fontWeight: FontWeight.bold),
