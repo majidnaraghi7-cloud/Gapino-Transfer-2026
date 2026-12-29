@@ -12,6 +12,7 @@ import 'widgets/online_account_page.dart';
 import 'widgets/online_chat_page.dart';
 import 'widgets/ad_center_page.dart';
 import 'widgets/admin_dashboard_page.dart';
+import 'services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1380,6 +1381,17 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.notifications_active_outlined, color: gold),
+        title: const Text('صندوق اعلان‌ها'),
+        subtitle: const Text('مشاهده و علامت‌گذاری اعلان‌های حساب'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(title: Text('اعلان‌های گپینو')),
+          body: SafeArea(child: _GapinoRouteBackground(child: NotificationInboxPage())),
+        ))),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.forum, color: gold),
         title: const Text('پیام‌ها'),
         subtitle: const Text('گفت‌وگوی گروهی آنلاین'),
@@ -1578,4 +1590,155 @@ class ProfilePage extends StatelessWidget {
     ])),
     const SizedBox(height: 20),
   ]);
+}
+
+
+class NotificationInboxPage extends StatefulWidget {
+  const NotificationInboxPage({super.key});
+
+  @override
+  State<NotificationInboxPage> createState() => _NotificationInboxPageState();
+}
+
+class _NotificationInboxPageState extends State<NotificationInboxPage> {
+  late Future<List<Map<String, dynamic>>> _inbox;
+
+  @override
+  void initState() {
+    super.initState();
+    _inbox = _load();
+  }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    return NotificationService.instance.inbox(limit: 75);
+  }
+
+  Future<void> _refresh() async {
+    final next = _load();
+    setState(() => _inbox = next);
+    await next;
+  }
+
+  Future<void> _markRead(Map<String, dynamic> item) async {
+    final id = item['id']?.toString();
+    if (id == null || item['read_at'] != null) return;
+    try {
+      await NotificationService.instance.markRead(id);
+      if (!mounted) return;
+      setState(() {
+        item['read_at'] = DateTime.now().toUtc().toIso8601String();
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ثبت وضعیت اعلان انجام نشد: $error')),
+      );
+    }
+  }
+
+  String _date(dynamic value) {
+    final parsed = DateTime.tryParse(value?.toString() ?? '');
+    if (parsed == null) return 'زمان نامشخص';
+    final local = parsed.toLocal();
+    final y = local.year.toString().padLeft(4, '0');
+    final m = local.month.toString().padLeft(2, '0');
+    final d = local.day.toString().padLeft(2, '0');
+    final h = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '$y/$m/$d  $h:$minute';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _inbox,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator(color: gold));
+        }
+        if (snapshot.hasError) {
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.cloud_off, color: gold, size: 42),
+              const SizedBox(height: 12),
+              const Text('دریافت اعلان‌ها ممکن نشد.', textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text(snapshot.error.toString(), textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              const SizedBox(height: 12),
+              FilledButton.icon(onPressed: _refresh,
+                icon: const Icon(Icons.refresh), label: const Text('تلاش دوباره')),
+            ]),
+          ));
+        }
+        final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+        final unread = rows.where((row) => row['read_at'] == null).length;
+        if (rows.isEmpty) {
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            child: ListView(children: const [
+              SizedBox(height: 110),
+              Icon(Icons.notifications_none, size: 58, color: gold),
+              SizedBox(height: 14),
+              Center(child: Text('هنوز اعلانی برای حساب شما ثبت نشده است.',
+                style: TextStyle(color: Colors.white70))),
+              SizedBox(height: 8),
+              Center(child: Text('برای به‌روزرسانی صفحه را پایین بکشید.',
+                style: TextStyle(color: Colors.white38, fontSize: 12))),
+            ]),
+          );
+        }
+        return Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
+            child: Row(children: [
+              const Icon(Icons.notifications_active, color: gold),
+              const SizedBox(width: 8),
+              Expanded(child: Text('\${rows.length} اعلان  •  \$unread خوانده‌نشده',
+                style: const TextStyle(color: gold, fontWeight: FontWeight.bold))),
+              IconButton(tooltip: 'به‌روزرسانی', onPressed: _refresh,
+                icon: const Icon(Icons.refresh, color: gold)),
+            ]),
+          ),
+          Expanded(child: RefreshIndicator(
+            onRefresh: _refresh,
+            child: ListView.builder(
+              padding: const EdgeInsets.only(bottom: 20),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final item = rows[index];
+                final isUnread = item['read_at'] == null;
+                final title = item['title']?.toString().trim();
+                final body = item['body']?.toString().trim();
+                return PremiumCard(
+                  onTap: () => _markRead(item),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(isUnread ? Icons.mark_email_unread : Icons.drafts_outlined,
+                      color: isUnread ? gold : Colors.white38, size: 25),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text((title?.isNotEmpty ?? false) ? title! : 'اعلان گپینو',
+                        style: TextStyle(fontWeight: isUnread ? FontWeight.w900 : FontWeight.w600,
+                          color: isUnread ? Colors.white : Colors.white70)),
+                      if (body?.isNotEmpty ?? false) ...[
+                        const SizedBox(height: 5),
+                        Text(body!, style: const TextStyle(color: Colors.white70, height: 1.6)),
+                      ],
+                      const SizedBox(height: 7),
+                      Text(_date(item['created_at']),
+                        style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                    ])),
+                    if (isUnread)
+                      const Padding(padding: EdgeInsets.only(top: 5),
+                        child: Icon(Icons.circle, size: 8, color: gold)),
+                  ]),
+                );
+              },
+            ),
+          )),
+        ]);
+      },
+    );
+  }
 }
