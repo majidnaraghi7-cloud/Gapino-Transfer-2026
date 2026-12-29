@@ -50,8 +50,29 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
     _searchDebounce?.cancel();
     final generation = ++_searchGeneration;
     final query = value.trim().toLowerCase();
-    if (query.length < 3 || !RegExp(r'^[a-z0-9_]+
-
+    if (query.length < 3 || !RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(query)) {
+      setState(() { people = []; peopleError = null; searchingPeople = false; });
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () async {
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() { searchingPeople = true; peopleError = null; });
+      try {
+        final found = await ChatService.instance.searchProfiles(query);
+        if (mounted && generation == _searchGeneration) {
+          setState(() => people = found);
+        }
+      } catch (e) {
+        if (mounted && generation == _searchGeneration) {
+          setState(() => peopleError = e.toString());
+        }
+      } finally {
+        if (mounted && generation == _searchGeneration) {
+          setState(() => searchingPeople = false);
+        }
+      }
+    });
+  }
   Future<void> _openPrivate(Map<String, dynamic> person) async {
     setState(() { loading = true; error = null; });
     try {
