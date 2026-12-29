@@ -247,13 +247,13 @@ class PageTitle extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(
+        Text(title, style: TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w900,
           color: Theme.of(context).colorScheme.primary,
           shadows: [
-            Shadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45), offset: Offset(0, 2), blurRadius: 8),
-            Shadow(color: Color(0x66000000), offset: Offset(0, 5), blurRadius: 8),
+            Shadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45), offset: const Offset(0, 2), blurRadius: 8),
+            const Shadow(color: Color(0x66000000), offset: Offset(0, 5), blurRadius: 8),
           ],
         )),
         const SizedBox(height: 5),
