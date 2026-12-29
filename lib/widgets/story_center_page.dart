@@ -72,6 +72,51 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
     }
   }
 
+  Widget finalMediaWidget(dynamic rawPath) {
+    final path = rawPath?.toString() ?? '';
+    if (path.isEmpty) return const SizedBox.shrink();
+    return FutureBuilder<String>(
+      future: StoryService.instance.signedMediaUrl(path),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: Text('تصویر این استوری در دسترس نیست.',
+                style: TextStyle(color: Colors.white54, fontSize: 12)),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.network(
+              snapshot.data!,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              loadingBuilder: (context, child, progress) => progress == null
+                  ? child
+                  : const SizedBox(
+                      height: 180,
+                      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                    ),
+              errorBuilder: (context, error, stack) => const SizedBox(
+                height: 100,
+                child: Center(child: Text('بارگذاری تصویر ناموفق بود.',
+                    style: TextStyle(color: Colors.white54))),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _delete(String id) async {
     try {
       await StoryService.instance.deleteStory(id);
@@ -273,10 +318,12 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    (story['body'] ?? '').toString(),
-                    style: const TextStyle(fontSize: 15, height: 1.8),
-                  ),
+                  finalMediaWidget(story['media_path']),
+                  if ((story['body'] ?? '').toString().trim().isNotEmpty)
+                    Text(
+                      (story['body'] ?? '').toString(),
+                      style: const TextStyle(fontSize: 15, height: 1.8),
+                    ),
                   if (expiry != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
