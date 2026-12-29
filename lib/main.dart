@@ -8,6 +8,7 @@ import 'services/gapino_backend.dart';
 import 'services/game_progress_service.dart';
 import 'services/gold_service.dart';
 import 'widgets/gapino_visual_background.dart';
+import 'widgets/gapino_premium_icon.dart';
 import 'widgets/online_account_page.dart';
 import 'widgets/online_chat_page.dart';
 import 'widgets/ad_center_page.dart';
@@ -162,7 +163,26 @@ class _HomePageState extends State<HomePage> {
                             ? Theme.of(context).colorScheme.primary
                             : const Color(0xFF8B001B),
             imageOpacity: tab == 4 ? 0.20 : 0.34,
-            child: pages[tab],
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              reverseDuration: const Duration(milliseconds: 180),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0.025, 0),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: KeyedSubtree(
+                key: ValueKey<int>(tab),
+                child: pages[tab],
+              ),
+            ),
           ),
         ),
         bottomNavigationBar: NavigationBar(
@@ -171,12 +191,12 @@ class _HomePageState extends State<HomePage> {
           selectedIndex: tab,
           onDestinationSelected: (v) => setState(() => tab = v),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home), label: 'خانه'),
-            NavigationDestination(icon: Icon(Icons.sports_esports), label: 'بازی‌ها'),
-            NavigationDestination(icon: Icon(Icons.workspace_premium), label: 'گلد و جوایز'),
-            NavigationDestination(icon: Icon(Icons.person), label: 'پروفایل'),
-            NavigationDestination(icon: Icon(Icons.settings), label: 'تنظیمات'),
-            NavigationDestination(icon: Icon(Icons.palette), label: 'تم‌ها'),
+            NavigationDestination(icon: const GapinoPremiumIcon(kind: 'home'), selectedIcon: const GapinoPremiumIcon(kind: 'home', selected: true), label: 'خانه'),
+            NavigationDestination(icon: const GapinoPremiumIcon(kind: 'games'), selectedIcon: const GapinoPremiumIcon(kind: 'games', selected: true), label: 'بازی‌ها'),
+            NavigationDestination(icon: const GapinoPremiumIcon(kind: 'gold'), selectedIcon: const GapinoPremiumIcon(kind: 'gold', selected: true), label: 'گلد و جوایز'),
+            NavigationDestination(icon: const GapinoPremiumIcon(kind: 'profile'), selectedIcon: const GapinoPremiumIcon(kind: 'profile', selected: true), label: 'پروفایل'),
+            NavigationDestination(icon: const GapinoPremiumIcon(kind: 'settings'), selectedIcon: const GapinoPremiumIcon(kind: 'settings', selected: true), label: 'تنظیمات'),
+            NavigationDestination(icon: const GapinoPremiumIcon(kind: 'themes'), selectedIcon: const GapinoPremiumIcon(kind: 'themes', selected: true), label: 'تم‌ها'),
           ],
         ),
       ),
