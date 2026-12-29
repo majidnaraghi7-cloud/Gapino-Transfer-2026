@@ -76,3 +76,13 @@ The following activity was visible in the repository and its pull-request record
 
 ---
 Updated on 2026-12-23 to include repository activity observed during the latest 12-hour review.
+
+
+## 9. Latest user correction — 2026-12-29
+
+This section supersedes conflicting game-selection and release instructions earlier in this document:
+- The two currently approved games are **Mind Room (اتاق ذهن)** and **Brain Arena (نبرد نخبگان)**. Keep these two; do not replace them with Speed Race or Mystery Case.
+- Version-one scope remains Gold/payment, chat, stories, advertisements, and these two games. Live streaming and heavy capabilities remain deferred.
+- The user has not requested an APK or public release at this stage. Do not generate or distribute an APK until explicitly requested.
+- Execute the work in six parallel streams as defined in `docs/six_axis_execution_plan.md`.
+- This correction changes product scope only; it does not authorize production payment changes, security-policy changes, owner binding, admin enrollment, or edits to live user data.
