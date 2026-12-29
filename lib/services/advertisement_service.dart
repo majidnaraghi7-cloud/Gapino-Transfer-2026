@@ -36,10 +36,14 @@ class AdvertisementService {
   }
 
   Future<void> submitForReview(String advertisementId) async {
-    await _client.from('business_advertisements').update({
+    final updated = await _client.from('business_advertisements').update({
       'status': 'pending_review',
       'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', advertisementId).eq('owner_id', _userId).eq('status', 'draft');
+    }).eq('id', advertisementId).eq('owner_id', _userId).eq('status', 'draft')
+      .select('id,status').maybeSingle();
+    if (updated == null || updated['status'] != 'pending_review') {
+      throw const PostgrestException(message: 'آگهی به صف بررسی مدیر منتقل نشد.');
+    }
   }
 
   Future<String> createCampaign({required String advertisementId, required Map<String, dynamic> package}) async {
