@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Gapino's own lightweight line-icon family. Kept vector-based for crisp
@@ -90,10 +91,12 @@ class _GapinoIconPainter extends CustomPainter {
         canvas.drawCircle(const Offset(14, 14), 8.5, p);
         canvas.drawCircle(const Offset(14, 14), 3.1, p);
         for (var i = 0; i < 8; i++) {
-          final a = i * 3.141592653589793 / 4;
-          final x1 = 14 + 9.5 * (i == 0 || i == 4 ? 1 : (i == 2 || i == 6 ? 0 : 0.70710678)) * (i == 4 || i == 5 || i == 6 ? -1 : 1);
-          final y1 = 14 + 9.5 * (i == 2 || i == 6 ? 1 : (i == 0 || i == 4 ? 0 : 0.70710678)) * (i >= 2 && i <= 6 ? (i == 4 ? 0 : 1) : -1);
-          canvas.drawLine(Offset(14 + 8.5 * _cos(a), 14 + 8.5 * _sin(a)), Offset(14 + 11 * _cos(a), 14 + 11 * _sin(a)), p);
+          final a = i * math.pi / 4;
+          canvas.drawLine(
+            Offset(14 + 8.5 * math.cos(a), 14 + 8.5 * math.sin(a)),
+            Offset(14 + 11 * math.cos(a), 14 + 11 * math.sin(a)),
+            p,
+          );
         }
         break;
       case 'themes':
@@ -108,18 +111,6 @@ class _GapinoIconPainter extends CustomPainter {
         canvas.drawCircle(const Offset(14, 14), 9, p);
     }
     canvas.restore();
-  }
-
-  double _cos(double value) => _trig(value, true);
-  double _sin(double value) => _trig(value, false);
-  double _trig(double value, bool cosine) => cosine ? _cosValue(value) : _sinValue(value);
-  double _cosValue(double value) => value == 0 ? 1 : value == 3.141592653589793 ? -1 : _sinApprox(value + 1.5707963267948966);
-  double _sinValue(double value) => _sinApprox(value);
-  double _sinApprox(double value) {
-    while (value > 3.141592653589793) { value -= 6.283185307179586; }
-    while (value < -3.141592653589793) { value += 6.283185307179586; }
-    final x = value;
-    return 1.2732395447351628 * x - 0.4052847345693511 * x * x.abs();
   }
 
   @override
