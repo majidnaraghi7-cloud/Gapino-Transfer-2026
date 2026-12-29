@@ -1341,10 +1341,10 @@ class _SettingsPageState extends State<SettingsPage> {
         leading: const Icon(Icons.verified_user, color: gold),
         title: const Text('حساب آنلاین و ورود با پیامک'),
         subtitle: const Text('ورود با شماره موبایل و مدیریت پروفایل'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
           backgroundColor: Colors.transparent,
-          appBar: AppBar(title: Text('حساب آنلاین')),
-          body: SafeArea(child: _GapinoRouteBackground(child: OnlineAccountPage())),
+          appBar: AppBar(title: const Text('حساب آنلاین')),
+          body: const SafeArea(child: _GapinoRouteBackground(child: OnlineAccountPage())),
         ))),
       ),
     ])),
