@@ -16,6 +16,7 @@ void main() {
     final homeTheme = Theme.of(tester.element(find.byType(HomePage)));
     expect(homeTheme.inputDecorationTheme.filled, isTrue);
     expect(homeTheme.cardTheme.shape, isNotNull);
+    // Page accents are supplied by the active destination theme.
 
     for (final label in const [
       'خانه',
