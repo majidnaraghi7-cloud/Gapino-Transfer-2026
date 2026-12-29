@@ -18,8 +18,15 @@ class NotificationService {
   }
 
   Future<void> markRead(String notificationId) async {
-    await _client.from('notifications').update({'read_at': DateTime.now().toUtc().toIso8601String()})
-        .eq('id', notificationId).eq('user_id', _userId);
+    final updated = await _client.from('notifications')
+        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', notificationId)
+        .eq('user_id', _userId)
+        .select('id,read_at')
+        .maybeSingle();
+    if (updated == null || updated['read_at'] == null) {
+      throw StateError('وضعیت اعلان ثبت نشد؛ ممکن است اعلان در دسترس حساب شما نباشد.');
+    }
   }
 
   Future<void> registerDeviceToken(String token, {String platform = 'android'}) async {
