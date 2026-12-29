@@ -1,4 +1,5 @@
-import 'dart:typed_data';\nimport 'package:supabase_flutter/supabase_flutter.dart';
+import 'dart:typed_data';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'gapino_backend.dart';
 
 class StoryService {
@@ -63,9 +64,16 @@ class StoryService {
   /// by the storage SELECT policy rather than exposing a public bucket URL.
   Future<String> signedMediaUrl(String path, {int expiresInSeconds = 900}) async {
     _userId;
-    if (!path.startsWith('${_userId}/') || path.contains('..')) {
+    final segments = path.split('/');
+    if (path.isEmpty ||
+        path.startsWith('/') ||
+        path.contains('..') ||
+        segments.length < 2 ||
+        segments.any((segment) => segment.isEmpty)) {
       throw const FormatException('مسیر رسانه معتبر نیست.');
     }
+    // The private bucket's SELECT policy decides whether this viewer may
+    // access the story media; do not restrict reads to the uploader's own ID.
     return _client.storage.from('story-media').createSignedUrl(
       path,
       expiresInSeconds.clamp(60, 3600).toInt(),
