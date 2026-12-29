@@ -1,9 +1,9 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// Shared visual layer for Gapino pages.
-/// The optimized image is registered in pubspec.yaml. A branded gradient
-/// remains as a safe fallback if the asset cannot be loaded.
-class GapinoVisualBackground extends StatelessWidget {
+/// Shared animated visual layer for Gapino pages.
+/// All original page content remains live Flutter widgets above this layer.
+class GapinoVisualBackground extends StatefulWidget {
   const GapinoVisualBackground({
     super.key,
     required this.child,
@@ -18,6 +18,23 @@ class GapinoVisualBackground extends StatelessWidget {
   final String assetPath;
 
   @override
+  State<GapinoVisualBackground> createState() => _GapinoVisualBackgroundState();
+}
+
+class _GapinoVisualBackgroundState extends State<GapinoVisualBackground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _lightController = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 18),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _lightController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
@@ -28,7 +45,7 @@ class GapinoVisualBackground extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFF09090B),
+                Color(0xFF070709),
                 Color(0xFF250711),
                 Color(0xFF09090B),
               ],
@@ -37,9 +54,9 @@ class GapinoVisualBackground extends StatelessWidget {
         ),
         Positioned.fill(
           child: Opacity(
-            opacity: imageOpacity.clamp(0.0, 1.0),
+            opacity: widget.imageOpacity.clamp(0.0, 1.0),
             child: Image.asset(
-              assetPath,
+              widget.assetPath,
               fit: BoxFit.cover,
               alignment: Alignment.center,
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
@@ -47,53 +64,151 @@ class GapinoVisualBackground extends StatelessWidget {
           ),
         ),
         Positioned.fill(
-          child: ColoredBox(color: tint.withValues(alpha: 0.20)),
+          child: ColoredBox(color: widget.tint.withValues(alpha: 0.20)),
         ),
-        child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _lightController,
+                builder: (context, _) => CustomPaint(
+                  painter: _GapinoLightPainter(
+                    progress: _lightController.value,
+                    tint: widget.tint,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        widget.child,
       ],
     );
   }
 }
 
-/// Brand slogan as live, accessible UI text (not baked into the background).
-class GapinoBrandSlogan extends StatelessWidget {
+class _GapinoLightPainter extends CustomPainter {
+  const _GapinoLightPainter({required this.progress, required this.tint});
+
+  final double progress;
+  final Color tint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final phase = progress * math.pi * 2;
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0x44D6AD55),
+          tint.withValues(alpha: 0.10),
+          Colors.transparent,
+        ],
+        stops: const [0, 0.38, 1],
+      ).createShader(Rect.fromCircle(
+        center: Offset(
+          size.width * (0.18 + 0.64 * (0.5 + 0.5 * math.sin(phase))),
+          size.height * (0.18 + 0.12 * math.cos(phase * 0.7)),
+        ),
+        radius: size.width * 0.62,
+      ));
+    canvas.drawRect(Offset.zero & size, glowPaint);
+
+    final sweepX = size.width * (-0.35 + 1.7 * progress);
+    final path = Path()
+      ..moveTo(sweepX - size.width * 0.20, 0)
+      ..cubicTo(
+        sweepX + size.width * 0.18, size.height * 0.28,
+        sweepX - size.width * 0.12, size.height * 0.64,
+        sweepX + size.width * 0.10, size.height,
+      );
+    final sweepPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.0, size.width * 0.003)
+      ..shader = const LinearGradient(
+        colors: [
+          Colors.transparent,
+          Color(0x00D6AD55),
+          Color(0x22D6AD55),
+          Color(0x00D6AD55),
+          Colors.transparent,
+        ],
+        stops: [0, 0.25, 0.5, 0.75, 1],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    canvas.drawPath(path, sweepPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GapinoLightPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.tint != tint;
+}
+
+/// Brand slogan remains live, accessible UI text with its exact original wording.
+class GapinoBrandSlogan extends StatefulWidget {
   const GapinoBrandSlogan({super.key, this.compact = false});
 
   final bool compact;
 
   @override
+  State<GapinoBrandSlogan> createState() => _GapinoBrandSloganState();
+}
+
+class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _glowController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3600),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _glowController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'در لحظه زندگی کن',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: const Color(0xFFFFE7A0),
-            fontSize: compact ? 17 : 22,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.15,
-            shadows: const [
-              Shadow(color: Color(0xFF3A0710), offset: Offset(0, 4), blurRadius: 1),
-              Shadow(color: Color(0xFF8B001B), offset: Offset(0, 2), blurRadius: 3),
-              Shadow(color: Color(0xFFD6AD55), offset: Offset(0, -1), blurRadius: 2),
-              Shadow(color: Color(0xAA8B001B), offset: Offset(0, 5), blurRadius: 12),
-            ],
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          'Live in the Moment',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.88),
-            fontSize: compact ? 11 : 13,
-            fontStyle: FontStyle.italic,
-            letterSpacing: 0.8,
-          ),
-        ),
-      ],
+    return AnimatedBuilder(
+      animation: _glowController,
+      builder: (context, _) {
+        final glow = 7 + (_glowController.value * 7);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'در لحظه زندگی کن',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: const Color(0xFFFFE7A0),
+                fontSize: widget.compact ? 17 : 22,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.15,
+                shadows: [
+                  const Shadow(color: Color(0xFF3A0710), offset: Offset(0, 4), blurRadius: 1),
+                  const Shadow(color: Color(0xFF8B001B), offset: Offset(0, 2), blurRadius: 3),
+                  const Shadow(color: Color(0xFFD6AD55), offset: Offset(0, -1), blurRadius: 2),
+                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.55), offset: const Offset(0, 3), blurRadius: glow),
+                  Shadow(color: const Color(0xAA8B001B), offset: const Offset(0, 5), blurRadius: glow + 5),
+                ],
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Live in the Moment',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.88),
+                fontSize: widget.compact ? 11 : 13,
+                fontStyle: FontStyle.italic,
+                letterSpacing: 0.8,
+                shadows: [
+                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.25), blurRadius: glow),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
