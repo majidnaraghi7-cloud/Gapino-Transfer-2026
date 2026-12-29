@@ -1333,7 +1333,7 @@ class _SettingsPageState extends State<SettingsPage> {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.forum, color: gold),
         title: const Text('پیام‌ها'),
-        subtitle: const Text('گفت‌وگوی محلی این نسخه'),
+        subtitle: const Text('گفت‌وگوی گروهی آنلاین'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: MessagesPage()))))),
       ),
       ListTile(
