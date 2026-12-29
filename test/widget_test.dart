@@ -13,6 +13,10 @@ void main() {
     expect(find.byType(GapinoApp), findsOneWidget);
     expect(navigation, findsOneWidget);
 
+    final homeTheme = Theme.of(tester.element(find.byType(HomePage)));
+    expect(homeTheme.inputDecorationTheme.filled, isTrue);
+    expect(homeTheme.cardTheme.shape, isNotNull);
+
     for (final label in const [
       'خانه',
       'بازی‌ها',
