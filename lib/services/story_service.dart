@@ -68,7 +68,7 @@ class StoryService {
     }
     return _client.storage.from('story-media').createSignedUrl(
       path,
-      expiresInSeconds.clamp(60, 3600),
+      expiresInSeconds.clamp(60, 3600).toInt(),
     );
   }
 
