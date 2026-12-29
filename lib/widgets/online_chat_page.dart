@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/chat_service.dart';
 import '../services/gapino_backend.dart';
@@ -15,6 +16,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
   List<Map<String, dynamic>> groups = [];
   String? conversationId;
   String? selectedGroup;
+  Stream<List<Map<String, dynamic>>>? messagesStream;
   bool loading = false;
   bool sending = false;
   String? error;
@@ -43,7 +45,9 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
     try {
       final id = await ChatService.instance.openGroupChat(group['id'].toString());
       await ChatService.instance.markConversationRead(id);
+      final stream = ChatService.instance.watchMessages(id);
       if (mounted) setState(() {
+        messagesStream = stream;
         conversationId = id;
         selectedGroup = group['name']?.toString() ?? 'گفت‌وگوی گروهی';
       });
@@ -131,12 +135,12 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
         padding: const EdgeInsets.all(14),
         color: const Color(0xFF21171A),
         child: Row(children: [
-          IconButton(onPressed: () => setState(() { conversationId = null; selectedGroup = null; }), icon: const Icon(Icons.arrow_forward, color: Color(0xFFD6AD55))),
+          IconButton(onPressed: () => setState(() { conversationId = null; selectedGroup = null; messagesStream = null; }), icon: const Icon(Icons.arrow_forward, color: Color(0xFFD6AD55))),
           Expanded(child: Text(selectedGroup ?? 'گفت‌وگوی گروهی', style: const TextStyle(color: Color(0xFFD6AD55), fontWeight: FontWeight.bold, fontSize: 17))),
         ]),
       ),
       Expanded(child: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: ChatService.instance.watchMessages(conversationId!),
+        stream: messagesStream,
         builder: (context, snapshot) {
           if (snapshot.hasError) return Center(child: Text('دریافت پیام‌ها با خطا روبه‌رو شد: ${snapshot.error}'));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
