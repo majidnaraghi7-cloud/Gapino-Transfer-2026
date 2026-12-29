@@ -1,0 +1,65 @@
+# Gapino — Six-Axis Parallel Execution
+
+**Execution branch:** `work/gapino-six-axis-2026-12-29`  
+**Base:** `main` at `f6045ba7284f900887a1a0f62f383dd010770a5b`  
+**Date:** 2026-12-29  
+**Purpose:** Prepare and implement the first usable Gapino release in six coordinated workstreams. Work remains isolated from `main`; no production secrets, live payment settings, live database policies, or release publication are changed by this plan.
+
+## Current product scope
+
+The first version includes:
+- Phone-number registration and secure account/profile handling.
+- Real public and private messaging.
+- Stories and essential notifications.
+- Gapino Gold and verified payment flow.
+- Advertisement submission, duration packages, and in-app administration.
+- Exactly two currently approved games: **Mind Room (اتاق ذهن)** and **Brain Arena (نبرد نخبگان)**.
+
+Live streaming and other heavy super-app capabilities are deferred to later versions. Do not replace the two approved games with Speed Race or Mystery Case. Do not build or distribute an APK until the user explicitly asks.
+
+## Six parallel workstreams
+
+### 1. Shared platform, authentication, and account foundation
+- Choose one canonical backend contract and remove ambiguity between the unused PHP REST scaffold and the existing Supabase project.
+- Add environment-based client configuration; never embed service-role or provider secrets in the app.
+- Implement phone OTP, session restoration, logout, profile bootstrap, and clear configuration errors.
+- Acceptance: a fresh account can sign in, restore its session, load its own profile, and sign out without exposing privileged credentials.
+
+### 2. Public/private chat
+- Connect conversations, membership, messages, and public rooms to the authenticated backend.
+- Add realtime updates, pagination, retry-safe message sending, and offline outbox reconciliation.
+- Verify membership checks and block/report behavior before calling chat production-ready.
+- Acceptance: two separate accounts can exchange messages in public and private conversations, including reconnect/retry without duplicate messages.
+
+### 3. Gold, wallet, and payments
+- Connect plan/catalog reads and checkout creation to server-side pricing.
+- Use the deployed checkout and callback functions; verify order state from the server rather than trusting a client redirect.
+- Keep the gateway in its currently configured mode until production readiness is explicitly approved.
+- Acceptance: successful, failed, duplicate, and interrupted callbacks produce correct idempotent order and entitlement states in a controlled test environment.
+
+### 4. Advertisements and administration
+- Connect advertisement creation, image/media references, campaign duration, moderation, and owner/admin management.
+- Preserve the approved 12h / 24h / 36h product durations. The current database's 32h package is a known mismatch; do not change duration or price until the 36h price is approved.
+- Keep admin controls server-authorized; do not rely on hidden client buttons.
+- Acceptance: an advertiser can submit an ad, an authorized reviewer can moderate it, and an owner can manage packages and campaign state with an auditable trail.
+
+### 5. Stories, media, and notifications
+- Connect story creation/feed/expiry, storage paths, notification records, and device-token registration.
+- Trace the existing push outbox migrations and identify/implement a safe dispatcher before claiming push delivery works.
+- Verify media ownership and cleanup references; do not run destructive cleanup during development.
+- Acceptance: stories appear for the correct audience and expire correctly; push delivery is observable and failures can be retried.
+
+### 6. Games, progression, and product experience
+- Preserve Mind Room and Brain Arena as the only active games.
+- Improve presentation, scoring persistence, player history, progression, and account linkage without replacing the approved titles.
+- Separate local practice scoring from verified server rewards; never grant paid value from client-trusted scores.
+- Acceptance: both games run reliably, save progress appropriately, and any reward/leaderboard integration is server-validated.
+
+## Coordination and release gates
+
+- Keep each workstream modular and reviewable; shared API/auth contracts are owned by workstream 1.
+- Do not merge work into `main` without review.
+- Do not modify production RLS policies, private tables, payment secrets, merchant mode, package prices, or owner/admin bindings without explicit approval.
+- Run static analysis and automated tests on the feature branch as implementation progresses.
+- Physical-device acceptance and APK generation are deferred until the user explicitly requests them.
+- A feature is complete only after its acceptance criteria are demonstrated; schema presence, an active Edge Function, or a successful compile alone is not proof of end-to-end readiness.
