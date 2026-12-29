@@ -7,6 +7,7 @@ import 'games/mind_arena.dart';
 import 'services/gapino_backend.dart';
 import 'services/game_progress_service.dart';
 import 'widgets/gapino_visual_background.dart';
+import 'widgets/online_account_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1374,6 +1375,17 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('پیام‌ها'),
         subtitle: const Text('گفت‌وگوی محلی این نسخه'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: MessagesPage()))))),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.verified_user, color: gold),
+        title: const Text('حساب آنلاین و ورود با پیامک'),
+        subtitle: const Text('ورود با شماره موبایل و مدیریت پروفایل'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(title: Text('حساب آنلاین')),
+          body: SafeArea(child: _GapinoRouteBackground(child: OnlineAccountPage())),
+        ))),
       ),
     ])),
   ]);
