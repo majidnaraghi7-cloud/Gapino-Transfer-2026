@@ -32,10 +32,14 @@ class AdvertisementService {
       'contact_details': contactDetails, 'status': 'draft',
     }).select('id').single();
     final id = row['id'].toString();
-    await _client.from('business_advertisements').update({
-      'status': 'pending_review', 'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', id);
     return id;
+  }
+
+  Future<void> submitForReview(String advertisementId) async {
+    await _client.from('business_advertisements').update({
+      'status': 'pending_review',
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', advertisementId).eq('owner_id', _userId).eq('status', 'draft');
   }
 
   Future<String> createCampaign({required String advertisementId, required Map<String, dynamic> package}) async {
