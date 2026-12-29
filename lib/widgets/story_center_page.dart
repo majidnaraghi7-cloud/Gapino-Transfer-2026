@@ -6,7 +6,6 @@ import '../services/gapino_backend.dart';
 import '../services/story_service.dart';
 import 'online_account_page.dart';
 
-const _storyGold = Color(0xFFD6AD55);
 const _storyPanel = Color(0xFF21171A);
 
 class _CachedMediaUrl {
