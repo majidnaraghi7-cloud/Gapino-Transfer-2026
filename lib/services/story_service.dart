@@ -1,4 +1,4 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'dart:typed_data';\nimport 'package:supabase_flutter/supabase_flutter.dart';
 import 'gapino_backend.dart';
 
 class StoryService {
@@ -27,6 +27,49 @@ class StoryService {
       'expires_at': DateTime.now().toUtc().add(Duration(hours: hours)).toIso8601String(),
     }).select('id').single();
     return row['id'].toString();
+  }
+
+  /// Uploads an image to the private story bucket. The caller must insert a story row
+  /// referencing the returned path only after the upload succeeds.
+  Future<String> uploadImageBytes({
+    required List<int> bytes,
+    required String extension,
+    required String contentType,
+  }) async {
+    final userId = _userId;
+    final ext = extension.toLowerCase().replaceFirst('.', '');
+    const allowed = {
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'webp': 'image/webp',
+    };
+    if (!allowed.containsKey(ext) || allowed[ext] != contentType.toLowerCase()) {
+      throw const FormatException('فرمت تصویر استوری پشتیبانی نمی‌شود.');
+    }
+    if (bytes.isEmpty || bytes.length > 15 * 1024 * 1024) {
+      throw const FormatException('حجم تصویر باید بیشتر از صفر و حداکثر ۱۵ مگابایت باشد.');
+    }
+    final path = '$userId/story_${DateTime.now().microsecondsSinceEpoch}.$ext';
+    await _client.storage.from('story-media').uploadBinary(
+      path,
+      Uint8List.fromList(bytes),
+      fileOptions: FileOptions(contentType: contentType, upsert: false),
+    );
+    return path;
+  }
+
+  /// Returns a short-lived URL. The bucket remains private; visibility is checked
+  /// by the storage SELECT policy rather than exposing a public bucket URL.
+  Future<String> signedMediaUrl(String path, {int expiresInSeconds = 900}) async {
+    _userId;
+    if (!path.startsWith('${_userId}/') || path.contains('..')) {
+      throw const FormatException('مسیر رسانه معتبر نیست.');
+    }
+    return _client.storage.from('story-media').createSignedUrl(
+      path,
+      expiresInSeconds.clamp(60, 3600),
+    );
   }
 
   Future<void> deleteStory(String storyId) async {
