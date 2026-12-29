@@ -225,7 +225,14 @@ class PageTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: const TextStyle(
-          fontSize: 26, fontWeight: FontWeight.w900, color: gold,
+          fontSize: 26,
+          fontWeight: FontWeight.w900,
+          color: Color(0xFFFFE4A0),
+          shadows: [
+            Shadow(color: Color(0xFF8B001B), offset: Offset(0, 2), blurRadius: 4),
+            Shadow(color: Color(0x99D6AD55), offset: Offset(0, 0), blurRadius: 13),
+            Shadow(color: Color(0xAA000000), offset: Offset(0, 5), blurRadius: 8),
+          ],
         )),
         const SizedBox(height: 5),
         Text(subtitle, style: TextStyle(
@@ -254,7 +261,9 @@ class PremiumCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: gold.withValues(alpha: 0.35)),
       boxShadow: [
-        BoxShadow(color: purple.withValues(alpha: 0.18), blurRadius: 18, spreadRadius: 1),
+        BoxShadow(color: purple.withValues(alpha: 0.22), blurRadius: 22, spreadRadius: 1, offset: const Offset(0, 7)),
+        BoxShadow(color: gold.withValues(alpha: 0.08), blurRadius: 12, spreadRadius: -2, offset: const Offset(0, -2)),
+        const BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 9)),
       ],
     ),
     child: Material(
