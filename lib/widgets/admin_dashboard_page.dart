@@ -16,7 +16,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>{
   try{
    final d=await AdminService.instance.dashboard();
    final a=await AdminService.instance.pendingAdvertisements();
-   if(mounted)setState(()=>{summary=d,ads=a,error=null});
+   if(mounted)setState(() { summary=d; ads=a; error=null; });
   }catch(e){if(mounted)setState(()=>error=e.toString());}
   finally{if(mounted)setState(()=>loading=false);}
  }
