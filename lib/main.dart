@@ -46,7 +46,7 @@ class GapinoPagePalette {
 }
 
 Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
-  tint: const Color(0xFF8B001B),
+  tint: GapinoTheme.accent.value,
   imageOpacity: 0.34,
   child: child,
 );
@@ -175,7 +175,7 @@ class _HomePageState extends State<HomePage> {
               data: Theme.of(context).copyWith(
                 colorScheme: Theme.of(context).colorScheme.copyWith(
                   primary: GapinoPagePalette.forTab(tab),
-                  secondary: gold,
+                  secondary: GapinoTheme.accent.value,
                 ),
               ),
               child: AnimatedSwitcher(
@@ -504,7 +504,7 @@ class DiscoveryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GapinoVisualBackground(
-    tint: const Color(0xFF8B001B),
+    tint: Theme.of(context).colorScheme.primary,
     imageOpacity: 0.34,
     child: ListView(
       children: [
@@ -1430,7 +1430,7 @@ class _SettingsPageState extends State<SettingsPage> {
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero,
       value: notifications,
-      activeColor: gold,
+      activeThumbColor: gold,
       title: const Text('اعلان‌ها'),
       subtitle: const Text('تنظیم ترجیح دریافت اعلان‌ها'),
       onChanged: (v) { setState(() => notifications = v); _save('gapino_notifications', v); },
