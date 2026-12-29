@@ -244,6 +244,7 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
     if (GapinoBackend.currentUser == null) {
       return Center(
         child: Padding(
@@ -251,7 +252,7 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.lock_outline, color: _storyGold, size: 44),
+              Icon(Icons.lock_outline, color: accent, size: 44),
               const SizedBox(height: 12),
               const Text(
                 'برای دیدن و انتشار استوری‌ها ابتدا وارد حساب آنلاین گپینو شو.',
@@ -283,10 +284,10 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
         children: [
-          const Text(
+          Text(
             'استوری‌های گپینو',
             style: TextStyle(
-              color: _storyGold,
+              color: accent,
               fontSize: 24,
               fontWeight: FontWeight.w900,
             ),
@@ -302,14 +303,14 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
             decoration: BoxDecoration(
               color: _storyPanel,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _storyGold.withValues(alpha: 0.35)),
+              border: Border.all(color: accent.withValues(alpha: 0.35)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                Text(
                   'استوری تازه',
-                  style: TextStyle(color: _storyGold, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: accent, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -380,12 +381,12 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
               const Expanded(
                 child: Text(
                   'استوری‌های تازه',
-                  style: TextStyle(color: _storyGold, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: accent, fontWeight: FontWeight.bold),
                 ),
               ),
               IconButton(
                 onPressed: _loading ? null : _load,
-                icon: const Icon(Icons.refresh, color: _storyGold),
+                icon: Icon(Icons.refresh, color: accent),
                 tooltip: 'به‌روزرسانی',
               ),
             ],
@@ -423,16 +424,16 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
               decoration: BoxDecoration(
                 color: _storyPanel,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _storyGold.withValues(alpha: 0.18)),
+                border: Border.all(color: accent.withValues(alpha: 0.18)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const CircleAvatar(
+                      CircleAvatar(
                         backgroundColor: Color(0xFF5A1B2A),
-                        child: Icon(Icons.person, color: _storyGold),
+                        child: Icon(Icons.person, color: accent),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
