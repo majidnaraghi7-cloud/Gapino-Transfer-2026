@@ -1340,16 +1340,18 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(children: [
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return ListView(children: [
     const PageTitle('گپینو گلد', 'اشتراک ویژه و امکانات حرفه‌ای'),
     PremiumCard(child: ValueListenableBuilder<int>(
       valueListenable: GameScore.coinBalance,
       builder: (_, coins, __) => Row(children: [
-        const Icon(Icons.diamond, color: gold, size: 34),
+        Icon(Icons.diamond, color: accent, size: 34),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('سکه‌های تمرینی', style: TextStyle(color: Colors.white70)),
-          Text('$coins', style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w900)),
+          Text('$coins', style: TextStyle(color: accent, fontSize: 28, fontWeight: FontWeight.w900)),
           const Text('این سکه‌ها پول یا اعتبار اشتراک نیستند.', style: TextStyle(color: Colors.white54, fontSize: 11)),
         ])),
       ]),
@@ -1363,7 +1365,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
         final data = snapshot.data;
         if (data == null || data.error != null) {
           return PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('طرح‌های گلد', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 18)),
+            Text('طرح‌های گلد', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 18)),
             const SizedBox(height: 8),
             Text(data?.error ?? 'دریافت اطلاعات ناموفق بود.'),
             const SizedBox(height: 10),
@@ -1377,7 +1379,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
         final subscription = data.subscription;
         return Column(children: [
           PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('وضعیت اشتراک', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 18)),
+            Text('وضعیت اشتراک', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 18)),
             const SizedBox(height: 8),
             Text(!signedIn ? 'برای مشاهده اشتراک فعال، ابتدا وارد حساب آنلاین شو.' :
               subscription == null ? 'در حال حاضر اشتراک فعالی در حساب شما ثبت نشده است.' :
@@ -1398,7 +1400,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
                 ? features.map((e) => e.toString()).join(' • ')
                 : features is Map ? features.values.map((e) => e.toString()).join(' • ') : '';
               return PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_planName(key), style: const TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.w900)),
+                Text(_planName(key), style: TextStyle(color: accent, fontSize: 18, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 6),
                 Text(_money(plan['price_minor_units'], plan['currency_code']), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
                 if (days != null) Text('مدت: $days روز', style: const TextStyle(color: Colors.white70)),
@@ -1415,7 +1417,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
               ]));
             }),
           PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('امنیت پرداخت', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+            Text('امنیت پرداخت', style: TextStyle(color: accent, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text('اتصال پرداخت واقعی هنوز در محیط آزمایشی و بازگشت از درگاه به‌صورت کامل تأیید نشده است؛ بنابراین دکمه خرید عمداً غیرفعال است و هیچ تراکنشی آغاز نمی‌شود.', style: TextStyle(height: 1.6)),
             Align(alignment: Alignment.centerLeft, child: TextButton.icon(
@@ -1427,6 +1429,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
       },
     ),
   ]);
+  }
 }
 
 class _GoldPageData {
