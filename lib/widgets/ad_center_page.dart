@@ -31,7 +31,12 @@ class _AdCenterPageState extends State<AdCenterPage> {
   try{
    final package=packages.firstWhere((p)=>p['id'].toString()==selected);
    final adId=await AdvertisementService.instance.submitAdvertisement(title:title.text,description:description.text,category:category.text,imageUrl:image.text.trim().isEmpty?null:image.text.trim(),contactDetails:contact.text.trim().isEmpty?null:contact.text.trim());
-   await AdvertisementService.instance.createCampaign(advertisementId:adId,package:package);
+   try {
+    await AdvertisementService.instance.createCampaign(advertisementId:adId,package:package);
+   } catch (e) {
+    throw StateError('آگهی به‌صورت پیش‌نویس ذخیره شد، اما ساخت کمپین کامل نشد. از بخش آگهی‌های من وضعیت را بررسی کن. جزئیات: $e');
+   }
+   await AdvertisementService.instance.submitForReview(adId);
    if(!mounted)return;
    title.clear();description.clear();image.clear();contact.clear();
    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('آگهی برای بررسی مدیر ارسال شد.')));
