@@ -11,6 +11,10 @@ void main() {
       expect(AuthService.normalizeIranianPhone('۰۹۱۲۳۴۵۶۷۸۹'), '+989123456789');
     });
 
+    test('normalizes the 0098 international prefix', () {
+      expect(AuthService.normalizeIranianPhone('00989123456789'), '+989123456789');
+    });
+
     test('preserves an E.164 Iranian number', () {
       expect(AuthService.normalizeIranianPhone('+989123456789'), '+989123456789');
     });
