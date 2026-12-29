@@ -42,7 +42,7 @@ class GapinoPagePalette {
     dashboard, games, rewards, profile, settings, themes,
   ];
 
-  static Color forTab(int index) => all[index.clamp(0, all.length - 1)];
+  static Color forTab(int index) => all[index.clamp(0, all.length - 1).toInt()];
 }
 
 Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
@@ -201,7 +201,13 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: GapinoPagePalette.forTab(tab),
+            ),
+          ),
+          child: NavigationBar(
           backgroundColor: panel,
           indicatorColor: GapinoPagePalette.forTab(tab).withValues(alpha: 0.24),
           selectedIndex: tab,
@@ -214,6 +220,7 @@ class _HomePageState extends State<HomePage> {
             NavigationDestination(icon: const GapinoPremiumIcon(kind: 'settings'), selectedIcon: const GapinoPremiumIcon(kind: 'settings', selected: true), label: 'تنظیمات'),
             NavigationDestination(icon: const GapinoPremiumIcon(kind: 'themes'), selectedIcon: const GapinoPremiumIcon(kind: 'themes', selected: true), label: 'تم‌ها'),
           ],
+          ),
         ),
       ),
     );
