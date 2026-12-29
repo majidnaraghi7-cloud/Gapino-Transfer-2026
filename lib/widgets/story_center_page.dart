@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../services/gapino_backend.dart';
 import '../services/story_service.dart';
 import 'online_account_page.dart';
@@ -15,6 +18,10 @@ class StoryCenterPage extends StatefulWidget {
 
 class _StoryCenterPageState extends State<StoryCenterPage> {
   final _body = TextEditingController();
+  final _picker = ImagePicker();
+  Uint8List? _selectedImage;
+  String? _selectedExtension;
+  String? _selectedContentType;
   List<Map<String, dynamic>> _stories = [];
   bool _loading = true;
   bool _sending = false;
@@ -49,16 +56,72 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
     }
   }
 
+  Future<void> _pickImage() async {
+    if (_sending) return;
+    try {
+      final file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1920,
+        maxHeight: 1920,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final dot = file.name.lastIndexOf('.');
+      final extension = dot < 0 ? '' : file.name.substring(dot + 1).toLowerCase();
+      const contentTypes = {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'webp': 'image/webp',
+      };
+      final contentType = contentTypes[extension];
+      if (contentType == null) {
+        throw const FormatException('لطفاً تصویر JPG، PNG یا WebP انتخاب کن.');
+      }
+      if (bytes.isEmpty || bytes.length > 15 * 1024 * 1024) {
+        throw const FormatException('حجم تصویر باید حداکثر ۱۵ مگابایت باشد.');
+      }
+      if (!mounted) return;
+      setState(() {
+        _selectedImage = bytes;
+        _selectedExtension = extension;
+        _selectedContentType = contentType;
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    }
+  }
+
   Future<void> _publish() async {
     final text = _body.text.trim();
-    if (text.isEmpty || _sending) return;
+    if ((text.isEmpty && _selectedImage == null) || _sending) return;
     setState(() {
       _sending = true;
       _error = null;
     });
+    String? uploadedPath;
     try {
-      await StoryService.instance.createStory(body: text);
+      if (_selectedImage != null) {
+        uploadedPath = await StoryService.instance.uploadImageBytes(
+          bytes: _selectedImage!,
+          extension: _selectedExtension!,
+          contentType: _selectedContentType!,
+        );
+      }
+      await StoryService.instance.createStory(
+        body: text,
+        mediaPath: uploadedPath,
+      );
       _body.clear();
+      if (mounted) {
+        setState(() {
+          _selectedImage = null;
+          _selectedExtension = null;
+          _selectedContentType = null;
+        });
+      }
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -66,6 +129,14 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
         );
       }
     } catch (e) {
+      if (uploadedPath != null) {
+        try {
+          await StoryService.instance.deleteUploadedImage(uploadedPath);
+        } catch (_) {
+          // Keep the original publish error visible; orphan cleanup is handled
+          // separately by the backend maintenance function.
+        }
+      }
       if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -217,6 +288,38 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _sending ? null : _pickImage,
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: Text(_selectedImage == null ? 'انتخاب عکس از گالری' : 'تغییر عکس انتخاب‌شده'),
+                ),
+                if (_selectedImage != null) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.memory(
+                      _selectedImage!,
+                      height: 190,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: _sending
+                          ? null
+                          : () => setState(() {
+                                _selectedImage = null;
+                                _selectedExtension = null;
+                                _selectedContentType = null;
+                              }),
+                      icon: const Icon(Icons.close),
+                      label: const Text('حذف عکس انتخاب‌شده'),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: _sending ? null : _publish,
                   icon: _sending
@@ -230,7 +333,7 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'در این مرحله انتشار متن فعال است؛ افزودن عکس و ویدئو پس از تکمیل مسیر بارگذاری امن رسانه انجام می‌شود.',
+                  'انتشار عکس و متن با بارگذاری امن در فضای خصوصی انجام می‌شود؛ ویدئو در نسخه بعدی اضافه خواهد شد.',
                   style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.5),
                 ),
               ],
