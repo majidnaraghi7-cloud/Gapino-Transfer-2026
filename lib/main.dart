@@ -4,9 +4,15 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/mind_arena.dart';
+import 'services/gapino_backend.dart';
+import 'services/game_progress_service.dart';
 import 'widgets/gapino_visual_background.dart';
 
-void main() => runApp(const GapinoApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await GapinoBackend.initialize();
+  runApp(const GapinoApp());
+}
 
 const gold = Color(0xFFD6AD55);
 const purple = Color(0xFFC8102E);
@@ -61,6 +67,9 @@ class GameScore {
   static Future<void> loadCoins() async {
     final prefs = await SharedPreferences.getInstance();
     coins = prefs.getInt('gapino_coins') ?? 120;
+    total = prefs.getInt('gapino_game_total') ?? 0;
+    best = prefs.getInt('gapino_game_best') ?? 0;
+    played = prefs.getInt('gapino_game_played') ?? 0;
     coinBalance.value = coins;
     unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
   }
@@ -84,7 +93,12 @@ class GameScore {
     if (total > best) best = total;
     coins += max(1, points ~/ 10);
     coinBalance.value = coins;
-    SharedPreferences.getInstance().then((prefs) => prefs.setInt('gapino_coins', coins));
+    SharedPreferences.getInstance().then((prefs) async {
+      await prefs.setInt('gapino_coins', coins);
+      await prefs.setInt('gapino_game_total', total);
+      await prefs.setInt('gapino_game_best', best);
+      await prefs.setInt('gapino_game_played', played);
+    });
   }
 }
 
@@ -463,6 +477,11 @@ class DiscoveryPage extends StatelessWidget {
 
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
+
+  void _recordScore(String gameKey, int score) {
+    GameScore.add(score);
+    GameProgressService.instance.saveResult(gameKey, score);
+  }
   void _open(BuildContext context, Widget page, String title) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
       backgroundColor: Colors.transparent,
@@ -478,7 +497,7 @@ class GamesPage extends StatelessWidget {
       const SizedBox(width: 12),
       const Expanded(child: Text('هر دو بازی برای تمرین رایگان‌اند. امتیازها فقط برای ثبت پیشرفت هستند و خرید سکه یا پرداخت ورودی برای رقابت لازم نیست.', style: TextStyle(height: 1.6))),
     ])),
-    PremiumCard(onTap: () => _open(context, MindRoomPage(onScore: GameScore.add), 'اتاق ذهن'),
+    PremiumCard(onTap: () => _open(context, MindRoomPage(onScore: (score) => _recordScore('mind_room', score)), 'اتاق ذهن'),
       child: const Row(children: [
         Icon(Icons.lightbulb_outline, color: gold, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -487,7 +506,7 @@ class GamesPage extends StatelessWidget {
           SizedBox(height: 5), Text('تک‌نفره • ۸ پرسش', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ])), Icon(Icons.arrow_forward_ios, color: gold, size: 16),
       ])),
-    PremiumCard(onTap: () => _open(context, BrainArenaPage(onScore: GameScore.add), 'نبرد نخبگان'),
+    PremiumCard(onTap: () => _open(context, BrainArenaPage(onScore: (score) => _recordScore('brain_arena', score)), 'نبرد نخبگان'),
       child: const Row(children: [
         Icon(Icons.emoji_events_outlined, color: gold, size: 36), SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1261,22 +1280,22 @@ class GoldRewardsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('گلد و جوایز', 'موجودی، امتیازها و فعالیت‌های تشویقی گپینو'),
+    const PageTitle('گلد و جوایز', 'اشتراک گلد و جوایز گپینو'),
     PremiumCard(child: ValueListenableBuilder<int>(
       valueListenable: GameScore.coinBalance,
       builder: (_, coins, __) => Row(children: [
         const Icon(Icons.diamond, color: gold, size: 34),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('موجودی گلد', style: TextStyle(color: Colors.white70)),
+          const Text('سکه‌های تمرینی', style: TextStyle(color: Colors.white70)),
           Text('$coins', style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w900)),
         ])),
       ]),
     )),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('کسب امتیاز و جایزه', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+      const Text('امتیاز بازی‌ها', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
-      const Text('با انجام بازی‌ها و پاسخ به پرسش‌های دانستنی، امتیاز جمع‌آوری کن.'),
+      const Text('سکه‌های این بخش فقط امتیاز تمرینی داخل برنامه هستند و موجودی مالی یا اشتراک گلد محسوب نمی‌شوند.'),
       const SizedBox(height: 12),
       SizedBox(width: double.infinity, child: FilledButton.icon(
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
