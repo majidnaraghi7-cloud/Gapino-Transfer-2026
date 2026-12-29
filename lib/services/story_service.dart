@@ -80,6 +80,14 @@ class StoryService {
     );
   }
 
+  Future<void> deleteUploadedImage(String path) async {
+    final userId = _userId;
+    if (!path.startsWith('$userId/') || path.contains('..')) {
+      throw const FormatException('مسیر رسانه معتبر نیست.');
+    }
+    await _client.storage.from('story-media').remove([path]);
+  }
+
   Future<void> deleteStory(String storyId) async {
     await _client.from('stories').delete().eq('id', storyId).eq('author_id', _userId);
   }
