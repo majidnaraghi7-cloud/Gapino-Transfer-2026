@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+import '../services/advertisement_service.dart';
+import '../services/gapino_backend.dart';
+const _gold = Color(0xFFD6AD55);
+const _panel = Color(0xFF1A1416);
+class AdCenterPage extends StatefulWidget {
+ const AdCenterPage({super.key});
+ @override State<AdCenterPage> createState()=>_AdCenterPageState();
+}
+class _AdCenterPageState extends State<AdCenterPage> {
+ final title=TextEditingController(), description=TextEditingController(), category=TextEditingController(text:'عمومی'), image=TextEditingController(), contact=TextEditingController();
+ List<Map<String,dynamic>> packages=[], ads=[];
+ String? selected,error;
+ bool loading=true,sending=false;
+ @override void initState(){super.initState();load();}
+ Future<void> load() async {
+  setState(()=>loading=true);
+  try {
+   final p=await AdvertisementService.instance.activePackages();
+   final a=GapinoBackend.currentUser==null?<Map<String,dynamic>>[]:await AdvertisementService.instance.myAdvertisements();
+   if(!mounted)return;
+   setState(()=>{packages=p,ads=a,selected=p.isEmpty?null:(p.any((x)=>x['id'].toString()==selected)?selected:p.first['id'].toString()),error=null});
+  } catch(e){if(mounted)setState(()=>error=e.toString());}
+  finally{if(mounted)setState(()=>loading=false);}
+ }
+ String money(dynamic value){final n=value is num?value.toInt():int.tryParse('$value')??0;return n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'),(_)=>',')+' ریال';}
+ Future<void> submit() async {
+  if(GapinoBackend.currentUser==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ابتدا وارد حساب آنلاین شو.')));return;}
+  if(title.text.trim().length<3||description.text.trim().isEmpty||category.text.trim().isEmpty||selected==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('عنوان، توضیحات، دسته‌بندی و بسته را کامل کن.')));return;}
+  setState(()=>sending=true);
+  try{
+   final package=packages.firstWhere((p)=>p['id'].toString()==selected);
+   final adId=await AdvertisementService.instance.submitAdvertisement(title:title.text,description:description.text,category:category.text,imageUrl:image.text.trim().isEmpty?null:image.text.trim(),contactDetails:contact.text.trim().isEmpty?null:contact.text.trim());
+   await AdvertisementService.instance.createCampaign(advertisementId:adId,package:package);
+   if(!mounted)return;
+   title.clear();description.clear();image.clear();contact.clear();
+   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('آگهی برای بررسی مدیر ارسال شد.')));
+   await load();
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('ثبت درخواست ناموفق بود: $e')));}
+  finally{if(mounted)setState(()=>sending=false);}
+ }
+ @override void dispose(){title.dispose();description.dispose();category.dispose();image.dispose();contact.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.only(bottom:20),children:[
+  const Padding(padding:EdgeInsets.all(18),child:Text('مرکز تبلیغات گپینو',style:TextStyle(color:_gold,fontSize:24,fontWeight:FontWeight.w900))),
+  if(loading)const LinearProgressIndicator(),
+  if(error!=null)Card(child:Padding(padding:const EdgeInsets.all(14),child:Text(error!))),
+  Card(color:_panel,margin:const EdgeInsets.all(12),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
+   const Align(alignment:Alignment.centerRight,child:Text('مشخصات آگهی',style:TextStyle(color:_gold,fontWeight:FontWeight.bold))),
+   TextField(controller:title,decoration:const InputDecoration(labelText:'عنوان آگهی / کسب‌وکار')),
+   TextField(controller:description,maxLines:3,decoration:const InputDecoration(labelText:'توضیحات')),
+   TextField(controller:category,decoration:const InputDecoration(labelText:'دسته‌بندی')),
+   TextField(controller:image,decoration:const InputDecoration(labelText:'لینک تصویر (اختیاری)')),
+   TextField(controller:contact,decoration:const InputDecoration(labelText:'راه ارتباطی (اختیاری)')),
+  ]))),
+  Card(color:_panel,margin:const EdgeInsets.all(12),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   const Text('بسته‌های فعال سرور',style:TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+   if(packages.isEmpty)const Text('بسته فعالی موجود نیست.')
+   else ...packages.map((p)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:p['id'].toString(),groupValue:selected,onChanged:sending?null:(v)=>setState(()=>selected=v),title:Text((p['title']??'بسته تبلیغاتی').toString()),subtitle:Text((p['duration_hours']??'?').toString()+' ساعت • '+money(p['price_irr'])),activeColor:_gold)),
+   const Text('مدت و قیمت از سرور خوانده می‌شود و در این صفحه قابل تغییر نیست.',style:TextStyle(color:Colors.white54,fontSize:11)),
+   const SizedBox(height:12),
+   SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:sending||loading||packages.isEmpty?null:submit,icon:sending?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send),label:Text(sending?'در حال ثبت…':'ارسال برای بررسی مدیر'))),
+  ]))),
+  const Padding(padding:EdgeInsets.fromLTRB(18,12,18,4),child:Text('آگهی‌های من',style:TextStyle(color:_gold,fontWeight:FontWeight.bold))),
+  if(ads.isEmpty)const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('هنوز آگهی‌ای ثبت نکرده‌ای.')))
+  else ...ads.map((ad)=>Card(color:_panel,child:ListTile(title:Text((ad['title']??'آگهی').toString()),subtitle:Text('وضعیت: '+(ad['status']??'نامشخص').toString()+(ad['moderation_note']==null?'':'\n'+ad['moderation_note'].toString())),leading:const Icon(Icons.campaign,color:_gold)))),
+  Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:load,icon:const Icon(Icons.refresh),label:const Text('به‌روزرسانی'))),
+ ]);
+}
