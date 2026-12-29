@@ -22,6 +22,7 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
   Uint8List? _selectedImage;
   String? _selectedExtension;
   String? _selectedContentType;
+  final Map<String, Future<String>> _mediaUrlCache = {};
   List<Map<String, dynamic>> _stories = [];
   bool _loading = true;
   bool _sending = false;
@@ -68,13 +69,17 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
       if (file == null) return;
       final bytes = await file.readAsBytes();
       final dot = file.name.lastIndexOf('.');
-      final extension = dot < 0 ? '' : file.name.substring(dot + 1).toLowerCase();
+      var extension = dot < 0 ? '' : file.name.substring(dot + 1).toLowerCase();
       const contentTypes = {
         'jpg': 'image/jpeg',
         'jpeg': 'image/jpeg',
         'png': 'image/png',
         'webp': 'image/webp',
       };
+      final mimeType = file.mimeType?.toLowerCase();
+      if (mimeType == 'image/jpeg') extension = extension == 'jpeg' ? 'jpeg' : 'jpg';
+      if (mimeType == 'image/png') extension = 'png';
+      if (mimeType == 'image/webp') extension = 'webp';
       final contentType = contentTypes[extension];
       if (contentType == null) {
         throw const FormatException('لطفاً تصویر JPG، PNG یا WebP انتخاب کن.');
@@ -102,6 +107,7 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
       _error = null;
     });
     String? uploadedPath;
+    var storyCreated = false;
     try {
       if (_selectedImage != null) {
         uploadedPath = await StoryService.instance.uploadImageBytes(
@@ -114,6 +120,7 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
         body: text,
         mediaPath: uploadedPath,
       );
+      storyCreated = true;
       _body.clear();
       if (mounted) {
         setState(() {
@@ -129,7 +136,7 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
         );
       }
     } catch (e) {
-      if (uploadedPath != null) {
+      if (uploadedPath != null && !storyCreated) {
         try {
           await StoryService.instance.deleteUploadedImage(uploadedPath);
         } catch (_) {
@@ -147,7 +154,10 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
     final path = rawPath?.toString() ?? '';
     if (path.isEmpty) return const SizedBox.shrink();
     return FutureBuilder<String>(
-      future: StoryService.instance.signedMediaUrl(path),
+      future: _mediaUrlCache.putIfAbsent(
+        path,
+        () => StoryService.instance.signedMediaUrl(path),
+      ),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const Padding(
