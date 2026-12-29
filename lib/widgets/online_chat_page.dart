@@ -133,9 +133,10 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
     if (GapinoBackend.currentUser == null) {
       return _panel(Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.lock_outline, color: Color(0xFFD6AD55), size: 42),
+        Icon(Icons.lock_outline, color: accent, size: 42),
         const SizedBox(height: 10),
         const Text('برای استفاده از گفت‌وگوی آنلاین، ابتدا وارد حساب شو.', textAlign: TextAlign.center),
         const SizedBox(height: 12),
@@ -153,7 +154,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
         const Padding(
           padding: EdgeInsets.fromLTRB(18, 18, 18, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('گفت‌وگوها', style: TextStyle(color: Color(0xFFD6AD55), fontSize: 24, fontWeight: FontWeight.w900)),
+            Text('گفت‌وگوها', style: TextStyle(color: accent, fontSize: 24, fontWeight: FontWeight.w900)),
             SizedBox(height: 5),
             Text('گروه عمومی انتخاب کن یا نام کاربری فرد را برای گفت‌وگوی خصوصی جست‌وجو کن.', style: TextStyle(color: Colors.white70)),
           ]),
@@ -165,7 +166,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
             onChanged: _searchPeople,
             textDirection: TextDirection.ltr,
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.person_search, color: Color(0xFFD6AD55)),
+              prefixIcon: Icon(Icons.person_search, color: accent),
               hintText: 'جست‌وجوی نام کاربری',
               helperText: 'حداقل ۳ حرف انگلیسی، عدد یا زیرخط',
               suffixIcon: searchController.text.isEmpty ? null : IconButton(
@@ -192,7 +193,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
             leading: const CircleAvatar(backgroundColor: Color(0xFF5A1B2A), child: Icon(Icons.person, color: Color(0xFFD6AD55))),
             title: Text((person['display_name'] ?? 'کاربر گپینو').toString()),
             subtitle: Text('@${person['username'] ?? ''}', textDirection: TextDirection.ltr),
-            trailing: const Icon(Icons.chat_bubble_outline, color: Color(0xFFD6AD55)),
+            trailing: Icon(Icons.chat_bubble_outline, color: accent),
             onTap: loading ? null : () => _openPrivate(person),
           ))),
         ],
@@ -217,7 +218,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
                       leading: const CircleAvatar(backgroundColor: Color(0xFF5A1B2A), child: Icon(Icons.groups, color: Color(0xFFD6AD55))),
                       title: Text((group['name'] ?? 'گروه عمومی').toString()),
                       subtitle: Text((group['description'] ?? 'برای ورود و گفت‌وگو لمس کن').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
-                      trailing: const Icon(Icons.chevron_left, color: Color(0xFFD6AD55)),
+                      trailing: Icon(Icons.chevron_left, color: accent),
                       onTap: loading ? null : () => _openGroup(group),
                     ));
                   },
@@ -238,7 +239,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
             messagesStream = null;
             error = null;
           }), icon: const Icon(Icons.arrow_forward, color: Color(0xFFD6AD55))),
-          Expanded(child: Text(selectedGroup ?? 'گفت‌وگو', style: const TextStyle(color: Color(0xFFD6AD55), fontWeight: FontWeight.bold, fontSize: 17))),
+          Expanded(child: Text(selectedGroup ?? 'گفت‌وگو', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 17))),
         ]),
       ),
       Expanded(child: StreamBuilder<List<Map<String, dynamic>>>(
@@ -262,7 +263,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
                   margin: const EdgeInsets.symmetric(vertical: 4),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: mine ? const Color(0xFF51202C) : const Color(0xFF24262A),
+                    color: mine ? Color.lerp(const Color(0xFF24262A), accent, 0.28)! : const Color(0xFF24262A),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text((row['body'] ?? '').toString()),
@@ -287,7 +288,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
   Widget _panel(Widget child) => Container(
     margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: const Color(0xFF21171A), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x55D6AD55))),
+    decoration: BoxDecoration(color: const Color(0xFF21171A), borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.34))),
     child: child,
   );
 }
