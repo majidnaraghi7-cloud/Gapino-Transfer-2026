@@ -1384,10 +1384,10 @@ class _SettingsPageState extends State<SettingsPage> {
         leading: const Icon(Icons.notifications_active_outlined, color: gold),
         title: const Text('صندوق اعلان‌ها'),
         subtitle: const Text('مشاهده و علامت‌گذاری اعلان‌های حساب'),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
           backgroundColor: Colors.transparent,
-          appBar: AppBar(title: Text('اعلان‌های گپینو')),
-          body: SafeArea(child: _GapinoRouteBackground(child: NotificationInboxPage())),
+          appBar: AppBar(title: const Text('اعلان‌های گپینو')),
+          body: const SafeArea(child: _GapinoRouteBackground(child: NotificationInboxPage())),
         ))),
       ),
       ListTile(
