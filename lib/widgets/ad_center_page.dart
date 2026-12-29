@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/advertisement_service.dart';
 import '../services/gapino_backend.dart';
-const _gold = Color(0xFFD6AD55);
 const _panel = Color(0xFF1A1416);
 class AdCenterPage extends StatefulWidget {
  const AdCenterPage({super.key});
