@@ -1650,6 +1650,50 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!GapinoBackend.isInitialized) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'اتصال آنلاین گپینو آماده نیست. اتصال اینترنت و تنظیمات سرویس را بررسی کن.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, height: 1.7),
+          ),
+        ),
+      );
+    }
+    if (GapinoBackend.currentUser == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.lock_outline, color: gold, size: 46),
+            const SizedBox(height: 12),
+            const Text(
+              'برای مشاهده اعلان‌های شخصی، ابتدا وارد حساب آنلاین گپینو شو.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white70, height: 1.7),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () async {
+                await Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+                  backgroundColor: Colors.transparent,
+                  appBar: AppBar(title: const Text('حساب آنلاین')),
+                  body: const SafeArea(
+                    child: _GapinoRouteBackground(child: OnlineAccountPage()),
+                  ),
+                )));
+                if (!mounted) return;
+                setState(() => _inbox = _load());
+              },
+              icon: const Icon(Icons.login),
+              label: const Text('ورود به حساب'),
+            ),
+          ]),
+        ),
+      );
+    }
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _inbox,
       builder: (context, snapshot) {
