@@ -1469,12 +1469,14 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(children: [
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return ListView(children: [
     const PageTitle('تنظیمات', 'مدیریت ترجیحات برنامه'),
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero,
       value: notifications,
-      activeThumbColor: gold,
+      activeThumbColor: accent,
       title: const Text('اعلان‌ها'),
       subtitle: const Text('تنظیم ترجیح دریافت اعلان‌ها'),
       onChanged: (v) { setState(() => notifications = v); _save('gapino_notifications', v); },
@@ -1482,30 +1484,30 @@ class _SettingsPageState extends State<SettingsPage> {
     PremiumCard(child: SwitchListTile(
       contentPadding: EdgeInsets.zero,
       value: sound,
-      activeColor: gold,
+      activeColor: accent,
       title: const Text('صداها'),
       subtitle: const Text('تنظیم ترجیح صداهای برنامه'),
       onChanged: (v) { setState(() => sound = v); _save('gapino_sound', v); },
     )),
     PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('ابزارهای بیشتر', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      Text('ابزارهای بیشتر', style: TextStyle(color: accent, fontWeight: FontWeight.bold)),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.campaign, color: gold),
+        leading: Icon(Icons.campaign, color: accent),
         title: const Text('مرکز تبلیغات'),
         subtitle: const Text('مدیریت پیش‌نمایش و درخواست آگهی'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: AdCenterPage()))))),
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.admin_panel_settings, color: gold),
+        leading: Icon(Icons.admin_panel_settings, color: accent),
         title: const Text('پنل مدیریت'),
         subtitle: const Text('بررسی آگهی‌ها و خلاصه فروشگاه'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: AdminDashboardPage()))))),
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.notifications_active_outlined, color: gold),
+        leading: Icon(Icons.notifications_active_outlined, color: accent),
         title: const Text('صندوق اعلان‌ها'),
         subtitle: const Text('مشاهده و علامت‌گذاری اعلان‌های حساب'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
@@ -1516,14 +1518,14 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.forum, color: gold),
+        leading: Icon(Icons.forum, color: accent),
         title: const Text('پیام‌ها'),
         subtitle: const Text('گفت‌وگوی گروهی آنلاین'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: MessagesPage()))))),
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.verified_user, color: gold),
+        leading: Icon(Icons.verified_user, color: accent),
         title: const Text('حساب آنلاین و ورود با پیامک'),
         subtitle: const Text('ورود با شماره موبایل و مدیریت پروفایل'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
@@ -1534,6 +1536,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ])),
   ]);
+  }
 }
 
 class ThemesPage extends StatefulWidget {
@@ -1600,10 +1603,10 @@ class _ThemesPageState extends State<ThemesPage> {
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
-  Widget _profileItem(IconData icon, String text) => Padding(
+  Widget _profileItem(IconData icon, String text, Color accent) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 9),
     child: Row(children: [
-      Icon(icon, color: gold, size: 21),
+      Icon(icon, color: accent, size: 21),
       const SizedBox(width: 12),
       Expanded(child: Text(text, style: const TextStyle(
         fontSize: 14, color: Colors.white, height: 1.6,
@@ -1611,28 +1614,30 @@ class ProfilePage extends StatelessWidget {
     ]),
   );
 
-  Widget _row(String title, String value) => Padding(
+  Widget _row(String title, String value, Color accent) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       Text(title),
-      Text(value, style: const TextStyle(color: gold)),
+      Text(value, style: TextStyle(color: accent)),
     ]),
   );
 
   @override
-  Widget build(BuildContext context) => ListView(children: [
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return ListView(children: [
     const PageTitle('پروفایل کاربری', 'هویت شما در دنیای گپینو'),
     PremiumCard(child: Column(children: [
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.campaign, color: gold),
+        leading: Icon(Icons.campaign, color: accent),
         title: const Text('مرکز تبلیغات'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: AdCenterPage()))))),
       ),
       const Divider(color: Colors.white12),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.forum, color: gold),
+        leading: Icon(Icons.forum, color: accent),
         title: const Text('پیام‌ها'),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: _GapinoRouteBackground(child: MessagesPage()))))),
       ),
@@ -1642,8 +1647,8 @@ class ProfilePage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: PremiumCard(
         child: Column(children: [
-          const Text('سازنده گپینو', style: TextStyle(
-            color: gold, fontSize: 18, fontWeight: FontWeight.bold,
+          Text('سازنده گپینو', style: TextStyle(
+            color: accent, fontSize: 18, fontWeight: FontWeight.bold,
           )),
           const SizedBox(height: 12),
           ClipRRect(
@@ -1657,9 +1662,9 @@ class ProfilePage extends StatelessWidget {
                 width: double.infinity,
                 fit: BoxFit.contain,
                 alignment: Alignment.center,
-                errorBuilder: (context, error, stackTrace) => const SizedBox(
+                errorBuilder: (context, error, stackTrace) => SizedBox(
                   height: 220,
-                  child: Center(child: Icon(Icons.person, size: 72, color: gold)),
+                  child: Center(child: Icon(Icons.person, size: 72, color: accent)),
                 ),
               ),
             ),
@@ -1668,52 +1673,53 @@ class ProfilePage extends StatelessWidget {
       ),
     ),
     const SizedBox(height: 18),
-    const Center(child: Text('Majid Naraghizadeh',
+    Center(child: Text('Majid Naraghizadeh',
       textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 23, color: gold,
+      style: TextStyle(fontSize: 23, color: accent,
         fontWeight: FontWeight.bold, fontStyle: FontStyle.italic))),
     const SizedBox(height: 6),
     const Center(child: Text('Founder & Creator of GAPINO',
       style: TextStyle(color: Colors.white70, letterSpacing: 1, fontSize: 12))),
     const SizedBox(height: 8),
-    const Center(child: Text('PLAY • LEARN • GROW',
-      style: TextStyle(color: gold, letterSpacing: 2, fontSize: 12))),
+    Center(child: Text('PLAY • LEARN • GROW',
+      style: TextStyle(color: accent, letterSpacing: 2, fontSize: 12))),
     PremiumCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Center(child: Text('معرفی سازنده',
-          style: TextStyle(color: gold, fontSize: 19, fontWeight: FontWeight.bold))),
+        Center(child: Text('معرفی سازنده',
+          style: TextStyle(color: accent, fontSize: 19, fontWeight: FontWeight.bold))),
         const SizedBox(height: 12),
-        _profileItem(Icons.psychology, 'پژوهشگر روانشناسی بالینی'),
-        _profileItem(Icons.language, 'مدرس و دانشجوی زبان انگلیسی'),
-        _profileItem(Icons.computer, 'علاقمند به حوزه فناوری و برنامه نویسی'),
-        _profileItem(Icons.music_note, 'دارای چندین مدرک تخصصی در زمینه موسیقی'),
-        _profileItem(Icons.brush, 'دارای چندین مدرک تخصصی در زمینه طراحی و خطاطی'),
-        _profileItem(Icons.edit_note, 'شاعر و نویسنده'),
-        _profileItem(Icons.lightbulb_outline, 'مبتکر و صاحب اندیشه'),
-        _profileItem(Icons.code, 'طراح و برنامه نویس گپینو'),
+        _profileItem(Icons.psychology, 'پژوهشگر روانشناسی بالینی', accent),
+        _profileItem(Icons.language, 'مدرس و دانشجوی زبان انگلیسی', accent),
+        _profileItem(Icons.computer, 'علاقمند به حوزه فناوری و برنامه نویسی', accent),
+        _profileItem(Icons.music_note, 'دارای چندین مدرک تخصصی در زمینه موسیقی', accent),
+        _profileItem(Icons.brush, 'دارای چندین مدرک تخصصی در زمینه طراحی و خطاطی', accent),
+        _profileItem(Icons.edit_note, 'شاعر و نویسنده', accent),
+        _profileItem(Icons.lightbulb_outline, 'مبتکر و صاحب اندیشه', accent),
+        _profileItem(Icons.code, 'طراح و برنامه نویس گپینو', accent),
       ],
     )),
     PremiumCard(child: Column(children: [
-      const Text('دستاوردهای گپینو',
-        style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+      Text('دستاوردهای گپینو',
+        style: TextStyle(color: accent, fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 12),
-      _row('امتیاز کل', GameScore.total.toString()),
-      _row('بهترین رکورد', GameScore.best.toString()),
-      _row('تعداد بازی‌ها', GameScore.played.toString()),
+      _row('امتیاز کل', GameScore.total.toString(), accent),
+      _row('بهترین رکورد', GameScore.best.toString(), accent),
+      _row('تعداد بازی‌ها', GameScore.played.toString(), accent),
     ])),
     PremiumCard(child: Column(children: [
-      const Text('درباره گپینو',
-        style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+      Text('درباره گپینو',
+        style: TextStyle(color: accent, fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
       const Text('گپینو؛ فضایی برای بازی، یادگیری و رشد ذهنی.',
         textAlign: TextAlign.center, style: TextStyle(height: 1.8)),
       const SizedBox(height: 12),
-      const Text('PLAY • LEARN • GROW',
-        style: TextStyle(letterSpacing: 2, color: gold, fontWeight: FontWeight.bold)),
+      Text('PLAY • LEARN • GROW',
+        style: TextStyle(letterSpacing: 2, color: accent, fontWeight: FontWeight.bold)),
     ])),
     const SizedBox(height: 20),
   ]);
+  }
 }
 
 
