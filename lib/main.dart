@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'games/mind_arena.dart';
 import 'services/gapino_backend.dart';
 import 'services/game_progress_service.dart';
+import 'services/gold_service.dart';
 import 'widgets/gapino_visual_background.dart';
 import 'widgets/online_account_page.dart';
 import 'widgets/online_chat_page.dart';
@@ -1236,12 +1237,63 @@ class MessagesPage extends StatelessWidget {
   Widget build(BuildContext context) => const OnlineChatPage();
 }
 
-class GoldRewardsPage extends StatelessWidget {
+class GoldRewardsPage extends StatefulWidget {
   const GoldRewardsPage({super.key});
 
   @override
+  State<GoldRewardsPage> createState() => _GoldRewardsPageState();
+}
+
+class _GoldRewardsPageState extends State<GoldRewardsPage> {
+  late Future<_GoldPageData> _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _data = _load();
+  }
+
+  Future<_GoldPageData> _load() async {
+    if (!GapinoBackend.isInitialized) {
+      return _GoldPageData(error: GapinoBackend.initializationError ?? 'اتصال به سرور برقرار نیست.');
+    }
+    try {
+      final plans = await GoldService.instance.plans();
+      Map<String, dynamic>? subscription;
+      String? subscriptionError;
+      if (GapinoBackend.currentUser != null) {
+        try {
+          subscription = await GoldService.instance.mySubscription();
+        } catch (error) {
+          subscriptionError = error.toString();
+        }
+      }
+      return _GoldPageData(plans: plans, subscription: subscription, subscriptionError: subscriptionError);
+    } catch (error) {
+      return _GoldPageData(error: error.toString());
+    }
+  }
+
+  String _money(dynamic raw, String? currency) {
+    final value = raw is num ? raw : num.tryParse(raw?.toString() ?? '');
+    if (value == null) return 'قیمت اعلام نشده';
+    final amount = value.round().toString();
+    final formatted = amount.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
+    return '$formatted ${currency ?? ''}'.trim();
+  }
+
+  String _planName(String key) {
+    switch (key) {
+      case 'gold_monthly': return 'گلد ماهانه';
+      case 'gold_yearly': return 'گلد سالانه';
+      case 'gold_lifetime': return 'گلد مادام‌العمر';
+      default: return key.replaceAll('_', ' ');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => ListView(children: [
-    const PageTitle('گلد و جوایز', 'اشتراک گلد و جوایز گپینو'),
+    const PageTitle('گپینو گلد', 'اشتراک ویژه و امکانات حرفه‌ای'),
     PremiumCard(child: ValueListenableBuilder<int>(
       valueListenable: GameScore.coinBalance,
       builder: (_, coins, __) => Row(children: [
@@ -1250,24 +1302,91 @@ class GoldRewardsPage extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('سکه‌های تمرینی', style: TextStyle(color: Colors.white70)),
           Text('$coins', style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w900)),
+          const Text('این سکه‌ها پول یا اعتبار اشتراک نیستند.', style: TextStyle(color: Colors.white54, fontSize: 11)),
         ])),
       ]),
     )),
-    PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('امتیاز بازی‌ها', style: TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 8),
-      const Text('سکه‌های این بخش فقط امتیاز تمرینی داخل برنامه هستند و موجودی مالی یا اشتراک گلد محسوب نمی‌شوند.'),
-      const SizedBox(height: 12),
-      SizedBox(width: double.infinity, child: FilledButton.icon(
-        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(
-          backgroundColor: Colors.transparent,
-          body: SafeArea(child: _GapinoRouteBackground(child: KnowledgePage())),
-        ))),
-        icon: const Icon(Icons.psychology),
-        label: const Text('ورود به مسابقه‌های دانستنی'),
-      )),
-    ])),
+    FutureBuilder<_GoldPageData>(
+      future: _data,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const PremiumCard(child: Center(child: CircularProgressIndicator()));
+        }
+        final data = snapshot.data;
+        if (data == null || data.error != null) {
+          return PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('طرح‌های گلد', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 8),
+            Text(data?.error ?? 'دریافت اطلاعات ناموفق بود.'),
+            const SizedBox(height: 10),
+            Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+              onPressed: () => setState(() => _data = _load()),
+              icon: const Icon(Icons.refresh), label: const Text('تلاش دوباره'),
+            )),
+          ]));
+        }
+        final signedIn = GapinoBackend.currentUser != null;
+        final subscription = data.subscription;
+        return Column(children: [
+          PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('وضعیت اشتراک', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 8),
+            Text(!signedIn ? 'برای مشاهده اشتراک فعال، ابتدا وارد حساب آنلاین شو.' :
+              subscription == null ? 'در حال حاضر اشتراک فعالی در حساب شما ثبت نشده است.' :
+              'آخرین وضعیت: ${subscription['status'] ?? 'نامشخص'}'),
+            if (data.subscriptionError != null) ...[
+              const SizedBox(height: 6),
+              Text('جزئیات وضعیت اشتراک دریافت نشد: ${data.subscriptionError}', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+            ],
+          ])),
+          if (data.plans.isEmpty)
+            const PremiumCard(child: Text('در حال حاضر طرح فعالی برای فروش در سرور ثبت نشده است.'))
+          else
+            ...data.plans.map((plan) {
+              final key = plan['plan_key']?.toString() ?? '';
+              final days = plan['duration_days'];
+              final features = plan['features'];
+              final featureText = features is List
+                ? features.map((e) => e.toString()).join(' • ')
+                : features is Map ? features.values.map((e) => e.toString()).join(' • ') : '';
+              return PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_planName(key), style: const TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 6),
+                Text(_money(plan['price_minor_units'], plan['currency_code']), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+                if (days != null) Text('مدت: $days روز', style: const TextStyle(color: Colors.white70)),
+                if (featureText.isNotEmpty) Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(featureText, style: const TextStyle(color: Colors.white70, height: 1.6)),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(width: double.infinity, child: FilledButton.icon(
+                  onPressed: null,
+                  icon: const Icon(Icons.lock_clock),
+                  label: const Text('خرید پس از تأیید کامل پرداخت فعال می‌شود'),
+                )),
+              ]));
+            }),
+          PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('امنیت پرداخت', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            const Text('اتصال پرداخت واقعی هنوز در محیط آزمایشی و بازگشت از درگاه به‌صورت کامل تأیید نشده است؛ بنابراین دکمه خرید عمداً غیرفعال است و هیچ تراکنشی آغاز نمی‌شود.', style: TextStyle(height: 1.6)),
+            Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+              onPressed: () => setState(() => _data = _load()),
+              icon: const Icon(Icons.refresh), label: const Text('به‌روزرسانی اطلاعات'),
+            )),
+          ])),
+        ]);
+      },
+    ),
   ]);
+}
+
+class _GoldPageData {
+  final List<Map<String, dynamic>> plans;
+  final Map<String, dynamic>? subscription;
+  final String? error;
+  final String? subscriptionError;
+  const _GoldPageData({this.plans = const [], this.subscription, this.error, this.subscriptionError});
 }
 
 class SettingsPage extends StatefulWidget {
