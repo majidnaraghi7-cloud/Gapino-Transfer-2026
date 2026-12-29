@@ -1695,7 +1695,7 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
             child: Row(children: [
               const Icon(Icons.notifications_active, color: gold),
               const SizedBox(width: 8),
-              Expanded(child: Text('\${rows.length} اعلان  •  \$unread خوانده‌نشده',
+              Expanded(child: Text('${rows.length} اعلان  •  $unread خوانده‌نشده',
                 style: const TextStyle(color: gold, fontWeight: FontWeight.bold))),
               IconButton(tooltip: 'به‌روزرسانی', onPressed: _refresh,
                 icon: const Icon(Icons.refresh, color: gold)),
