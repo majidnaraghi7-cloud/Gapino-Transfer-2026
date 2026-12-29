@@ -45,12 +45,14 @@ class _AdCenterPageState extends State<AdCenterPage> {
   finally{if(mounted)setState(()=>sending=false);}
  }
  @override void dispose(){title.dispose();description.dispose();category.dispose();image.dispose();contact.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.only(bottom:20),children:[
-  const Padding(padding:EdgeInsets.all(18),child:Text('مرکز تبلیغات گپینو',style:TextStyle(color:_gold,fontSize:24,fontWeight:FontWeight.w900))),
+ @override Widget build(BuildContext context){
+  final accent=Theme.of(context).colorScheme.primary;
+  return ListView(padding:const EdgeInsets.only(bottom:20),children:[
+  Padding(padding:const EdgeInsets.all(18),child:Text('مرکز تبلیغات گپینو',style:TextStyle(color:accent,fontSize:24,fontWeight:FontWeight.w900))),
   if(loading)const LinearProgressIndicator(),
   if(error!=null)Card(child:Padding(padding:const EdgeInsets.all(14),child:Text(error!))),
   Card(color:_panel,margin:const EdgeInsets.all(12),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
-   const Align(alignment:Alignment.centerRight,child:Text('مشخصات آگهی',style:TextStyle(color:_gold,fontWeight:FontWeight.bold))),
+   Align(alignment:Alignment.centerRight,child:Text('مشخصات آگهی',style:TextStyle(color:accent,fontWeight:FontWeight.bold))),
    TextField(controller:title,decoration:const InputDecoration(labelText:'عنوان آگهی / کسب‌وکار')),
    TextField(controller:description,maxLines:3,decoration:const InputDecoration(labelText:'توضیحات')),
    TextField(controller:category,decoration:const InputDecoration(labelText:'دسته‌بندی')),
@@ -58,16 +60,17 @@ class _AdCenterPageState extends State<AdCenterPage> {
    TextField(controller:contact,decoration:const InputDecoration(labelText:'راه ارتباطی (اختیاری)')),
   ]))),
   Card(color:_panel,margin:const EdgeInsets.all(12),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-   const Text('بسته‌های فعال سرور',style:TextStyle(color:_gold,fontWeight:FontWeight.bold)),
+   Text('بسته‌های فعال سرور',style:TextStyle(color:accent,fontWeight:FontWeight.bold)),
    if(packages.isEmpty)const Text('بسته فعالی موجود نیست.')
-   else ...packages.map((p)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:p['id'].toString(),groupValue:selected,onChanged:sending?null:(v)=>setState(()=>selected=v),title:Text((p['title']??'بسته تبلیغاتی').toString()),subtitle:Text((p['duration_hours']??'?').toString()+' ساعت • '+money(p['price_irr'])),activeColor:_gold)),
+   else ...packages.map((p)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:p['id'].toString(),groupValue:selected,onChanged:sending?null:(v)=>setState(()=>selected=v),title:Text((p['title']??'بسته تبلیغاتی').toString()),subtitle:Text((p['duration_hours']??'?').toString()+' ساعت • '+money(p['price_irr'])),activeColor:accent)),
    const Text('مدت و قیمت از سرور خوانده می‌شود و در این صفحه قابل تغییر نیست.',style:TextStyle(color:Colors.white54,fontSize:11)),
    const SizedBox(height:12),
    SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:sending||loading||packages.isEmpty?null:submit,icon:sending?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send),label:Text(sending?'در حال ثبت…':'ارسال برای بررسی مدیر'))),
   ]))),
-  const Padding(padding:EdgeInsets.fromLTRB(18,12,18,4),child:Text('آگهی‌های من',style:TextStyle(color:_gold,fontWeight:FontWeight.bold))),
+  Padding(padding:const EdgeInsets.fromLTRB(18,12,18,4),child:Text('آگهی‌های من',style:TextStyle(color:accent,fontWeight:FontWeight.bold))),
   if(ads.isEmpty)const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('هنوز آگهی‌ای ثبت نکرده‌ای.')))
-  else ...ads.map((ad)=>Card(color:_panel,child:ListTile(title:Text((ad['title']??'آگهی').toString()),subtitle:Text('وضعیت: '+(ad['status']??'نامشخص').toString()+(ad['moderation_note']==null?'':'\n'+ad['moderation_note'].toString())),leading:const Icon(Icons.campaign,color:_gold)))),
+  else ...ads.map((ad)=>Card(color:_panel,child:ListTile(title:Text((ad['title']??'آگهی').toString()),subtitle:Text('وضعیت: '+(ad['status']??'نامشخص').toString()+(ad['moderation_note']==null?'':'\n'+ad['moderation_note'].toString())),leading:Icon(Icons.campaign,color:accent)))),
   Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:load,icon:const Icon(Icons.refresh),label:const Text('به‌روزرسانی'))),
  ]);
+ }
 }
