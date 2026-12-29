@@ -70,11 +70,15 @@ class GapinoBrandSlogan extends StatelessWidget {
           'در لحظه زندگی کن',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: const Color(0xFFFFD978),
+            color: const Color(0xFFFFE7A0),
             fontSize: compact ? 17 : 22,
             fontWeight: FontWeight.w900,
+            letterSpacing: 0.15,
             shadows: const [
-              Shadow(color: Color(0xAA8B001B), blurRadius: 12),
+              Shadow(color: Color(0xFF3A0710), offset: Offset(0, 4), blurRadius: 1),
+              Shadow(color: Color(0xFF8B001B), offset: Offset(0, 2), blurRadius: 3),
+              Shadow(color: Color(0xFFD6AD55), offset: Offset(0, -1), blurRadius: 2),
+              Shadow(color: Color(0xAA8B001B), offset: Offset(0, 5), blurRadius: 12),
             ],
           ),
         ),
