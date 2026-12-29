@@ -13,6 +13,14 @@ class AdminService {
     return Map<String, dynamic>.from(data);
   }
 
+
+  Future<List<Map<String, dynamic>>> pendingAdvertisements() async {
+    final rows = await _client.from('business_advertisements')
+        .select('id,title,description,category,image_url,contact_details,created_at,status,moderation_note')
+        .eq('status', 'pending_review').order('created_at');
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
   Future<void> reviewAdvertisement({required String advertisementId, required String decision, String? note}) async {
     if (!const {'approve', 'reject'}.contains(decision)) throw const FormatException('تصمیم بررسی آگهی معتبر نیست.');
     await _client.rpc('review_business_advertisement', params: {
