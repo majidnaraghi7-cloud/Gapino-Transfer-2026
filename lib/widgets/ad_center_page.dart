@@ -19,7 +19,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
    final p=await AdvertisementService.instance.activePackages();
    final a=GapinoBackend.currentUser==null?<Map<String,dynamic>>[]:await AdvertisementService.instance.myAdvertisements();
    if(!mounted)return;
-   setState(()=>{packages=p,ads=a,selected=p.isEmpty?null:(p.any((x)=>x['id'].toString()==selected)?selected:p.first['id'].toString()),error=null});
+   setState(() { packages=p; ads=a; selected=p.isEmpty?null:(p.any((x)=>x['id'].toString()==selected)?selected:p.first['id'].toString()); error=null; });
   } catch(e){if(mounted)setState(()=>error=e.toString());}
   finally{if(mounted)setState(()=>loading=false);}
  }
