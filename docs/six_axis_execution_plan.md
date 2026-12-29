@@ -63,3 +63,25 @@ Live streaming and other heavy super-app capabilities are deferred to later vers
 - Run static analysis and automated tests on the feature branch as implementation progresses.
 - Physical-device acceptance and APK generation are deferred until the user explicitly requests them.
 - A feature is complete only after its acceptance criteria are demonstrated; schema presence, an active Edge Function, or a successful compile alone is not proof of end-to-end readiness.
+
+
+## Implementation progress — 2026-12-29
+
+The following first-pass service layer is now present on the isolated work branch:
+
+| Axis | Implemented foundation | Still required |
+|---|---|---|
+| 1. Platform/auth | Supabase Flutter dependency, app bootstrap, Iranian phone normalization, SMS OTP send/verify, profile access | Verify hosted SMS provider/settings; add and test the actual login/profile UI |
+| 2. Chat | Public-group discovery/join, direct/group conversation RPCs, message send/read, realtime message stream | Connect chat screens; test with two separate accounts; validate pagination, media, block/report |
+| 3. Gold/payment | Read plans/subscription and call server-side Zarinpal checkout with an idempotency key | Confirm provider configuration/mode; handle browser return and refresh entitlement from server; controlled payment tests |
+| 4. Ads/admin | Read active packages, submit ad for moderation, create draft campaign, server-authorized moderation/package RPC wrappers | Build in-app admin/advertiser UI; correct 32h-vs-36h package only after the 36h price is approved |
+| 5. Stories/notifications | Story feed/create/delete, notification inbox/read, push-token registration wrappers | Connect media upload and UI; implement/verify push dispatcher and delivery retries |
+| 6. Games | Preserve Mind Room and Brain Arena; persist overall and per-game practice scores locally | Connect score history to account where appropriate; no client-trusted paid rewards or leaderboard claims |
+
+### Validation and safety notes
+
+- The test-only GitHub Actions workflow runs Flutter analysis and tests without building an APK.
+- A completed test-only run passed dependency installation, Dart analysis, and Flutter tests on the current service-layer code before the latest phone-prefix test was added; the newest test run is pending.
+- No Supabase production tables, RLS policies, payment secrets, package prices, owner bindings, or live user records were changed.
+- The PHP REST backend remains a separate development scaffold and is not wired into the Flutter UI. The app now has a Supabase client foundation; do not run two competing authentication/chat backends.
+- APK packaging is manual-only on this feature branch. No APK is to be delivered or published until explicitly requested.
