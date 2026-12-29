@@ -190,7 +190,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
           ),
           ...people.map((person) => _panel(ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const CircleAvatar(backgroundColor: Color(0xFF5A1B2A), child: Icon(Icons.person, color: Color(0xFFD6AD55))),
+            leading: CircleAvatar(backgroundColor: const Color(0xFF5A1B2A), child: Icon(Icons.person, color: accent)),
             title: Text((person['display_name'] ?? 'کاربر گپینو').toString()),
             subtitle: Text('@${person['username'] ?? ''}', textDirection: TextDirection.ltr),
             trailing: Icon(Icons.chat_bubble_outline, color: accent),
@@ -215,7 +215,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
                     final group = groups[index];
                     return _panel(ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const CircleAvatar(backgroundColor: Color(0xFF5A1B2A), child: Icon(Icons.groups, color: Color(0xFFD6AD55))),
+                      leading: CircleAvatar(backgroundColor: const Color(0xFF5A1B2A), child: Icon(Icons.groups, color: accent)),
                       title: Text((group['name'] ?? 'گروه عمومی').toString()),
                       subtitle: Text((group['description'] ?? 'برای ورود و گفت‌وگو لمس کن').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
                       trailing: Icon(Icons.chevron_left, color: accent),
@@ -238,7 +238,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
             selectedGroup = null;
             messagesStream = null;
             error = null;
-          }), icon: const Icon(Icons.arrow_forward, color: Color(0xFFD6AD55))),
+          }), icon: Icon(Icons.arrow_forward, color: accent)),
           Expanded(child: Text(selectedGroup ?? 'گفت‌وگو', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 17))),
         ]),
       ),
