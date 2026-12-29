@@ -5,7 +5,9 @@ import 'package:gapino/main.dart';
 void main() {
   testWidgets('Gapino app loads its six main navigation sections', (WidgetTester tester) async {
     await tester.pumpWidget(const GapinoApp());
-    await tester.pumpAndSettle();
+    // Gapino contains intentionally looping ambient light animations.
+    // Pump a finite frame so the test does not wait for perpetual tickers.
+    await tester.pump(const Duration(milliseconds: 500));
 
     final navigation = find.byType(NavigationBar);
     expect(find.byType(GapinoApp), findsOneWidget);
