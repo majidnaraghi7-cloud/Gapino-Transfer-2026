@@ -29,6 +29,7 @@ class StoryService {
     return row['id'].toString();
   }
 
-  Future<void> deleteStory(String storyId) async =>
-      _client.from('stories').delete().eq('id', storyId).eq('author_id', _userId);
+  Future<void> deleteStory(String storyId) async {
+    await _client.from('stories').delete().eq('id', storyId).eq('author_id', _userId);
+  }
 }
