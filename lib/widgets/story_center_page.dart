@@ -9,6 +9,12 @@ import 'online_account_page.dart';
 const _storyGold = Color(0xFFD6AD55);
 const _storyPanel = Color(0xFF21171A);
 
+class _CachedMediaUrl {
+  const _CachedMediaUrl(this.future, this.expiresAt);
+  final Future<String> future;
+  final DateTime expiresAt;
+}
+
 class StoryCenterPage extends StatefulWidget {
   const StoryCenterPage({super.key});
 
@@ -22,7 +28,7 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
   Uint8List? _selectedImage;
   String? _selectedExtension;
   String? _selectedContentType;
-  final Map<String, Future<String>> _mediaUrlCache = {};
+  final Map<String, _CachedMediaUrl> _mediaUrlCache = {};
   List<Map<String, dynamic>> _stories = [];
   bool _loading = true;
   bool _sending = false;
@@ -150,14 +156,33 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
     }
   }
 
+  Future<String> _mediaUrlFor(String path) {
+    final now = DateTime.now();
+    final cached = _mediaUrlCache[path];
+    if (cached != null && cached.expiresAt.isAfter(now)) return cached.future;
+
+    late final Future<String> request;
+    request = StoryService.instance.signedMediaUrl(path).then(
+      (url) => url,
+      onError: (Object error, StackTrace stack) {
+        if (identical(_mediaUrlCache[path]?.future, request)) {
+          _mediaUrlCache.remove(path);
+        }
+        Error.throwWithStackTrace(error, stack);
+      },
+    );
+    _mediaUrlCache[path] = _CachedMediaUrl(
+      request,
+      now.add(const Duration(minutes: 12)),
+    );
+    return request;
+  }
+
   Widget finalMediaWidget(dynamic rawPath) {
     final path = rawPath?.toString() ?? '';
     if (path.isEmpty) return const SizedBox.shrink();
     return FutureBuilder<String>(
-      future: _mediaUrlCache.putIfAbsent(
-        path,
-        () => StoryService.instance.signedMediaUrl(path),
-      ),
+      future: _mediaUrlFor(path),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const Padding(
