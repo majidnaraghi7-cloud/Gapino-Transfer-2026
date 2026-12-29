@@ -1,0 +1,296 @@
+import 'package:flutter/material.dart';
+import '../services/gapino_backend.dart';
+import '../services/story_service.dart';
+import 'online_account_page.dart';
+
+const _storyGold = Color(0xFFD6AD55);
+const _storyPanel = Color(0xFF21171A);
+
+class StoryCenterPage extends StatefulWidget {
+  const StoryCenterPage({super.key});
+
+  @override
+  State<StoryCenterPage> createState() => _StoryCenterPageState();
+}
+
+class _StoryCenterPageState extends State<StoryCenterPage> {
+  final _body = TextEditingController();
+  List<Map<String, dynamic>> _stories = [];
+  bool _loading = true;
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (GapinoBackend.currentUser == null) {
+      if (mounted) setState(() {
+        _stories = [];
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await StoryService.instance.feed();
+      if (mounted) setState(() => _stories = rows);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _publish() async {
+    final text = _body.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await StoryService.instance.createStory(body: text);
+      _body.clear();
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('استوری شما تا ۲۴ ساعت منتشر شد.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _delete(String id) async {
+    try {
+      await StoryService.instance.deleteStory(id);
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('حذف استوری انجام نشد: $e')),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _body.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (GapinoBackend.currentUser == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_outline, color: _storyGold, size: 44),
+              const SizedBox(height: 12),
+              const Text(
+                'برای دیدن و انتشار استوری‌ها ابتدا وارد حساب آنلاین گپینو شو.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, height: 1.7),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: () async {
+                  await Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => const Scaffold(
+                      body: SafeArea(child: OnlineAccountPage()),
+                    ),
+                  ));
+                  if (!mounted) return;
+                  await _load();
+                },
+                icon: const Icon(Icons.login),
+                label: const Text('ورود به حساب'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
+        children: [
+          const Text(
+            'استوری‌های گپینو',
+            style: TextStyle(
+              color: _storyGold,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'لحظه‌ها و پیام‌های کوتاه؛ استوری‌ها پس از ۲۴ ساعت ناپدید می‌شوند.',
+            style: TextStyle(color: Colors.white70, height: 1.6),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: _storyPanel,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _storyGold.withValues(alpha: 0.35)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'استوری تازه',
+                  style: TextStyle(color: _storyGold, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _body,
+                  minLines: 2,
+                  maxLines: 5,
+                  maxLength: 500,
+                  decoration: const InputDecoration(
+                    hintText: 'چه چیزی دوست داری با دیگران به اشتراک بگذاری؟',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: _sending ? null : _publish,
+                  icon: _sending
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.add_circle_outline),
+                  label: Text(_sending ? 'در حال انتشار…' : 'انتشار استوری ۲۴ ساعته'),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'در این مرحله انتشار متن فعال است؛ افزودن عکس و ویدئو پس از تکمیل مسیر بارگذاری امن رسانه انجام می‌شود.',
+                  style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'استوری‌های تازه',
+                  style: TextStyle(color: _storyGold, fontWeight: FontWeight.bold),
+                ),
+              ),
+              IconButton(
+                onPressed: _loading ? null : _load,
+                icon: const Icon(Icons.refresh, color: _storyGold),
+                tooltip: 'به‌روزرسانی',
+              ),
+            ],
+          ),
+          if (_loading) const LinearProgressIndicator(),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(_error!, style: const TextStyle(color: Color(0xFFFF8A80))),
+            ),
+          if (!_loading && _stories.isEmpty && _error == null)
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: _storyPanel,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Text(
+                'هنوز استوری فعالی وجود ندارد. اولین استوری را منتشر کن.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70),
+              ),
+            ),
+          ..._stories.map((story) {
+            final author = story['author'] is Map
+                ? Map<String, dynamic>.from(story['author'] as Map)
+                : <String, dynamic>{};
+            final own = story['author_id'] == GapinoBackend.currentUser?.id;
+            final name = (author['display_name'] ?? author['username'] ?? 'کاربر گپینو').toString();
+            final created = DateTime.tryParse(story['created_at']?.toString() ?? '');
+            final expiry = DateTime.tryParse(story['expires_at']?.toString() ?? '');
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _storyPanel,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _storyGold.withValues(alpha: 0.18)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: Color(0xFF5A1B2A),
+                        child: Icon(Icons.person, color: _storyGold),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            Text(
+                              created == null ? 'استوری تازه' : 'انتشار: ${created.toLocal()}',
+                              style: const TextStyle(color: Colors.white54, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (own)
+                        IconButton(
+                          onPressed: () => _delete(story['id'].toString()),
+                          icon: const Icon(Icons.delete_outline, color: Colors.white54),
+                          tooltip: 'حذف استوری',
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    (story['body'] ?? '').toString(),
+                    style: const TextStyle(fontSize: 15, height: 1.8),
+                  ),
+                  if (expiry != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'انقضا: ${expiry.toLocal()}',
+                        style: const TextStyle(color: Colors.white38, fontSize: 10),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
