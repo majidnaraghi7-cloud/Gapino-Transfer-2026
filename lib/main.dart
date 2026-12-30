@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'games/mind_arena.dart';
 import 'services/gapino_backend.dart';
@@ -1297,6 +1298,26 @@ class GoldRewardsPage extends StatefulWidget {
 
 class _GoldRewardsPageState extends State<GoldRewardsPage> {
   late Future<_GoldPageData> _data;
+  bool _isBuying = false;
+
+  Future<void> _buy(String planKey) async {
+    if (GapinoBackend.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('برای خرید گپینو گلد ابتدا وارد حساب آنلاین شوید.')));
+      return;
+    }
+    setState(() => _isBuying = true);
+    try {
+      final checkout = await GoldService.instance.createGoldCheckout(planKey);
+      final uri = Uri.tryParse(checkout['redirect_url']?.toString() ?? '');
+      if (uri == null || uri.scheme != 'https' || uri.host != 'gateway.zibal.ir') throw Exception('نشانی پرداخت زیبال معتبر نیست.');
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw Exception('باز کردن صفحه پرداخت ممکن نشد.');
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پرداخت را در زیبال تکمیل کنید؛ پس از بازگشت، وضعیت را به‌روزرسانی کنید.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('شروع پرداخت ناموفق بود: $error')));
+    } finally {
+      if (mounted) setState(() => _isBuying = false);
+    }
+  }
 
   @override
   void initState() {
@@ -1413,16 +1434,16 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
                 ),
                 const SizedBox(height: 10),
                 SizedBox(width: double.infinity, child: FilledButton.icon(
-                  onPressed: null,
-                  icon: const Icon(Icons.lock_clock),
-                  label: const Text('خرید پس از تأیید کامل پرداخت فعال می‌شود'),
+                  onPressed: _isBuying || !signedIn ? null : () => _buy(key),
+                  icon: _isBuying ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.payment),
+                  label: Text(_isBuying ? 'در حال اتصال به زیبال...' : 'خرید امن با درگاه زیبال'),
                 )),
               ]));
             }),
           PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('امنیت پرداخت', style: TextStyle(color: accent, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
-            const Text('اتصال پرداخت واقعی هنوز در محیط آزمایشی و بازگشت از درگاه به‌صورت کامل تأیید نشده است؛ بنابراین دکمه خرید عمداً غیرفعال است و هیچ تراکنشی آغاز نمی‌شود.', style: TextStyle(height: 1.6)),
+            const Text('مبلغ از قیمت ثبت‌شده در سرور خوانده می‌شود. فعال‌سازی اشتراک فقط پس از تأیید تراکنش توسط زیبال و ثبت قطعی در سرور انجام می‌شود؛ بازگشت ساده از صفحه پرداخت به‌تنهایی به معنی پرداخت موفق نیست.', style: TextStyle(height: 1.6)),
             Align(alignment: Alignment.centerLeft, child: TextButton.icon(
               onPressed: () => setState(() => _data = _load()),
               icon: const Icon(Icons.refresh), label: const Text('به‌روزرسانی اطلاعات'),
