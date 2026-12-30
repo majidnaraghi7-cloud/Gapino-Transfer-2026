@@ -7,7 +7,7 @@
 - Callback URL: `https://jibcjtvvzkixdcxzpzkm.supabase.co/functions/v1/zibal-callback`.
 - Gold purchase service calls `zibal-checkout`; payment page opens in the external browser.
 - The server obtains the amount from the existing `create-checkout-order` database workflow. The app does not send an authoritative amount.
-- The callback only grants the purchased entitlement after Zibal verify returns success and the verified Rial amount equals the order amount. It uses the existing idempotent `record_verified_payment` function.
+- The callback only grants the purchased entitlement after Zibal verify returns success and the verified Rial amount equals the order amount. If a repeated verify returns the already-verified code, the callback reconciles the payment through Zibal inquiry and accepts only the confirmed paid-and-verified state and matching Rial amount. It uses the existing idempotent `record_verified_payment` function.
 
 ## Required server secret
 
