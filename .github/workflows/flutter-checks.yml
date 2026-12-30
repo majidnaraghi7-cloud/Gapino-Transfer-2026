@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - work/gapino-six-axis-2026-12-29
+      - work/gapino-visual-polish-2026-12-31
     paths:
       - 'lib/**'
       - 'test/**'
