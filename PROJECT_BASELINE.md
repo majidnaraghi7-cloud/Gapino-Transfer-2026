@@ -93,3 +93,14 @@ This section supersedes conflicting game-selection and release instructions earl
 - The user explicitly instructed that the repository must remain **public**. This supersedes the earlier private-repository instruction in this document.
 - The user authorized the other independent changes to proceed. As a low-risk database hardening change, RLS was enabled on `private.advertisement_moderation_audit` and `private.advertisement_campaign_event_dedup`; both settings were verified as enabled. Existing grants and function permissions were not broadened.
 - This authorization does not approve merging to `main`, publishing an APK, changing payment provider credentials/mode, changing live prices or coin package values, or binding/enrolling owner/admin accounts.
+
+
+## 11. Payment gateway authorization — 2026-12-31
+
+- The user selected **Zibal (زیبال)** as Gapino's payment gateway and explicitly authorized implementation changes for the current payment flow.
+- The active Supabase project is `Gapino` (`jibcjtvvzkixdcxzpzkm`). New Edge Functions `zibal-checkout` (JWT required) and `zibal-callback` (public callback; server-side verification required) have been deployed. Existing Zarinpal functions remain in place and have not been deleted.
+- The active development branch is `work/gapino-six-axis-2026-12-29` in `majidnaraghi7-cloud/Gapino-Transfer-2026`. The app's Gold checkout service and Gold purchase buttons now target Zibal on this branch; `url_launcher` was added to open the hosted payment page externally.
+- The checkout function creates an order using server-calculated prices, requests a Zibal `trackId`, saves the provider reference, and returns the Zibal payment URL. The callback calls Zibal's verify endpoint and checks the verified amount against the order before calling the existing idempotent `record_verified_payment` database function. A browser return alone never grants Gold or coins.
+- The merchant credential is not stored in Git or the mobile app. The Supabase Edge Function secret `ZIBAL_MERCHANT` must be set after Zibal issues/activates the merchant code. Until that is done, checkout intentionally fails closed with a configuration error. The callback URL defaults to `https://jibcjtvvzkixdcxzpzkm.supabase.co/functions/v1/zibal-callback`; `ZIBAL_CALLBACK_URL` is optional.
+- This implementation is not yet a live-payment verification. The merchant secret has not been supplied/configured in this change, no real or test payment has been run, and Flutter dependency resolution/build/device testing has not been completed. Do not claim production readiness until these gates pass.
+- This authorization permits implementing the Zibal integration on the current development branch and deploying its Edge Functions. It does not authorize merging to `main`, publishing an APK, changing live Gold/coin/ad prices, or exposing any merchant or Supabase secret.
