@@ -37,18 +37,30 @@ Deno.serve(async (req: Request) => {
     method: "POST", headers: { "content-type": "application/json", "accept": "application/json" },
     body: JSON.stringify({ merchant, trackId }),
   });
-  const verified = await verifyResponse.json().catch(() => null), resultCode = Number(verified?.result);
-  if (!verifyResponse.ok || resultCode !== 100) {
-    const message = resultCode === 201
-      ? "زیبال اعلام کرده این تراکنش قبلاً تأیید شده، اما سفارش هنوز در گپینو ثبت نشده است؛ برای جلوگیری از شارژ تکراری، بررسی دستی لازم است."
-      : "زیبال این تراکنش را به‌عنوان پرداخت موفق تأیید نکرده است.";
-    return html("تأیید پرداخت انجام نشد", message, 402);
+  const verified = await verifyResponse.json().catch(() => null);
+  const resultCode = Number(verified?.result);
+  let confirmed = verified;
+  if (resultCode === 201) {
+    // A repeated verify can return "already verified". Reconcile with inquiry
+    // before recording anything, so a failed first callback can be retried safely.
+    const inquiryResponse = await fetch("https://gateway.zibal.ir/v1/inquiry", {
+      method: "POST", headers: { "content-type": "application/json", "accept": "application/json" },
+      body: JSON.stringify({ merchant, trackId }),
+    });
+    const inquiry = await inquiryResponse.json().catch(() => null);
+    if (!inquiryResponse.ok || Number(inquiry?.status) !== 1) {
+      return html("تأیید پرداخت انجام نشد", "زیبال وضعیت نهایی پرداخت را تأیید نکرده است؛ هیچ سکه یا اشتراکی فعال نشد.", 402);
+    }
+    confirmed = inquiry;
+  } else if (!verifyResponse.ok || resultCode !== 100) {
+    return html("تأیید پرداخت انجام نشد", "زیبال این تراکنش را به‌عنوان پرداخت موفق تأیید نکرده است.", 402);
   }
-  const paidAmount = Number(verified?.amount);
+
+  const paidAmount = Number(confirmed?.amount);
   if (!Number.isSafeInteger(paidAmount) || paidAmount !== Number(order.amount_irr))
     return html("مغایرت مبلغ پرداخت", "مبلغ تأییدشده با مبلغ سفارش یکسان نیست؛ هیچ سکه یا اشتراکی فعال نشد.", 409);
 
-  const refNumber = verified?.refNumber == null ? trackRaw : String(verified.refNumber);
+  const refNumber = confirmed?.refNumber == null ? trackRaw : String(confirmed.refNumber);
   const stableHash = await sha256(`zibal|${trackRaw}|${paidAmount}|${refNumber}`);
   const { data: recorded, error: recordError } = await admin.rpc("record_verified_payment", {
     p_order_id: order.id, p_provider: "zibal", p_provider_reference: trackRaw,
