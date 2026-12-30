@@ -85,3 +85,10 @@ The following first-pass service layer is now present on the isolated work branc
 - No Supabase production tables, RLS policies, payment secrets, package prices, owner bindings, or live user records were changed.
 - The PHP REST backend remains a separate development scaffold and is not wired into the Flutter UI. The app now has a Supabase client foundation; do not run two competing authentication/chat backends.
 - APK packaging is manual-only on this feature branch. No APK is to be delivered or published until explicitly requested.
+
+
+## User authorization update — 2026-12-30
+
+- Repository visibility must remain public; the earlier private-repository language is superseded by the user's explicit instruction.
+- RLS has been enabled and verified on the two private advertisement audit/deduplication tables. This is a narrow database hardening change; existing grants and server-side function permissions were left unchanged.
+- Do not infer authorization to alter payment credentials/mode, live prices, coin package quantities, owner/admin bindings, merge to `main`, or publish an APK.
