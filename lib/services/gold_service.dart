@@ -23,9 +23,9 @@ class GoldService {
     if (!const {'gold_monthly', 'gold_yearly', 'gold_lifetime'}.contains(planKey)) {
       throw const FormatException('طرح گلد معتبر نیست.');
     }
-    final response = await _client.functions.invoke('zarinpal-checkout', body: {
+    final response = await _client.functions.invoke('zibal-checkout', body: {
       'orderType': 'gold_subscription', 'planKey': planKey,
-      'idempotencyKey': _uuidV4(), 'provider': 'zarinpal',
+      'idempotencyKey': _uuidV4(), 'provider': 'zibal',
     });
     if (response.data is! Map) throw const FormatException('پاسخ درگاه پرداخت معتبر نیست.');
     final result = Map<String, dynamic>.from(response.data as Map);
