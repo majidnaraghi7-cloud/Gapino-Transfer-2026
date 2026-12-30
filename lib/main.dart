@@ -31,12 +31,14 @@ const charcoal = Color(0xFF111214);
 
 /// Distinct visual identity for each primary Gapino destination.
 class GapinoPagePalette {
-  static const dashboard = Color(0xFFD6AD55); // signature champagne gold
-  static const games = Color(0xFF63C7F2); // electric blue
-  static const rewards = Color(0xFFE6B94F); // rich amber
-  static const profile = Color(0xFF9DABFF); // royal periwinkle
-  static const settings = Color(0xFF67CDB8); // calm jade
-  static const themes = Color(0xFFE49ACB); // vivid orchid
+  // One unmistakable crimson-and-champagne identity across every destination.
+  // Per-page accents vary in warmth, never in brand family.
+  static const dashboard = Color(0xFFD6AD55);
+  static const games = Color(0xFFC8102E);
+  static const rewards = Color(0xFFE7BE70);
+  static const profile = Color(0xFFB84B5D);
+  static const settings = Color(0xFFB9A58A);
+  static const themes = Color(0xFFE3A2A7);
 
   static const all = <Color>[
     dashboard, games, rewards, profile, settings, themes,
@@ -73,13 +75,63 @@ class GapinoApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
         useMaterial3: true,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xF5101012),
+          foregroundColor: Color(0xFFFFE7B0),
+          elevation: 0,
+          centerTitle: false,
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          height: 72,
+          backgroundColor: const Color(0xF5101012),
+          indicatorColor: accent.withValues(alpha: 0.18),
+          labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+            color: states.contains(WidgetState.selected) ? accent : const Color(0xFFB9AFA5),
+            fontSize: 11,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w500,
+          )),
+        ),
         cardTheme: CardThemeData(
           color: panel,
-          elevation: 7,
-          shadowColor: accent.withValues(alpha: 0.18),
+          elevation: 5,
+          shadowColor: accent.withValues(alpha: 0.16),
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: accent.withValues(alpha: 0.24), width: 0.8),
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: accent.withValues(alpha: 0.22), width: 0.8),
+          ),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: const Color(0xFF191416),
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(color: accent.withValues(alpha: 0.35)),
+          ),
+          titleTextStyle: const TextStyle(color: Color(0xFFFFE7B0), fontSize: 20, fontWeight: FontWeight.w800),
+          contentTextStyle: const TextStyle(color: Color(0xFFE6DDD5), height: 1.55),
+        ),
+        dividerTheme: DividerThemeData(
+          color: accent.withValues(alpha: 0.16),
+          thickness: 0.7,
+          space: 1,
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: accent,
+            foregroundColor: const Color(0xFF171012),
+            minimumSize: const Size(0, 46),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            textStyle: const TextStyle(fontWeight: FontWeight.w800),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: accent,
+            minimumSize: const Size(0, 44),
+            side: BorderSide(color: accent.withValues(alpha: 0.55)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
           ),
         ),
         inputDecorationTheme: InputDecorationTheme(
@@ -316,12 +368,11 @@ class PremiumCard extends StatelessWidget {
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
       ),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.38)),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.32), width: 0.9),
       boxShadow: [
-        BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.17), blurRadius: 22, spreadRadius: 1, offset: const Offset(0, 7)),
-        BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09), blurRadius: 14, spreadRadius: -2, offset: const Offset(0, -2)),
-        const BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 9)),
+        BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.13), blurRadius: 20, spreadRadius: -2, offset: const Offset(0, 8)),
+        const BoxShadow(color: Color(0x77000000), blurRadius: 16, offset: Offset(0, 8)),
       ],
     ),
     child: Material(
