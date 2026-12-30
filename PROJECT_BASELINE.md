@@ -71,7 +71,7 @@ The following activity was visible in the repository and its pull-request record
 - Treat this baseline as the current source of truth for planning and implementation.
 - Do not silently change the agreed count of two games or weaken the genuine-3D requirements.
 - Do not claim a feature, build, test, backend integration, or release is complete unless it has actually been implemented and verified.
-- Keep the repository private; do not change visibility, merge pull requests, or make other consequential repository changes without the user's approval.
+- Keep the repository public as explicitly reconfirmed by the user on 2026-12-30; do not change visibility, merge pull requests, or make other consequential repository changes without the user's approval.
 - The user will later provide the original roadmap prepared using another email/account. At that point, compare it with this baseline and prepare a consolidated roadmap. Do not assume missing details before receiving it.
 
 ---
@@ -86,3 +86,10 @@ This section supersedes conflicting game-selection and release instructions earl
 - The user has not requested an APK or public release at this stage. Do not generate or distribute an APK until explicitly requested.
 - Execute the work in six parallel streams as defined in `docs/six_axis_execution_plan.md`.
 - This correction changes product scope only; it does not authorize production payment changes, security-policy changes, owner binding, admin enrollment, or edits to live user data.
+
+
+## 10. User authorization update — 2026-12-30
+
+- The user explicitly instructed that the repository must remain **public**. This supersedes the earlier private-repository instruction in this document.
+- The user authorized the other independent changes to proceed. As a low-risk database hardening change, RLS was enabled on `private.advertisement_moderation_audit` and `private.advertisement_campaign_event_dedup`; both settings were verified as enabled. Existing grants and function permissions were not broadened.
+- This authorization does not approve merging to `main`, publishing an APK, changing payment provider credentials/mode, changing live prices or coin package values, or binding/enrolling owner/admin accounts.
