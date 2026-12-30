@@ -47,7 +47,30 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>{
   ...ads.map((ad)=>Card(color:_panel,margin:const EdgeInsets.all(12),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Text((ad['title']??'آگهی').toString(),style:const TextStyle(color:_gold,fontWeight:FontWeight.bold)),
    Text((ad['category']??'').toString()),Text((ad['description']??'').toString()),
-   if((ad['image_url']??'').toString().startsWith('http'))Padding(padding:const EdgeInsets.only(top:8),child:Image.network(ad['image_url'].toString(),height:130,fit:BoxFit.cover)),
+   if((ad['image_url']??'').toString().startsWith('https://'))
+    Padding(
+     padding:const EdgeInsets.only(top:10,bottom:10),
+     child:ClipRRect(
+      borderRadius:BorderRadius.circular(14),
+      child:AspectRatio(
+       aspectRatio:16/9,
+       child:Image.network(
+        ad['image_url'].toString(),
+        width:double.infinity,
+        fit:BoxFit.cover,
+        loadingBuilder:(context,child,progress)=>progress==null?child:
+         const ColoredBox(
+          color:Color(0xFF120F11),
+          child:Center(child:CircularProgressIndicator(strokeWidth:2)),
+         ),
+        errorBuilder:(context,error,stack)=>const ColoredBox(
+         color:Color(0xFF120F11),
+         child:Center(child:Text('تصویر آگهی در دسترس نیست.',style:TextStyle(color:Colors.white54))),
+        ),
+       ),
+      ),
+     ),
+    ),
    Wrap(spacing:8,children:[FilledButton(onPressed:busy?null:()=>review(ad,'approve'),child:const Text('تأیید')),OutlinedButton(onPressed:busy?null:()=>review(ad,'reject'),child:const Text('رد آگهی'))]),
   ])))),
   Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:load,icon:const Icon(Icons.refresh),label:const Text('به‌روزرسانی پنل'))),
