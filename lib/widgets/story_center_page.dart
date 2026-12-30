@@ -199,21 +199,31 @@ class _StoryCenterPageState extends State<StoryCenterPage> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.network(
-              snapshot.data!,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, progress) => progress == null
-                  ? child
-                  : const SizedBox(
-                      height: 180,
-                      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            borderRadius: BorderRadius.circular(16),
+            child: AspectRatio(
+              aspectRatio: 4 / 5,
+              child: Image.network(
+                snapshot.data!,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+                loadingBuilder: (context, child, progress) => progress == null
+                    ? child
+                    : const ColoredBox(
+                        color: Color(0xFF171114),
+                        child: Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                errorBuilder: (context, error, stack) => const ColoredBox(
+                  color: Color(0xFF171114),
+                  child: Center(
+                    child: Text(
+                      'بارگذاری تصویر ناموفق بود.',
+                      style: TextStyle(color: Colors.white54),
                     ),
-              errorBuilder: (context, error, stack) => const SizedBox(
-                height: 100,
-                child: Center(child: Text('بارگذاری تصویر ناموفق بود.',
-                    style: TextStyle(color: Colors.white54))),
+                  ),
+                ),
               ),
             ),
           ),
