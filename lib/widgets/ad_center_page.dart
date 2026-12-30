@@ -55,8 +55,41 @@ class _AdCenterPageState extends State<AdCenterPage> {
    TextField(controller:title,decoration:const InputDecoration(labelText:'عنوان آگهی / کسب‌وکار')),
    TextField(controller:description,maxLines:3,decoration:const InputDecoration(labelText:'توضیحات')),
    TextField(controller:category,decoration:const InputDecoration(labelText:'دسته‌بندی')),
-   TextField(controller:image,decoration:const InputDecoration(labelText:'لینک تصویر (اختیاری)')),
-   TextField(controller:contact,decoration:const InputDecoration(labelText:'راه ارتباطی (اختیاری)')),
+   TextField(
+    controller:image,
+    keyboardType:TextInputType.url,
+    textDirection:TextDirection.ltr,
+    onChanged:(_)=>setState(() {}),
+    decoration:const InputDecoration(
+     labelText:'لینک تصویر (اختیاری)',
+     hintText:'https://…',
+     prefixIcon:Icon(Icons.image_outlined),
+    ),
+   ),
+   if(image.text.trim().startsWith('https://'))
+    Padding(
+     padding:const EdgeInsets.only(top:12),
+     child:ClipRRect(
+      borderRadius:BorderRadius.circular(16),
+      child:AspectRatio(
+       aspectRatio:16/9,
+       child:Image.network(
+        image.text.trim(),
+        fit:BoxFit.cover,
+        loadingBuilder:(context,child,progress)=>progress==null?child:
+         const ColoredBox(
+          color:Color(0xFF120F11),
+          child:Center(child:CircularProgressIndicator(strokeWidth:2)),
+         ),
+        errorBuilder:(context,error,stack)=>const ColoredBox(
+         color:Color(0xFF120F11),
+         child:Center(child:Text('پیش‌نمایش تصویر در دسترس نیست.',style:TextStyle(color:Colors.white54))),
+        ),
+       ),
+      ),
+     ),
+    ),
+   TextField(controller:contact,decoration:const InputDecoration(labelText:'راه ارتباطی (اختیاری)',prefixIcon:Icon(Icons.contact_phone_outlined))),
   ]))),
   Card(color:_panel,margin:const EdgeInsets.all(12),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Text('بسته‌های فعال سرور',style:TextStyle(color:accent,fontWeight:FontWeight.bold)),
@@ -68,7 +101,41 @@ class _AdCenterPageState extends State<AdCenterPage> {
   ]))),
   Padding(padding:const EdgeInsets.fromLTRB(18,12,18,4),child:Text('آگهی‌های من',style:TextStyle(color:accent,fontWeight:FontWeight.bold))),
   if(ads.isEmpty)const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('هنوز آگهی‌ای ثبت نکرده‌ای.')))
-  else ...ads.map((ad)=>Card(color:_panel,child:ListTile(title:Text((ad['title']??'آگهی').toString()),subtitle:Text('وضعیت: '+(ad['status']??'نامشخص').toString()+(ad['moderation_note']==null?'':'\n'+ad['moderation_note'].toString())),leading:Icon(Icons.campaign,color:accent)))),
+  else ...ads.map((ad)=>Card(
+   color:_panel,
+   child:Padding(
+    padding:const EdgeInsets.all(12),
+    child:Column(
+     crossAxisAlignment:CrossAxisAlignment.start,
+     children:[
+      if((ad['image_url']??'').toString().startsWith('https://'))
+       ClipRRect(
+        borderRadius:BorderRadius.circular(12),
+        child:Image.network(
+         ad['image_url'].toString(),
+         height:132,
+         width:double.infinity,
+         fit:BoxFit.cover,
+         errorBuilder:(context,error,stack)=>const SizedBox.shrink(),
+        ),
+       ),
+      const SizedBox(height:8),
+      ListTile(
+       contentPadding:EdgeInsets.zero,
+       leading:CircleAvatar(
+        backgroundColor:accent.withValues(alpha:0.13),
+        child:Icon(Icons.campaign_outlined,color:accent),
+       ),
+       title:Text((ad['title']??'آگهی').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),
+       subtitle:Text(
+        'وضعیت: '+(ad['status']??'نامشخص').toString()+
+        (ad['moderation_note']==null?'':'\n'+ad['moderation_note'].toString()),
+       ),
+      ),
+     ],
+    ),
+   ),
+  )),
   Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:load,icon:const Icon(Icons.refresh),label:const Text('به‌روزرسانی'))),
  ]);
  }
