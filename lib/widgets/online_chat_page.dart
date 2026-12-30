@@ -259,14 +259,39 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
               return Align(
                 alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 310),
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: mine ? Color.lerp(const Color(0xFF24262A), accent, 0.28)! : const Color(0xFF24262A),
-                    borderRadius: BorderRadius.circular(14),
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.78,
                   ),
-                  child: Text((row['body'] ?? '').toString()),
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  decoration: BoxDecoration(
+                    gradient: mine
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color.lerp(const Color(0xFF2A2022), accent, 0.30)!,
+                              const Color(0xFF21191C),
+                            ],
+                          )
+                        : null,
+                    color: mine ? null : const Color(0xFF24262A),
+                    border: Border.all(
+                      color: mine
+                          ? accent.withValues(alpha: 0.34)
+                          : Colors.white.withValues(alpha: 0.055),
+                    ),
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(18),
+                      topRight: const Radius.circular(18),
+                      bottomLeft: Radius.circular(mine ? 5 : 18),
+                      bottomRight: Radius.circular(mine ? 18 : 5),
+                    ),
+                  ),
+                  child: Text(
+                    (row['body'] ?? '').toString(),
+                    style: const TextStyle(height: 1.45, fontSize: 14),
+                  ),
                 ),
               );
             },
@@ -277,7 +302,32 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
       SafeArea(top: false, child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
         child: Row(children: [
-          Expanded(child: TextField(controller: composer, minLines: 1, maxLines: 4, decoration: const InputDecoration(hintText: 'پیام خود را بنویس…', border: OutlineInputBorder()))),
+          Expanded(
+            child: TextField(
+              controller: composer,
+              minLines: 1,
+              maxLines: 4,
+              textInputAction: TextInputAction.newline,
+              decoration: InputDecoration(
+                hintText: 'پیام خود را بنویس…',
+                filled: true,
+                fillColor: const Color(0xFF1B1719),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide(color: accent.withValues(alpha: 0.25)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide(color: accent.withValues(alpha: 0.25)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide(color: accent.withValues(alpha: 0.75), width: 1.3),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(width: 8),
           IconButton.filled(onPressed: sending ? null : _send, icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send)),
         ]),
