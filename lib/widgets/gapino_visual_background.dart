@@ -26,7 +26,22 @@ class _GapinoVisualBackgroundState extends State<GapinoVisualBackground>
   late final AnimationController _lightController = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 18),
-  )..repeat();
+  );
+  bool _animationsEnabled = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = !(MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+    if (enabled == _animationsEnabled && (_lightController.isAnimating || !enabled)) return;
+    _animationsEnabled = enabled;
+    if (enabled) {
+      _lightController.repeat();
+    } else {
+      _lightController.stop();
+      _lightController.value = 0.25;
+    }
+  }
 
   @override
   void dispose() {
@@ -69,15 +84,22 @@ class _GapinoVisualBackgroundState extends State<GapinoVisualBackground>
         Positioned.fill(
           child: IgnorePointer(
             child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _lightController,
-                builder: (context, _) => CustomPaint(
-                  painter: _GapinoLightPainter(
-                    progress: _lightController.value,
-                    tint: widget.tint,
-                  ),
-                ),
-              ),
+              child: _animationsEnabled
+                  ? AnimatedBuilder(
+                      animation: _lightController,
+                      builder: (context, _) => CustomPaint(
+                        painter: _GapinoLightPainter(
+                          progress: _lightController.value,
+                          tint: widget.tint,
+                        ),
+                      ),
+                    )
+                  : CustomPaint(
+                      painter: _GapinoLightPainter(
+                        progress: _lightController.value,
+                        tint: widget.tint,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -158,7 +180,22 @@ class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
   late final AnimationController _glowController = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 3600),
-  )..repeat(reverse: true);
+  );
+  bool _animationsEnabled = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = !(MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+    if (enabled == _animationsEnabled && (_glowController.isAnimating || !enabled)) return;
+    _animationsEnabled = enabled;
+    if (enabled) {
+      _glowController.repeat(reverse: true);
+    } else {
+      _glowController.stop();
+      _glowController.value = 0.35;
+    }
+  }
 
   @override
   void dispose() {
@@ -168,10 +205,11 @@ class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
 
   @override
   Widget build(BuildContext context) {
+    final glow = _animationsEnabled ? 7 + (_glowController.value * 7) : 9;
     return AnimatedBuilder(
       animation: _glowController,
       builder: (context, _) {
-        final glow = 7 + (_glowController.value * 7);
+        final currentGlow = _animationsEnabled ? glow : 9.0;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -187,8 +225,8 @@ class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
                   const Shadow(color: Color(0xFF3A0710), offset: Offset(0, 4), blurRadius: 1),
                   const Shadow(color: Color(0xFF8B001B), offset: Offset(0, 2), blurRadius: 3),
                   const Shadow(color: Color(0xFFD6AD55), offset: Offset(0, -1), blurRadius: 2),
-                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.55), offset: const Offset(0, 3), blurRadius: glow),
-                  Shadow(color: const Color(0xAA8B001B), offset: const Offset(0, 5), blurRadius: glow + 5),
+                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.55), offset: const Offset(0, 3), blurRadius: currentGlow),
+                  Shadow(color: const Color(0xAA8B001B), offset: const Offset(0, 5), blurRadius: currentGlow + 5),
                 ],
               ),
             ),
@@ -202,7 +240,7 @@ class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
                 fontStyle: FontStyle.italic,
                 letterSpacing: 0.8,
                 shadows: [
-                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.25), blurRadius: glow),
+                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.25), blurRadius: currentGlow),
                 ],
               ),
             ),
