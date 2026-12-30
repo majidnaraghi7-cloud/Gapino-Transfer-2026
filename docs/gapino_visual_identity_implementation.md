@@ -3,7 +3,8 @@
 ## Approved visual direction
 - Official brand mark: the user-provided red gemstone **G**, gold crown with red ruby, GAPINO wordmark, and the maker name `Majid Naraghizadeh`.
 - Brand slogan is live UI text: Persian `در لحظه زندگی کن` and English `Live in the Moment`.
-- Main palette: charcoal `#111214`, royal red `#8B001B`, bright red `#C8102E`, and gold `#D6AD55`.
+- Main palette: charcoal `#111214`, royal red `#8B001B`, bright red `#C8102E`, and champagne gold `#D6AD55`.
+- All six primary destinations now stay within the crimson / ruby / champagne / warm-neutral family; unrelated blue, jade, periwinkle, and orchid page accents are not part of the approved brand system.
 - The home page may feature a cinematic crimson-and-gold city backdrop. The background must not contain menus, buttons, slogans, fake balances, or profile portraits.
 - The six primary destinations remain: Home, Games, Gold & Rewards, Profile, Settings, Themes. Discovery is an accessible feature from Home, not a seventh bottom-navigation destination.
 
@@ -42,6 +43,19 @@ The optimized background WebP is now committed at `assets/gapino_home_background
 - [x] Add the slogan as live text on Home and Discovery.
 - [x] Add the Discovery entry on Home without creating a seventh primary tab.
 - [ ] Verify contrast at three screen sizes and in all four themes.
+- [x] Align primary-tab accent colors with the approved crimson-and-gold brand family.
+- [x] Apply a consistent premium Material 3 treatment to app bars, navigation labels, cards, dialogs, dividers, and primary/outlined buttons.
+- [ ] Replace the first-pass home backdrop with a higher-resolution art export after visual inspection; do not alter the approved logo artwork.
+- [ ] Complete Qolaba-produced visual asset review and Flutter integration; use Rive/Lottie only where motion improves clarity and does not reduce performance.
 - [ ] Run final APK build and integration checks only at the end of development.
 
 The official logo asset and launcher-icon generation configuration are committed. The generated Android mipmap icons will be produced by the existing build workflow; no APK build or runtime test has been run in this development step.
+
+
+## Visual polish pass — 2026-12-31
+
+- Work is isolated on `work/gapino-visual-polish-2026-12-31`; the public repository and `main` are untouched.
+- The shared Material 3 theme now applies a consistent premium treatment to navigation, app bars, cards, dialogs, dividers, buttons, and form fields.
+- The six primary tab accents were unified into the approved Gapino crimson, ruby, champagne-gold, and warm-neutral palette. This removes the previous unrelated blue/jade/periwinkle/orchid accents.
+- Existing page layouts, approved logo artwork, app navigation, and feature behavior were preserved. This pass does not claim that generated art, animation assets, device contrast, or final runtime rendering have been visually verified.
+- No APK was built and no production settings or data were changed.
