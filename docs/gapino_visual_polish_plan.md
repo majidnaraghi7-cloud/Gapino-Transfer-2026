@@ -52,6 +52,10 @@
 - [x] Applied shared Material 3 styling to app bars, navigation labels, cards, dialogs, dividers, primary buttons, outlined buttons, and fields.
 - [x] Reduced excess card glow while retaining the premium layered surface treatment.
 - [x] Updated the visual identity implementation record.
+- [x] Respect Android's reduced-animation accessibility setting for ambient background and slogan effects.
+- [x] Give story media a consistent 4:5 frame with a clear loading and failure treatment.
+- [x] Add a live 16:9 ad-image preview and visual previews in the user's ad list.
+- [x] Refine chat bubbles, message width, and the composer surface for small-screen readability.
 - [ ] Inspect all target pages at narrow, standard, and large Android widths.
 - [ ] Inspect contrast in each supported theme and system font scale.
 - [ ] Review and integrate verified high-resolution artwork where needed.
@@ -62,3 +66,12 @@
 ## Safety
 
 This pass is visual-only. Do not alter authentication, chat permissions, payment logic, wallet balances, ad prices, admin bindings, production database settings, or live user data. Do not merge to `main` or publish an APK as part of this work.
+
+
+## Fine-detail pass — 2026-12-31
+
+- Ambient light and slogan glow now honor the platform's reduced-animation preference, avoiding continuous decorative motion when the user requests less animation.
+- Story images use a consistent portrait frame and calm loading/error surfaces.
+- The ad editor shows a live landscape preview for HTTPS image links, and saved ads use consistent preview cards.
+- Chat bubbles now use responsive width, restrained ownership styling, and a more integrated rounded composer.
+- These are source-level UI changes only. Device rendering and Flutter analysis remain unverified until the CI workflow is available and run.
