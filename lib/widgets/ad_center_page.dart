@@ -59,7 +59,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
     controller:image,
     keyboardType:TextInputType.url,
     textDirection:TextDirection.ltr,
-    onChanged:(_)=>setState(() {}),
+    onSubmitted:(_)=>setState(() {}),
     decoration:const InputDecoration(
      labelText:'لینک تصویر (اختیاری)',
      hintText:'https://…',
