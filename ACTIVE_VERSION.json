@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "project": "Gapino",
+  "repository": "majidnaraghizadeh7-cloud/Gapino-Transfer-2026",
+  "active_branch": "work/gapino-six-axis-2026-12-29",
+  "baseline_commit": "208d8e891d35c28eb6e2e8a71412d6977dc9c207",
+  "baseline_commit_date_utc": "2026-12-29T22:28:42Z",
+  "baseline_commit_message": "Fix const theme reference in story heading",
+  "recovery_branch": "backup/gapino-six-axis-2026-12-29",
+  "registry_status": "baseline_checkpoint",
+  "release_status": "not_verified_for_release",
+  "rules": {
+    "main_is_not_active_development": true,
+    "merge_only_by_reviewed_pull_request": true,
+    "backup_before_risky_operations": true,
+    "no_force_push_or_delete_of_active_or_backup_branches": true,
+    "no_apk_or_deployment_without_explicit_owner_approval": true
+  },
+  "last_registry_review": "2026-12-30",
+  "note": "Update this registry only after verifying the active branch HEAD and reviewing all intervening commits. This commit is a baseline checkpoint, not a release approval."
+}
