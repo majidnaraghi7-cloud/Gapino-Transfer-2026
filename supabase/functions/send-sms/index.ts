@@ -90,7 +90,7 @@ function normalizeIranianPhone(input: string): string | null {
   } else if (phone.startsWith("98") && phone.length === 12) {
     phone = `+${phone}`;
   }
-  return /^\+989\d{9}$/.test(phone) ? phone : null;
+  return /^\+989\d{9}$/.test(phone) ? phone.replace(/^\+98/, "0") : null;
 }
 
 Deno.serve(async (request: Request): Promise<Response> => {
