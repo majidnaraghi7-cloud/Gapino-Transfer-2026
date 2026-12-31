@@ -84,3 +84,11 @@ This was a read-only audit of metadata and selected schema/function definitions.
 - `lib/widgets/gapino_visual_background.dart` adds reduced-motion handling. This is a candidate improvement, but it should be transplanted as a narrowly reviewed patch rather than merging the branch.
 - No files from the visual branch were merged or copied into `main` during this review.
 - Recommendation: create a fresh candidate from the current `main` only after the production backup limitation is addressed; selectively port cosmetic changes, preserve Gold checkout and all backend/service code, then run static analysis/build and focused payment/chat/story/ad checks.
+
+
+## Wallet and game-coin source review (2027-01-01 follow-up)
+- In canonical `lib/main.dart`, `GameScore` stores the game coin balance in device-local `SharedPreferences` under `gapino_coins`, initializes a default balance of 120, awards coins from local game scores, and debits locally when unlocking stages. This is not server-authoritative wallet accounting.
+- Canonical `lib/services/gold_service.dart` currently exposes Gold subscription plans and a Zibal checkout for `gold_subscription`; the inspected file does not implement coin-package checkout or server-side purchased/bonus coin balance retrieval.
+- `lib/services/game_progress_service.dart` also persists game progress locally. That is acceptable for non-monetary progress if intended, but must not be treated as proof of server-side wallet state.
+- This is a source-code finding, not proof that no separate wallet implementation exists elsewhere. A repository-wide source inventory and end-to-end account test are still required before changing anything.
+- Do not merge or rely on the local game coin value for paid entitlements. Before release, reconcile the game UI with the server wallet ledger and ensure purchased coins, bonus coins, stage unlocks, and paid actions are authorized and recorded server-side. Preserve current data while doing so; no wallet rows were read or changed during this review.
