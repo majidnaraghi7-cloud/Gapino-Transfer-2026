@@ -115,6 +115,9 @@ create index private_chat_requests_recipient_pending
   on public.private_chat_requests(recipient_id,created_at desc)
   where status = 'pending';
 
+create index private_chat_requests_requester_created
+  on public.private_chat_requests(requester_id,created_at desc);
+
 alter table public.private_chat_requests enable row level security;
 
 drop policy if exists private_chat_requests_select_participant
