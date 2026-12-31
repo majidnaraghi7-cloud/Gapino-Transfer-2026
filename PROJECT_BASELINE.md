@@ -105,12 +105,13 @@ This section supersedes conflicting game-selection and release instructions earl
 - This implementation is not yet a live-payment verification. The merchant secret has not been supplied/configured in this change, no real or test payment has been run, and Flutter dependency resolution/build/device testing has not been completed. Do not claim production readiness until these gates pass.
 - This authorization permits implementing the Zibal integration on the current development branch and deploying its Edge Functions. It does not authorize merging to `main`, publishing an APK, changing live Gold/coin/ad prices, or exposing any merchant or Supabase secret.
 
-## 12. Canonical version control rule — 2026-12-31
+## 12. Canonical version control rule — updated 2027-01-01
 
-- The active product baseline for this repository is `work/gapino-six-axis-2026-12-29` at commit `800cf10e9744c27e19714f4aec53b88f0861e9b1`. It is 106 commits ahead of `main`; `main` is not the working baseline.
-- All new implementation work must start from the latest verified head of the active product baseline, or from a newer product branch only after its scope and ancestry are verified.
-- Before every new change, inspect repository metadata (`pushed_at`), enumerate branch names, check the candidate branch tip commits and compare the candidate against the current baseline. A recent branch name or commit timestamp alone is not enough to establish that it contains the complete product.
-- Keep changes isolated in a purpose-specific branch and open a Draft PR targeting the active product baseline. Never target `main` by default.
-- Do not merge a PR, move the active baseline pointer, publish an APK, or deploy a production integration without the user's explicit approval and the required technical validation.
-- If a new branch becomes the approved active baseline, update this section in the same change so future work does not silently fall back to an older branch.
-- The current ASA SMS adapter proposal is isolated in `work/gapino-latest-baseline-sms-prep-2026-12-31` and Draft PR #24. It is not part of the active baseline until reviewed and approved.
+- The latest verified product source has been transferred to `main` at commit `67adc70283dae7f67b742d82be68b5ecdddfb3db`.
+- `main` is byte-for-byte/commit-identical to `work/gapino-latest-baseline-sms-prep-2026-12-31` at the time of transfer (GitHub compare status: identical).
+- This transfer is source-only. It does not deploy or enable the ASA Auth Send SMS Hook, set credentials, send OTP messages, change live Supabase configuration, or claim SMS delivery is verified.
+- A pre-transfer recovery branch, `backup/gapino-main-before-latest-transfer-2027-01-01`, preserves the previous `main` head. The separate active-baseline recovery branch `backup/gapino-active-2027-01-01-800cf10` is also preserved.
+- The previous active baseline branch `work/gapino-six-axis-2026-12-29` remains intact. The divergent visual-polish branch `work/gapino-visual-polish-2026-12-31` has not been force-merged or overwritten; its UI changes require a controlled follow-up integration so the transferred ASA code is not lost.
+- Future implementation should start from the latest verified `main` head, unless a newer branch is explicitly verified and transferred. Keep backups and use fast-forward-only promotion where possible.
+- Do not claim a feature, build, test, backend integration, or release is complete unless it has actually been implemented and verified.
+- Keep the repository public. Do not change visibility, delete recovery branches, alter live payment/SMS configuration, or publish an APK without the relevant explicit authorization and validation.
