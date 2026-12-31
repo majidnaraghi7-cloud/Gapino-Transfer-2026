@@ -319,13 +319,16 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
             ),
           ),
           ...incomingRequests.map((request) {
-            final requester = (request['requester_id'] ?? '').toString();
-            final shortId = requester.length > 8 ? requester.substring(0, 8) : requester;
+            final profile = request['requester'] is Map
+                ? Map<String, dynamic>.from(request['requester'] as Map)
+                : <String, dynamic>{};
+            final requesterName = (profile['display_name'] ??
+                profile['username'] ?? 'کاربر گپینو').toString();
             final intro = (request['intro_message'] ?? '').toString();
             return _panel(Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('درخواست گفت‌وگو از کاربر $shortId…',
+                Text('درخواست گفت‌وگو از $requesterName',
                   style: const TextStyle(fontWeight: FontWeight.bold)),
                 if (intro.isNotEmpty) Padding(
                   padding: const EdgeInsets.only(top: 6),
