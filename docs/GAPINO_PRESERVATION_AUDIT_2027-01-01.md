@@ -75,3 +75,12 @@ Zibal functions are deployed, but deployment presence alone is not end-to-end pa
 
 ## Scope and limitations
 This was a read-only audit of metadata and selected schema/function definitions. Current Supabase documentation was checked for backup-plan behavior; no dashboard backup list, downloadable backup, or restore test was accessible through the connected tools. It did not inspect or export customer records, did not validate a restore, did not send an SMS, did not initiate a payment, did not deploy functions, and did not build or device-test an APK.
+
+
+## Visual-polish branch review (2027-01-01 follow-up)
+- Compared `work/gapino-visual-polish-2026-12-31` against current `main` at file level. GitHub reports the branch diverged: 11 commits ahead and 15 behind; it is not a safe fast-forward candidate.
+- Critical functional regression: in `lib/main.dart`, the visual branch removes the active Gold checkout handler and replaces the Zibal purchase button with `onPressed: null`. This would disable Gold purchases. Keep the canonical `main` implementation.
+- Other observed edits are largely presentation-focused: crimson/champagne palette and theme refinements, ad-image preview and ad-list imagery, chat bubble/input styling, story image aspect ratio, and admin ad-image framing.
+- `lib/widgets/gapino_visual_background.dart` adds reduced-motion handling. This is a candidate improvement, but it should be transplanted as a narrowly reviewed patch rather than merging the branch.
+- No files from the visual branch were merged or copied into `main` during this review.
+- Recommendation: create a fresh candidate from the current `main` only after the production backup limitation is addressed; selectively port cosmetic changes, preserve Gold checkout and all backend/service code, then run static analysis/build and focused payment/chat/story/ad checks.
