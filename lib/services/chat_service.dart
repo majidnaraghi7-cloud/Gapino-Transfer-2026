@@ -77,7 +77,7 @@ class ChatService {
   Future<List<Map<String, dynamic>>> incomingPrivateChatRequests() async {
     final rows = await _client
         .from('private_chat_requests')
-        .select('id,requester_id,intro_message,charged_coins,created_at')
+        .select('id,requester_id,intro_message,charged_coins,created_at,requester:profiles!private_chat_requests_requester_id_fkey(display_name,username,avatar_path)')
         .eq('recipient_id', _userId)
         .eq('status', 'pending')
         .order('created_at', ascending: false);
