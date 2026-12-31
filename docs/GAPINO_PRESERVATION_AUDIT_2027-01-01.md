@@ -100,3 +100,36 @@ This was a read-only audit of metadata and selected schema/function definitions.
 - Important client integration gap remains: canonical Flutter `GoldService` currently creates only `gold_subscription` checkout. The inspected `ChatService.openDirectChat` calls `get_or_create_direct_conversation` directly. The live RPC checks authentication, discoverability, blocking, and pair locking, but its definition does not charge coins or enforce the owner's specified six-free-new-conversation-requests-per-day quota. No daily private-chat quota/usage table was found in `public` or `private` schemas. Therefore the chat monetization requirement is not proven implemented and must be added in a reviewed candidate after backup/restore readiness.
 - The ASA adapter is still only in canonical source; live deployed function inventory does not include `send-sms`. Its source verifies the Supabase Auth Hook Standard Webhooks signature and fails closed without the four ASA/hook secrets. The repository's ASA setup note says ASA must first confirm REST API permission and sender authorization, and the Supabase Send SMS Hook must remain unconfigured until credentials and provider access are ready. No secrets were read, no hook configuration was changed, and no SMS was sent.
 - No production changes were made in this follow-up. Payment, wallet, and chat findings are source/metadata review only; no customer records or transaction rows were inspected.
+
+
+## Continuity and ownership-transfer clarification (2027-01-01)
+
+The owner's clarified objective is to preserve, maintain, and support the latest Gapino source and its live backend. Supabase is not the Android app builder; it is the managed backend currently used by the Flutter app (database, Auth, Storage, and Edge Functions). GitHub remains the canonical source-control and build-automation home.
+
+### Current verified source handoff
+- Current canonical main head: `85287aba60be9856437ac375aa9ce5e0ad1a5d86`.
+- The recursive Git tree confirms that main contains the Flutter app source, assets, Supabase function source, one checked-in migration file, build/check workflows, and a legacy backend folder. This is a source repository snapshot, not a verified installable release.
+- The Android APK workflow is manual (workflow_dispatch) and performs dependency installation, analysis, tests, and release APK packaging. The separate Flutter checks workflow watches the older `work/gapino-six-axis-2026-12-29` branch for push events and PRs targeting main; its trigger should be aligned with the canonical workflow once the owner authorizes a CI-only change.
+- The README and backend README contain older roadmap/status statements. PROJECT_BASELINE.md is the newer authority where they conflict; refresh the README only through a reviewed documentation change.
+
+### Supabase continuity options
+1. Preferred: keep the existing healthy Supabase project and retain owner access. First export and verify a restorable backup, then reconcile the 70-entry live migration ledger with authentic SQL artifacts. No production reset or replay.
+2. If only the Supabase organization/account ownership must change, evaluate the official project-transfer path. It requires the source organization Owner and a qualifying member role in the target organization; project transfer prerequisites must be checked in the dashboard. It is not equivalent to moving GitHub email or repository ownership.
+3. If a new Supabase project is required, create a separate destination project and migrate into it only after an owner-controlled backup. Database roles/schema/data, Auth configuration, Storage object bytes, Edge Functions, secrets, Auth hooks, OAuth/redirect settings, and scheduled jobs require separate inventory and migration steps. Restore to a non-production destination first and verify parity before changing the app's Supabase URL/keys.
+4. If Supabase cannot be retained, choose and validate a replacement backend before modifying Flutter configuration. A GitHub account transfer alone cannot replace database, Auth, Storage, realtime, or server-side payment logic.
+
+### GitHub account/email fallback
+- The canonical repository is currently under majidnaraghi7-cloud; the connected GitHub account inventory also exposes the primary MNaragh account. This gives a possible existing-account route, but it does not prove that the target account has repository ownership or admin permissions.
+- Do not create a duplicate repository or switch the app's remote until target-account access, repository transfer/fork strategy, Actions settings, secrets, branch refs, backup branches, issues/PRs, and commit history have been verified.
+- A GitHub repository transfer preserves source history but requires rechecking Actions secrets, environments, deploy keys, webhooks, app installations, and permissions. Secrets are not to be copied into source files or chat.
+- The repository should remain public, per the owner's explicit instruction. Do not change visibility or transfer ownership without explicit approval.
+
+### Release-continuity sequence
+1. Keep current main and its recovery branches untouched.
+2. Complete source inventory and establish a reproducible CI build on the canonical branch.
+3. Secure and verify backend backup/restore; reconcile schema and migration history from authentic artifacts.
+4. Verify ASA OTP and Zibal payment configuration without exposing credentials; verify coin-package client flow and six-free-chat quota before release.
+5. Create a reviewed release candidate, run analysis/tests/build, then physical-device and end-to-end checks.
+6. Only after the release candidate passes, decide whether to publish from the current GitHub account or transfer the repository to the alternate account.
+
+No repository ownership, Supabase organization, project, app configuration, production data, secrets, or deployment was changed by this clarification.
