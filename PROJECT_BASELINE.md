@@ -104,3 +104,13 @@ This section supersedes conflicting game-selection and release instructions earl
 - The merchant credential is not stored in Git or the mobile app. The Supabase Edge Function secret `ZIBAL_MERCHANT` must be set after Zibal issues/activates the merchant code. Until that is done, checkout intentionally fails closed with a configuration error. The callback URL defaults to `https://jibcjtvvzkixdcxzpzkm.supabase.co/functions/v1/zibal-callback`; `ZIBAL_CALLBACK_URL` is optional.
 - This implementation is not yet a live-payment verification. The merchant secret has not been supplied/configured in this change, no real or test payment has been run, and Flutter dependency resolution/build/device testing has not been completed. Do not claim production readiness until these gates pass.
 - This authorization permits implementing the Zibal integration on the current development branch and deploying its Edge Functions. It does not authorize merging to `main`, publishing an APK, changing live Gold/coin/ad prices, or exposing any merchant or Supabase secret.
+
+## 12. Canonical version control rule — 2026-12-31
+
+- The active product baseline for this repository is `work/gapino-six-axis-2026-12-29` at commit `800cf10e9744c27e19714f4aec53b88f0861e9b1`. It is 106 commits ahead of `main`; `main` is not the working baseline.
+- All new implementation work must start from the latest verified head of the active product baseline, or from a newer product branch only after its scope and ancestry are verified.
+- Before every new change, inspect repository metadata (`pushed_at`), enumerate branch names, check the candidate branch tip commits and compare the candidate against the current baseline. A recent branch name or commit timestamp alone is not enough to establish that it contains the complete product.
+- Keep changes isolated in a purpose-specific branch and open a Draft PR targeting the active product baseline. Never target `main` by default.
+- Do not merge a PR, move the active baseline pointer, publish an APK, or deploy a production integration without the user's explicit approval and the required technical validation.
+- If a new branch becomes the approved active baseline, update this section in the same change so future work does not silently fall back to an older branch.
+- The current ASA SMS adapter proposal is isolated in `work/gapino-latest-baseline-sms-prep-2026-12-31` and Draft PR #24. It is not part of the active baseline until reviewed and approved.
