@@ -12,7 +12,7 @@
 - `supabase/migrations/20270101030000_private_chat_requests_10_coin_gate.sql`
   - Adds an immutable, participant-readable request record.
   - Adds atomic send, accept and decline RPCs.
-  - Creates an in-app notification and queues it through the existing push-notification outbox when a new request is sent.
+  - Notifies the recipient when a request arrives and notifies the sender when it is accepted, using the existing push-notification outbox.
   - Serializes sender quota and wallet operations.
   - Requires explicit client confirmation before a paid request is recorded.
   - Uses a unique idempotency key and the existing wallet ledger trigger.
