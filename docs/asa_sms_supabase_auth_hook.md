@@ -55,7 +55,7 @@ The adapter uses ASA REST v3:
 - Headers: `Username`, `Password`, `Content-Type: application/json`, `Accept: application/json`
 - JSON: `from`, `recipients` (array), `message`, `type: 0`
 
-The function normalizes Iranian mobile numbers to E.164, limits the outbound request to 4.3 seconds to fit the Supabase Auth HTTP hook's short timeout, and does not log the phone number, OTP, or credentials.
+The function validates Iranian mobile numbers in E.164 form and converts them to ASA's national `09xxxxxxxxx` recipient format, limits the outbound request to 4.3 seconds to fit the Supabase Auth HTTP hook's short timeout, and does not log the phone number, OTP, or credentials.
 
 ## Acceptance checklist before enabling
 
