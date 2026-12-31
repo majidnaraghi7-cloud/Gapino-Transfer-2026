@@ -16,6 +16,7 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
   final searchController = TextEditingController();
   List<Map<String, dynamic>> groups = [];
   List<Map<String, dynamic>> people = [];
+  List<Map<String, dynamic>> incomingRequests = [];
   String? conversationId;
   String? selectedGroup;
   Stream<List<Map<String, dynamic>>>? messagesStream;
@@ -38,7 +39,11 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
     setState(() { loading = true; error = null; });
     try {
       final result = await ChatService.instance.publicGroups();
-      if (mounted) setState(() => groups = result);
+      final requests = await ChatService.instance.incomingPrivateChatRequests();
+      if (mounted) setState(() {
+        groups = result;
+        incomingRequests = requests;
+      });
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -75,15 +80,120 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
   }
   Future<void> _openPrivate(Map<String, dynamic> person) async {
     setState(() { loading = true; error = null; });
+    final peerId = person['id'].toString();
+    final idempotencyKey = ChatService.createIdempotencyKey();
     try {
-      final id = await ChatService.instance.openDirectChat(person['id'].toString());
+      var result = await ChatService.instance.sendPrivateChatRequest(
+        peerId: peerId,
+        idempotencyKey: idempotencyKey,
+      );
+
+      if (result['status'] == 'charge_required') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('سهمیه رایگان تمام شده است'),
+            content: const Text(
+              'شش درخواست خصوصی رایگان امروز استفاده شده است. '
+              'برای ارسال این درخواست، ۱۰ سکه از کیف پولت کسر می‌شود. ادامه می‌دهی؟',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('انصراف'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('تأیید و ارسال درخواست'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
+        result = await ChatService.instance.sendPrivateChatRequest(
+          peerId: peerId,
+          idempotencyKey: idempotencyKey,
+          allowCharge: true,
+        );
+      }
+
+      final status = result['status']?.toString();
+      if (status == 'already_connected' || status == 'accepted') {
+        final id = result['conversation_id']?.toString();
+        if (id == null || id.isEmpty) {
+          throw const FormatException('شناسه گفت‌وگوی فعال از سرور دریافت نشد.');
+        }
+        await ChatService.instance.markConversationRead(id);
+        final stream = ChatService.instance.watchMessages(id);
+        if (mounted) setState(() {
+          messagesStream = stream;
+          conversationId = id;
+          selectedGroup = person['display_name']?.toString() ??
+              person['username']?.toString() ?? 'گفت‌وگوی خصوصی';
+        });
+        return;
+      }
+
+      await _loadIncomingRequests();
+      if (!mounted) return;
+      final message = switch (status) {
+        'request_sent' => (result['charged_coins'] == 10)
+            ? 'درخواست ارسال شد؛ ۱۰ سکه کسر شد. پس از پذیرش، گفتگو فعال می‌شود.'
+            : 'درخواست خصوصی ارسال شد. پس از پذیرش، گفتگو فعال می‌شود.',
+        'request_pending' => 'درخواست قبلی هنوز در انتظار پاسخ است.',
+        'incoming_request' => 'این کاربر قبلاً برایت درخواست فرستاده؛ از بخش درخواست‌های دریافتی آن را بررسی کن.',
+        _ => 'وضعیت درخواست: ${status ?? 'نامشخص'}',
+      };
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _loadIncomingRequests() async {
+    try {
+      final requests = await ChatService.instance.incomingPrivateChatRequests();
+      if (mounted) setState(() => incomingRequests = requests);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    }
+  }
+
+  Future<void> _acceptPrivateRequest(Map<String, dynamic> request) async {
+    setState(() { loading = true; error = null; });
+    try {
+      final result = await ChatService.instance.acceptPrivateChatRequest(request['id'].toString());
+      final id = result['conversation_id']?.toString();
+      if (id == null || id.isEmpty) {
+        throw const FormatException('گفت‌وگو پس از پذیرش ایجاد نشد.');
+      }
       await ChatService.instance.markConversationRead(id);
       final stream = ChatService.instance.watchMessages(id);
       if (mounted) setState(() {
+        incomingRequests.removeWhere((item) => item['id'] == request['id']);
         messagesStream = stream;
         conversationId = id;
-        selectedGroup = person['display_name']?.toString() ?? person['username']?.toString() ?? 'گفت‌وگوی خصوصی';
+        selectedGroup = 'گفت‌وگوی خصوصی';
       });
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _declinePrivateRequest(Map<String, dynamic> request) async {
+    setState(() { loading = true; error = null; });
+    try {
+      await ChatService.instance.declinePrivateChatRequest(request['id'].toString());
+      if (mounted) {
+        setState(() => incomingRequests.removeWhere((item) => item['id'] == request['id']));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('درخواست رد شد.')),
+        );
+      }
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -199,6 +309,49 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
         ],
         if (searchController.text.trim().length >= 3 && !searchingPeople && people.isEmpty && peopleError == null)
           _panel(const Text('کاربر قابل‌دسترسی با این نام کاربری پیدا نشد.')),
+        if (incomingRequests.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(18, 14, 18, 4),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text('درخواست‌های خصوصی دریافتی',
+                style: TextStyle(color: Color(0xFFD6AD55), fontWeight: FontWeight.bold)),
+            ),
+          ),
+          ...incomingRequests.map((request) {
+            final requester = (request['requester_id'] ?? '').toString();
+            final shortId = requester.length > 8 ? requester.substring(0, 8) : requester;
+            final intro = (request['intro_message'] ?? '').toString();
+            return _panel(Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('درخواست گفت‌وگو از کاربر $shortId…',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+                if (intro.isNotEmpty) Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(intro),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      onPressed: loading ? null : () => _declinePrivateRequest(request),
+                      icon: const Icon(Icons.close),
+                      label: const Text('رد درخواست'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      onPressed: loading ? null : () => _acceptPrivateRequest(request),
+                      icon: const Icon(Icons.check),
+                      label: const Text('پذیرش و شروع گفتگو'),
+                    ),
+                  ],
+                ),
+              ],
+            ));
+          }),
+        ],
         if (loading) const LinearProgressIndicator(),
         if (error != null) _panel(Text(error!, style: const TextStyle(color: Color(0xFFFF8A80)))),
         const Padding(
