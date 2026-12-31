@@ -201,14 +201,6 @@ begin
 
   perform private.lock_social_pair(v_user_id, p_peer_id);
 
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = p_peer_id
-      and p.visibility = 'public'
-      and p.discoverable_by_username is true
-  ) then
-    raise exception 'Profile unavailable';
-  end if;
   if private.is_blocked_pair(v_user_id, p_peer_id) then
     raise exception 'Conversation unavailable due to block settings';
   end if;
@@ -283,6 +275,18 @@ begin
       'request_id',v_request.id,
       'charged_coins',0
     );
+  end if;
+
+  -- Profile discoverability is required only for a genuinely new request.
+  -- Existing conversations and idempotent retries remain usable if visibility
+  -- settings change after the original request or acceptance.
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = p_peer_id
+      and p.visibility = 'public'
+      and p.discoverable_by_username is true
+  ) then
+    raise exception 'Profile unavailable';
   end if;
 
   v_day_start :=
