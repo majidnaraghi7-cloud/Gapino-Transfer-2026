@@ -484,6 +484,15 @@ begin
   set status = 'declined', responded_at = now()
   where id = p_request_id;
 
+  insert into public.notifications(
+    user_id,actor_id,kind,title,body,target_type,target_id
+  )
+  values(
+    v_request.requester_id,v_user_id,'system','درخواست گفت‌وگو رد شد',
+    'درخواست گفت‌وگوی خصوصی شما پذیرفته نشد.',
+    'profile',v_user_id
+  );
+
   return jsonb_build_object('status','declined','request_id',p_request_id);
 end;
 $function$;
