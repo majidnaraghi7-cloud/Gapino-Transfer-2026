@@ -1485,7 +1485,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
               final rawIrr = coinPackage['price_irr'];
               final irr = rawIrr is num ? rawIrr.round() : int.tryParse(rawIrr?.toString() ?? '') ?? 0;
               final toman = (irr / 10).round();
-              final formatted = toman.toString().replaceAllMapped(RegExp(r'\\B(?=(\\d{3})+(?!\\d))'), (m) => ',');
+              final formatted = toman.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
               return PremiumCard(child: Row(children: [
                 Icon(Icons.monetization_on, color: accent, size: 30),
                 const SizedBox(width: 12),
