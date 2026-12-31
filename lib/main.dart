@@ -1360,7 +1360,13 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
     }
     try {
       final plans = await GoldService.instance.plans();
-      final coinPackages = await CoinWalletService.instance.packages();
+      List<Map<String, dynamic>> coinPackages = [];
+      String? coinPackagesError;
+      try {
+        coinPackages = await CoinWalletService.instance.packages();
+      } catch (error) {
+        coinPackagesError = error.toString();
+      }
       Map<String, dynamic>? subscription;
       Map<String, dynamic>? wallet;
       String? subscriptionError;
@@ -1382,6 +1388,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
         subscription: subscription,
         subscriptionError: subscriptionError,
         coinPackages: coinPackages,
+        coinPackagesError: coinPackagesError,
         wallet: wallet,
         walletError: walletError,
       );
@@ -1472,7 +1479,9 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
             ],
           ])),
           if (data.coinPackages.isEmpty)
-            const PremiumCard(child: Text('در حال حاضر بسته فعالی برای فروش سکه ثبت نشده است.'))
+            PremiumCard(child: Text(data.coinPackagesError == null
+              ? 'در حال حاضر بسته فعالی برای فروش سکه ثبت نشده است.'
+              : 'دریافت بسته‌های سکه ناموفق بود: ${data.coinPackagesError}'))
           else ...[
             PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('بسته‌های سکه', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 18)),
@@ -1546,6 +1555,7 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
 class _GoldPageData {
   final List<Map<String, dynamic>> plans;
   final List<Map<String, dynamic>> coinPackages;
+  final String? coinPackagesError;
   final Map<String, dynamic>? subscription;
   final Map<String, dynamic>? wallet;
   final String? error;
@@ -1554,6 +1564,7 @@ class _GoldPageData {
   const _GoldPageData({
     this.plans = const [],
     this.coinPackages = const [],
+    this.coinPackagesError,
     this.subscription,
     this.wallet,
     this.error,
