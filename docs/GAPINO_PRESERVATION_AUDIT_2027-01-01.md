@@ -18,11 +18,15 @@ Read-only preservation snapshot for the current production Supabase project and 
 - Public base tables: 38; all 38 have RLS enabled.
 - Private base tables: 18.
 - Database functions across public/private: 131.
-- Policies across public/private: 86.
+- Public policies: 86. Additional policies observed in `cron`, `realtime`, and `storage`: 20 (106 total across the inspected non-system schemas).
+- User-defined triggers observed: 44 in `public`, plus platform-managed triggers in `auth`, `realtime`, and `storage`.
 - Storage buckets: `avatars`, `chat-attachments`, `post-media`, `story-media`; all observed as private.
 - Eight active coin packages observed.
 - Supabase development-branch listing returned no branches.
 - Migration ledger returned 70 applied entries.
+
+## Backup availability correction and limitation
+The current Supabase backup guide states that Free Plan projects should regularly export their data and maintain off-site backups; automatic daily backups are listed for Pro, Team, and Enterprise plans. Free Plan database backups are not available for download. The project dashboard backup inventory and an actual restore were not verified through the connected tools. Therefore, no independent, restorable production backup has yet been confirmed. Do not enable PITR or upgrade the plan without the owner's explicit cost approval. A schema-only dump alone is not a complete backup: it omits table data, custom roles, migration history, and Auth/Storage schema changes; Storage object bytes also require separate preservation.
 
 ## Critical source-of-truth discrepancy
 The canonical GitHub `supabase/migrations` directory currently contains only one SQL migration file, while the live Supabase migration ledger contains 70 entries. Do not replay, fabricate, squash, or mark historical migrations as applied to production to hide this drift. First obtain a schema-only snapshot from the live database and reconcile it with the migration history. Preserve production data and the migration ledger.
@@ -41,6 +45,11 @@ The ASA adapter exists in GitHub at `supabase/functions/send-sms/index.ts`, but 
 
 Zibal functions are deployed, but deployment presence alone is not end-to-end payment verification. Do not retire legacy payment functions until pending transactions are checked and Zibal test/live verification is complete.
 
+## Additional schema and trigger observations
+- Metadata-only inventory confirms 44 user-defined triggers attached to `public` tables; the listed wallet ledger/bucket consistency, transaction immutability, price-audit, profile-wallet creation, and direct-conversation membership guards are enabled.
+- The wallet ledger trigger maintains purchased and bonus coin buckets separately, spends bonus coins first on supported negative transactions, and rejects insufficient balances. A separate assertion trigger checks non-negative buckets and total-balance consistency. This is source inspection only, not a transaction test.
+- The scheduled price-change admin RPCs explicitly require an authenticated Gapino owner. Campaign analytics checks campaign ownership or Gapino owner; campaign management checks campaign ownership; push-token registration/removal requires an authenticated user; ad-event tracking requires authentication and deduplicates events by campaign/user/type/day. These are code-level observations, not penetration tests.
+
 ## Security observations
 - Supabase security checks report leaked-password protection disabled.
 - Eight SECURITY DEFINER functions are executable by authenticated users and trigger a warning. Source inspection found explicit owner, campaign-owner, or authenticated-user checks in their bodies. Do not blindly revoke EXECUTE or alter function security modes; review each function's grants and authorization behavior before any change.
@@ -56,7 +65,7 @@ Zibal functions are deployed, but deployment presence alone is not end-to-end pa
 6. After each approved change, verify schema, RLS, relevant function behavior, logs, and application compatibility.
 
 ## Next safe work
-1. Confirm Supabase backup/PITR availability and retention from the project dashboard; this audit did not verify backup restoration capability.
+1. Obtain an owner-controlled logical backup/export that includes required schema, roles, data, migration history, Auth/Storage schema changes, and separately preserved Storage objects; verify restoration in a separate non-production project. Free-plan automatic backup availability must not be assumed.
 2. Export a schema-only snapshot and compare all schemas, functions, triggers, policies, grants, and storage rules against source.
 3. Reconstruct the complete migration history in version control from verified artifacts only; do not manufacture old migration SQL from names.
 4. Audit the eight SECURITY DEFINER functions individually, preserving intended access.
@@ -65,4 +74,4 @@ Zibal functions are deployed, but deployment presence alone is not end-to-end pa
 7. Review the visual-polish branch against current main; no visual changes were merged as part of this audit.
 
 ## Scope and limitations
-This was a read-only audit of metadata and selected schema/function definitions. It did not inspect or export customer records, did not validate a restore, did not send an SMS, did not initiate a payment, did not deploy functions, and did not build or device-test an APK.
+This was a read-only audit of metadata and selected schema/function definitions. Current Supabase documentation was checked for backup-plan behavior; no dashboard backup list, downloadable backup, or restore test was accessible through the connected tools. It did not inspect or export customer records, did not validate a restore, did not send an SMS, did not initiate a payment, did not deploy functions, and did not build or device-test an APK.
