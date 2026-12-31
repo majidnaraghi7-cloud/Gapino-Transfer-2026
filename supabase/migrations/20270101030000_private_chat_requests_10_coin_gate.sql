@@ -234,6 +234,9 @@ begin
   where r.requester_id = v_user_id
     and r.idempotency_key = p_idempotency_key;
   if found then
+    if v_request.recipient_id <> p_peer_id then
+      raise exception 'Idempotency key was already used for a different recipient';
+    end if;
     return jsonb_build_object(
       'status',v_request.status,
       'request_id',v_request.id,
@@ -336,6 +339,15 @@ begin
       'هزینه درخواست گفت‌وگوی خصوصی',v_request.id,p_idempotency_key
     );
   end if;
+
+  insert into public.notifications(
+    user_id,actor_id,kind,title,body,target_type,target_id
+  )
+  values(
+    p_peer_id,v_user_id,'system','درخواست گفت‌وگوی خصوصی',
+    'یک کاربر برای شروع گفت‌وگوی خصوصی با شما درخواست فرستاده است.',
+    'profile',v_user_id
+  );
 
   return jsonb_build_object(
     'status','request_sent',
