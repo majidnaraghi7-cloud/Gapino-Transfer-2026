@@ -3,7 +3,8 @@
 ## Approved visual direction
 - Official brand mark: the user-provided red gemstone **G**, gold crown with red ruby, GAPINO wordmark, and the maker name `Majid Naraghizadeh`.
 - Brand slogan is live UI text: Persian `در لحظه زندگی کن` and English `Live in the Moment`.
-- Main palette: charcoal `#111214`, royal red `#8B001B`, bright red `#C8102E`, and gold `#D6AD55`.
+- Shared foundation: charcoal `#111214`, royal red `#8B001B`, bright red `#C8102E`, and champagne gold highlights.
+- Approved destination identities: Home = champagne gold, Games = amethyst/electric violet, Gold & Rewards = emerald, Profile = rose quartz, Settings = sapphire, Themes = warm multicolor spectrum. Each page also has coordinated secondary and tertiary hues.
 - The home page may feature a cinematic crimson-and-gold city backdrop. The background must not contain menus, buttons, slogans, fake balances, or profile portraits.
 - The six primary destinations remain: Home, Games, Gold & Rewards, Profile, Settings, Themes. Discovery is an accessible feature from Home, not a seventh bottom-navigation destination.
 
@@ -45,3 +46,14 @@ The optimized background WebP is now committed at `assets/gapino_home_background
 - [ ] Run final APK build and integration checks only at the end of development.
 
 The official logo asset and launcher-icon generation configuration are committed. The generated Android mipmap icons will be produced by the existing build workflow; no APK build or runtime test has been run in this development step.
+
+
+## Page identity and motion implementation — 2027-01-01
+
+- [x] Synced the approved six-page primary, secondary, and tertiary palettes onto a fresh branch based on the current `main`.
+- [x] Applied page-specific ambient light sweeps and reduced-motion handling in the shared background widget.
+- [x] Applied the page identity to the active page theme and added a restrained fade/slide/scale navigation transition.
+- [x] Added widget coverage for distinct page palettes and the Games destination theme.
+- [ ] Confirm CI on this current-main integration branch.
+- [ ] Inspect visual contrast, animation smoothness, and responsive layout on the target Honor Android 12 device.
+- [ ] Build and verify a release APK only after all required feature and device checks.
