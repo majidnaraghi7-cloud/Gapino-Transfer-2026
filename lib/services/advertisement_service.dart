@@ -90,7 +90,8 @@ class AdvertisementService {
     required String contentType,
   }) async {
     final userId = _userId;
-    final ext = extension.toLowerCase().replaceFirst('.', '');
+    final rawExtension = extension.toLowerCase().replaceFirst('.', '');
+    final ext = rawExtension == 'jpeg' ? 'jpg' : rawExtension;
     const allowed = {
       'jpg': 'image/jpeg',
       'jpeg': 'image/jpeg',
