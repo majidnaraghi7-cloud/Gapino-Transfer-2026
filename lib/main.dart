@@ -34,9 +34,9 @@ class GapinoPagePalette {
   // One unmistakable crimson-and-champagne identity across every destination.
   // Per-page accents vary in warmth, never in brand family.
   static const dashboard = Color(0xFFD6AD55);
-  static const games = Color(0xFFC8102E);
+  static const games = Color(0xFFFF667D); // accessible ruby accent on charcoal
   static const rewards = Color(0xFFE7BE70);
-  static const profile = Color(0xFFB84B5D);
+  static const profile = Color(0xFFF07889); // accessible warm-crimson accent on charcoal
   static const settings = Color(0xFFB9A58A);
   static const themes = Color(0xFFE3A2A7);
 
