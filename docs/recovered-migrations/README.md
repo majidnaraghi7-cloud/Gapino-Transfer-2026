@@ -7,7 +7,7 @@ This directory preserves SQL text recovered read-only from the live Supabase mig
 - Supabase project: `jibcjtvvzkixdcxzpzkm`
 - Ledger inspected: `supabase_migrations.schema_migrations`
 - Snapshot date: 2027-01-01
-- Recovered SQL files: 39
+- Recovered SQL files: 39 (38 fill source gaps; 1 is a duplicate archival copy of an existing source-backed migration)
 - Live migration records: 69
 
 ## Important safety boundary
@@ -18,7 +18,7 @@ Do not replay them against production, mark them applied again, or move them int
 
 ## Reconciliation
 
-The checked source trees in `unified-repair/2026-12` and the social/commerce PR branch contain source files for the other 30 live migration records. Together, those source files and the 39 ledger-recovered copies account for all 69 live migration names.
+The checked source trees in `unified-repair/2026-12` and the social/commerce PR branch contain exact-name source files for 31 live migration records. The archive contains 38 migrations with no matching source file in those checked trees, plus one duplicate archival copy. Together, 31 source-backed records and 38 recovered gaps account for all 69 live migration names.
 
 This is a filename/source-presence reconciliation, not a claim that every historical migration has passed a fresh SQL replay test. Some older migrations were applied through a workflow that stored a version different from the timestamp embedded in the original migration name; the ledger version is therefore retained separately.
 
