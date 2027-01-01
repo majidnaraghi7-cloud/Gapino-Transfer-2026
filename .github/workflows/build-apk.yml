@@ -41,7 +41,6 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          import shutil
 
           app = Path("android/app")
           gradle_files = [p for p in (app / "build.gradle", app / "build.gradle.kts") if p.is_file()]
@@ -52,7 +51,7 @@ jobs:
           source = gradle.read_text()
           for key in ("namespace", "applicationId"):
               source, count = re.subn(
-                  rf'(?m)^(\\s*{key}\\s*=\\s*)["\\'][^"\\']+["\\']',
+                  rf'(?m)^(\\s*{key}\\s*=\\s*)["][^"]+["]',
                   rf'\\1"ir.gapino.app"',
                   source,
                   count=1,
