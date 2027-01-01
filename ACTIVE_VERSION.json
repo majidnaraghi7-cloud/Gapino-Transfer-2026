@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "project": "Gapino",
+  "repository": "majidnaraghi7-cloud/Gapino-Transfer-2026",
+  "active_branch": "work/gapino-six-axis-2026-12-29",
+  "baseline_commit": "800cf10e9744c27e19714f4aec53b88f0861e9b1",
+  "baseline_verified_at_utc": "2027-01-01",
+  "recovery_branch": "backup/gapino-active-2027-01-01-800cf10",
+  "recovery_commit": "800cf10e9744c27e19714f4aec53b88f0861e9b1",
+  "registry_status": "verified_source_checkpoint",
+  "release_status": "not_verified_for_release",
+  "payment_provider": "Zibal",
+  "sms_provider": "ASA",
+  "rules": {
+    "main_is_not_active_development": true,
+    "merge_only_by_reviewed_pull_request": true,
+    "backup_before_risky_operations": true,
+    "never_force_push_or_delete_active_or_backup_branches": true,
+    "no_secrets_in_source_control": true,
+    "no_apk_or_production_deployment_without_explicit_owner_approval": true
+  },
+  "known_gaps": [
+    "ASA adapter exists on a separate draft branch and is not deployed or activated in Supabase Auth",
+    "Legacy Zarinpal Edge Functions remain deployed and require safe retirement after Zibal verification",
+    "Supabase has 62 recorded migrations while the repository currently contains only one migration file",
+    "Visual-polish branch diverges from the active baseline and requires selective review",
+    "Android release build and physical-device validation are not verified"
+  ],
+  "update_rule": "Update this registry only after inspecting the latest active branch head, reviewing all intervening commits, and verifying a recovery checkpoint."
+}

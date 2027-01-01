@@ -1,0 +1,1 @@
+create index if not exists post_comments_author_id_idx on public.post_comments (author_id);
