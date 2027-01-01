@@ -1,0 +1,80 @@
+name: Refresh Gapino current status
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - docs/CURRENT_STATUS.md
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: gapino-current-status
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update live repository status page
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const { data: ref } = await github.rest.git.getRef({ owner, repo, ref: 'heads/main' });
+            const sha = ref.object.sha;
+            const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
+            const { data: pulls } = await github.rest.pulls.list({ owner, repo, state: 'open', base: 'main', per_page: 100, sort: 'updated', direction: 'desc' });
+            const esc = value => String(value ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ');
+            const rows = pulls.map(pr => '| [#' + pr.number + '](' + pr.html_url + ') | ' + esc(pr.title) + ' | ' + esc(pr.head.ref) + ' | ' + (pr.draft ? 'Draft' : 'Open') + ' |');
+            const now = new Date().toISOString();
+            const lines = [
+              '# Gapino — وضعیت زنده مخزن',
+              '',
+              '> این فایل خودکار از GitHub به‌روزرسانی می‌شود؛ پیش از هر کار، همین صفحه و docs/START_HERE.md را بخوانید.',
+              '',
+              '- آخرین به‌روزرسانی داشبورد (UTC): ' + now,
+              '- شاخه مرجع قطعی: [main](https://github.com/' + owner + '/' + repo + '/tree/main)',
+              '- آخرین commit شاخه main: [' + sha.slice(0, 12) + '](https://github.com/' + owner + '/' + repo + '/commit/' + sha + ')',
+              '- پیام آخرین commit: ' + esc(commit.commit.message.split('\n')[0]),
+              '- آخرین تغییر main (UTC): ' + commit.commit.committer.date,
+              '',
+              '## Pull Requestهای باز متصل به main',
+              '',
+              pulls.length ? '| PR | عنوان | شاخه مبدأ | وضعیت |\n|---|---|---|---|\n' + rows.join('\n') : 'در حال حاضر PR بازی به main متصل نیست.',
+              '',
+              '## قانون شروع کار',
+              '',
+              '- کد و وضعیت فعلی را از main و همین داشبورد بخوانید؛ از شاخه‌ها یا نسخه‌های قدیمی به‌عنوان نقطه شروع استفاده نکنید.',
+              '- هر PR باز، پیشنهاد تغییر است و تا زمان merge شدن جزو main محسوب نمی‌شود.',
+              '- پیش از هر تغییر، SHA شاخه main را دوباره بررسی کنید؛ شاخه کاری باید از آخرین main منشعب یا با آن همگام شود.',
+              '- شاخه‌های backup/* فقط برای بازیابی‌اند؛ روی آن‌ها توسعه روزمره نکنید.',
+              '- وضعیت یک قابلیت را فقط پس از مشاهده کد و شواهد تست/استقرار «تکمیل‌شده» اعلام کنید.',
+              '',
+              '## لینک‌های ثابت',
+              '',
+              '- [راهنمای شروع و قانون مرجع نسخه](START_HERE.md)',
+              '- [تاریخچه commitهای main](https://github.com/' + owner + '/' + repo + '/commits/main)',
+              '- [همه Pull Requestها](https://github.com/' + owner + '/' + repo + '/pulls)',
+              ''
+            ];
+            const body = lines.join('\n');
+            const path = 'docs/CURRENT_STATUS.md';
+            let existingSha;
+            try {
+              const { data: existing } = await github.rest.repos.getContent({ owner, repo, path, ref: 'main' });
+              if (!Array.isArray(existing)) existingSha = existing.sha;
+              if (!Array.isArray(existing) && Buffer.from(existing.content, 'base64').toString('utf8') === body) { core.info('Already current.'); return; }
+            } catch (error) { if (error.status !== 404) throw error; }
+            await github.rest.repos.createOrUpdateFileContents({ owner, repo, path, message: 'docs: refresh live Gapino current status', content: Buffer.from(body, 'utf8').toString('base64'), ...(existingSha ? { sha: existingSha } : {}), branch: 'main' });
+            core.info('Updated docs/CURRENT_STATUS.md');
