@@ -46,7 +46,7 @@ void main() {
   testWidgets('switching to Games applies its page-specific theme', (WidgetTester tester) async {
     await tester.pumpWidget(const GapinoApp());
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text('بازی‌ها'));
+    await tester.tap(find.text('بازی‌ها').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 420));
 
