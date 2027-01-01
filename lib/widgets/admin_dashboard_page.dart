@@ -25,6 +25,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   String? error;
   bool loading = true;
   bool busy = false;
+  bool canManagePrices = false;
 
   @override
   void initState() {
@@ -37,14 +38,16 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     try {
       final dashboard = await AdminService.instance.dashboard();
       final pending = await AdminService.instance.pendingAdvertisements();
-      final adPackages = await AdminService.instance.advertisementPackages();
-      final priceSchedules = await AdminService.instance.scheduledPriceChanges();
+      final owner = await AdminService.instance.isOwner();
+      final adPackages = owner ? await AdminService.instance.advertisementPackages() : <Map<String, dynamic>>[];
+      final priceSchedules = owner ? await AdminService.instance.scheduledPriceChanges() : <Map<String, dynamic>>[];
       if (mounted) {
         setState(() {
           summary = dashboard;
           ads = pending;
           packages = adPackages;
           schedules = priceSchedules;
+          canManagePrices = owner;
           selectedPackage = adPackages.isEmpty
               ? null
               : (adPackages.any((item) => item['package_key'] == selectedPackage)
@@ -239,7 +242,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               ),
             ),
           ),
-        Card(
+        if (canManagePrices)
+          Card(
           color: _panel,
           margin: const EdgeInsets.all(12),
           child: Padding(
