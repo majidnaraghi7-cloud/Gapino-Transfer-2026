@@ -40,7 +40,6 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           app = Path("android/app")
           gradle_files = [p for p in (app / "build.gradle", app / "build.gradle.kts") if p.is_file()]
@@ -48,29 +47,28 @@ jobs:
               raise SystemExit(f"Expected exactly one Android app Gradle file, found: {gradle_files}")
 
           gradle = gradle_files[0]
-          source = gradle.read_text()
+          lines = gradle.read_text().splitlines()
           for key in ("namespace", "applicationId"):
-              source, count = re.subn(
-                  rf'(?m)^(\\s*{key}\\s*=\\s*)["][^"]+["]',
-                  rf'\\1"ir.gapino.app"',
-                  source,
-                  count=1,
-              )
-              if count != 1:
-                  raise SystemExit(f"Could not safely set {key} in {gradle}")
-          gradle.write_text(source)
+              matches = [i for i, line in enumerate(lines) if line.strip().startswith(key) and "=" in line]
+              if len(matches) != 1:
+                  raise SystemExit(f"Could not safely locate {key} in {gradle}")
+              index = matches[0]
+              prefix = lines[index][:lines[index].index("=") + 1]
+              lines[index] = prefix + ' "ir.gapino.app"'
+          gradle.write_text("\\n".join(lines) + "\\n")
 
           candidates = list(app.glob("src/main/kotlin/**/MainActivity.kt"))
           if len(candidates) != 1:
               raise SystemExit(f"Expected one Kotlin MainActivity, found: {candidates}")
           activity = candidates[0]
-          source = activity.read_text()
-          source, count = re.subn(r"(?m)^package\\s+[^\\s]+", "package ir.gapino.app", source, count=1)
-          if count != 1:
+          activity_lines = activity.read_text().splitlines()
+          package_lines = [i for i, line in enumerate(activity_lines) if line.startswith("package ")]
+          if len(package_lines) != 1:
               raise SystemExit(f"Could not safely update package declaration in {activity}")
+          activity_lines[package_lines[0]] = "package ir.gapino.app"
           target = app / "src/main/kotlin/ir/gapino/app/MainActivity.kt"
           target.parent.mkdir(parents=True, exist_ok=True)
-          target.write_text(source)
+          target.write_text("\\n".join(activity_lines) + "\\n")
           if activity != target:
               activity.unlink()
           print(f"Configured applicationId and namespace as ir.gapino.app in {gradle}")
