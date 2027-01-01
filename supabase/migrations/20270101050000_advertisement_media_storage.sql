@@ -1,4 +1,34 @@
 -- Isolated private media storage for business advertisements.
+-- Extend the existing collision/cleanup-claim guard to recognize this new bucket.
+-- Keep the same lock and claim semantics used by the existing private media buckets.
+create or replace function private.media_path_available(p_bucket text, p_object_path text)
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  if p_object_path is null then
+    return true;
+  end if;
+
+  if p_bucket not in ('avatars', 'chat-attachments', 'post-media', 'story-media', 'advertisement-media') then
+    return false;
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_bucket || ':' || p_object_path, 0)
+  );
+
+  return not exists (
+    select 1
+    from private.media_cleanup_claims c
+    where c.bucket_id = p_bucket
+      and c.object_path = p_object_path
+  );
+end;
+$function$;
+
 -- This migration is intentionally not applied to the connected production project.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
