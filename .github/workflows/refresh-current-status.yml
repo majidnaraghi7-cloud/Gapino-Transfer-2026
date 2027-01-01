@@ -9,7 +9,7 @@ on:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -32,8 +32,11 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const { data: ref } = await github.rest.git.getRef({ owner, repo, ref: 'heads/main' });
-            const sha = ref.object.sha;
-            const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
+            const headSha = ref.object.sha;
+            const { data: headCommit } = await github.rest.repos.getCommit({ owner, repo, ref: headSha });
+            // The dashboard's own commit cannot truthfully list itself as its source commit.
+            const sourceSha = headCommit.commit.message.startsWith('docs: refresh live Gapino current status') && headCommit.parents.length ? headCommit.parents[0].sha : headSha;
+            const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sourceSha });
             const { data: pulls } = await github.rest.pulls.list({ owner, repo, state: 'open', base: 'main', per_page: 100, sort: 'updated', direction: 'desc' });
             const esc = value => String(value ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ');
             const rows = pulls.map(pr => '| [#' + pr.number + '](' + pr.html_url + ') | ' + esc(pr.title) + ' | ' + esc(pr.head.ref) + ' | ' + (pr.draft ? 'Draft' : 'Open') + ' |');
@@ -45,7 +48,7 @@ jobs:
               '',
               '- آخرین به‌روزرسانی داشبورد (UTC): ' + now,
               '- شاخه مرجع قطعی: [main](https://github.com/' + owner + '/' + repo + '/tree/main)',
-              '- آخرین commit شاخه main: [' + sha.slice(0, 12) + '](https://github.com/' + owner + '/' + repo + '/commit/' + sha + ')',
+              '- آخرین commit محتوایی main (به‌جز commit خود داشبورد): [' + sourceSha.slice(0, 12) + '](https://github.com/' + owner + '/' + repo + '/commit/' + sourceSha + ')',
               '- پیام آخرین commit: ' + esc(commit.commit.message.split('\n')[0]),
               '- آخرین تغییر main (UTC): ' + commit.commit.committer.date,
               '',
