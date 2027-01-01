@@ -29,6 +29,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
   List<Map<String, dynamic>> packages = [];
   List<Map<String, dynamic>> ads = [];
   List<Map<String, dynamic>> campaigns = [];
+  Map<String, String> adImageUrls = {};
   String? selected;
   String? error;
   bool loading = true;
@@ -51,11 +52,23 @@ class _AdCenterPageState extends State<AdCenterPage> {
       final myCampaigns = signedIn
           ? await AdvertisementService.instance.myCampaigns()
           : <Map<String, dynamic>>[];
+      final resolvedImages = <String, String>{};
+      for (final ad in myAds) {
+        final imageReference = ad['image_url']?.toString();
+        if (imageReference == null || imageReference.isEmpty) continue;
+        try {
+          resolvedImages[ad['id'].toString()] =
+              await AdvertisementService.instance.resolveAdvertisementImageUrl(imageReference);
+        } catch (_) {
+          // Keep the ad visible even if its optional image cannot be resolved.
+        }
+      }
       if (!mounted) return;
       setState(() {
         packages = availablePackages;
         ads = myAds;
         campaigns = myCampaigns;
+        adImageUrls = resolvedImages;
         selected = availablePackages.isEmpty
             ? null
             : (availablePackages.any((entry) => entry['id'].toString() == selected)
@@ -382,6 +395,17 @@ class _AdCenterPageState extends State<AdCenterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (adImageUrls[ad['id'].toString()] != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.network(
+                          adImageUrls[ad['id'].toString()]!,
+                          height: 150,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text((ad['title'] ?? 'آگهی').toString()),
