@@ -37,6 +37,11 @@ class AdminService {
     });
   }
 
+  Future<bool> isOwner() async {
+    final result = await _client.rpc('is_gapino_owner');
+    return result == true;
+  }
+
   Future<List<Map<String, dynamic>>> advertisementPackages() async {
     final rows = await _client.from('advertisement_packages')
         .select('id,package_key,title,duration_hours,price_irr,is_active')
