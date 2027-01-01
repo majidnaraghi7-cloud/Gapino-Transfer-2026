@@ -2,22 +2,30 @@
 
 > منبع این داشبورد شاخه فعال محصولِ ثبت‌شده است، نه شاخه پیش‌فرض GitHub. این صفحه خودکار به‌روزرسانی می‌شود.
 
-- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T20:59:05.013Z
+- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T21:02:48.236Z
 - شاخه فعال محصول طبق رجیستری موجود در Draft PR #25: [work/gapino-six-axis-2026-12-29](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/tree/work/gapino-six-axis-2026-12-29)
 - HEAD فعلی شاخه فعال: [800cf10e9744](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/800cf10e9744c27e19714f4aec53b88f0861e9b1)
 - پیام آخرین commit شاخه فعال: Document safe repeat-verification reconciliation
 - زمان آخرین commit شاخه فعال (UTC): 2026-12-30T21:18:16Z
-- شاخه main: [3744b71541ef](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/3744b71541ef3b4b6068e89a86154b4abb1c6968) — شاخه فعال محصول محسوب نمی‌شود.
+- شاخه main: [ff6691041a58](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/ff6691041a581fc36bb1434e6a370f48475cd1b9) — شاخه فعال محصول محسوب نمی‌شود.
 
 ## اختلاف main با شاخه فعال محصول
 
-مقایسه Git: main نسبت به شاخه فعال 35 commit جلو و 0 commit عقب است.
+مقایسه Git: main نسبت به شاخه فعال 37 commit جلو و 0 commit عقب است.
+- `.github/workflows/deploy-gapino-site.yml` (added, +37/-0)
 - `.github/workflows/refresh-current-status.yml` (added, +117/-0)
+- `.github/workflows/validate-gapino-site.yml` (added, +117/-0)
 - `PROJECT_BASELINE.md` (modified, +11/-0)
 - `README.md` (modified, +9/-0)
+- `docs/404.html` (added, +29/-0)
 - `docs/CURRENT_STATUS.md` (added, +83/-0)
 - `docs/START_HERE.md` (added, +37/-0)
 - `docs/asa_sms_supabase_auth_hook.md` (added, +75/-0)
+- `docs/brand-and-visual-identity-fa.md` (added, +63/-0)
+- `docs/index.html` (added, +280/-0)
+- `docs/marketplace-listing-fa.md` (added, +57/-0)
+- `docs/robots.txt` (added, +4/-0)
+- `docs/sitemap.xml` (added, +8/-0)
 - `supabase/functions/send-sms/index.ts` (added, +195/-0)
 
 ## شاخه‌های کاری جدیدتر/واگرا که باید جداگانه بررسی شوند
@@ -40,7 +48,6 @@
 | PR | عنوان | شاخه مبدأ | شاخه مقصد | وضعیت |
 |---|---|---|---|---|
 | [#39](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/39) | Add searchable official Gapino website to latest product baseline | feat/gapino-searchable-official-site-2027-01-01 | work/gapino-latest-integration-2027-01-01 | Draft |
-| [#33](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/33) | Add searchable official Gapino website and Google SEO foundations | feat/gapino-searchable-official-site-2027-01-01 | main | Draft |
 | [#34](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/34) | Isolate local game balances and progress by signed-in account | fix/game-account-local-data-isolation-2027-01-01 | main | Draft |
 | [#27](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/27) | Connect the server-backed coin wallet and coin packages | feat/coin-wallet-client-2027-01-01 | main | Draft |
 | [#37](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/37) | Integrate advertisement campaign checkout on latest Gapino baseline | work/gapino-advertisement-checkout-ui-2027-01-01 | work/gapino-latest-integration-2027-01-01 | Draft |
