@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>گپینو | برنامه اجتماعی، گفتگو و بازی‌های فکری</title>
-  <meta name="description" content="گپینو (Gapino)، اپلیکیشن اجتماعی و سرگرمی با گفتگو، استوری، ثبت و معرفی آگهی، سامانه سکه و پرداخت و دو بازی فکری اتاق ذهن و نبرد نخبگان.">
+  <meta name="color-scheme" content="dark">
+  <title>گپینو | گفتگو، استوری و تجربه‌های فکری</title>
+  <meta name="description" content="گپینو؛ تجربه‌ای یکپارچه برای گفتگوهای عمومی و خصوصی، استوری، معرفی کسب‌وکار، کیف پول سکه و بازی‌های فکری اتاق ذهن و نبرد نخبگان.">
   <meta name="robots" content="index,follow,max-image-preview:large">
-  <meta name="theme-color" content="#8f1425">
+  <meta name="theme-color" content="#120d10">
   <meta name="application-name" content="گپینو">
   <meta name="author" content="گپینو">
   <link rel="canonical" href="https://majidnaraghi7-cloud.github.io/Gapino-Transfer-2026/">
@@ -14,11 +15,11 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fa_IR">
   <meta property="og:site_name" content="گپینو">
-  <meta property="og:title" content="گپینو | برنامه اجتماعی و سرگرمی">
-  <meta property="og:description" content="گپینو؛ گفتگو، استوری، ثبت آگهی و معرفی خدمات، سکه و پرداخت و بازی‌های فکری در یک تجربه یکپارچه.">
+  <meta property="og:title" content="گپینو | یک تجربه اجتماعی و فکری">
+  <meta property="og:description" content="گفتگو، استوری، معرفی کسب‌وکار و رقابت‌های فکری در یک تجربه یکپارچه.">
   <meta property="og:url" content="https://majidnaraghi7-cloud.github.io/Gapino-Transfer-2026/">
   <meta property="og:image" content="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg">
-  <meta property="og:image:alt" content="نشان رسمی قرمز گپینو با حرف G، تاج و الماس‌ها">
+  <meta property="og:image:alt" content="نشان رسمی گپینو">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">
   {
@@ -29,7 +30,7 @@
     "applicationCategory": "SocialNetworkingApplication",
     "operatingSystem": "Android",
     "inLanguage": "fa",
-    "description": "اپلیکیشن اجتماعی و سرگرمی گپینو با امکانات گفتگو، استوری، ثبت و معرفی آگهی، سامانه سکه و بازی‌های فکری."
+    "description": "اپلیکیشن اجتماعی و سرگرمی گپینو با امکانات گفتگو، استوری، معرفی آگهی، کیف پول سکه و بازی‌های فکری."
   }
   </script>
   <script type="application/ld+json">
@@ -44,49 +45,236 @@
   }
   </script>
   <style>
-    :root{color-scheme:dark;--bg:#100e0c;--panel:#1c1813;--brand-red:#d3293d;--text:#f7f0e5;--muted:#c2b6a5}
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#501723 0,transparent 48%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.9}
-    main{width:min(920px,92%);margin:0 auto;padding:54px 0 36px}.hero{text-align:center;padding:34px 20px 42px}
-    .logo{width:104px;height:104px;object-fit:contain;border-radius:24px;box-shadow:0 0 34px #d3293d33}
-    h1{font-size:clamp(2rem,6vw,3.5rem);margin:18px 0 6px;color:var(--brand-red)}.lead{font-size:1.12rem;color:var(--muted);max-width:660px;margin:0 auto}
-    .status{display:inline-block;margin-top:20px;padding:5px 14px;border:1px solid #8f2635;border-radius:30px;color:#ff9aa5;font-size:.9rem}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:24px 0}
-    .card{background:linear-gradient(145deg,#26171a,#171214);border:1px solid #5a2630;border-radius:18px;padding:20px}
-    h2{color:var(--brand-red);font-size:1.35rem;margin:22px 0 10px}.card h3{margin:0 0 7px;color:#ffb1ba}.card p,p{color:var(--muted);margin:0}
-    .note{margin-top:26px;padding:18px 20px;border-right:3px solid var(--brand-red);background:#1b1417;border-radius:12px}
-    footer{border-top:1px solid #49232b;margin-top:38px;padding-top:18px;text-align:center;color:#9f9382;font-size:.9rem}
-    a{color:#ff9aa5}a:focus-visible{outline:2px solid var(--brand-red);outline-offset:4px}
+    :root {
+      color-scheme: dark;
+      --bg: #100b0e;
+      --surface: #1b1217;
+      --surface-raised: #24171d;
+      --red: #d72c43;
+      --red-light: #ff7182;
+      --gold: #d8b77b;
+      --text: #fbf5f0;
+      --muted: #c6b7b3;
+      --line: rgba(255,255,255,.10);
+      --content: 1080px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(157,28,53,.42), transparent 52%),
+        radial-gradient(ellipse at 100% 54%, rgba(100,28,47,.12), transparent 38%),
+        var(--bg);
+      font-family: Tahoma, Arial, sans-serif;
+      line-height: 1.9;
+    }
+    a { color: inherit; }
+    a:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; border-radius: 5px; }
+    .shell { width: min(var(--content), calc(100% - 40px)); margin-inline: auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      padding: 18px 0; border-bottom: 1px solid var(--line);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font-weight: 800; letter-spacing: -.3px; }
+    .brand img { width: 42px; height: 42px; object-fit: contain; border-radius: 12px; }
+    .brand span { color: var(--red-light); font-size: 1.15rem; }
+    .nav { display: flex; gap: 24px; align-items: center; }
+    .nav a { color: var(--muted); font-size: .9rem; text-decoration: none; transition: color .2s ease; }
+    .nav a:hover { color: var(--text); }
+    .hero { position: relative; isolation: isolate; text-align: center; padding: 78px 16px 76px; overflow: hidden; }
+    .hero:before {
+      content: ""; position: absolute; z-index: -1; width: 310px; height: 310px; border-radius: 50%;
+      border: 1px solid rgba(216,183,123,.13); top: 34px; left: 50%; transform: translateX(-50%);
+      box-shadow: 0 0 0 26px rgba(216,183,123,.025), 0 0 0 54px rgba(216,183,123,.018);
+    }
+    .hero-logo {
+      width: 126px; height: 126px; object-fit: contain; border-radius: 30px;
+      filter: drop-shadow(0 12px 28px rgba(215,44,67,.25));
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; margin: 24px 0 8px;
+      color: var(--gold); font-size: .84rem; letter-spacing: .2px;
+    }
+    .eyebrow:before, .eyebrow:after { content: ""; width: 22px; height: 1px; background: currentColor; opacity: .65; }
+    h1 { margin: 0; font-size: clamp(2.7rem, 8vw, 5rem); line-height: 1.35; letter-spacing: -2px; }
+    .hero h1 span { color: var(--red-light); text-shadow: 0 8px 35px rgba(215,44,67,.18); }
+    .lead { max-width: 700px; margin: 12px auto 0; color: var(--muted); font-size: clamp(1rem, 2.5vw, 1.2rem); }
+    .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .action {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
+      padding: 9px 22px; border-radius: 12px; border: 1px solid var(--line);
+      text-decoration: none; font-weight: 700; font-size: .92rem; transition: transform .2s ease, background .2s ease;
+    }
+    .action:hover { transform: translateY(-2px); }
+    .action-primary { background: linear-gradient(135deg, #e13a50, #a91d35); border-color: transparent; color: white; box-shadow: 0 9px 26px rgba(190,30,57,.22); }
+    .action-secondary { background: rgba(255,255,255,.035); color: var(--text); }
+    .section { padding: 24px 0 34px; }
+    .section-heading { margin-bottom: 20px; }
+    .section-kicker { color: var(--gold); font-size: .8rem; font-weight: 700; }
+    h2 { margin: 3px 0 5px; font-size: clamp(1.55rem, 4vw, 2.15rem); }
+    .section-intro { max-width: 720px; color: var(--muted); margin: 0; }
+    .feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+    .feature {
+      min-height: 190px; padding: 23px; border-radius: 19px; position: relative; overflow: hidden;
+      background: linear-gradient(145deg, rgba(43,25,32,.96), rgba(24,16,20,.98));
+      border: 1px solid rgba(255,255,255,.085);
+      box-shadow: 0 12px 30px rgba(0,0,0,.12);
+    }
+    .feature:after { content: ""; position: absolute; width: 100px; height: 100px; border-radius: 50%; left: -45px; bottom: -55px; background: rgba(215,44,67,.09); }
+    .feature-mark {
+      width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px;
+      background: rgba(215,44,67,.13); border: 1px solid rgba(255,113,130,.19);
+      color: var(--red-light); font-size: 1.15rem; font-weight: 800; margin-bottom: 12px;
+    }
+    .feature h3 { margin: 0 0 6px; font-size: 1.08rem; color: #fff0ed; }
+    .feature p { margin: 0; color: var(--muted); font-size: .91rem; }
+    .about-panel {
+      display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; align-items: center;
+      padding: 28px; border: 1px solid var(--line); border-radius: 22px;
+      background: linear-gradient(120deg, rgba(42,24,31,.8), rgba(25,17,21,.86));
+    }
+    .about-panel p { color: var(--muted); margin: 0; }
+    .principles { display: grid; gap: 10px; }
+    .principle { display: flex; gap: 10px; align-items: center; color: #e9deda; font-size: .92rem; }
+    .principle b { color: var(--gold); font-size: 1rem; }
+    .download-panel {
+      text-align: center; padding: 34px 22px; border-radius: 22px;
+      border: 1px solid rgba(216,183,123,.22);
+      background: radial-gradient(ellipse at 50% 0, rgba(130,31,51,.27), transparent 68%), var(--surface);
+    }
+    .download-panel p { color: var(--muted); max-width: 700px; margin: 8px auto 0; }
+    .contact { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 24px 0 30px; border-bottom: 1px solid var(--line); }
+    .contact p { margin: 3px 0 0; color: var(--muted); font-size: .9rem; }
+    .contact a { color: var(--red-light); text-decoration: none; direction: ltr; unicode-bidi: embed; }
+    footer { display: flex; justify-content: space-between; gap: 12px; padding: 18px 0 26px; color: #9e8e8d; font-size: .82rem; }
+    @media (max-width: 760px) {
+      .feature-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .about-panel { grid-template-columns: 1fr; }
+      .nav { gap: 13px; }
+    }
+    @media (max-width: 520px) {
+      .shell { width: min(100% - 28px, var(--content)); }
+      .topbar { padding: 13px 0; }
+      .nav { gap: 11px; }
+      .nav a { font-size: .78rem; }
+      .hero { padding: 58px 6px 52px; }
+      .hero-logo { width: 108px; height: 108px; }
+      .hero:before { width: 260px; height: 260px; top: 24px; }
+      .feature-grid { grid-template-columns: 1fr; gap: 12px; }
+      .feature { min-height: auto; padding: 19px; }
+      .about-panel { padding: 21px; }
+      .contact, footer { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *:before, *:after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
-<main>
-  <header class="hero">
-    <img class="logo" src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg" alt="لوگوی رسمی گپینو" width="104" height="104">
-    <h1>گپینو</h1>
-    <p class="lead">یک تجربه اجتماعی و سرگرمی؛ برای گفتگو، اشتراک‌گذاری لحظه‌ها، معرفی کسب‌وکارها و رقابت‌های فکری.</p>
-    <span class="status">وب‌سایت رسمی معرفی گپینو</span>
-  </header>
-  <section aria-labelledby="about">
-    <h2 id="about">گپینو چیست؟</h2>
-    <p>گپینو یک اپلیکیشن اندرویدی با تمرکز بر ارتباطات اجتماعی و سرگرمی است. هدف آن گردآوردن ابزارهای کاربردی ارتباطی و فعالیت‌های تعاملی در محیطی یکپارچه و با هویت بصری اختصاصی است.</p>
-  </section>
-  <section class="grid" aria-label="قابلیت‌های گپینو">
-    <article class="card"><h3>گفتگوی عمومی و خصوصی</h3><p>ارتباط با کاربران در گفتگوهای عمومی و خصوصی؛ درخواست گفتگوی جدید و برخی امکانات ویژه تابع ضوابط و اعتبار سکه هستند.</p></article>
-    <article class="card"><h3>استوری</h3><p>اشتراک‌گذاری لحظه‌ها و محتوای کوتاه تصویری یا متنی با نمایش زمان‌مند.</p></article>
-    <article class="card"><h3>تبلیغات و معرفی کسب‌وکار</h3><p>ثبت آگهی و معرفی محصولات، خدمات و کسب‌وکارها با عنوان، توضیحات و اطلاعات تماس؛ آگهی‌ها پس از بررسی و تأیید و فعال‌شدن کمپین تبلیغاتی نمایش داده می‌شوند. بسته‌های فعال ۱۲، ۲۴ و ۳۶ ساعته در دسترس‌اند؛ مدت و قیمت نهایی هر سفارش از فهرست فعال سرور دریافت می‌شود.</p></article>
-    <article class="card"><h3>گپینو گلد و کیف پول</h3><p>سامانه سکه برای خرید اعتبار و استفاده از قابلیت‌ها و خدمات مشمول هزینه؛ جزئیات و قیمت‌ها از داخل برنامه اعلام می‌شود.</p></article>
-    <article class="card"><h3>اتاق ذهن</h3><p>بازی و سرگرمی با محوریت تمرکز و تفکر.</p></article>
-    <article class="card"><h3>نبرد نخبگان</h3><p>رقابت دانشی و سنجش اطلاعات عمومی.</p></article>
-  </section>
-  <section>
-    <h2>دانلود برنامه گپینو</h2>
-    <p>لینک دریافت نسخه نهایی اندروید پس از تکمیل بررسی‌های انتشار رسمی در همین صفحه قرار می‌گیرد. لطفاً برای امنیت دستگاه خود، برنامه را فقط از پیوندهای رسمی گپینو و فروشگاه‌های معتبر دریافت کنید.</p>
-  </section>
-  <aside class="note">
-    <strong>اطلاع‌رسانی رسمی</strong>
-    <p>برای دریافت اطلاعات انتشار و پشتیبانی، از ایمیل رسمی تماس استفاده کنید: <a href="mailto:Majidnaraghi1399@gmail.com">Majidnaraghi1399@gmail.com</a></p>
-  </aside>
-  <footer>گپینو | © <span id="year">2027</span> تمامی حقوق محفوظ است.</footer>
-</main>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="گپینو، صفحه اصلی">
+        <img src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg" alt="" width="42" height="42">
+        <span>گپینو</span>
+      </a>
+      <nav class="nav" aria-label="راهنمای صفحه">
+        <a href="#features">قابلیت‌ها</a>
+        <a href="#about">درباره گپینو</a>
+        <a href="#download">دریافت برنامه</a>
+      </nav>
+    </header>
+
+    <main id="home">
+      <section class="hero" aria-labelledby="main-title">
+        <img class="hero-logo" src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg" alt="لوگوی رسمی گپینو" width="126" height="126">
+        <div class="eyebrow">ارتباط، اشتراک‌گذاری، رقابت</div>
+        <h1 id="main-title"><span>گپینو</span></h1>
+        <p class="lead">یک تجربه اجتماعی و سرگرمی برای گفتگو، به‌اشتراک‌گذاری لحظه‌ها، معرفی کسب‌وکارها و رقابت‌های فکری؛ همه در محیطی یکپارچه با هویت بصری اختصاصی.</p>
+        <div class="hero-actions">
+          <a class="action action-primary" href="#features">آشنایی با قابلیت‌ها</a>
+          <a class="action action-secondary" href="#download">وضعیت دریافت برنامه</a>
+        </div>
+      </section>
+
+      <section class="section" id="features" aria-labelledby="features-title">
+        <div class="section-heading">
+          <span class="section-kicker">دنیای گپینو</span>
+          <h2 id="features-title">امکانات در یک نگاه</h2>
+          <p class="section-intro">بخش‌های اصلی گپینو با هدف ایجاد تجربه‌ای منسجم و ساده برای ارتباط و سرگرمی طراحی شده‌اند.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">گ</div>
+            <h3>گفتگوی عمومی و خصوصی</h3>
+            <p>ارتباط با کاربران در گفتگوهای عمومی و خصوصی؛ درخواست گفتگوی جدید و برخی امکانات ویژه تابع ضوابط و اعتبار سکه هستند.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">✦</div>
+            <h3>استوری</h3>
+            <p>اشتراک‌گذاری لحظه‌ها و محتوای کوتاه تصویری یا متنی با نمایش زمان‌مند.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">◈</div>
+            <h3>تبلیغات و معرفی کسب‌وکار</h3>
+            <p>ثبت آگهی و معرفی محصولات و خدمات با عنوان و توضیحات؛ نمایش آگهی پس از بررسی و تأیید و فعال‌شدن کمپین انجام می‌شود. بسته‌های زمانی تعریف‌شده ۱۲، ۲۴ و ۳۶ ساعت هستند.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">◇</div>
+            <h3>گپینو گلد و کیف پول</h3>
+            <p>سامانه سکه برای خرید اعتبار و استفاده از قابلیت‌ها و خدمات مشمول هزینه؛ جزئیات و قیمت‌ها از داخل برنامه اعلام می‌شود.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">◎</div>
+            <h3>اتاق ذهن</h3>
+            <p>بازی و سرگرمی با محوریت تمرکز، دقت و تفکر.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">✧</div>
+            <h3>نبرد نخبگان</h3>
+            <p>رقابت دانشی برای سنجش اطلاعات عمومی و به‌چالش‌کشیدن ذهن.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="about" aria-labelledby="about-title">
+        <div class="about-panel">
+          <div>
+            <span class="section-kicker">درباره محصول</span>
+            <h2 id="about-title">یک فضای یکپارچه برای تعامل</h2>
+            <p>گپینو یک اپلیکیشن اندرویدی با تمرکز بر ارتباطات اجتماعی و سرگرمی است. هدف آن گردآوردن ابزارهای کاربردی ارتباطی و فعالیت‌های تعاملی در محیطی منسجم، با طراحی اختصاصی و مسیر توسعه مرحله‌ای است.</p>
+          </div>
+          <div class="principles" aria-label="اصول تجربه گپینو">
+            <div class="principle"><b>✦</b><span>هویت بصری اختصاصی و یکپارچه</span></div>
+            <div class="principle"><b>✦</b><span>تمرکز بر قابلیت‌های اصلی محصول</span></div>
+            <div class="principle"><b>✦</b><span>توسعه مرحله‌ای و بهبود مستمر</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="download" aria-labelledby="download-title">
+        <div class="download-panel">
+          <span class="section-kicker">نسخه اندروید</span>
+          <h2 id="download-title">به‌زودی از مسیرهای رسمی</h2>
+          <p>پیوند دریافت نسخه نهایی پس از تکمیل بررسی‌های انتشار رسمی در همین صفحه قرار می‌گیرد. برای امنیت دستگاه خود، برنامه را فقط از پیوندهای رسمی گپینو و فروشگاه‌های معتبر دریافت کنید.</p>
+        </div>
+      </section>
+
+      <section class="contact" aria-label="راه ارتباطی">
+        <div>
+          <strong>ارتباط با گپینو</strong>
+          <p>برای دریافت اطلاعات انتشار و پشتیبانی، از ایمیل رسمی استفاده کنید.</p>
+        </div>
+        <a href="mailto:Majidnaraghi1399@gmail.com">Majidnaraghi1399@gmail.com</a>
+      </section>
+    </main>
+    <footer>
+      <span>گپینو | © ۲۰۲۷ تمامی حقوق محفوظ است.</span>
+      <span>وب‌سایت رسمی معرفی گپینو</span>
+    </footer>
+  </div>
 </body>
 </html>
