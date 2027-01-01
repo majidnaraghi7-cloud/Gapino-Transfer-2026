@@ -47,17 +47,20 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #100b0e;
-      --surface: #1b1217;
-      --surface-raised: #24171d;
-      --red: #d72c43;
-      --red-light: #ff7182;
-      --gold: #d8b77b;
-      --text: #fbf5f0;
-      --muted: #c6b7b3;
-      --line: rgba(255,255,255,.10);
+      --bg: #100b0e; --surface: #1b1217; --surface-raised: #24171d;
+      --red: #d72c43; --red-light: #ff7182; --gold: #d8b77b;
+      --glow: rgba(215,44,67,.28);
+      --text: #fbf5f0; --muted: #c6b7b3; --line: rgba(255,255,255,.10);
       --content: 1080px;
     }
+    body, .feature, .about-panel, .founder-panel, .download-panel, .action-primary {
+      transition: background-color 1.8s ease, color 1.8s ease, border-color 1.8s ease, box-shadow 1.8s ease;
+    }
+    body[data-theme="ruby"] { --bg:#100b0e; --surface:#1b1217; --surface-raised:#291820; --red:#d72c43; --red-light:#ff7182; --gold:#e4bd7d; --glow:rgba(215,44,67,.30); }
+    body[data-theme="amethyst"] { --bg:#100d18; --surface:#1b1628; --surface-raised:#28203a; --red:#9c65e8; --red-light:#c5a0ff; --gold:#e3c18a; --glow:rgba(156,101,232,.28); }
+    body[data-theme="emerald"] { --bg:#091612; --surface:#10231d; --surface-raised:#193229; --red:#2eaa83; --red-light:#70e0b5; --gold:#dfc27e; --glow:rgba(46,170,131,.27); }
+    body[data-theme="sapphire"] { --bg:#0a111c; --surface:#121e2c; --surface-raised:#1b2b3d; --red:#438edb; --red-light:#8cc4ff; --gold:#e4c27e; --glow:rgba(67,142,219,.28); }
+    body[data-theme="amber"] { --bg:#17100a; --surface:#25190f; --surface-raised:#352315; --red:#d88735; --red-light:#ffc078; --gold:#f0d18a; --glow:rgba(216,135,53,.28); }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
@@ -65,9 +68,17 @@
       min-width: 320px;
       color: var(--text);
       background:
-        radial-gradient(ellipse at 50% -18%, rgba(157,28,53,.42), transparent 52%),
-        radial-gradient(ellipse at 100% 54%, rgba(100,28,47,.12), transparent 38%),
+        radial-gradient(ellipse at 50% -18%, var(--glow), transparent 55%),
+        radial-gradient(ellipse at 100% 54%, color-mix(in srgb, var(--red) 15%, transparent), transparent 42%),
         var(--bg);
+      transition: background 1.8s ease, color 1.8s ease;
+    }
+    body:before {
+      content:""; position:fixed; z-index:-1; pointer-events:none; inset:-20%;
+      background: conic-gradient(from 0deg at 50% 50%, transparent 0 18%, color-mix(in srgb, var(--red) 10%, transparent) 24%, transparent 32% 52%, color-mix(in srgb, var(--gold) 9%, transparent) 60%, transparent 68% 100%);
+      filter: blur(55px); opacity:.55; animation: ambient-drift 32s linear infinite;
+    }
+    @keyframes ambient-drift { to { transform: rotate(360deg) scale(1.08); } }
       font-family: Tahoma, Arial, sans-serif;
       line-height: 1.9;
     }
@@ -96,11 +107,27 @@
       border: 1px solid rgba(216,183,123,.13); top: 34px; left: 50%; transform: translateX(-50%);
       box-shadow: 0 0 0 26px rgba(216,183,123,.025), 0 0 0 54px rgba(216,183,123,.018);
     }
-    .hero-logo {
-      width: 126px; height: 126px; object-fit: contain; border-radius: 30px;
-      filter: drop-shadow(0 12px 28px rgba(215,44,67,.25));
-      animation: logo-arrive .8s ease-out both;
+    .hero-logo-orbit {
+      position:relative; isolation:isolate; display:grid; place-items:center;
+      width:164px; height:164px; margin:0 auto 2px; border-radius:50%;
+      border:1px solid color-mix(in srgb, var(--gold) 48%, transparent);
+      background: radial-gradient(circle, color-mix(in srgb, var(--surface-raised) 92%, transparent) 0 54%, color-mix(in srgb, var(--red) 13%, transparent) 72%, transparent 73%);
+      box-shadow: 0 0 0 9px color-mix(in srgb, var(--gold) 5%, transparent), 0 0 34px var(--glow), inset 0 0 24px color-mix(in srgb, var(--gold) 10%, transparent);
+      animation: logo-arrive .8s ease-out both, orbit-breathe 5s ease-in-out infinite;
     }
+    .hero-logo-orbit:before, .hero-logo-orbit:after {
+      content:""; position:absolute; inset:-13px; border-radius:50%; pointer-events:none;
+      border:1px solid color-mix(in srgb, var(--red-light) 35%, transparent);
+      animation: orbit-spin 14s linear infinite;
+    }
+    .hero-logo-orbit:after { inset:-23px; border-color:color-mix(in srgb, var(--gold) 25%, transparent); border-style:dashed; animation-duration:26s; animation-direction:reverse; }
+    .hero-logo {
+      display:block; position:relative; z-index:1; width:112px; height:112px;
+      object-fit:contain; object-position:center; border-radius:50%;
+      filter: drop-shadow(0 5px 18px var(--glow));
+    }
+    @keyframes orbit-spin { to { transform:rotate(360deg); } }
+    @keyframes orbit-breathe { 0%,100% { box-shadow:0 0 0 9px color-mix(in srgb, var(--gold) 5%, transparent),0 0 28px var(--glow),inset 0 0 20px color-mix(in srgb, var(--gold) 8%, transparent); } 50% { box-shadow:0 0 0 13px color-mix(in srgb, var(--gold) 8%, transparent),0 0 48px var(--glow),inset 0 0 30px color-mix(in srgb, var(--gold) 14%, transparent); } }
     @keyframes logo-arrive { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .hero-signature {
       display: flex; justify-content: center; flex-wrap: wrap; gap: 10px;
@@ -209,8 +236,9 @@
       .hero:after { inset: 8% 0 2%; border-radius: 24px; }
       .hero-signature { gap: 8px; margin-top: 24px; }
       .signature-item { padding: 7px 11px; font-size: .77rem; }
-      .hero-logo { width: 108px; height: 108px; }
-      .hero:before { width: 260px; height: 260px; top: 24px; }
+      .hero-logo-orbit { width:144px; height:144px; }
+      .hero-logo { width:100px; height:100px; }
+      .hero:before { width:260px; height:260px; top:24px; }
       .feature-grid { grid-template-columns: 1fr; gap: 12px; }
       .feature { min-height: auto; padding: 19px; }
       .about-panel { padding: 21px; }
@@ -218,7 +246,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      *, *:before, *:after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+      *, *:before, *:after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count:1 !important; }
     }
   </style>
 </head>
@@ -238,7 +266,7 @@
 
     <main id="home">
       <section class="hero" aria-labelledby="main-title">
-        <img class="hero-logo" src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg" alt="لوگوی رسمی گپینو" width="126" height="126">
+        <div class="hero-logo-orbit" aria-label="نشان رسمی گپینو"><img class="hero-logo" src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg" alt="لوگوی رسمی گپینو" width="112" height="112"></div>
         <div class="eyebrow">معرفی رسمی پیش از انتشار</div>
         <h1 id="main-title"><span>گپینو</span></h1>
         <p class="lead">گپینو یک اپلیکیشن اجتماعی اندرویدی است؛ قابلیت‌های ارتباطی و سرگرمی آن مرحله‌به‌مرحله تکمیل می‌شوند و وضعیت هر بخش در همین صفحه شفاف اعلام شده است.</p>
@@ -347,5 +375,18 @@
       <span>وب‌سایت رسمی معرفی گپینو</span>
     </footer>
   </div>
+  <script>
+    (() => {
+      const themes = ["ruby", "amethyst", "emerald", "sapphire", "amber"];
+      let index = 0;
+      document.body.dataset.theme = themes[index];
+      window.setInterval(() => {
+        index = (index + 1) % themes.length;
+        document.body.dataset.theme = themes[index];
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute("content", getComputedStyle(document.body).getPropertyValue("--bg").trim());
+      }, 30000);
+    })();
+  </script>
 </body>
 </html>
