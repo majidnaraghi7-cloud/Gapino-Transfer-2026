@@ -170,9 +170,11 @@ class GameScore {
       final totalKey = _storageKey('game_total', userId: userId);
       final bestKey = _storageKey('game_best', userId: userId);
       final playedKey = _storageKey('game_played', userId: userId);
-      final nextCoins = (prefs.getInt(coinsKey) ?? 120) + max(1, points ~/ 10);
+      final nextCoins = (prefs.getInt(coinsKey) ?? 120) +
+          ((points ~/ 10) < 1 ? 1 : points ~/ 10);
       final nextTotal = (prefs.getInt(totalKey) ?? 0) + points;
-      final nextBest = max(prefs.getInt(bestKey) ?? 0, nextTotal);
+      final previousBest = prefs.getInt(bestKey) ?? 0;
+      final nextBest = previousBest > nextTotal ? previousBest : nextTotal;
       final nextPlayed = (prefs.getInt(playedKey) ?? 0) + 1;
 
       await prefs.setInt(coinsKey, nextCoins);
