@@ -191,7 +191,7 @@ class AdvertisementService {
       'title': title.trim(),
       'description': description.trim(),
       'category': category.trim(),
-      'image_url': imageUrl,
+      'image_url': imageReference,
       'destination_url': destinationUrl,
       'contact_details': contactDetails,
       'status': 'draft',
