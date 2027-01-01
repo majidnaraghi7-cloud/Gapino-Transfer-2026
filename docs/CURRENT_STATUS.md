@@ -2,11 +2,11 @@
 
 > این فایل خودکار از GitHub به‌روزرسانی می‌شود؛ پیش از هر کار، همین صفحه و docs/START_HERE.md را بخوانید.
 
-- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T13:27:26.137Z
+- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T13:28:07.756Z
 - شاخه مرجع قطعی: [main](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/tree/main)
-- آخرین commit شاخه main: [1d697bd1a77c](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/1d697bd1a77c7d54a2f014f2998e182548682696)
-- پیام آخرین commit: docs: link live status and start guide from README
-- آخرین تغییر main (UTC): 2027-01-01T13:27:16Z
+- آخرین commit محتوایی main (به‌جز commit خود داشبورد): [3d5bc333b2bf](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/3d5bc333b2bfefb6bef7d688d90de8afb95cf810)
+- پیام آخرین commit: chore: reduce status refresh noise and report source SHA accurately
+- آخرین تغییر main (UTC): 2027-01-01T13:27:58Z
 
 ## Pull Requestهای باز متصل به main
 
