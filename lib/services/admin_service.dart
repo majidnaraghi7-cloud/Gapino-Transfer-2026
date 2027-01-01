@@ -36,4 +36,45 @@ class AdminService {
       'p_placement': placement, 'p_is_active': active, 'p_display_priority': priority,
     });
   }
+
+  Future<List<Map<String, dynamic>>> advertisementPackages() async {
+    final rows = await _client.from('advertisement_packages')
+        .select('id,package_key,title,duration_hours,price_irr,is_active')
+        .order('display_priority');
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<List<Map<String, dynamic>>> scheduledPriceChanges() async {
+    final result = await _client.rpc('admin_list_scheduled_product_price_changes');
+    if (result is! List) {
+      throw const FormatException('فهرست تغییرات زمان‌بندی‌شده قیمت معتبر نیست.');
+    }
+    return List<Map<String, dynamic>>.from(result);
+  }
+
+  Future<void> scheduleAdvertisementPriceChange({
+    required String packageKey,
+    required int priceIrr,
+    required DateTime effectiveAt,
+    String? reason,
+  }) async {
+    if (packageKey.trim().isEmpty || priceIrr <= 0 ||
+        !effectiveAt.isAfter(DateTime.now())) {
+      throw const FormatException('بسته، قیمت یا زمان اجرای تغییر معتبر نیست.');
+    }
+    await _client.rpc('admin_schedule_product_price_change', params: {
+      'p_product_type': 'advertisement_package',
+      'p_product_key': packageKey.trim(),
+      'p_new_price_irr': priceIrr,
+      'p_effective_at': effectiveAt.toUtc().toIso8601String(),
+      'p_change_reason': reason,
+    });
+  }
+
+  Future<void> cancelScheduledPriceChange(String scheduleId) async {
+    await _client.rpc('admin_cancel_scheduled_product_price_change', params: {
+      'p_schedule_id': scheduleId,
+    });
+  }
+
 }
