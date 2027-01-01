@@ -30,20 +30,37 @@ const panel = Color(0xFF1A1416);
 const royalRed = Color(0xFF8B001B);
 const charcoal = Color(0xFF111214);
 
-/// Distinct visual identity for each primary Gapino destination.
+// Keep accent text readable on charcoal and choose a contrasting label on filled accents.
+Color _gapinoAccessibleAccent(Color color) => color.computeLuminance() < 0.19
+    ? Color.lerp(color, Colors.white, 0.35)!
+    : color;
+
+Color _gapinoOnAccent(Color color) => color.computeLuminance() < 0.19
+    ? Colors.white
+    : const Color(0xFF171012);
+
+/// Distinct premium identity and coordinated light hues for each destination.
 class GapinoPagePalette {
-  static const dashboard = Color(0xFFD6AD55); // signature champagne gold
-  static const games = Color(0xFF63C7F2); // electric blue
-  static const rewards = Color(0xFFE6B94F); // rich amber
-  static const profile = Color(0xFF9DABFF); // royal periwinkle
-  static const settings = Color(0xFF67CDB8); // calm jade
-  static const themes = Color(0xFFE49ACB); // vivid orchid
+  static const dashboard = Color(0xFFE4BD69);
+  static const games = Color(0xFFB69CFF);
+  static const rewards = Color(0xFF55D6A5);
+  static const profile = Color(0xFFFF91B5);
+  static const settings = Color(0xFF77BDFB);
+  static const themes = Color(0xFFFFB86B);
 
-  static const all = <Color>[
-    dashboard, games, rewards, profile, settings, themes,
+  static const secondary = <Color>[
+    Color(0xFF8C6A2B), Color(0xFF4C8DFF), Color(0xFFE4C36B),
+    Color(0xFFB94C78), Color(0xFFC4D7F2), Color(0xFFB875FF),
   ];
-
-  static Color forTab(int index) => all[index.clamp(0, all.length - 1).toInt()];
+  static const tertiary = <Color>[
+    Color(0xFFFFE8A6), Color(0xFF58E0E8), Color(0xFFB8F28B),
+    Color(0xFFFFC2A6), Color(0xFFB1F0FF), Color(0xFF65DCC8),
+  ];
+  static const all = <Color>[dashboard, games, rewards, profile, settings, themes];
+  static int _index(int index) => index.clamp(0, all.length - 1).toInt();
+  static Color forTab(int index) => all[_index(index)];
+  static Color secondaryForTab(int index) => secondary[_index(index)];
+  static Color tertiaryForTab(int index) => tertiary[_index(index)];
 }
 
 Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
@@ -203,12 +220,16 @@ class _HomePageState extends State<HomePage> {
         body: SafeArea(
           child: GapinoVisualBackground(
             tint: GapinoPagePalette.forTab(tab),
+            secondaryTint: GapinoPagePalette.secondaryForTab(tab),
+            tertiaryTint: GapinoPagePalette.tertiaryForTab(tab),
             imageOpacity: tab == 4 ? 0.20 : 0.34,
             child: Theme(
               data: Theme.of(context).copyWith(
                 colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: GapinoPagePalette.forTab(tab),
-                  secondary: GapinoTheme.accent.value,
+                  primary: _gapinoAccessibleAccent(GapinoPagePalette.forTab(tab)),
+                  onPrimary: _gapinoOnAccent(GapinoPagePalette.forTab(tab)),
+                  secondary: GapinoPagePalette.secondaryForTab(tab),
+                  tertiary: GapinoPagePalette.tertiaryForTab(tab),
                 ),
               ),
               child: AnimatedSwitcher(
@@ -223,7 +244,12 @@ class _HomePageState extends State<HomePage> {
                     begin: const Offset(0.025, 0),
                     end: Offset.zero,
                   ).animate(animation),
-                  child: child,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 0.985, end: 1.0).animate(
+                      CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+                    ),
+                    child: child,
+                  ),
                 ),
               ),
               child: KeyedSubtree(
