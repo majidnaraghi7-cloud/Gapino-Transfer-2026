@@ -22,9 +22,20 @@ The checked source trees in `unified-repair/2026-12` and the social/commerce PR 
 
 This is a filename/source-presence reconciliation, not a claim that every historical migration has passed a fresh SQL replay test. Some older migrations were applied through a workflow that stored a version different from the timestamp embedded in the original migration name; the ledger version is therefore retained separately.
 
-## Next verification
+## Verification completed on 2027-01-01
 
-1. Compare every recovered file byte-for-byte with its corresponding ledger `statements[1]` value.
-2. Map the 30 source-backed migrations to their exact branch/path/commit.
-3. Review historical SQL for secrets, environment-specific values, and unsafe replay assumptions before considering any migration packaging.
-4. Keep production unchanged until the user explicitly authorizes a specific operation.
+- Live ledger count was re-read from `supabase_migrations.schema_migrations`: **69 records**.
+- All **39/39 archived recovery files** were compared with the matching live `statements[1]` value and matched byte-for-byte.
+- The 39 archived files comprise 38 previously missing source copies plus one archival duplicate, as described above.
+- The 31 source-backed files listed in `source-map.md` were also compared with their corresponding live ledger statements:
+  - 8 matched byte-for-byte.
+  - 17 differed only in comments/whitespace after SQL normalization.
+  - 6 had substantive normalized SQL differences and require manual reconciliation.
+- One of the six substantive cases is the mapping for ledger version `20261227122430`: its mapped source filename contains timestamp `202612270001`, and the live recorded statement is only the RLS-enable statement. Treat this mapping as unresolved until its exact origin is verified.
+- No historical SQL was replayed and no production schema or data was changed.
+
+## Remaining verification
+
+1. Resolve the six substantive source/ledger differences and confirm exact source provenance/commit for the 31 source-backed records.
+2. Review historical SQL for secrets, environment-specific values, and unsafe replay assumptions before considering any migration packaging.
+3. Keep production unchanged until the user explicitly authorizes a specific operation.
