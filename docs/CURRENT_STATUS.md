@@ -2,23 +2,23 @@
 
 > منبع این داشبورد شاخه فعال محصولِ ثبت‌شده است، نه شاخه پیش‌فرض GitHub. این صفحه خودکار به‌روزرسانی می‌شود.
 
-- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T21:02:48.236Z
+- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T21:14:25.735Z
 - شاخه فعال محصول طبق رجیستری موجود در Draft PR #25: [work/gapino-six-axis-2026-12-29](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/tree/work/gapino-six-axis-2026-12-29)
 - HEAD فعلی شاخه فعال: [800cf10e9744](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/800cf10e9744c27e19714f4aec53b88f0861e9b1)
 - پیام آخرین commit شاخه فعال: Document safe repeat-verification reconciliation
 - زمان آخرین commit شاخه فعال (UTC): 2026-12-30T21:18:16Z
-- شاخه main: [ff6691041a58](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/ff6691041a581fc36bb1434e6a370f48475cd1b9) — شاخه فعال محصول محسوب نمی‌شود.
+- شاخه main: [ef49a56a154d](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/ef49a56a154da65747a61966d3269a95149ee3cf) — شاخه فعال محصول محسوب نمی‌شود.
 
 ## اختلاف main با شاخه فعال محصول
 
-مقایسه Git: main نسبت به شاخه فعال 37 commit جلو و 0 commit عقب است.
+مقایسه Git: main نسبت به شاخه فعال 38 commit جلو و 0 commit عقب است.
 - `.github/workflows/deploy-gapino-site.yml` (added, +37/-0)
 - `.github/workflows/refresh-current-status.yml` (added, +117/-0)
 - `.github/workflows/validate-gapino-site.yml` (added, +117/-0)
 - `PROJECT_BASELINE.md` (modified, +11/-0)
 - `README.md` (modified, +9/-0)
 - `docs/404.html` (added, +29/-0)
-- `docs/CURRENT_STATUS.md` (added, +83/-0)
+- `docs/CURRENT_STATUS.md` (added, +90/-0)
 - `docs/START_HERE.md` (added, +37/-0)
 - `docs/asa_sms_supabase_auth_hook.md` (added, +75/-0)
 - `docs/brand-and-visual-identity-fa.md` (added, +63/-0)
@@ -39,7 +39,7 @@
 | `work/gapino-latest-baseline-sms-prep-2026-12-31` | [67adc70283da](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/67adc70283dae7f67b742d82be68b5ecdddfb3db) | Record canonical active baseline and version safety rule | 5 ahead / 0 behind |
 | `fix/checkout-idempotency-retry-2027-01-01` | [7a6ad8d2107e](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/7a6ad8d2107e34fee13222e9c739c86584e10da6) | fix: remove unused checkout store import | 16 ahead / 0 behind |
 | `fix/private-chat-quota-midnight-2027-01-01` | [2fc0283628aa](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/2fc0283628aa0ce5efae6a54d9b7ff6ca9d0c8dd) | security: restrict private chat request table to participant reads | 22 ahead / 0 behind |
-| `feat/gapino-searchable-official-site-2027-01-01` | [c99a7642a8a4](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/c99a7642a8a4173e56a2a5bac2ff40145c5b9b75) | Improve official Gapino website visual design and mobile layout | 27 ahead / 0 behind |
+| `feat/gapino-searchable-official-site-2027-01-01` | [edfcc5729664](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/edfcc57296644c89ccd90846f2830d41908d8324) | Polish official Gapino site hero and feature interactions | 28 ahead / 0 behind |
 | `chore/gapino-recovery-registry-2027-01-01` | [20856c087b67](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/20856c087b675af3838a040f8cf4b89fad3423ae) | docs: close migration source mapping verification | 57 ahead / 0 behind |
 | `chore/version-safety-system-2026-12-30` | [d355158ae2f2](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/d355158ae2f27107a2edaa0f57678ab13196efd1) | docs: add append-only project operations ledger | 3 ahead / 13 behind |
 
@@ -47,6 +47,7 @@
 
 | PR | عنوان | شاخه مبدأ | شاخه مقصد | وضعیت |
 |---|---|---|---|---|
+| [#41](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/41) | Polish official Gapino website visual presentation | feat/gapino-site-visual-polish-2027-01-02 | main | Open |
 | [#39](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/39) | Add searchable official Gapino website to latest product baseline | feat/gapino-searchable-official-site-2027-01-01 | work/gapino-latest-integration-2027-01-01 | Draft |
 | [#34](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/34) | Isolate local game balances and progress by signed-in account | fix/game-account-local-data-isolation-2027-01-01 | main | Draft |
 | [#27](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/27) | Connect the server-backed coin wallet and coin packages | feat/coin-wallet-client-2027-01-01 | main | Draft |
