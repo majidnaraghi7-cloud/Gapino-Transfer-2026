@@ -120,41 +120,63 @@ class GameScore {
   static int coins = 120;
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final Set<String> unlockedStages = {'all|1'};
+  static String? _userId;
+  static int _loadGeneration = 0;
 
-  static Future<void> loadCoins() async {
+  // Preserve the existing guest keys, while giving every signed-in account
+  // an independent local practice balance and progress namespace.
+  static String _storageKey(String suffix, {String? userId}) =>
+      userId == null ? 'gapino_$suffix' : 'gapino_user_${userId}_$suffix';
+
+  static Future<void> loadCoins({String? userId}) async {
+    final generation = ++_loadGeneration;
     final prefs = await SharedPreferences.getInstance();
-    coins = prefs.getInt('gapino_coins') ?? 120;
-    total = prefs.getInt('gapino_game_total') ?? 0;
-    best = prefs.getInt('gapino_game_best') ?? 0;
-    played = prefs.getInt('gapino_game_played') ?? 0;
+    if (generation != _loadGeneration) return;
+    _userId = userId;
+    coins = prefs.getInt(_storageKey('coins')) ?? 120;
+    total = prefs.getInt(_storageKey('game_total')) ?? 0;
+    best = prefs.getInt(_storageKey('game_best')) ?? 0;
+    played = prefs.getInt(_storageKey('game_played')) ?? 0;
     coinBalance.value = coins;
-    unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
+    unlockedStages
+      ..clear()
+      ..add('all|1')
+      ..addAll(prefs.getStringList(_storageKey('unlocked_stages')) ?? const []);
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
     final key = '$game|$stage';
     if (unlockedStages.contains(key) || stage == 1) return true;
     if (coins < amount) return false;
+    final userId = _userId;
     coins -= amount;
     unlockedStages.add(key);
     coinBalance.value = coins;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('gapino_coins', coins);
-    await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
+    await prefs.setInt(_storageKey('coins', userId: userId), coins);
+    await prefs.setStringList(
+      _storageKey('unlocked_stages', userId: userId),
+      unlockedStages.toList(),
+    );
     return true;
   }
 
   static void add(int points) {
+    final userId = _userId;
     total += points;
     played++;
     if (total > best) best = total;
     coins += max(1, points ~/ 10);
     coinBalance.value = coins;
+    final savedCoins = coins;
+    final savedTotal = total;
+    final savedBest = best;
+    final savedPlayed = played;
     SharedPreferences.getInstance().then((prefs) async {
-      await prefs.setInt('gapino_coins', coins);
-      await prefs.setInt('gapino_game_total', total);
-      await prefs.setInt('gapino_game_best', best);
-      await prefs.setInt('gapino_game_played', played);
+      await prefs.setInt(_storageKey('coins', userId: userId), savedCoins);
+      await prefs.setInt(_storageKey('game_total', userId: userId), savedTotal);
+      await prefs.setInt(_storageKey('game_best', userId: userId), savedBest);
+      await prefs.setInt(_storageKey('game_played', userId: userId), savedPlayed);
     });
   }
 }
@@ -169,12 +191,22 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int tab = 0;
 
+  StreamSubscription<dynamic>? _authSubscription;
+
   @override
   void initState() {
     super.initState();
     GameScore.coinBalance.addListener(_coinsChanged);
-    GameScore.loadCoins();
+    _loadGameDataForCurrentAccount();
+    if (GapinoBackend.isInitialized) {
+      _authSubscription = GapinoBackend.client.auth.onAuthStateChange.listen((_) {
+        _loadGameDataForCurrentAccount();
+      });
+    }
   }
+
+  Future<void> _loadGameDataForCurrentAccount() =>
+      GameScore.loadCoins(userId: GapinoBackend.currentUser?.id);
 
   void _coinsChanged() {
     if (mounted) setState(() {});
@@ -182,6 +214,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     GameScore.coinBalance.removeListener(_coinsChanged);
     super.dispose();
   }
@@ -636,8 +669,9 @@ class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
 
   void _recordScore(String gameKey, int score) {
+    final userId = GapinoBackend.currentUser?.id;
     GameScore.add(score);
-    GameProgressService.instance.saveResult(gameKey, score);
+    GameProgressService.instance.saveResult(gameKey, score, userId: userId);
   }
   void _open(BuildContext context, Widget page, String title) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
