@@ -39,9 +39,29 @@ jobs:
             const mainSha = mainRef.object.sha;
             const { data: comparison } = await github.rest.repos.compareCommits({ owner, repo, base: activeBranch, head: 'main' });
             const { data: pulls } = await github.rest.pulls.list({ owner, repo, state: 'open', per_page: 100, sort: 'updated', direction: 'desc' });
+            const candidateBranches = [
+              'work/gapino-visual-polish-2026-12-31',
+              'work/gapino-visual-sync-main-2027-01-01',
+              'work/gapino-latest-baseline-sms-prep-2026-12-31',
+              'fix/checkout-idempotency-retry-2027-01-01',
+              'fix/private-chat-quota-midnight-2027-01-01',
+              'feat/gapino-searchable-official-site-2027-01-01',
+              'chore/gapino-recovery-registry-2027-01-01',
+              'chore/version-safety-system-2026-12-30'
+            ];
+            const candidateResults = await Promise.all(candidateBranches.map(async branch => {
+              try {
+                const { data: ref } = await github.rest.git.getRef({ owner, repo, ref: 'heads/' + branch });
+                const sha = ref.object.sha;
+                const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
+                const { data: cmp } = await github.rest.repos.compareCommits({ owner, repo, base: activeBranch, head: branch });
+                return { branch, sha, message: commit.commit.message.split('\\n')[0], date: commit.commit.committer.date, ahead: cmp.ahead_by, behind: cmp.behind_by, status: cmp.status };
+              } catch (error) { return { branch, error: error.message }; }
+            }));
             const esc = value => String(value ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ');
             const rows = pulls.map(pr => '| [#' + pr.number + '](' + pr.html_url + ') | ' + esc(pr.title) + ' | ' + esc(pr.head.ref) + ' | ' + esc(pr.base.ref) + ' | ' + (pr.draft ? 'Draft' : 'Open') + ' |');
             const changed = (comparison.files || []).map(f => '- `' + esc(f.filename) + '` (' + f.status + ', +' + f.additions + '/-' + f.deletions + ')');
+            const candidateRows = candidateResults.map(x => x.error ? '| `' + x.branch + '` | unavailable | ' + esc(x.error) + ' |' : '| `' + x.branch + '` | [' + x.sha.slice(0, 12) + '](https://github.com/' + owner + '/' + repo + '/commit/' + x.sha + ') | ' + esc(x.message) + ' | ' + x.ahead + ' ahead / ' + x.behind + ' behind |');
             const now = new Date().toISOString();
             const lines = [
               '# Gapino — وضعیت زنده مخزن',
@@ -59,6 +79,12 @@ jobs:
               '',
               'مقایسه Git: main نسبت به شاخه فعال ' + comparison.ahead_by + ' commit جلو و ' + comparison.behind_by + ' commit عقب است.',
               ...(changed.length ? changed : ['فایل تغییریافته‌ای در diff گزارش نشده است.']),
+              '',
+              '## شاخه‌های کاری جدیدتر/واگرا که باید جداگانه بررسی شوند',
+              '',
+              'این شاخه‌ها به‌طور خودکار به نسخه فعال تبدیل نمی‌شوند؛ جدول فقط تغییرات موجود و میزان اختلاف آن‌ها را نشان می‌دهد.',
+              '',
+              '| شاخه | HEAD | آخرین commit | اختلاف با شاخه فعال |\n|---|---|---|---|\n' + candidateRows.join('\\n'),
               '',
               '## همه Pull Requestهای باز',
               '',
