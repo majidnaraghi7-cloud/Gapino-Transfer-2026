@@ -9,7 +9,7 @@ on:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,49 +25,57 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Update live repository status page
+      - name: Refresh status from the registered active product branch
         uses: actions/github-script@v7
         with:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const { data: ref } = await github.rest.git.getRef({ owner, repo, ref: 'heads/main' });
-            const headSha = ref.object.sha;
-            const { data: headCommit } = await github.rest.repos.getCommit({ owner, repo, ref: headSha });
-            // The dashboard's own commit cannot truthfully list itself as its source commit.
-            const sourceSha = headCommit.commit.message.startsWith('docs: refresh live Gapino current status') && headCommit.parents.length ? headCommit.parents[0].sha : headSha;
-            const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sourceSha });
-            const { data: pulls } = await github.rest.pulls.list({ owner, repo, state: 'open', base: 'main', per_page: 100, sort: 'updated', direction: 'desc' });
+            const activeBranch = 'work/gapino-six-axis-2026-12-29';
+            const { data: activeRef } = await github.rest.git.getRef({ owner, repo, ref: 'heads/' + activeBranch });
+            const activeSha = activeRef.object.sha;
+            const { data: activeCommit } = await github.rest.repos.getCommit({ owner, repo, ref: activeSha });
+            const { data: mainRef } = await github.rest.git.getRef({ owner, repo, ref: 'heads/main' });
+            const mainSha = mainRef.object.sha;
+            const { data: comparison } = await github.rest.repos.compareCommits({ owner, repo, base: activeBranch, head: 'main' });
+            const { data: pulls } = await github.rest.pulls.list({ owner, repo, state: 'open', per_page: 100, sort: 'updated', direction: 'desc' });
             const esc = value => String(value ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ');
-            const rows = pulls.map(pr => '| [#' + pr.number + '](' + pr.html_url + ') | ' + esc(pr.title) + ' | ' + esc(pr.head.ref) + ' | ' + (pr.draft ? 'Draft' : 'Open') + ' |');
+            const rows = pulls.map(pr => '| [#' + pr.number + '](' + pr.html_url + ') | ' + esc(pr.title) + ' | ' + esc(pr.head.ref) + ' | ' + esc(pr.base.ref) + ' | ' + (pr.draft ? 'Draft' : 'Open') + ' |');
+            const changed = (comparison.files || []).map(f => '- `' + esc(f.filename) + '` (' + f.status + ', +' + f.additions + '/-' + f.deletions + ')');
             const now = new Date().toISOString();
             const lines = [
               '# Gapino — وضعیت زنده مخزن',
               '',
-              '> این فایل خودکار از GitHub به‌روزرسانی می‌شود؛ پیش از هر کار، همین صفحه و docs/START_HERE.md را بخوانید.',
+              '> منبع این داشبورد شاخه فعال محصولِ ثبت‌شده است، نه شاخه پیش‌فرض GitHub. این صفحه خودکار به‌روزرسانی می‌شود.',
               '',
               '- آخرین به‌روزرسانی داشبورد (UTC): ' + now,
-              '- شاخه مرجع قطعی: [main](https://github.com/' + owner + '/' + repo + '/tree/main)',
-              '- آخرین commit محتوایی main (به‌جز commit خود داشبورد): [' + sourceSha.slice(0, 12) + '](https://github.com/' + owner + '/' + repo + '/commit/' + sourceSha + ')',
-              '- پیام آخرین commit: ' + esc(commit.commit.message.split('\n')[0]),
-              '- آخرین تغییر main (UTC): ' + commit.commit.committer.date,
+              '- شاخه فعال محصول طبق رجیستری موجود در Draft PR #25: [' + activeBranch + '](https://github.com/' + owner + '/' + repo + '/tree/' + activeBranch + ')',
+              '- HEAD فعلی شاخه فعال: [' + activeSha.slice(0, 12) + '](https://github.com/' + owner + '/' + repo + '/commit/' + activeSha + ')',
+              '- پیام آخرین commit شاخه فعال: ' + esc(activeCommit.commit.message.split('\n')[0]),
+              '- زمان آخرین commit شاخه فعال (UTC): ' + activeCommit.commit.committer.date,
+              '- شاخه main: [' + mainSha.slice(0, 12) + '](https://github.com/' + owner + '/' + repo + '/commit/' + mainSha + ') — شاخه فعال محصول محسوب نمی‌شود.',
               '',
-              '## Pull Requestهای باز متصل به main',
+              '## اختلاف main با شاخه فعال محصول',
               '',
-              pulls.length ? '| PR | عنوان | شاخه مبدأ | وضعیت |\n|---|---|---|---|\n' + rows.join('\n') : 'در حال حاضر PR بازی به main متصل نیست.',
+              'مقایسه Git: main نسبت به شاخه فعال ' + comparison.ahead_by + ' commit جلو و ' + comparison.behind_by + ' commit عقب است.',
+              ...(changed.length ? changed : ['فایل تغییریافته‌ای در diff گزارش نشده است.']),
+              '',
+              '## همه Pull Requestهای باز',
+              '',
+              pulls.length ? '| PR | عنوان | شاخه مبدأ | شاخه مقصد | وضعیت |\n|---|---|---|---|---|\n' + rows.join('\n') : 'در حال حاضر PR بازی وجود ندارد.',
               '',
               '## قانون شروع کار',
               '',
-              '- کد و وضعیت فعلی را از main و همین داشبورد بخوانید؛ از شاخه‌ها یا نسخه‌های قدیمی به‌عنوان نقطه شروع استفاده نکنید.',
-              '- هر PR باز، پیشنهاد تغییر است و تا زمان merge شدن جزو main محسوب نمی‌شود.',
-              '- پیش از هر تغییر، SHA شاخه main را دوباره بررسی کنید؛ شاخه کاری باید از آخرین main منشعب یا با آن همگام شود.',
-              '- شاخه‌های backup/* فقط برای بازیابی‌اند؛ روی آن‌ها توسعه روزمره نکنید.',
-              '- وضعیت یک قابلیت را فقط پس از مشاهده کد و شواهد تست/استقرار «تکمیل‌شده» اعلام کنید.',
+              '- برای توسعه محصول، از HEAD شاخه فعال ثبت‌شده شروع کن؛ main فقط شاخه پیش‌فرض/انتقالی است و خودکار مرجع محصول نیست.',
+              '- PRهای باز، حتی اگر کد کامل داشته باشند، تا بررسی و ادغام انتخابی جزو شاخه فعال نیستند.',
+              '- شاخه‌های backup فقط برای بازیابی‌اند؛ روی آن‌ها توسعه روزمره نکن.',
+              '- اگر رجیستری نسخه با HEAD واقعی یا شواهد تازه تعارض داشت، پیش از هر تغییر توقف کن و اختلاف را بررسی کن.',
+              '- هیچ وضعیت تست یا استقرار را بدون شواهد واقعی تکمیل‌شده اعلام نکن.',
               '',
               '## لینک‌های ثابت',
               '',
-              '- [راهنمای شروع و قانون مرجع نسخه](START_HERE.md)',
-              '- [تاریخچه commitهای main](https://github.com/' + owner + '/' + repo + '/commits/main)',
+              '- [راهنمای شروع و قانون انتخاب نسخه مرجع](START_HERE.md)',
+              '- [تاریخچه شاخه فعال](https://github.com/' + owner + '/' + repo + '/commits/' + activeBranch + ')',
               '- [همه Pull Requestها](https://github.com/' + owner + '/' + repo + '/pulls)',
               ''
             ];
@@ -80,4 +88,4 @@ jobs:
               if (!Array.isArray(existing) && Buffer.from(existing.content, 'base64').toString('utf8') === body) { core.info('Already current.'); return; }
             } catch (error) { if (error.status !== 404) throw error; }
             await github.rest.repos.createOrUpdateFileContents({ owner, repo, path, message: 'docs: refresh live Gapino current status', content: Buffer.from(body, 'utf8').toString('base64'), ...(existingSha ? { sha: existingSha } : {}), branch: 'main' });
-            core.info('Updated docs/CURRENT_STATUS.md');
+            core.info('Updated status from registered active product branch.');
