@@ -55,7 +55,7 @@ jobs:
               index = matches[0]
               prefix = lines[index][:lines[index].index("=") + 1]
               lines[index] = prefix + ' "ir.gapino.app"'
-          gradle.write_text("\\n".join(lines) + "\\n")
+          gradle.write_text("\n".join(lines) + "\n")
 
           candidates = list(app.glob("src/main/kotlin/**/MainActivity.kt"))
           if len(candidates) != 1:
@@ -68,7 +68,7 @@ jobs:
           activity_lines[package_lines[0]] = "package ir.gapino.app"
           target = app / "src/main/kotlin/ir/gapino/app/MainActivity.kt"
           target.parent.mkdir(parents=True, exist_ok=True)
-          target.write_text("\\n".join(activity_lines) + "\\n")
+          target.write_text("\n".join(activity_lines) + "\n")
           if activity != target:
               activity.unlink()
           print(f"Configured applicationId and namespace as ir.gapino.app in {gradle}")
