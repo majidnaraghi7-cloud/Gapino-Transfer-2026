@@ -14,9 +14,10 @@
 - The canonical product branch currently contains **one SQL file** under `supabase/migrations`.
 - The SMS preparation branch contains the same single migration file; it does not resolve the gap.
 - This is a source-of-truth and recovery gap. Do not fabricate the missing historical migrations or replay migrations against production.
-- Read-only parity check: all 39 archived recovery SQL files match the corresponding live ledger `statements[1]` values byte-for-byte. Of the 31 source-backed files listed in `docs/recovered-migrations/source-map.md`, 8 are byte-identical, 17 differ only in comments/whitespace after normalization, and 6 contain substantive normalized SQL differences requiring manual reconciliation.
-- The mapping for ledger version `20261227122430` is unresolved: its mapped source filename uses timestamp `202612270001`, and its SQL content does not match the live RLS-enable statement.
-- Next safe step: resolve the six substantive source/ledger differences and map the source-backed files to exact commits. Only then export a schema-only snapshot from the live project and compare it with the canonical branch. Never replay historical migrations or include customer data/secrets in the snapshot.
+- Read-only parity check: all 41 archived SQL files match the corresponding live ledger `statements[1]` values byte-for-byte and represent 40 distinct migration versions; one archival file duplicates an already source-backed migration.
+- The 31 rows in `docs/recovered-migrations/source-map.md` now point to exact or SQL-equivalent source. Ten are byte-identical; 20 are equivalent after removing comments/formatting differences; one differs only by the equivalent explicit `NULL::text` default cast.
+- The two problematic source candidates were replaced in the source map with exact ledger copies: version `20261227122430` (the prior candidate was an unapplied proposal) and version `20261227123600` (the prior candidate differed from the live payment/refund function).
+- Next safe step: map the 31 source-map entries to exact commit SHAs and review historical SQL for secrets, environment-specific values, and unsafe replay assumptions. Only then export a schema-only snapshot from the live project and compare it with the canonical branch. Never replay historical migrations or include customer data/secrets in the snapshot.
 
 ## SMS — ASA
 
