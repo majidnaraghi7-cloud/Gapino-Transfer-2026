@@ -83,6 +83,9 @@ using (
   )
 );
 
+-- Never allow deletion while any advertisement row references the object.
+-- Draft references matter too: deleting their image would leave a broken draft.
+-- Unreferenced uploads can be reclaimed later by the guarded orphan-cleanup job.
 drop policy if exists advertisement_media_delete_own_draft on storage.objects;
 create policy advertisement_media_delete_own_draft
 on storage.objects for delete to authenticated
@@ -93,7 +96,6 @@ using (
     select 1
     from public.business_advertisements a
     where a.image_url = name
-      and a.status in ('pending_review','approved')
   )
 );
 
