@@ -28,6 +28,38 @@ class AdvertisementService {
     return List<Map<String, dynamic>>.from(rows);
   }
 
+  /// Returns only approved ads whose campaign is currently paid and active.
+  Future<List<Map<String, dynamic>>> activeAdvertisements() async {
+    if (_client.auth.currentUser == null) return const [];
+    final now = DateTime.now().toUtc().toIso8601String();
+    final campaignRows = await _client.from('advertisement_campaigns')
+        .select('advertisement_id')
+        .eq('status', 'active')
+        .lte('starts_at', now)
+        .gt('ends_at', now);
+    final ids = campaignRows
+        .map((row) => row['advertisement_id']?.toString())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (ids.isEmpty) return const [];
+
+    final rows = await _client.from('business_advertisements')
+        .select('id,title,description,category,image_url,destination_url,contact_details,starts_at,ends_at')
+        .inFilter('id', ids)
+        .eq('status', 'approved')
+        .order('created_at', ascending: false);
+
+    final current = DateTime.now().toUtc();
+    return List<Map<String, dynamic>>.from(rows).where((ad) {
+      final starts = DateTime.tryParse(ad['starts_at']?.toString() ?? '');
+      final ends = DateTime.tryParse(ad['ends_at']?.toString() ?? '');
+      return (starts == null || !starts.isAfter(current)) &&
+          (ends == null || ends.isAfter(current));
+    }).toList();
+  }
+
   Future<List<Map<String, dynamic>>> myCampaigns() async {
     final rows = await _client.from('advertisement_campaigns')
         .select('id,advertisement_id,status,payment_order_id,price_snapshot_irr,duration_hours_snapshot,starts_at,ends_at')
