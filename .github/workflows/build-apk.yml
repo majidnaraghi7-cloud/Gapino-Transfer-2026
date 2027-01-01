@@ -30,9 +30,50 @@ jobs:
 
       - name: Generate Android platform files
         run: |
+          set -euo pipefail
           if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
-            flutter create --platforms=android --project-name gapino .
+            flutter create --platforms=android --org ir.gapino --project-name gapino .
           fi
+
+      - name: Enforce the approved Android application ID
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          app = Path("android/app")
+          gradle_files = [p for p in (app / "build.gradle", app / "build.gradle.kts") if p.is_file()]
+          if len(gradle_files) != 1:
+              raise SystemExit(f"Expected exactly one Android app Gradle file, found: {gradle_files}")
+
+          gradle = gradle_files[0]
+          lines = gradle.read_text().splitlines()
+          for key in ("namespace", "applicationId"):
+              matches = [i for i, line in enumerate(lines) if line.strip().startswith(key) and "=" in line]
+              if len(matches) != 1:
+                  raise SystemExit(f"Could not safely locate {key} in {gradle}")
+              index = matches[0]
+              prefix = lines[index][:lines[index].index("=") + 1]
+              lines[index] = prefix + ' "ir.gapino.app"'
+          gradle.write_text("\n".join(lines) + "\n")
+
+          candidates = list(app.glob("src/main/kotlin/**/MainActivity.kt"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one Kotlin MainActivity, found: {candidates}")
+          activity = candidates[0]
+          activity_lines = activity.read_text().splitlines()
+          package_lines = [i for i, line in enumerate(activity_lines) if line.startswith("package ")]
+          if len(package_lines) != 1:
+              raise SystemExit(f"Could not safely update package declaration in {activity}")
+          activity_lines[package_lines[0]] = "package ir.gapino.app"
+          target = app / "src/main/kotlin/ir/gapino/app/MainActivity.kt"
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text("\n".join(activity_lines) + "\n")
+          if activity != target:
+              activity.unlink()
+          print(f"Configured applicationId and namespace as ir.gapino.app in {gradle}")
+          print(f"Configured MainActivity package at {target}")
+          PY
 
       - name: Install dependencies
         run: flutter pub get
