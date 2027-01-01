@@ -70,8 +70,13 @@ using (
     or exists (
       select 1
       from public.business_advertisements a
+      join public.advertisement_campaigns campaign
+        on campaign.advertisement_id = a.id
       where a.image_url = name
         and a.status = 'approved'
+        and campaign.status = 'active'
+        and campaign.starts_at <= now()
+        and campaign.ends_at > now()
         and (a.starts_at is null or a.starts_at <= now())
         and (a.ends_at is null or a.ends_at > now())
     )
