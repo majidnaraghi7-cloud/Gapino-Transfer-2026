@@ -17,7 +17,7 @@
 - Read-only parity check: all 41 archived SQL files match the corresponding live ledger `statements[1]` values byte-for-byte and represent 40 distinct migration versions; one archival file duplicates an already source-backed migration.
 - The 31 rows in `docs/recovered-migrations/source-map.md` now point to exact or SQL-equivalent source. Ten are byte-identical; 20 are equivalent after removing comments/formatting differences; one differs only by the equivalent explicit `NULL::text` default cast.
 - The two problematic source candidates were replaced in the source map with exact ledger copies: version `20261227122430` (the prior candidate was an unapplied proposal) and version `20261227123600` (the prior candidate differed from the live payment/refund function).
-- Next safe step: map the 31 source-map entries to exact commit SHAs and review historical SQL for secrets, environment-specific values, and unsafe replay assumptions. Only then export a schema-only snapshot from the live project and compare it with the canonical branch. Never replay historical migrations or include customer data/secrets in the snapshot.
+- The source map now records the exact branch, path, and last-touch commit SHA for all 31 mapped records. The 38 remaining live records are represented by exact archival recovery copies; two additional archival copies preserve the exact live statements for the two divergent source candidates, and one archive file is a duplicate of an already source-backed migration. Never replay historical migrations or include customer data/secrets in the snapshot.
 
 ## SMS — ASA
 
