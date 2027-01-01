@@ -8,10 +8,10 @@
 ## Non-negotiable brand rules
 
 - Preserve the approved Gapino logo artwork exactly: red gemstone G, gold crown/ruby, wordmark, and creator-name artwork. Do not redraw, crop destructively, recolor, distort, or replace the source.
-- Use the approved charcoal, crimson, ruby, and champagne-gold palette. Page accents may vary in warmth, but must remain in this brand family.
+- Retain the shared charcoal luxury foundation and the user-approved distinct page identities: Home = champagne gold, Games = amethyst/electric violet, Gold & Rewards = emerald, Profile = rose quartz, Settings = sapphire, Themes = a warm multicolor spectrum. Coordinated secondary/tertiary accents may support each page; do not collapse them back into one global red/gold accent.
 - Keep all UI text, labels, balances, buttons, menus, and profile content as real app UI; never bake them into background artwork.
 - Preserve the six primary destinations and all existing working flows. Do not add product sections as a design excuse.
-- Motion must be subtle, purposeful, interruptible where practical, and inexpensive on mid-range Android devices.
+- Motion must be subtle, purposeful, interruptible where practical, and inexpensive on mid-range Android devices. Page changes may use fade + slide + scale depth; ambient light sweeps must follow the active page identity.
 - Accessibility and legibility take priority over glow, blur, gradients, and decorative depth.
 
 ## Shared visual system
@@ -48,8 +48,9 @@
 ## Current implementation record
 
 - [x] Created an isolated visual-polish branch from the current six-axis development branch.
-- [x] Unified the six page accent colors into the approved crimson/ruby/champagne/warm-neutral family.
+- [x] Replaced the one-family accent system with six user-approved page identities and coordinated secondary/tertiary hues.
 - [x] Applied shared Material 3 styling to app bars, navigation labels, cards, dialogs, dividers, primary buttons, outlined buttons, and fields.
+- [x] Added page-specific ambient multicolor light sweeps and a restrained fade/slide/scale tab transition.
 - [x] Reduced excess card glow while retaining the premium layered surface treatment.
 - [x] Updated the visual identity implementation record.
 - [x] Respect Android's reduced-animation accessibility setting for ambient background and slogan effects.
@@ -57,6 +58,7 @@
 - [x] Add a live 16:9 ad-image preview and visual previews in the user's ad list.
 - [x] Refine chat bubbles, message width, and the composer surface for small-screen readability.
 - [ ] Inspect all target pages at narrow, standard, and large Android widths.
+- [ ] Verify page identity consistency across active navigation, cards, buttons, ambient light, and nested routes.
 - [ ] Inspect contrast in each supported theme and system font scale.
 - [ ] Review and integrate verified high-resolution artwork where needed.
 - [ ] Review motion on a mid-range Android device and honor reduced-motion preferences.
@@ -75,3 +77,8 @@ This pass is visual-only. Do not alter authentication, chat permissions, payment
 - The ad editor shows a live landscape preview for HTTPS image links, and saved ads use consistent preview cards.
 - Chat bubbles now use responsive width, restrained ownership styling, and a more integrated rounded composer.
 - These are source-level UI changes only. Device rendering and Flutter analysis remain unverified until the CI workflow is available and run.
+
+
+## Approved page-identity update — 2027-01-01
+
+The previous single-family crimson/ruby/champagne restriction is superseded by the user's approval of distinct color identities for each primary destination. The shared charcoal foundation, official logo fidelity, legibility, and performance requirements remain unchanged. Current mapping: Home/champagne, Games/amethyst, Gold & Rewards/emerald, Profile/rose, Settings/sapphire, Themes/multicolor. The page-specific palette is implemented in the visual branch and remains subject to device review.
