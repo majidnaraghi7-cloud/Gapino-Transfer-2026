@@ -2,23 +2,31 @@
 
 > منبع این داشبورد شاخه فعال محصولِ ثبت‌شده است، نه شاخه پیش‌فرض GitHub. این صفحه خودکار به‌روزرسانی می‌شود.
 
-- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T13:32:31.349Z
+- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T13:33:49.544Z
 - شاخه فعال محصول طبق رجیستری موجود در Draft PR #25: [work/gapino-six-axis-2026-12-29](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/tree/work/gapino-six-axis-2026-12-29)
 - HEAD فعلی شاخه فعال: [800cf10e9744](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/800cf10e9744c27e19714f4aec53b88f0861e9b1)
 - پیام آخرین commit شاخه فعال: Document safe repeat-verification reconciliation
 - زمان آخرین commit شاخه فعال (UTC): 2026-12-30T21:18:16Z
-- شاخه main: [28c64f56fe5b](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/28c64f56fe5be0cdd4417beba645d1222f5c24eb) — شاخه فعال محصول محسوب نمی‌شود.
+- شاخه main: [d3daf8d174af](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/d3daf8d174afa3bb97f2174b75e2d1ba73fd5d4f) — شاخه فعال محصول محسوب نمی‌شود.
 
 ## اختلاف main با شاخه فعال محصول
 
-مقایسه Git: main نسبت به شاخه فعال 15 commit جلو و 0 commit عقب است.
-- `.github/workflows/refresh-current-status.yml` (added, +91/-0)
+مقایسه Git: main نسبت به شاخه فعال 17 commit جلو و 0 commit عقب است.
+- `.github/workflows/refresh-current-status.yml` (added, +117/-0)
 - `PROJECT_BASELINE.md` (modified, +11/-0)
 - `README.md` (modified, +9/-0)
-- `docs/CURRENT_STATUS.md` (added, +41/-0)
+- `docs/CURRENT_STATUS.md` (added, +61/-0)
 - `docs/START_HERE.md` (added, +37/-0)
 - `docs/asa_sms_supabase_auth_hook.md` (added, +75/-0)
 - `supabase/functions/send-sms/index.ts` (added, +195/-0)
+
+## شاخه‌های کاری جدیدتر/واگرا که باید جداگانه بررسی شوند
+
+این شاخه‌ها به‌طور خودکار به نسخه فعال تبدیل نمی‌شوند؛ جدول فقط تغییرات موجود و میزان اختلاف آن‌ها را نشان می‌دهد.
+
+| شاخه | HEAD | آخرین commit | اختلاف با شاخه فعال |
+|---|---|---|---|
+| `work/gapino-visual-polish-2026-12-31` | [cd73fe8c7e07](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/cd73fe8c7e0715a9354d2c2704c6ee9c368c6cb1) | docs: reconcile visual identity matrix with approved page palettes | 23 ahead / 9 behind |\n| `work/gapino-visual-sync-main-2027-01-01` | [761ac9a8319b](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/761ac9a8319b9c7dcbe916077e228545dba5bca7) | docs: align visual identity matrix with implemented page palettes | 11 ahead / 0 behind |\n| `work/gapino-latest-baseline-sms-prep-2026-12-31` | [67adc70283da](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/67adc70283dae7f67b742d82be68b5ecdddfb3db) | Record canonical active baseline and version safety rule | 5 ahead / 0 behind |\n| `fix/checkout-idempotency-retry-2027-01-01` | [7a6ad8d2107e](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/7a6ad8d2107e34fee13222e9c739c86584e10da6) | fix: remove unused checkout store import | 16 ahead / 0 behind |\n| `fix/private-chat-quota-midnight-2027-01-01` | [2fc0283628aa](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/2fc0283628aa0ce5efae6a54d9b7ff6ca9d0c8dd) | security: restrict private chat request table to participant reads | 22 ahead / 0 behind |\n| `feat/gapino-searchable-official-site-2027-01-01` | [9d47a134d7dd](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/9d47a134d7dd2356db4c277e11886da648abca8e) | Add verified ad campaign durations to store listing draft | 26 ahead / 0 behind |\n| `chore/gapino-recovery-registry-2027-01-01` | [d1a16189af92](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/d1a16189af924463065839d936ffd2b4caf112fe) | docs: map live migrations to existing source branches | 46 ahead / 0 behind |\n| `chore/version-safety-system-2026-12-30` | [d355158ae2f2](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/d355158ae2f27107a2edaa0f57678ab13196efd1) | docs: add append-only project operations ledger | 3 ahead / 13 behind |
 
 ## همه Pull Requestهای باز
 
