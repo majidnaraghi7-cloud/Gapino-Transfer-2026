@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -93,7 +94,12 @@ void main() {
       );
     });
     test('serializes simultaneous key requests for the same checkout', () async {
-      final client = SupabaseClient('http://127.0.0.1:54321', 'test-key');
+      final client = SupabaseClient(
+        'http://127.0.0.1:54321',
+        'test-key',
+        httpClient: MockClient((_) async => Response('[]', 200,
+            headers: {'content-type': 'application/json'})),
+      );
       final keys = await Future.wait(List.generate(
         8,
         (_) => CheckoutIdempotencyStore.keyFor(
