@@ -3,7 +3,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/advertisement_service.dart';
 
-const _adGold = Color(0xFFD6AD55);
 const _adPanel = Color(0xFF1A1416);
 
 class ActiveAdFeed extends StatefulWidget {
@@ -136,7 +135,7 @@ class _ActiveAdFeedState extends State<ActiveAdFeed> {
                       ],
                       if ((ad['contact_details'] ?? '').toString().trim().isNotEmpty) ...[
                         const SizedBox(height: 8),
-                        Text('راه ارتباطی: \${ad['contact_details']}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                        Text('راه ارتباطی: ' + ad['contact_details'].toString(), style: const TextStyle(color: Colors.white60, fontSize: 12)),
                       ],
                       if (destination != null && destination.trim().isNotEmpty) ...[
                         const SizedBox(height: 10),
