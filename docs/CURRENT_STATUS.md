@@ -1,27 +1,41 @@
 # Gapino — وضعیت زنده مخزن
 
-> این صفحه نقطه شروع اجباری هر جلسه کاری است. محتوای آن با GitHub Actions به‌روزرسانی می‌شود.
+> این فایل خودکار از GitHub به‌روزرسانی می‌شود؛ پیش از هر کار، همین صفحه و docs/START_HERE.md را بخوانید.
 
-- آخرین بررسی دستی: 2027-01-01
-- شاخه مرجع: [main](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/tree/main)
-- SHA فعلی هنگام ایجاد این سند: [85287aba60be](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/85287aba60be9856437ac375aa9ce5e0ad1a5d86)
-- پیام commit: docs: mark transferred latest source as canonical main
-- شاخه توسعه/بازیابی قدیمی‌تر: work/gapino-six-axis-2026-12-29 و backup/gapino-active-2027-01-01-800cf10 هر دو روی SHA 800cf10e9744c27e19714f4aec53b88f0861e9b1 هستند.
-- مقایسه Git انجام‌شده در این بررسی: شاخه توسعه قدیمی‌تر نسبت به main شش commit عقب است و هیچ commit جلوتر یا فایل متفاوتی در خروجی compare گزارش نشده است. بنابراین نقطه شروع فعلی main است، نه شاخه توسعه/backup.
+- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T13:27:26.137Z
+- شاخه مرجع قطعی: [main](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/tree/main)
+- آخرین commit شاخه main: [1d697bd1a77c](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/1d697bd1a77c7d54a2f014f2998e182548682696)
+- پیام آخرین commit: docs: link live status and start guide from README
+- آخرین تغییر main (UTC): 2027-01-01T13:27:16Z
 
-## PRهای باز در زمان ایجاد صفحه
+## Pull Requestهای باز متصل به main
 
-همه موارد زیر Draft و merge‌نشده بودند؛ هیچ‌کدام را نباید جزو نسخه main حساب کرد:
+| PR | عنوان | شاخه مبدأ | وضعیت |
+|---|---|---|---|
+| [#30](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/30) | Restore approved advertisement campaign payment flow | work/gapino-advertisement-checkout-ui-2027-01-01 | Draft |
+| [#31](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/31) | Add isolated private storage for advertisement images | work/gapino-advertisement-media-storage-2027-01-01 | Draft |
+| [#28](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/28) | [Draft] Add consent-based private chat requests and 10-coin quota | work/private-chat-requests-10-coins-2027-01-01 | Draft |
+| [#33](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/33) | Add searchable official Gapino website and Google SEO foundations | feat/gapino-searchable-official-site-2027-01-01 | Draft |
+| [#32](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/32) | Set Gapino Android application ID to ir.gapino.app | release/set-android-application-id-ir-gapino-app | Draft |
+| [#29](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/29) | Sync approved six-page visual identity onto current main | work/gapino-visual-sync-main-2027-01-01 | Draft |
+| [#27](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/27) | Connect the server-backed coin wallet and coin packages | feat/coin-wallet-client-2027-01-01 | Draft |
+| [#26](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/26) | Fix Flutter CI trigger for canonical main | fix/gapino-main-ci-trigger-2027-01-01 | Draft |
+| [#10](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/10) | Gapino unified repair: dependency-aware audit and completion framework | unified-repair/2026-12 | Open |
+| [#9](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/9) | Gapino release readiness: seven-track Supabase implementation | release-readiness/2026-12 | Draft |
+| [#4](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/4) | Specify Gapino screen layouts and red G logo | docs/screen-layouts-logo-2026-12-24 | Draft |
+| [#3](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/3) | Document new Gapino visual agreement | docs/new-visual-agreement-2026-12-24 | Draft |
+| [#1](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/1) | Rebuild main as the approved Gapino super-app | work/gapino-superapp-redesign | Draft |
 
-| PR | موضوع | شاخه |
-|---|---|---|
-| [#27](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/27) | کیف پول و بسته‌های سکه | feat/coin-wallet-client-2027-01-01 |
-| [#28](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/28) | درخواست چت خصوصی و سهمیه سکه | work/private-chat-requests-10-coins-2027-01-01 |
-| [#29](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/29) | همگام‌سازی هویت بصری | work/gapino-visual-sync-main-2027-01-01 |
-| [#30](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/30) | بازگردانی جریان پرداخت تبلیغات | work/gapino-advertisement-checkout-ui-2027-01-01 |
-| [#31](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/31) | ذخیره‌سازی خصوصی تصاویر تبلیغات | work/gapino-advertisement-media-storage-2027-01-01 |
-| [#32](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/32) | شناسه بسته اندروید | release/set-android-application-id-ir-gapino-app |
-| [#33](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/33) | وب‌سایت معرفی و SEO | feat/gapino-searchable-official-site-2027-01-01 |
+## قانون شروع کار
 
-## قانون قطعی
-برای شروع هر کار، ابتدا [راهنمای شروع](START_HERE.md) را بخوان. این بخش پس از اجرای موفق Workflow با فهرست و SHAهای زنده جایگزین/تازه می‌شود. در صورت اختلاف این snapshot با GitHub، اطلاعات زنده GitHub معتبر است.
+- کد و وضعیت فعلی را از main و همین داشبورد بخوانید؛ از شاخه‌ها یا نسخه‌های قدیمی به‌عنوان نقطه شروع استفاده نکنید.
+- هر PR باز، پیشنهاد تغییر است و تا زمان merge شدن جزو main محسوب نمی‌شود.
+- پیش از هر تغییر، SHA شاخه main را دوباره بررسی کنید؛ شاخه کاری باید از آخرین main منشعب یا با آن همگام شود.
+- شاخه‌های backup/* فقط برای بازیابی‌اند؛ روی آن‌ها توسعه روزمره نکنید.
+- وضعیت یک قابلیت را فقط پس از مشاهده کد و شواهد تست/استقرار «تکمیل‌شده» اعلام کنید.
+
+## لینک‌های ثابت
+
+- [راهنمای شروع و قانون مرجع نسخه](START_HERE.md)
+- [تاریخچه commitهای main](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commits/main)
+- [همه Pull Requestها](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pulls)
