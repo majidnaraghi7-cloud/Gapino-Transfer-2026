@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - work/gapino-six-axis-2026-12-29
+      - work/gapino-latest-integration-2027-01-01
     paths:
       - 'lib/**'
       - 'test/**'
@@ -14,6 +15,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/coin-wallet-client-2027-01-01
     paths:
       - 'lib/**'
       - 'test/**'
