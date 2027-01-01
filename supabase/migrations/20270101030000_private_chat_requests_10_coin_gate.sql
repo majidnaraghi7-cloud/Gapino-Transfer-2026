@@ -424,8 +424,12 @@ begin
     values(v_user_id,'direct',null)
     returning id into v_conversation_id;
 
+    -- Both participants must be members before the request is marked accepted.
+    -- The RPC runs with its privileged owner; clients cannot add the peer directly.
     insert into public.conversation_members(conversation_id,user_id,role)
-    values(v_conversation_id,v_request.requester_id,'member');
+    values
+      (v_conversation_id,v_request.requester_id,'member'),
+      (v_conversation_id,v_request.recipient_id,'member');
   end if;
 
   update public.private_chat_requests
