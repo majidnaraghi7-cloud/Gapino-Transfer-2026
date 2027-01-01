@@ -205,7 +205,7 @@ class AdvertisementService {
     // Storage RLS is authoritative: owners and moderators can sign only
     // objects they are allowed to read. Validate the object-key shape locally.
     if (!RegExp(
-      r'^[0-9a-fA-F-]{36}/ad_[0-9]+\\.(jpg|png|webp)$',
+      r'^[0-9a-fA-F-]{36}/ad_[0-9]+\.(jpg|png|webp)$',
     ).hasMatch(value)) {
       throw const FormatException('مسیر تصویر آگهی معتبر نیست.');
     }
