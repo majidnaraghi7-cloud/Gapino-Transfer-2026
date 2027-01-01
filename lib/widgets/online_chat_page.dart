@@ -81,11 +81,9 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
   Future<void> _openPrivate(Map<String, dynamic> person) async {
     setState(() { loading = true; error = null; });
     final peerId = person['id'].toString();
-    final idempotencyKey = ChatService.createIdempotencyKey();
     try {
       var result = await ChatService.instance.sendPrivateChatRequest(
         peerId: peerId,
-        idempotencyKey: idempotencyKey,
       );
 
       if (result['status'] == 'charge_required') {
@@ -112,7 +110,6 @@ class _OnlineChatPageState extends State<OnlineChatPage> {
         if (confirmed != true) return;
         result = await ChatService.instance.sendPrivateChatRequest(
           peerId: peerId,
-          idempotencyKey: idempotencyKey,
           allowCharge: true,
         );
       }
