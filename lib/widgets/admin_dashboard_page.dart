@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/admin_service.dart';
+import '../services/advertisement_service.dart';
 
 const _gold = Color(0xFFD6AD55);
 const _panel = Color(0xFF1A1416);
@@ -18,6 +19,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   Map<String, dynamic>? summary;
   List<Map<String, dynamic>> ads = [];
+  Map<String, String> adImageUrls = {};
   List<Map<String, dynamic>> packages = [];
   List<Map<String, dynamic>> schedules = [];
   String? selectedPackage;
@@ -38,6 +40,17 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     try {
       final dashboard = await AdminService.instance.dashboard();
       final pending = await AdminService.instance.pendingAdvertisements();
+      final resolvedImages = <String, String>{};
+      for (final ad in pending) {
+        final reference = ad['image_url']?.toString();
+        if (reference == null || reference.isEmpty) continue;
+        try {
+          resolvedImages[ad['id'].toString()] =
+              await AdvertisementService.instance.resolveAdvertisementImageUrl(reference);
+        } catch (_) {
+          // An unavailable optional image must not block moderation.
+        }
+      }
       final owner = await AdminService.instance.isOwner();
       final adPackages = owner ? await AdminService.instance.advertisementPackages() : <Map<String, dynamic>>[];
       final priceSchedules = owner ? await AdminService.instance.scheduledPriceChanges() : <Map<String, dynamic>>[];
@@ -45,6 +58,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         setState(() {
           summary = dashboard;
           ads = pending;
+          adImageUrls = resolvedImages;
           packages = adPackages;
           schedules = priceSchedules;
           canManagePrices = owner;
@@ -345,10 +359,19 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 Text((ad['title'] ?? 'آگهی').toString(), style: const TextStyle(color: _gold, fontWeight: FontWeight.bold)),
                 Text((ad['category'] ?? '').toString()),
                 Text((ad['description'] ?? '').toString()),
-                if ((ad['image_url'] ?? '').toString().startsWith('http'))
+                if (adImageUrls[ad['id'].toString()] != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Image.network(ad['image_url'].toString(), height: 130, fit: BoxFit.cover),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        adImageUrls[ad['id'].toString()]!,
+                        height: 150,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
                   ),
                 Wrap(
                   spacing: 8,
