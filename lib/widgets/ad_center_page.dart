@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/advertisement_service.dart';
 import '../services/gapino_backend.dart';
 const _panel = Color(0xFF1A1416);
@@ -8,7 +9,7 @@ class AdCenterPage extends StatefulWidget {
 }
 class _AdCenterPageState extends State<AdCenterPage> {
  final title=TextEditingController(), description=TextEditingController(), category=TextEditingController(text:'عمومی'), image=TextEditingController(), contact=TextEditingController();
- List<Map<String,dynamic>> packages=[], ads=[];
+ List<Map<String,dynamic>> packages=[], ads=[], campaigns=[];
  String? selected,error;
  bool loading=true,sending=false;
  @override void initState(){super.initState();load();}
@@ -16,9 +17,11 @@ class _AdCenterPageState extends State<AdCenterPage> {
   setState(()=>loading=true);
   try {
    final p=await AdvertisementService.instance.activePackages();
-   final a=GapinoBackend.currentUser==null?<Map<String,dynamic>>[]:await AdvertisementService.instance.myAdvertisements();
+   final signedIn=GapinoBackend.currentUser!=null;
+   final a=signedIn?await AdvertisementService.instance.myAdvertisements():<Map<String,dynamic>>[];
+   final c=signedIn?await AdvertisementService.instance.myCampaigns():<Map<String,dynamic>>[];
    if(!mounted)return;
-   setState(() { packages=p; ads=a; selected=p.isEmpty?null:(p.any((x)=>x['id'].toString()==selected)?selected:p.first['id'].toString()); error=null; });
+   setState(() { packages=p; ads=a; campaigns=c; selected=p.isEmpty?null:(p.any((x)=>x['id'].toString()==selected)?selected:p.first['id'].toString()); error=null; });
   } catch(e){if(mounted)setState(()=>error=e.toString());}
   finally{if(mounted)setState(()=>loading=false);}
  }
@@ -42,6 +45,22 @@ class _AdCenterPageState extends State<AdCenterPage> {
    await load();
   }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('ثبت درخواست ناموفق بود: $e')));}
   finally{if(mounted)setState(()=>sending=false);}
+ }
+ Future<void> payCampaign(Map<String,dynamic> campaign) async {
+  if(sending)return;
+  setState(()=>sending=true);
+  try{
+   final checkout=await AdvertisementService.instance.createCampaignCheckout(campaign['id'].toString());
+   final uri=Uri.parse(checkout['redirect_url'].toString());
+   if(!await launchUrl(uri,mode:LaunchMode.externalApplication)){
+    throw StateError('باز کردن صفحه پرداخت زیبال ممکن نشد.');
+   }
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('پرداخت را در زیبال تکمیل کن؛ سپس وضعیت کمپین را به‌روزرسانی کن.')));
+  }catch(e){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('شروع یا ادامه پرداخت تبلیغ ناموفق بود: $e')));
+  }finally{
+   if(mounted)setState(()=>sending=false);
+  }
  }
  @override void dispose(){title.dispose();description.dispose();category.dispose();image.dispose();contact.dispose();super.dispose();}
  @override Widget build(BuildContext context){
@@ -68,7 +87,29 @@ class _AdCenterPageState extends State<AdCenterPage> {
   ]))),
   Padding(padding:const EdgeInsets.fromLTRB(18,12,18,4),child:Text('آگهی‌های من',style:TextStyle(color:accent,fontWeight:FontWeight.bold))),
   if(ads.isEmpty)const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('هنوز آگهی‌ای ثبت نکرده‌ای.')))
-  else ...ads.map((ad)=>Card(color:_panel,child:ListTile(title:Text((ad['title']??'آگهی').toString()),subtitle:Text('وضعیت: '+(ad['status']??'نامشخص').toString()+(ad['moderation_note']==null?'':'\n'+ad['moderation_note'].toString())),leading:Icon(Icons.campaign,color:accent)))),
+  else ...ads.map((ad){
+   final matching=campaigns.where((item)=>item['advertisement_id']==ad['id']).toList();
+   final campaign=matching.isEmpty?null:matching.first;
+   final adStatus=ad['status']?.toString()??'نامشخص';
+   final campaignStatus=campaign?['status']?.toString();
+   final canPay=adStatus=='approved'&&campaign!=null&&
+       (campaignStatus=='draft'||campaignStatus=='awaiting_payment');
+   return Card(color:_panel,margin:const EdgeInsets.symmetric(horizontal:12,vertical:6),child:Padding(
+    padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     ListTile(contentPadding:EdgeInsets.zero,title:Text((ad['title']??'آگهی').toString()),
+      subtitle:Text('وضعیت بررسی: $adStatus'+(ad['moderation_note']==null?'':'\\n'+ad['moderation_note'].toString())),
+      leading:Icon(Icons.campaign,color:accent)),
+     if(canPay)SizedBox(width:double.infinity,child:FilledButton.icon(
+      onPressed:sending?null:()=>payCampaign(campaign),
+      icon:const Icon(Icons.payment),
+      label:Text(campaignStatus=='awaiting_payment'?'ادامه پرداخت تبلیغ':'پرداخت و فعال‌سازی تبلیغ'),
+     )),
+     if(adStatus=='pending_review')const Padding(padding:EdgeInsets.only(top:6),child:Text('پس از تأیید مدیر، امکان پرداخت و فعال‌سازی کمپین نمایش داده می‌شود.',style:TextStyle(color:Colors.white60,fontSize:12))),
+     if(campaign!=null&&!canPay)Padding(padding:const EdgeInsets.only(top:6),child:Text('وضعیت کمپین: ${campaignStatus??'نامشخص'}',style:const TextStyle(color:Colors.white60,fontSize:12))),
+     if(adStatus=='approved'&&campaign==null)const Padding(padding:EdgeInsets.only(top:6),child:Text('آگهی تأیید شده اما کمپین پرداختی برای آن پیدا نشد؛ برای بررسی با پشتیبانی تماس بگیر.',style:TextStyle(color:Colors.orangeAccent,fontSize:12))),
+    ]),
+   ));
+  }),
   Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:load,icon:const Icon(Icons.refresh),label:const Text('به‌روزرسانی'))),
  ]);
  }
