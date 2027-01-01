@@ -14,6 +14,7 @@ import 'widgets/gapino_premium_icon.dart';
 import 'widgets/online_account_page.dart';
 import 'widgets/online_chat_page.dart';
 import 'widgets/ad_center_page.dart';
+import 'widgets/active_ad_feed.dart';
 import 'widgets/admin_dashboard_page.dart';
 import 'widgets/story_center_page.dart';
 import 'services/notification_service.dart';
@@ -544,6 +545,7 @@ class Dashboard extends StatelessWidget {
               Icon(Icons.arrow_back_ios_new, color: gold, size: 17),
             ]),
           ),
+          const ActiveAdFeed(),
           const PageTitle('بازی‌های ویژه', 'چالش‌های متنوع برای ذهن شما'),
           PremiumCard(child: Row(children: [
             const Icon(Icons.sports_esports, color: gold, size: 30),
