@@ -307,3 +307,41 @@ alter table public.business_advertisements
       )
     )
   );
+
+
+-- Validate private image references on the advertisement row itself.
+-- This closes the race between cleanup claiming an orphan and a later ad
+-- insert/update reusing that same object key. The helper takes the same
+-- advisory lock as the cleanup claim and verifies owner, object existence,
+-- and absence of a durable cleanup claim.
+create or replace function private.enforce_advertisement_image_storage_reference()
+returns trigger
+language plpgsql
+set search_path to ''
+as $function$
+begin
+  if new.image_url is null or new.image_url ~* '^https://' then
+    return new;
+  end if;
+
+  if not private.media_path_is_owned_and_available(
+    'advertisement-media',
+    new.image_url,
+    new.owner_id
+  ) then
+    raise exception 'Advertisement image must be an existing, unclaimed object owned by the advertisement owner'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.enforce_advertisement_image_storage_reference() from public;
+
+drop trigger if exists business_advertisements_validate_private_image on public.business_advertisements;
+create trigger business_advertisements_validate_private_image
+before insert or update of image_url, owner_id
+on public.business_advertisements
+for each row
+execute function private.enforce_advertisement_image_storage_reference();
