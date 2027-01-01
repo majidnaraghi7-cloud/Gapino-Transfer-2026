@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -80,6 +81,101 @@ class AdvertisementService {
       throw const FormatException('نشانی امن پرداخت تبلیغ از سرور دریافت نشد.');
     }
     return result;
+  }
+
+  /// Uploads a private ad creative. The dedicated bucket and policies are introduced by PR #31.
+  Future<String> uploadAdvertisementImage({
+    required List<int> bytes,
+    required String extension,
+    required String contentType,
+  }) async {
+    final userId = _userId;
+    final ext = extension.toLowerCase().replaceFirst('.', '');
+    const allowed = {
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'webp': 'image/webp',
+    };
+    if (!allowed.containsKey(ext) || allowed[ext] != contentType.toLowerCase()) {
+      throw const FormatException('فرمت تصویر آگهی پشتیبانی نمی‌شود.');
+    }
+    if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+      throw const FormatException('حجم تصویر آگهی باید حداکثر ۱۰ مگابایت باشد.');
+    }
+    final path = '$userId/ad_${DateTime.now().microsecondsSinceEpoch}.$ext';
+    await _client.storage.from('advertisement-media').uploadBinary(
+      path,
+      Uint8List.fromList(bytes),
+      fileOptions: FileOptions(contentType: contentType, upsert: false),
+    );
+    return path;
+  }
+
+  Future<void> deleteUploadedAdvertisementImage(String path) async {
+    final userId = _userId;
+    if (!path.startsWith('$userId/ad_') ||
+        path.contains('..') ||
+        !RegExp(r'^' + RegExp.escape(userId) + r'/ad_[0-9]+[.](jpg|jpeg|png|webp)
+    required String title,
+    required String description,
+    required String category,
+    String? imageUrl,
+    String? destinationUrl,
+    String? contactDetails,
+  }) async {
+    if (title.trim().length < 3 || category.trim().isEmpty) {
+      throw const FormatException('عنوان و دسته‌بندی آگهی را کامل کنید.');
+    }
+    final row = await _client.from('business_advertisements').insert({
+      'owner_id': _userId,
+      'title': title.trim(),
+      'description': description.trim(),
+      'category': category.trim(),
+      'image_url': imageUrl,
+      'destination_url': destinationUrl,
+      'contact_details': contactDetails,
+      'status': 'draft',
+    }).select('id').single();
+    return row['id'].toString();
+  }
+
+  Future<void> submitForReview(String advertisementId) async {
+    final updated = await _client.from('business_advertisements').update({
+      'status': 'pending_review',
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', advertisementId).eq('owner_id', _userId).eq('status', 'draft')
+      .select('id,status').maybeSingle();
+    if (updated == null || updated['status'] != 'pending_review') {
+      throw const PostgrestException(message: 'آگهی به صف بررسی مدیر منتقل نشد.');
+    }
+  }
+
+  Future<String> createCampaign({
+    required String advertisementId,
+    required Map<String, dynamic> package,
+  }) async {
+    final packageId = package['id']?.toString();
+    if (packageId == null || packageId.isEmpty || package['is_active'] == false) {
+      throw const FormatException('بسته تبلیغاتی معتبر یا فعال نیست.');
+    }
+    final row = await _client.from('advertisement_campaigns').insert({
+      'advertisement_id': advertisementId,
+      'package_id': packageId,
+      'owner_id': _userId,
+      'status': 'draft',
+      'price_snapshot_irr': (package['price_irr'] as num).toInt(),
+      'duration_days_snapshot': (package['duration_days'] as num).toInt(),
+      'duration_hours_snapshot': (package['duration_hours'] as num).toInt(),
+      'placement_snapshot': package['placement'],
+    }).select('id').single();
+    return row['id'].toString();
+  }
+}
+).hasMatch(path)) {
+      throw const FormatException('مسیر تصویر آگهی معتبر نیست.');
+    }
+    await _client.storage.from('advertisement-media').remove([path]);
   }
 
   Future<String> submitAdvertisement({
