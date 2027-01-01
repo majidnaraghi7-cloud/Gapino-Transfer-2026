@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://majidnaraghi7-cloud.github.io/Gapino-Transfer-2026/sitemap.xml
