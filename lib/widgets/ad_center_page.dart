@@ -213,6 +213,43 @@ class _AdCenterPageState extends State<AdCenterPage> {
     }
   }
 
+  Future<void> resumeDraftSubmission(Map<String, dynamic> ad) async {
+    if (sending) return;
+    setState(() => sending = true);
+    try {
+      final adId = ad['id'].toString();
+      final existingCampaign = campaigns.where(
+        (entry) => entry['advertisement_id'] == ad['id'],
+      );
+      if (existingCampaign.isEmpty) {
+        if (selected == null) {
+          throw const FormatException('برای تکمیل آگهی، ابتدا یک بسته فعال انتخاب کن.');
+        }
+        final package = packages.firstWhere(
+          (entry) => entry['id'].toString() == selected,
+        );
+        await AdvertisementService.instance.createCampaign(
+          advertisementId: adId,
+          package: package,
+        );
+      }
+      await AdvertisementService.instance.submitForReview(adId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('آگهی تکمیل و برای بررسی مدیر ارسال شد.')),
+      );
+      await load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تکمیل ثبت آگهی انجام نشد: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
   Future<void> payCampaign(Map<String, dynamic> campaign) async {
     if (sending) return;
     setState(() => sending = true);
@@ -417,6 +454,19 @@ class _AdCenterPageState extends State<AdCenterPage> {
                       ),
                       leading: Icon(Icons.campaign, color: accent),
                     ),
+                    if (adStatus == 'draft' &&
+                        (campaign == null || campaignStatus == 'draft'))
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: sending ||
+                                  (campaign == null && selected == null)
+                              ? null
+                              : () => resumeDraftSubmission(ad),
+                          icon: const Icon(Icons.restart_alt),
+                          label: const Text('تکمیل ثبت آگهی و ارسال برای بررسی'),
+                        ),
+                      ),
                     if (canPay)
                       SizedBox(
                         width: double.infinity,
