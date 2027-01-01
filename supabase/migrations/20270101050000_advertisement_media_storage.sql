@@ -286,3 +286,24 @@ begin
   return true;
 end;
 $function$;
+
+
+-- The existing column check accepted only HTTPS URLs. Allow the exact private
+-- object-key format for an image stored in the new owner-scoped bucket.
+alter table public.business_advertisements
+  drop constraint if exists business_advertisements_image_url_https_chk;
+
+alter table public.business_advertisements
+  add constraint business_advertisements_image_url_https_chk
+  check (
+    image_url is null
+    or (
+      image_url !~ '[[:space:]]'
+      and (
+        image_url ~* '^https://'
+        or image_url ~* (
+          '^' || owner_id::text || '/ad_[0-9]+[.](jpg|png|webp)$'
+        )
+      )
+    )
+  );
