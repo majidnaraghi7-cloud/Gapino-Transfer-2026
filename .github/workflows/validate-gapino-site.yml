@@ -1,0 +1,87 @@
+name: Validate Gapino website
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/validate-gapino-site.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/validate-gapino-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate website HTML, sitemap and crawler rules
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          root = Path("docs")
+          html_path = root / "index.html"
+          robots_path = root / "robots.txt"
+          sitemap_path = root / "sitemap.xml"
+          required = [html_path, robots_path, sitemap_path, root / "404.html"]
+          missing = [str(p) for p in required if not p.is_file()]
+          if missing:
+              raise SystemExit("Missing required website files: " + ", ".join(missing))
+
+          html = html_path.read_text(encoding="utf-8")
+          class Structure(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.title = False
+                  self.html_fa_rtl = False
+                  self.canonical = False
+                  self.description = False
+                  self.jsonld = 0
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "html" and attrs.get("lang") == "fa" and attrs.get("dir") == "rtl":
+                      self.html_fa_rtl = True
+                  if tag == "title":
+                      self.title = True
+                  if tag == "link" and attrs.get("rel") == "canonical" and attrs.get("href", "").startswith("https://"):
+                      self.canonical = True
+                  if tag == "meta" and attrs.get("name") == "description" and attrs.get("content"):
+                      self.description = True
+                  if tag == "script" and attrs.get("type") == "application/ld+json":
+                      self.jsonld += 1
+
+          parser = Structure()
+          parser.feed(html)
+          parser.close()
+          checks = {
+              "Persian RTL document": parser.html_fa_rtl,
+              "document title": parser.title,
+              "canonical HTTPS URL": parser.canonical,
+              "meta description": parser.description,
+              "structured data": parser.jsonld >= 1,
+              "official logo reference": "gapino_logo_official.jpg" in html,
+          }
+          failed = [name for name, ok in checks.items() if not ok]
+          if failed:
+              raise SystemExit("HTML checks failed: " + ", ".join(failed))
+
+          ET.parse(sitemap_path)
+          robots = robots_path.read_text(encoding="utf-8")
+          if "Sitemap:" not in robots or "Allow: /" not in robots:
+              raise SystemExit("robots.txt is missing Allow or Sitemap directive")
+
+          error_page = (root / "404.html").read_text(encoding="utf-8")
+          if 'name="robots" content="noindex,follow"' not in error_page:
+              raise SystemExit("404 page must remain noindex")
+          print("Gapino website checks passed:", ", ".join(checks))
+          print("Sitemap XML and robots.txt checks passed.")
+          PY
