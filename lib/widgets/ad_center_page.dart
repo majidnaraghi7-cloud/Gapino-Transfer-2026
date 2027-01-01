@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/advertisement_service.dart';
@@ -17,8 +20,11 @@ class _AdCenterPageState extends State<AdCenterPage> {
   final title = TextEditingController();
   final description = TextEditingController();
   final category = TextEditingController(text: 'عمومی');
-  final image = TextEditingController();
   final contact = TextEditingController();
+  final picker = ImagePicker();
+  Uint8List? selectedImage;
+  String? selectedImageExtension;
+  String? selectedImageContentType;
 
   List<Map<String, dynamic>> packages = [];
   List<Map<String, dynamic>> ads = [];
@@ -73,6 +79,49 @@ class _AdCenterPageState extends State<AdCenterPage> {
         ' ریال';
   }
 
+  Future<void> pickImage() async {
+    if (sending) return;
+    try {
+      final file = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1920,
+        maxHeight: 1920,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      var extension = file.name.contains('.')
+          ? file.name.split('.').last.toLowerCase()
+          : '';
+      final mime = file.mimeType?.toLowerCase();
+      if (mime == 'image/jpeg') extension = 'jpg';
+      if (mime == 'image/png') extension = 'png';
+      if (mime == 'image/webp') extension = 'webp';
+      const types = {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'webp': 'image/webp',
+      };
+      final contentType = types[extension];
+      if (contentType == null) {
+        throw const FormatException('لطفاً تصویر JPG، PNG یا WebP انتخاب کن.');
+      }
+      if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+        throw const FormatException('حجم تصویر باید حداکثر ۱۰ مگابایت باشد.');
+      }
+      if (!mounted) return;
+      setState(() {
+        selectedImage = bytes;
+        selectedImageExtension = extension;
+        selectedImageContentType = contentType;
+        error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    }
+  }
+
   Future<void> submit() async {
     if (GapinoBackend.currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -91,15 +140,25 @@ class _AdCenterPageState extends State<AdCenterPage> {
     }
 
     setState(() => sending = true);
+    String? uploadedImagePath;
+    var advertisementCreated = false;
     try {
       final package = packages.firstWhere((entry) => entry['id'].toString() == selected);
+      if (selectedImage != null) {
+        uploadedImagePath = await AdvertisementService.instance.uploadAdvertisementImage(
+          bytes: selectedImage!,
+          extension: selectedImageExtension!,
+          contentType: selectedImageContentType!,
+        );
+      }
       final adId = await AdvertisementService.instance.submitAdvertisement(
         title: title.text,
         description: description.text,
         category: category.text,
-        imageUrl: image.text.trim().isEmpty ? null : image.text.trim(),
+        imageUrl: uploadedImagePath,
         contactDetails: contact.text.trim().isEmpty ? null : contact.text.trim(),
       );
+      advertisementCreated = true;
       try {
         await AdvertisementService.instance.createCampaign(
           advertisementId: adId,
@@ -115,13 +174,22 @@ class _AdCenterPageState extends State<AdCenterPage> {
       if (!mounted) return;
       title.clear();
       description.clear();
-      image.clear();
       contact.clear();
+      selectedImage = null;
+      selectedImageExtension = null;
+      selectedImageContentType = null;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('آگهی برای بررسی مدیر ارسال شد. پس از تأیید، دکمه پرداخت فعال می‌شود.')),
       );
       await load();
     } catch (e) {
+      if (uploadedImagePath != null && !advertisementCreated) {
+        try {
+          await AdvertisementService.instance.deleteUploadedAdvertisementImage(uploadedImagePath);
+        } catch (_) {
+          // Keep the original submission error visible.
+        }
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('ثبت درخواست ناموفق بود: $e')),
@@ -166,7 +234,6 @@ class _AdCenterPageState extends State<AdCenterPage> {
     title.dispose();
     description.dispose();
     category.dispose();
-    image.dispose();
     contact.dispose();
     super.dispose();
   }
@@ -201,7 +268,36 @@ class _AdCenterPageState extends State<AdCenterPage> {
                 TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان آگهی / کسب‌وکار')),
                 TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات')),
                 TextField(controller: category, decoration: const InputDecoration(labelText: 'دسته‌بندی')),
-                TextField(controller: image, decoration: const InputDecoration(labelText: 'لینک تصویر (اختیاری)')),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: sending ? null : pickImage,
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: Text(selectedImage == null ? 'انتخاب تصویر از گالری (اختیاری)' : 'تغییر تصویر انتخاب‌شده'),
+                ),
+                if (selectedImage != null) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.memory(
+                      selectedImage!,
+                      height: 180,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: sending ? null : () => setState(() {
+                        selectedImage = null;
+                        selectedImageExtension = null;
+                        selectedImageContentType = null;
+                      }),
+                      icon: const Icon(Icons.close),
+                      label: const Text('حذف تصویر انتخاب‌شده'),
+                    ),
+                  ),
+                ],
                 TextField(controller: contact, decoration: const InputDecoration(labelText: 'راه ارتباطی (اختیاری)')),
               ],
             ),
