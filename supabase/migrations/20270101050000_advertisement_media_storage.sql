@@ -349,3 +349,32 @@ before insert or update of image_url, owner_id
 on public.business_advertisements
 for each row
 execute function private.enforce_advertisement_image_storage_reference();
+
+
+-- A new advertisement cannot enter moderation without a real image reference.
+-- Existing legacy rows are not rewritten; this guard applies only when a row is
+-- newly submitted for moderation or inserted directly in that state.
+create or replace function private.require_advertisement_image_before_review()
+returns trigger
+language plpgsql
+set search_path to ''
+as $function$
+begin
+  if new.status = 'pending_review'
+     and nullif(pg_catalog.btrim(new.image_url), '') is null then
+    raise exception 'An advertisement image is required before moderation'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.require_advertisement_image_before_review() from public;
+
+drop trigger if exists business_advertisements_require_image_for_review
+  on public.business_advertisements;
+create trigger business_advertisements_require_image_for_review
+before insert or update of status, image_url
+on public.business_advertisements
+for each row
+execute function private.require_advertisement_image_before_review();
