@@ -2,16 +2,16 @@
 
 > منبع این داشبورد شاخه فعال محصولِ ثبت‌شده است، نه شاخه پیش‌فرض GitHub. این صفحه خودکار به‌روزرسانی می‌شود.
 
-- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T19:52:26.288Z
+- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T19:59:50.542Z
 - شاخه فعال محصول طبق رجیستری موجود در Draft PR #25: [work/gapino-six-axis-2026-12-29](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/tree/work/gapino-six-axis-2026-12-29)
 - HEAD فعلی شاخه فعال: [800cf10e9744](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/800cf10e9744c27e19714f4aec53b88f0861e9b1)
 - پیام آخرین commit شاخه فعال: Document safe repeat-verification reconciliation
 - زمان آخرین commit شاخه فعال (UTC): 2026-12-30T21:18:16Z
-- شاخه main: [65d7ad751273](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/65d7ad75127347f2fb8413348cb2b6e4f07550c8) — شاخه فعال محصول محسوب نمی‌شود.
+- شاخه main: [1a3ab012df31](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/1a3ab012df31f5f2d52605efe9dcf39f221bedb8) — شاخه فعال محصول محسوب نمی‌شود.
 
 ## اختلاف main با شاخه فعال محصول
 
-مقایسه Git: main نسبت به شاخه فعال 25 commit جلو و 0 commit عقب است.
+مقایسه Git: main نسبت به شاخه فعال 26 commit جلو و 0 commit عقب است.
 - `.github/workflows/refresh-current-status.yml` (added, +117/-0)
 - `PROJECT_BASELINE.md` (modified, +11/-0)
 - `README.md` (modified, +9/-0)
@@ -39,6 +39,7 @@
 
 | PR | عنوان | شاخه مبدأ | شاخه مقصد | وضعیت |
 |---|---|---|---|---|
+| [#34](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/34) | Isolate local game balances and progress by signed-in account | fix/game-account-local-data-isolation-2027-01-01 | main | Draft |
 | [#30](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/30) | Restore approved advertisement campaign payment flow | work/gapino-advertisement-checkout-ui-2027-01-01 | main | Draft |
 | [#31](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/31) | Add isolated private storage for advertisement images | work/gapino-advertisement-media-storage-2027-01-01 | main | Draft |
 | [#28](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/28) | [Draft] Add consent-based private chat requests and 10-coin quota | work/private-chat-requests-10-coins-2027-01-01 | main | Draft |
