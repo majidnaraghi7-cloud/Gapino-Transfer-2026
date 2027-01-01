@@ -120,41 +120,76 @@ class GameScore {
   static int coins = 120;
   static final ValueNotifier<int> coinBalance = ValueNotifier<int>(120);
   static final Set<String> unlockedStages = {'all|1'};
+  static String? _userId;
+  static int _loadGeneration = 0;
 
-  static Future<void> loadCoins() async {
+  // Preserve the existing guest keys, while giving every signed-in account
+  // an independent local practice balance and progress namespace.
+  static String _storageKey(String suffix, {String? userId}) =>
+      userId == null ? 'gapino_$suffix' : 'gapino_user_${userId}_$suffix';
+
+  static Future<void> loadCoins({String? userId}) async {
+    final generation = ++_loadGeneration;
     final prefs = await SharedPreferences.getInstance();
-    coins = prefs.getInt('gapino_coins') ?? 120;
-    total = prefs.getInt('gapino_game_total') ?? 0;
-    best = prefs.getInt('gapino_game_best') ?? 0;
-    played = prefs.getInt('gapino_game_played') ?? 0;
+    if (generation != _loadGeneration) return;
+    _userId = userId;
+    coins = prefs.getInt(_storageKey('coins', userId: userId)) ?? 120;
+    total = prefs.getInt(_storageKey('game_total', userId: userId)) ?? 0;
+    best = prefs.getInt(_storageKey('game_best', userId: userId)) ?? 0;
+    played = prefs.getInt(_storageKey('game_played', userId: userId)) ?? 0;
     coinBalance.value = coins;
-    unlockedStages.addAll(prefs.getStringList('gapino_unlocked_stages') ?? const []);
+    unlockedStages
+      ..clear()
+      ..add('all|1')
+      ..addAll(prefs.getStringList(_storageKey('unlocked_stages', userId: userId)) ?? const []);
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
     final key = '$game|$stage';
     if (unlockedStages.contains(key) || stage == 1) return true;
     if (coins < amount) return false;
+    final userId = _userId;
     coins -= amount;
     unlockedStages.add(key);
     coinBalance.value = coins;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('gapino_coins', coins);
-    await prefs.setStringList('gapino_unlocked_stages', unlockedStages.toList());
+    await prefs.setInt(_storageKey('coins', userId: userId), coins);
+    await prefs.setStringList(
+      _storageKey('unlocked_stages', userId: userId),
+      unlockedStages.toList(),
+    );
     return true;
   }
 
-  static void add(int points) {
-    total += points;
-    played++;
-    if (total > best) best = total;
-    coins += max(1, points ~/ 10);
-    coinBalance.value = coins;
+  static void add(int points, {String? userId}) {
+    // Read and update the explicitly captured account namespace. Auth changes
+    // can race the UI's async load; never persist another account's stale
+    // in-memory counters under the newly active user's key.
     SharedPreferences.getInstance().then((prefs) async {
-      await prefs.setInt('gapino_coins', coins);
-      await prefs.setInt('gapino_game_total', total);
-      await prefs.setInt('gapino_game_best', best);
-      await prefs.setInt('gapino_game_played', played);
+      final coinsKey = _storageKey('coins', userId: userId);
+      final totalKey = _storageKey('game_total', userId: userId);
+      final bestKey = _storageKey('game_best', userId: userId);
+      final playedKey = _storageKey('game_played', userId: userId);
+      final nextCoins = (prefs.getInt(coinsKey) ?? 120) +
+          ((points ~/ 10) < 1 ? 1 : points ~/ 10);
+      final nextTotal = (prefs.getInt(totalKey) ?? 0) + points;
+      final previousBest = prefs.getInt(bestKey) ?? 0;
+      final nextBest = previousBest > nextTotal ? previousBest : nextTotal;
+      final nextPlayed = (prefs.getInt(playedKey) ?? 0) + 1;
+
+      await prefs.setInt(coinsKey, nextCoins);
+      await prefs.setInt(totalKey, nextTotal);
+      await prefs.setInt(bestKey, nextBest);
+      await prefs.setInt(playedKey, nextPlayed);
+
+      // Refresh visible state only if this account is still the loaded account.
+      if (_userId == userId) {
+        coins = nextCoins;
+        total = nextTotal;
+        best = nextBest;
+        played = nextPlayed;
+        coinBalance.value = nextCoins;
+      }
     });
   }
 }
@@ -169,12 +204,22 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int tab = 0;
 
+  StreamSubscription<dynamic>? _authSubscription;
+
   @override
   void initState() {
     super.initState();
     GameScore.coinBalance.addListener(_coinsChanged);
-    GameScore.loadCoins();
+    _loadGameDataForCurrentAccount();
+    if (GapinoBackend.isInitialized) {
+      _authSubscription = GapinoBackend.client.auth.onAuthStateChange.listen((_) {
+        _loadGameDataForCurrentAccount();
+      });
+    }
   }
+
+  Future<void> _loadGameDataForCurrentAccount() =>
+      GameScore.loadCoins(userId: GapinoBackend.currentUser?.id);
 
   void _coinsChanged() {
     if (mounted) setState(() {});
@@ -182,6 +227,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     GameScore.coinBalance.removeListener(_coinsChanged);
     super.dispose();
   }
@@ -636,8 +682,9 @@ class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
 
   void _recordScore(String gameKey, int score) {
-    GameScore.add(score);
-    GameProgressService.instance.saveResult(gameKey, score);
+    final userId = GapinoBackend.currentUser?.id;
+    GameScore.add(score, userId: userId);
+    GameProgressService.instance.saveResult(gameKey, score, userId: userId);
   }
   void _open(BuildContext context, Widget page, String title) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
