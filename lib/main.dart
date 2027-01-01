@@ -133,10 +133,10 @@ class GameScore {
     final prefs = await SharedPreferences.getInstance();
     if (generation != _loadGeneration) return;
     _userId = userId;
-    coins = prefs.getInt(_storageKey('coins')) ?? 120;
-    total = prefs.getInt(_storageKey('game_total')) ?? 0;
-    best = prefs.getInt(_storageKey('game_best')) ?? 0;
-    played = prefs.getInt(_storageKey('game_played')) ?? 0;
+    coins = prefs.getInt(_storageKey('coins', userId: userId)) ?? 120;
+    total = prefs.getInt(_storageKey('game_total', userId: userId)) ?? 0;
+    best = prefs.getInt(_storageKey('game_best', userId: userId)) ?? 0;
+    played = prefs.getInt(_storageKey('game_played', userId: userId)) ?? 0;
     coinBalance.value = coins;
     unlockedStages
       ..clear()
