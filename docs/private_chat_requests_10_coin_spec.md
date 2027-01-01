@@ -14,6 +14,8 @@
   - Adds atomic send, accept and decline RPCs.
   - Notifies the recipient when a request arrives and the sender when it is accepted or declined, using the existing push-notification outbox.
   - Serializes sender quota and wallet operations.
+  - Captures the quota timestamp with `clock_timestamp()` after the wallet lock is acquired, so a transaction waiting across Tehran midnight is counted in the correct day.
+  - Revokes all direct table privileges from `PUBLIC`, `anon`, and `authenticated`, then grants authenticated users read-only access subject to participant RLS.
   - Requires explicit client confirmation before a paid request is recorded.
   - Uses a unique idempotency key and the existing wallet ledger trigger.
   - Adds the `chat_request` ledger transaction type and deducts bonus coins before purchased coins, matching the existing wallet spend order.
