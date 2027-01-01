@@ -59,7 +59,46 @@ class ChatService {
     final storageKey = 'gapino.private_chat_request.v1.$_userId.$peerId';
     final existing = preferences.getString(storageKey);
     if (existing != null &&
-        RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+        RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$', caseSensitive: false).hasMatch(existing)) {
+      return existing;
+    }
+    if (existing != null) await preferences.remove(storageKey);
+    final generated = createIdempotencyKey();
+    final saved = await preferences.setString(storageKey, generated);
+    if (!saved) throw StateError('ذخیره شناسه درخواست گفتگو روی دستگاه ممکن نشد.');
+    return generated;
+  }
+
+  Future<void> _clearPrivateRequestIdempotencyKey(String peerId) async {
+    final preferences = await SharedPreferences.getInstance();
+    final storageKey = 'gapino.private_chat_request.v1.$_userId.$peerId';
+    await preferences.remove(storageKey);
+  }
+
+  Future<Map<String, dynamic>> sendPrivateChatRequest({
+    required String peerId,
+    String? introMessage,
+    bool allowCharge = false,
+  }) async {
+    if (peerId == _userId) {
+      throw const FormatException('نمی‌توانی برای حساب خودت درخواست گفتگو بفرستی.');
+    }
+    final idempotencyKey = await _privateRequestIdempotencyKey(peerId);
+    final result = await _client.rpc('send_private_chat_request', params: {
+      'p_peer_id': peerId,
+      'p_idempotency_key': idempotencyKey,
+      'p_intro_message': introMessage,
+      'p_allow_charge': allowCharge,
+    });
+    if (result is! Map) {
+      throw const FormatException('پاسخ سرور برای درخواست گفتگو معتبر نیست.');
+    }
+    final response = Map<String, dynamic>.from(result);
+    if (response['status'] != 'charge_required') {
+      await _clearPrivateRequestIdempotencyKey(peerId);
+    }
+    return response;
+  }
 
   Future<List<Map<String, dynamic>>> incomingPrivateChatRequests() async {
     final rows = await _client
