@@ -141,7 +141,7 @@ class GameScore {
     unlockedStages
       ..clear()
       ..add('all|1')
-      ..addAll(prefs.getStringList(_storageKey('unlocked_stages')) ?? const []);
+      ..addAll(prefs.getStringList(_storageKey('unlocked_stages', userId: userId)) ?? const []);
   }
 
   static Future<bool> unlockStage(String game, int stage, int amount) async {
