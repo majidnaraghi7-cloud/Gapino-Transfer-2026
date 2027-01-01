@@ -4,7 +4,7 @@
 - Official brand mark: the user-provided red gemstone **G**, gold crown with red ruby, GAPINO wordmark, and the maker name `Majid Naraghizadeh`.
 - Brand slogan is live UI text: Persian `در لحظه زندگی کن` and English `Live in the Moment`.
 - Main palette: charcoal `#111214`, royal red `#8B001B`, bright red `#C8102E`, and champagne gold `#D6AD55`.
-- All six primary destinations now stay within the crimson / ruby / champagne / warm-neutral family; unrelated blue, jade, periwinkle, and orchid page accents are not part of the approved brand system.
+- The user approved a distinct premium hue family for each primary destination while retaining the shared charcoal luxury foundation: Home = champagne gold, Games = amethyst/electric violet, Gold & Rewards = emerald, Profile = rose quartz, Settings = sapphire, Themes = a warm multicolor spectrum. Secondary and tertiary hues are coordinated per page rather than applied as one global accent.
 - The home page may feature a cinematic crimson-and-gold city backdrop. The background must not contain menus, buttons, slogans, fake balances, or profile portraits.
 - The six primary destinations remain: Home, Games, Gold & Rewards, Profile, Settings, Themes. Discovery is an accessible feature from Home, not a seventh bottom-navigation destination.
 
@@ -43,7 +43,7 @@ The optimized background WebP is now committed at `assets/gapino_home_background
 - [x] Add the slogan as live text on Home and Discovery.
 - [x] Add the Discovery entry on Home without creating a seventh primary tab.
 - [ ] Verify contrast at three screen sizes and in all four themes.
-- [x] Align primary-tab accent colors with the approved crimson-and-gold brand family.
+- [x] Give all six primary tabs their approved independent color identities while preserving the common dark luxury foundation.
 - [x] Apply a consistent premium Material 3 treatment to app bars, navigation labels, cards, dialogs, dividers, and primary/outlined buttons.
 - [ ] Replace the first-pass home backdrop with a higher-resolution art export after visual inspection; do not alter the approved logo artwork.
 - [ ] Complete Qolaba-produced visual asset review and Flutter integration; use Rive/Lottie only where motion improves clarity and does not reduce performance.
@@ -59,3 +59,14 @@ The official logo asset and launcher-icon generation configuration are committed
 - The six primary tab accents were unified into the approved Gapino crimson, ruby, champagne-gold, and warm-neutral palette. This removes the previous unrelated blue/jade/periwinkle/orchid accents.
 - Existing page layouts, approved logo artwork, app navigation, and feature behavior were preserved. This pass does not claim that generated art, animation assets, device contrast, or final runtime rendering have been visually verified.
 - No APK was built and no production settings or data were changed.
+
+
+## Page identity and motion pass — 2027-01-01
+
+- [x] Apply independent primary, secondary, and tertiary accent palettes to Home, Games, Gold & Rewards, Profile, Settings, and Themes.
+- [x] Carry each page identity into active navigation labels, selected indicators, primary actions, and the ambient lighting layer.
+- [x] Add a restrained multicolor light sweep whose hues follow the active page.
+- [x] Upgrade tab changes from fade/slide to a restrained fade + slide + scale transition.
+- [x] Preserve reduced-motion behavior in the ambient background and slogan animation.
+- [ ] Verify visual quality, contrast, and frame pacing on the target Honor Android 12 device; source changes and CI do not replace device inspection.
+- [ ] Replace or retain the first-pass background only after reviewing its sharpness on the target device.
