@@ -92,5 +92,28 @@ void main() {
         key,
       );
     });
+    test('serializes simultaneous key requests for the same checkout', () async {
+      final client = SupabaseClient('http://127.0.0.1:54321', 'test-key');
+      final keys = await Future.wait(List.generate(
+        8,
+        (_) => CheckoutIdempotencyStore.keyFor(
+          client: client,
+          userId: 'user-race',
+          orderType: 'coin_package',
+          productKey: 'package-race',
+          productColumn: 'coin_package_id',
+        ),
+      ));
+
+      expect(keys.toSet(), hasLength(1));
+      final preferences = await SharedPreferences.getInstance();
+      expect(
+        preferences.getString(
+          'gapino.checkout.idempotency.v1.user-race.coin_package.package-race',
+        ),
+        keys.first,
+      );
+    });
+
   });
 }
