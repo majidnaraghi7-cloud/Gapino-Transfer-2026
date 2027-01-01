@@ -8,12 +8,16 @@ class GapinoVisualBackground extends StatefulWidget {
     super.key,
     required this.child,
     this.tint = const Color(0xFF8B001B),
+    this.secondaryTint = const Color(0xFFD6AD55),
+    this.tertiaryTint = const Color(0xFF58BFD8),
     this.imageOpacity = 0.42,
     this.assetPath = 'assets/gapino_home_background.webp',
   });
 
   final Widget child;
   final Color tint;
+  final Color secondaryTint;
+  final Color tertiaryTint;
   final double imageOpacity;
   final String assetPath;
 
@@ -26,7 +30,22 @@ class _GapinoVisualBackgroundState extends State<GapinoVisualBackground>
   late final AnimationController _lightController = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 18),
-  )..repeat();
+  );
+  bool _animationsEnabled = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = !(MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+    if (enabled == _animationsEnabled && (_lightController.isAnimating || !enabled)) return;
+    _animationsEnabled = enabled;
+    if (enabled) {
+      _lightController.repeat();
+    } else {
+      _lightController.stop();
+      _lightController.value = 0.25;
+    }
+  }
 
   @override
   void dispose() {
@@ -69,15 +88,26 @@ class _GapinoVisualBackgroundState extends State<GapinoVisualBackground>
         Positioned.fill(
           child: IgnorePointer(
             child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _lightController,
-                builder: (context, _) => CustomPaint(
-                  painter: _GapinoLightPainter(
-                    progress: _lightController.value,
-                    tint: widget.tint,
-                  ),
-                ),
-              ),
+              child: _animationsEnabled
+                  ? AnimatedBuilder(
+                      animation: _lightController,
+                      builder: (context, _) => CustomPaint(
+                        painter: _GapinoLightPainter(
+                          progress: _lightController.value,
+                          tint: widget.tint,
+                          secondaryTint: widget.secondaryTint,
+                          tertiaryTint: widget.tertiaryTint,
+                        ),
+                      ),
+                    )
+                  : CustomPaint(
+                      painter: _GapinoLightPainter(
+                        progress: _lightController.value,
+                        tint: widget.tint,
+                        secondaryTint: widget.secondaryTint,
+                        tertiaryTint: widget.tertiaryTint,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -88,10 +118,17 @@ class _GapinoVisualBackgroundState extends State<GapinoVisualBackground>
 }
 
 class _GapinoLightPainter extends CustomPainter {
-  const _GapinoLightPainter({required this.progress, required this.tint});
+  const _GapinoLightPainter({
+    required this.progress,
+    required this.tint,
+    required this.secondaryTint,
+    required this.tertiaryTint,
+  });
 
   final double progress;
   final Color tint;
+  final Color secondaryTint;
+  final Color tertiaryTint;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -100,11 +137,12 @@ class _GapinoLightPainter extends CustomPainter {
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0x44D6AD55),
-          tint.withValues(alpha: 0.10),
+          tint.withValues(alpha: 0.23),
+          secondaryTint.withValues(alpha: 0.16),
+          tertiaryTint.withValues(alpha: 0.10),
           Colors.transparent,
         ],
-        stops: const [0, 0.38, 1],
+        stops: const [0, 0.24, 0.52, 1],
       ).createShader(Rect.fromCircle(
         center: Offset(
           size.width * (0.18 + 0.64 * (0.5 + 0.5 * math.sin(phase))),
@@ -125,22 +163,26 @@ class _GapinoLightPainter extends CustomPainter {
     final sweepPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = math.max(1.0, size.width * 0.003)
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         colors: [
           Colors.transparent,
-          Color(0x00D6AD55),
-          Color(0x22D6AD55),
-          Color(0x00D6AD55),
+          tint.withValues(alpha: 0.02),
+          secondaryTint.withValues(alpha: 0.18),
+          tertiaryTint.withValues(alpha: 0.10),
+          tint.withValues(alpha: 0.02),
           Colors.transparent,
         ],
-        stops: [0, 0.25, 0.5, 0.75, 1],
+        stops: const [0, 0.18, 0.42, 0.58, 0.82, 1],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.drawPath(path, sweepPaint);
   }
 
   @override
   bool shouldRepaint(covariant _GapinoLightPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.tint != tint;
+      oldDelegate.progress != progress ||
+      oldDelegate.tint != tint ||
+      oldDelegate.secondaryTint != secondaryTint ||
+      oldDelegate.tertiaryTint != tertiaryTint;
 }
 
 /// Brand slogan remains live, accessible UI text with its exact original wording.
@@ -158,7 +200,22 @@ class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
   late final AnimationController _glowController = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 3600),
-  )..repeat(reverse: true);
+  );
+  bool _animationsEnabled = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = !(MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+    if (enabled == _animationsEnabled && (_glowController.isAnimating || !enabled)) return;
+    _animationsEnabled = enabled;
+    if (enabled) {
+      _glowController.repeat(reverse: true);
+    } else {
+      _glowController.stop();
+      _glowController.value = 0.35;
+    }
+  }
 
   @override
   void dispose() {
@@ -168,10 +225,11 @@ class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
 
   @override
   Widget build(BuildContext context) {
+    final double glow = _animationsEnabled ? 7.0 + (_glowController.value * 7.0) : 9.0;
     return AnimatedBuilder(
       animation: _glowController,
       builder: (context, _) {
-        final glow = 7 + (_glowController.value * 7);
+        final double currentGlow = _animationsEnabled ? glow : 9.0;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -187,8 +245,8 @@ class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
                   const Shadow(color: Color(0xFF3A0710), offset: Offset(0, 4), blurRadius: 1),
                   const Shadow(color: Color(0xFF8B001B), offset: Offset(0, 2), blurRadius: 3),
                   const Shadow(color: Color(0xFFD6AD55), offset: Offset(0, -1), blurRadius: 2),
-                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.55), offset: const Offset(0, 3), blurRadius: glow),
-                  Shadow(color: const Color(0xAA8B001B), offset: const Offset(0, 5), blurRadius: glow + 5),
+                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.55), offset: const Offset(0, 3), blurRadius: currentGlow),
+                  Shadow(color: const Color(0xAA8B001B), offset: const Offset(0, 5), blurRadius: currentGlow + 5),
                 ],
               ),
             ),
@@ -202,7 +260,7 @@ class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
                 fontStyle: FontStyle.italic,
                 letterSpacing: 0.8,
                 shadows: [
-                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.25), blurRadius: glow),
+                  Shadow(color: const Color(0xFFD6AD55).withValues(alpha: 0.25), blurRadius: currentGlow),
                 ],
               ),
             ),
