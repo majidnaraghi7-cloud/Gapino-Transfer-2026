@@ -8,12 +8,16 @@ class GapinoVisualBackground extends StatefulWidget {
     super.key,
     required this.child,
     this.tint = const Color(0xFF8B001B),
+    this.secondaryTint = const Color(0xFFD6AD55),
+    this.tertiaryTint = const Color(0xFF58BFD8),
     this.imageOpacity = 0.42,
     this.assetPath = 'assets/gapino_home_background.webp',
   });
 
   final Widget child;
   final Color tint;
+  final Color secondaryTint;
+  final Color tertiaryTint;
   final double imageOpacity;
   final String assetPath;
 
@@ -91,6 +95,8 @@ class _GapinoVisualBackgroundState extends State<GapinoVisualBackground>
                         painter: _GapinoLightPainter(
                           progress: _lightController.value,
                           tint: widget.tint,
+                          secondaryTint: widget.secondaryTint,
+                          tertiaryTint: widget.tertiaryTint,
                         ),
                       ),
                     )
@@ -98,6 +104,8 @@ class _GapinoVisualBackgroundState extends State<GapinoVisualBackground>
                       painter: _GapinoLightPainter(
                         progress: _lightController.value,
                         tint: widget.tint,
+                        secondaryTint: widget.secondaryTint,
+                        tertiaryTint: widget.tertiaryTint,
                       ),
                     ),
             ),
@@ -110,10 +118,17 @@ class _GapinoVisualBackgroundState extends State<GapinoVisualBackground>
 }
 
 class _GapinoLightPainter extends CustomPainter {
-  const _GapinoLightPainter({required this.progress, required this.tint});
+  const _GapinoLightPainter({
+    required this.progress,
+    required this.tint,
+    required this.secondaryTint,
+    required this.tertiaryTint,
+  });
 
   final double progress;
   final Color tint;
+  final Color secondaryTint;
+  final Color tertiaryTint;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -122,11 +137,12 @@ class _GapinoLightPainter extends CustomPainter {
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0x44D6AD55),
-          tint.withValues(alpha: 0.10),
+          tint.withValues(alpha: 0.23),
+          secondaryTint.withValues(alpha: 0.16),
+          tertiaryTint.withValues(alpha: 0.10),
           Colors.transparent,
         ],
-        stops: const [0, 0.38, 1],
+        stops: const [0, 0.24, 0.52, 1],
       ).createShader(Rect.fromCircle(
         center: Offset(
           size.width * (0.18 + 0.64 * (0.5 + 0.5 * math.sin(phase))),
@@ -147,22 +163,26 @@ class _GapinoLightPainter extends CustomPainter {
     final sweepPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = math.max(1.0, size.width * 0.003)
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         colors: [
           Colors.transparent,
-          Color(0x00D6AD55),
-          Color(0x22D6AD55),
-          Color(0x00D6AD55),
+          tint.withValues(alpha: 0.02),
+          secondaryTint.withValues(alpha: 0.18),
+          tertiaryTint.withValues(alpha: 0.10),
+          tint.withValues(alpha: 0.02),
           Colors.transparent,
         ],
-        stops: [0, 0.25, 0.5, 0.75, 1],
+        stops: const [0, 0.18, 0.42, 0.58, 0.82, 1],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.drawPath(path, sweepPaint);
   }
 
   @override
   bool shouldRepaint(covariant _GapinoLightPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.tint != tint;
+      oldDelegate.progress != progress ||
+      oldDelegate.tint != tint ||
+      oldDelegate.secondaryTint != secondaryTint ||
+      oldDelegate.tertiaryTint != tertiaryTint;
 }
 
 /// Brand slogan remains live, accessible UI text with its exact original wording.
