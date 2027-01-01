@@ -10,11 +10,13 @@
 
 ## Supabase migration parity
 
-- The live Supabase project currently reports **70 migration-history entries**.
+- The live Supabase project currently reports **69 migration-history entries** (re-read from `supabase_migrations.schema_migrations` on 2027-01-01).
 - The canonical product branch currently contains **one SQL file** under `supabase/migrations`.
 - The SMS preparation branch contains the same single migration file; it does not resolve the gap.
 - This is a source-of-truth and recovery gap. Do not fabricate the missing historical migrations or replay migrations against production.
-- Next safe step: export a schema-only snapshot from the live project using a supported Supabase CLI/database workflow, compare it with the canonical branch, then create a clearly labelled baseline/snapshot and preserve the existing migration ledger. Never include customer data or secrets in the snapshot.
+- Read-only parity check: all 39 archived recovery SQL files match the corresponding live ledger `statements[1]` values byte-for-byte. Of the 31 source-backed files listed in `docs/recovered-migrations/source-map.md`, 8 are byte-identical, 17 differ only in comments/whitespace after normalization, and 6 contain substantive normalized SQL differences requiring manual reconciliation.
+- The mapping for ledger version `20261227122430` is unresolved: its mapped source filename uses timestamp `202612270001`, and its SQL content does not match the live RLS-enable statement.
+- Next safe step: resolve the six substantive source/ledger differences and map the source-backed files to exact commits. Only then export a schema-only snapshot from the live project and compare it with the canonical branch. Never replay historical migrations or include customer data/secrets in the snapshot.
 
 ## SMS — ASA
 
