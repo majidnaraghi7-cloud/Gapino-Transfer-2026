@@ -36,6 +36,21 @@ void main() {
       expect(GameScore.unlockedStages, isNot(contains('mind_room|2')));
     });
 
+    test('game score writes stay in the active account namespace', () async {
+      SharedPreferences.setMockInitialValues({});
+      await GameScore.loadCoins(userId: 'account-a');
+
+      GameScore.add(30);
+      await Future<void>.delayed(Duration.zero);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt('gapino_user_account-a_coins'), 123);
+      expect(prefs.getInt('gapino_user_account-b_coins'), isNull);
+
+      await GameScore.loadCoins(userId: 'account-b');
+      expect(GameScore.coins, 120);
+    });
+
     test('game progress is isolated between accounts', () async {
       SharedPreferences.setMockInitialValues({});
       final service = GameProgressService.instance;
