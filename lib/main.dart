@@ -40,20 +40,29 @@ Color _gapinoOnAccent(Color color) => color.computeLuminance() < 0.19
 
 /// Distinct visual identity for each primary Gapino destination.
 class GapinoPagePalette {
-  // One unmistakable crimson-and-champagne identity across every destination.
-  // Per-page accents vary in warmth, never in brand family.
-  static const dashboard = Color(0xFFD6AD55);
-  static const games = Color(0xFFFF667D); // accessible ruby accent on charcoal
-  static const rewards = Color(0xFFE7BE70);
-  static const profile = Color(0xFFF07889); // accessible warm-crimson accent on charcoal
-  static const settings = Color(0xFFB9A58A);
-  static const themes = Color(0xFFE3A2A7);
+  // Each destination owns a distinct hue family while retaining the dark luxury brand base.
+  static const dashboard = Color(0xFFE4BD69); // champagne gold
+  static const games = Color(0xFFB69CFF); // amethyst / electric violet
+  static const rewards = Color(0xFF55D6A5); // emerald
+  static const profile = Color(0xFFFF91B5); // rose quartz
+  static const settings = Color(0xFF77BDFB); // sapphire
+  static const themes = Color(0xFFFFB86B); // spectrum warm anchor
 
+  static const secondary = <Color>[
+    Color(0xFF8C6A2B), Color(0xFF4C8DFF), Color(0xFFE4C36B),
+    Color(0xFFB94C78), Color(0xFFC4D7F2), Color(0xFFB875FF),
+  ];
+  static const tertiary = <Color>[
+    Color(0xFFFFE8A6), Color(0xFF58E0E8), Color(0xFFB8F28B),
+    Color(0xFFFFC2A6), Color(0xFFB1F0FF), Color(0xFF65DCC8),
+  ];
   static const all = <Color>[
     dashboard, games, rewards, profile, settings, themes,
   ];
-
-  static Color forTab(int index) => all[index.clamp(0, all.length - 1).toInt()];
+  static int _index(int index) => index.clamp(0, all.length - 1).toInt();
+  static Color forTab(int index) => all[_index(index)];
+  static Color secondaryForTab(int index) => secondary[_index(index)];
+  static Color tertiaryForTab(int index) => tertiary[_index(index)];
 }
 
 Widget _gapinoBackdrop(Widget child) => GapinoVisualBackground(
@@ -266,12 +275,30 @@ class _HomePageState extends State<HomePage> {
         body: SafeArea(
           child: GapinoVisualBackground(
             tint: GapinoPagePalette.forTab(tab),
+            secondaryTint: GapinoPagePalette.secondaryForTab(tab),
+            tertiaryTint: GapinoPagePalette.tertiaryForTab(tab),
             imageOpacity: tab == 4 ? 0.20 : 0.34,
             child: Theme(
               data: Theme.of(context).copyWith(
                 colorScheme: Theme.of(context).colorScheme.copyWith(
                   primary: GapinoPagePalette.forTab(tab),
-                  secondary: GapinoTheme.accent.value,
+                  secondary: GapinoPagePalette.secondaryForTab(tab),
+                  tertiary: GapinoPagePalette.tertiaryForTab(tab),
+                ),
+                filledButtonTheme: FilledButtonThemeData(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: GapinoPagePalette.forTab(tab),
+                    foregroundColor: _gapinoOnAccent(GapinoPagePalette.forTab(tab)),
+                    minimumSize: const Size(0, 46),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  ),
+                ),
+                outlinedButtonTheme: OutlinedButtonThemeData(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: GapinoPagePalette.forTab(tab),
+                    side: BorderSide(color: GapinoPagePalette.forTab(tab).withValues(alpha: 0.58)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  ),
                 ),
               ),
               child: AnimatedSwitcher(
@@ -279,16 +306,26 @@ class _HomePageState extends State<HomePage> {
               reverseDuration: const Duration(milliseconds: 180),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0.025, 0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-              ),
+              transitionBuilder: (child, animation) {
+                final curved = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                  reverseCurve: Curves.easeInCubic,
+                );
+                return FadeTransition(
+                  opacity: curved,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0.045, 0.012),
+                      end: Offset.zero,
+                    ).animate(curved),
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.965, end: 1.0).animate(curved),
+                      child: child,
+                    ),
+                  ),
+                );
+              },
               child: KeyedSubtree(
                 key: ValueKey<int>(tab),
                 child: pages[tab],
