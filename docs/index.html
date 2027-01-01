@@ -2,12 +2,12 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <title>گپینو | گفتگو، استوری و تجربه‌های فکری</title>
-  <meta name="description" content="گپینو؛ اپلیکیشن اجتماعی اندرویدی با زیرساخت گفتگو، استوری، معرفی کسب‌وکار و دو بازی فکری در مسیر تکمیل و آزمون پیش از انتشار.">
+  <title>گپینو | دنیایی برای گفتگو، تجربه و کشف</title>
+  <meta name="description" content="گپینو؛ اپلیکیشن اجتماعی اندرویدی با تمرکز بر گفتگو، استوری، معرفی کسب‌وکار و سرگرمی فکری. آشنایی با محصول و وضعیت آماده‌سازی پیش از انتشار رسمی.">
   <meta name="robots" content="index,follow,max-image-preview:large">
-  <meta name="theme-color" content="#120d10">
+  <meta name="theme-color" content="#10090d">
   <meta name="application-name" content="گپینو">
   <meta name="author" content="گپینو">
   <link rel="canonical" href="https://majidnaraghi7-cloud.github.io/Gapino-Transfer-2026/">
@@ -15,378 +15,190 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fa_IR">
   <meta property="og:site_name" content="گپینو">
-  <meta property="og:title" content="گپینو | یک تجربه اجتماعی و فکری">
-  <meta property="og:description" content="آشنایی با قابلیت‌های پیاده‌سازی‌شده و بخش‌های در حال تکمیل گپینو پیش از انتشار رسمی.">
+  <meta property="og:title" content="گپینو | دنیایی برای گفتگو، تجربه و کشف">
+  <meta property="og:description" content="با جهان گپینو آشنا شوید؛ تجربه‌ای اجتماعی با هویت بصری مستقل.">
   <meta property="og:url" content="https://majidnaraghi7-cloud.github.io/Gapino-Transfer-2026/">
   <meta property="og:image" content="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg">
   <meta property="og:image:alt" content="نشان رسمی گپینو">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "گپینو",
-    "alternateName": "Gapino",
-    "applicationCategory": "SocialNetworkingApplication",
-    "operatingSystem": "Android",
-    "inLanguage": "fa",
-    "description": "اپلیکیشن اجتماعی اندرویدی گپینو با قابلیت‌های ارتباطی و سرگرمی؛ برخی بخش‌ها در مرحله تکمیل و آزمون پیش از انتشار هستند."
-  }
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"گپینو","alternateName":"Gapino","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Android","inLanguage":"fa","description":"اپلیکیشن اجتماعی اندرویدی گپینو با قابلیت‌های ارتباطی و سرگرمی؛ برخی بخش‌ها در مرحله تکمیل و آزمون پیش از انتشار هستند."}
   </script>
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "گپینو",
-    "alternateName": "Gapino",
-    "url": "https://majidnaraghi7-cloud.github.io/Gapino-Transfer-2026/",
-    "logo": "https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg",
-    "email": "Majidnaraghi1399@gmail.com"
-  }
+  {"@context":"https://schema.org","@type":"Organization","name":"گپینو","alternateName":"Gapino","url":"https://majidnaraghi7-cloud.github.io/Gapino-Transfer-2026/","logo":"https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg","email":"Majidnaraghi1399@gmail.com"}
   </script>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #100b0e; --surface: #1b1217; --surface-raised: #24171d;
-      --red: #d72c43; --red-light: #ff7182; --gold: #d8b77b;
-      --glow: rgba(215,44,67,.28);
-      --text: #fbf5f0; --muted: #c6b7b3; --line: rgba(255,255,255,.10);
-      --content: 1080px;
-    }
-    body, .feature, .about-panel, .founder-panel, .download-panel, .action-primary {
-      transition: background-color 1.8s ease, color 1.8s ease, border-color 1.8s ease, box-shadow 1.8s ease;
-    }
-    body[data-theme="ruby"] { --bg:#100b0e; --surface:#1b1217; --surface-raised:#291820; --red:#d72c43; --red-light:#ff7182; --gold:#e4bd7d; --glow:rgba(215,44,67,.30); }
-    body[data-theme="amethyst"] { --bg:#100d18; --surface:#1b1628; --surface-raised:#28203a; --red:#9c65e8; --red-light:#c5a0ff; --gold:#e3c18a; --glow:rgba(156,101,232,.28); }
-    body[data-theme="emerald"] { --bg:#091612; --surface:#10231d; --surface-raised:#193229; --red:#2eaa83; --red-light:#70e0b5; --gold:#dfc27e; --glow:rgba(46,170,131,.27); }
-    body[data-theme="sapphire"] { --bg:#0a111c; --surface:#121e2c; --surface-raised:#1b2b3d; --red:#438edb; --red-light:#8cc4ff; --gold:#e4c27e; --glow:rgba(67,142,219,.28); }
-    body[data-theme="amber"] { --bg:#17100a; --surface:#25190f; --surface-raised:#352315; --red:#d88735; --red-light:#ffc078; --gold:#f0d18a; --glow:rgba(216,135,53,.28); }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      min-width: 320px;
-      color: var(--text);
-      background:
-        radial-gradient(ellipse at 50% -18%, var(--glow), transparent 55%),
-        radial-gradient(ellipse at 100% 54%, color-mix(in srgb, var(--red) 15%, transparent), transparent 42%),
-        var(--bg);
-      transition: background 1.8s ease, color 1.8s ease;
-    }
-    body:before {
-      content:""; position:fixed; z-index:-1; pointer-events:none; inset:-20%;
-      background: conic-gradient(from 0deg at 50% 50%, transparent 0 18%, color-mix(in srgb, var(--red) 10%, transparent) 24%, transparent 32% 52%, color-mix(in srgb, var(--gold) 9%, transparent) 60%, transparent 68% 100%);
-      filter: blur(55px); opacity:.55; animation: ambient-drift 32s linear infinite;
-    }
-    @keyframes ambient-drift { to { transform: rotate(360deg) scale(1.08); } }
-      font-family: Tahoma, Arial, sans-serif;
-      line-height: 1.9;
-    }
-    a { color: inherit; }
-    a:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; border-radius: 5px; }
-    .shell { width: min(var(--content), calc(100% - 40px)); margin-inline: auto; }
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 20px;
-      padding: 18px 0; border-bottom: 1px solid var(--line);
-    }
-    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font-weight: 800; letter-spacing: -.3px; }
-    .brand img { width: 42px; height: 42px; object-fit: contain; border-radius: 12px; }
-    .brand span { color: var(--red-light); font-size: 1.15rem; }
-    .nav { display: flex; gap: 24px; align-items: center; }
-    .nav a { color: var(--muted); font-size: .9rem; text-decoration: none; transition: color .2s ease; }
-    .nav a:hover { color: var(--text); }
-    .hero { position: relative; isolation: isolate; text-align: center; padding: 78px 16px 58px; overflow: hidden; }
-    .hero:after {
-      content: ""; position: absolute; z-index: -1; inset: 12% 8% 4%; border-radius: 36px;
-      background: linear-gradient(135deg, rgba(255,255,255,.035), rgba(215,44,67,.035) 48%, rgba(216,183,123,.025));
-      border: 1px solid rgba(255,255,255,.055);
-      mask-image: linear-gradient(to bottom, black, transparent 96%);
-    }
-    .hero:before {
-      content: ""; position: absolute; z-index: -1; width: 310px; height: 310px; border-radius: 50%;
-      border: 1px solid rgba(216,183,123,.13); top: 34px; left: 50%; transform: translateX(-50%);
-      box-shadow: 0 0 0 26px rgba(216,183,123,.025), 0 0 0 54px rgba(216,183,123,.018);
-    }
-    .hero-logo-orbit {
-      position:relative; isolation:isolate; display:grid; place-items:center;
-      width:164px; height:164px; margin:0 auto 2px; border-radius:50%;
-      border:1px solid color-mix(in srgb, var(--gold) 48%, transparent);
-      background: radial-gradient(circle, color-mix(in srgb, var(--surface-raised) 92%, transparent) 0 54%, color-mix(in srgb, var(--red) 13%, transparent) 72%, transparent 73%);
-      box-shadow: 0 0 0 9px color-mix(in srgb, var(--gold) 5%, transparent), 0 0 34px var(--glow), inset 0 0 24px color-mix(in srgb, var(--gold) 10%, transparent);
-      animation: logo-arrive .8s ease-out both, orbit-breathe 5s ease-in-out infinite;
-    }
-    .hero-logo-orbit:before, .hero-logo-orbit:after {
-      content:""; position:absolute; inset:-13px; border-radius:50%; pointer-events:none;
-      border:1px solid color-mix(in srgb, var(--red-light) 35%, transparent);
-      animation: orbit-spin 14s linear infinite;
-    }
-    .hero-logo-orbit:after { inset:-23px; border-color:color-mix(in srgb, var(--gold) 25%, transparent); border-style:dashed; animation-duration:26s; animation-direction:reverse; }
-    .hero-logo {
-      display:block; position:relative; z-index:1; width:112px; height:112px;
-      object-fit:contain; object-position:center; border-radius:50%;
-      filter: drop-shadow(0 5px 18px var(--glow));
-    }
-    @keyframes orbit-spin { to { transform:rotate(360deg); } }
-    @keyframes orbit-breathe { 0%,100% { box-shadow:0 0 0 9px color-mix(in srgb, var(--gold) 5%, transparent),0 0 28px var(--glow),inset 0 0 20px color-mix(in srgb, var(--gold) 8%, transparent); } 50% { box-shadow:0 0 0 13px color-mix(in srgb, var(--gold) 8%, transparent),0 0 48px var(--glow),inset 0 0 30px color-mix(in srgb, var(--gold) 14%, transparent); } }
-    @keyframes logo-arrive { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    .hero-signature {
-      display: flex; justify-content: center; flex-wrap: wrap; gap: 10px;
-      margin: 30px auto 0; max-width: 760px;
-    }
-    .signature-item {
-      display: inline-flex; align-items: center; gap: 8px; padding: 8px 15px;
-      color: #e9d9d5; font-size: .84rem; border-radius: 999px;
-      border: 1px solid rgba(216,183,123,.17);
-      background: rgba(255,255,255,.035); backdrop-filter: blur(10px);
-    }
-    .signature-item b { color: var(--gold); font-size: 1rem; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px; margin: 24px 0 8px;
-      color: var(--gold); font-size: .84rem; letter-spacing: .2px;
-    }
-    .eyebrow:before, .eyebrow:after { content: ""; width: 22px; height: 1px; background: currentColor; opacity: .65; }
-    h1 { margin: 0; font-size: clamp(2.7rem, 8vw, 5rem); line-height: 1.35; letter-spacing: -2px; }
-    .hero h1 span { color: var(--red-light); text-shadow: 0 8px 35px rgba(215,44,67,.18); }
-    .lead { max-width: 700px; margin: 12px auto 0; color: var(--muted); font-size: clamp(1rem, 2.5vw, 1.2rem); }
-    .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-    .action {
-      display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
-      padding: 9px 22px; border-radius: 12px; border: 1px solid var(--line);
-      text-decoration: none; font-weight: 700; font-size: .92rem; transition: transform .2s ease, background .2s ease;
-    }
-    .action:hover { transform: translateY(-2px); }
-    .action-primary { background: linear-gradient(135deg, #e13a50, #a91d35); border-color: transparent; color: white; box-shadow: 0 9px 26px rgba(190,30,57,.22); }
-    .action-secondary { background: rgba(255,255,255,.035); color: var(--text); }
-    .section { padding: 24px 0 34px; }
-    .section-heading { margin-bottom: 20px; }
-    .section-kicker { color: var(--gold); font-size: .8rem; font-weight: 700; }
-    h2 { margin: 3px 0 5px; font-size: clamp(1.55rem, 4vw, 2.15rem); }
-    .section-intro { max-width: 720px; color: var(--muted); margin: 0; }
-    .feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
-    .feature {
-      min-height: 190px; padding: 23px; border-radius: 19px; position: relative; overflow: hidden;
-      background: linear-gradient(145deg, rgba(43,25,32,.96), rgba(24,16,20,.98));
-      border: 1px solid rgba(255,255,255,.085);
-      box-shadow: 0 12px 30px rgba(0,0,0,.12);
-      transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease;
-    }
-    .feature:hover {
-      transform: translateY(-5px);
-      border-color: rgba(216,183,123,.3);
-      box-shadow: 0 18px 38px rgba(0,0,0,.24), 0 0 24px rgba(215,44,67,.07);
-    }
-    .feature:after { content: ""; position: absolute; width: 100px; height: 100px; border-radius: 50%; left: -45px; bottom: -55px; background: rgba(215,44,67,.09); }
-    .feature-mark {
-      width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px;
-      background: rgba(215,44,67,.13); border: 1px solid rgba(255,113,130,.19);
-      color: var(--red-light); font-size: 1.15rem; font-weight: 800; margin-bottom: 12px;
-    }
-    .feature h3 { margin: 0 0 6px; font-size: 1.08rem; color: #fff0ed; }
-    .feature p { margin: 0; color: var(--muted); font-size: .91rem; }
-    .about-panel {
-      display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; align-items: center;
-      padding: 28px; border: 1px solid var(--line); border-radius: 22px;
-      background: linear-gradient(120deg, rgba(42,24,31,.8), rgba(25,17,21,.86));
-    }
-    .about-panel p { color: var(--muted); margin: 0; }
-    .principles { display: grid; gap: 10px; }
-    .principle { display: flex; gap: 10px; align-items: center; color: #e9deda; font-size: .92rem; }
-    .principle b { color: var(--gold); font-size: 1rem; }
-    .founder-panel {
-      display: grid; grid-template-columns: minmax(180px, .72fr) 1.28fr;
-      align-items: center; gap: 26px; padding: 24px;
-      border: 1px solid rgba(216,183,123,.2); border-radius: 22px;
-      background: linear-gradient(125deg, rgba(42,24,31,.88), rgba(25,17,21,.94));
-      box-shadow: 0 16px 36px rgba(0,0,0,.16);
-    }
-    .founder-photo-wrap {
-      overflow: hidden; border-radius: 17px; border: 1px solid rgba(216,183,123,.25);
-      background: #160e12; box-shadow: 0 12px 28px rgba(0,0,0,.25);
-    }
-    .founder-photo { display: block; width: 100%; max-height: 340px; object-fit: contain; }
-    .founder-copy h2 { margin: 5px 0 2px; }
-    .founder-name { color: var(--gold); font-weight: 700; letter-spacing: .2px; }
-    .founder-role { color: var(--muted); font-size: .9rem; }
-    .founder-copy p { color: var(--muted); margin: 14px 0 0; }
-    @media (max-width: 600px) {
-      .founder-panel { grid-template-columns: 1fr; gap: 18px; padding: 18px; }
-      .founder-photo-wrap { max-width: 340px; margin-inline: auto; }
-    }
-    .download-panel {
-      text-align: center; padding: 34px 22px; border-radius: 22px;
-      border: 1px solid rgba(216,183,123,.22);
-      background: radial-gradient(ellipse at 50% 0, rgba(130,31,51,.27), transparent 68%), var(--surface);
-    }
-    .download-panel p { color: var(--muted); max-width: 700px; margin: 8px auto 0; }
-    .contact { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 24px 0 30px; border-bottom: 1px solid var(--line); }
-    .contact p { margin: 3px 0 0; color: var(--muted); font-size: .9rem; }
-    .contact a { color: var(--red-light); text-decoration: none; direction: ltr; unicode-bidi: embed; }
-    footer { display: flex; justify-content: space-between; gap: 12px; padding: 18px 0 26px; color: #9e8e8d; font-size: .82rem; }
-    @media (max-width: 760px) {
-      .feature-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-      .about-panel { grid-template-columns: 1fr; }
-      .nav { gap: 13px; }
-    }
-    @media (max-width: 520px) {
-      .shell { width: min(100% - 28px, var(--content)); }
-      .topbar { padding: 13px 0; }
-      .nav { gap: 11px; }
-      .nav a { font-size: .78rem; }
-      .hero { padding: 58px 6px 42px; }
-      .hero:after { inset: 8% 0 2%; border-radius: 24px; }
-      .hero-signature { gap: 8px; margin-top: 24px; }
-      .signature-item { padding: 7px 11px; font-size: .77rem; }
-      .hero-logo-orbit { width:144px; height:144px; }
-      .hero-logo { width:100px; height:100px; }
-      .hero:before { width:260px; height:260px; top:24px; }
-      .feature-grid { grid-template-columns: 1fr; gap: 12px; }
-      .feature { min-height: auto; padding: 19px; }
-      .about-panel { padding: 21px; }
-      .contact, footer { align-items: flex-start; flex-direction: column; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *:before, *:after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count:1 !important; }
-    }
+    :root{color-scheme:dark;--bg:#10090d;--panel:#1b1118;--panel2:#261720;--ink:#fff8f2;--muted:#c9b9b6;--accent:#d63850;--accent2:#ff8792;--gold:#e4c58c;--line:rgba(255,255,255,.105);--glow:rgba(214,56,80,.24);--max:1160px}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:90px}
+    body{margin:0;min-width:320px;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.9;overflow-x:hidden;transition:background 1.5s ease,color 1.5s ease}
+    body[data-theme="ruby"]{--bg:#10090d;--panel:#1b1118;--panel2:#291720;--accent:#d63850;--accent2:#ff8792;--gold:#e4c58c;--glow:rgba(214,56,80,.24)}
+    body[data-theme="amethyst"]{--bg:#100c18;--panel:#191426;--panel2:#251d36;--accent:#9a6be6;--accent2:#c6a5ff;--gold:#e7c991;--glow:rgba(154,107,230,.24)}
+    body[data-theme="emerald"]{--bg:#09140f;--panel:#101f19;--panel2:#1a3026;--accent:#269b75;--accent2:#76d9b2;--gold:#e5ca8d;--glow:rgba(38,155,117,.22)}
+    body[data-theme="sapphire"]{--bg:#09111b;--panel:#111d2a;--panel2:#1b2b3c;--accent:#4289d2;--accent2:#91c5ff;--gold:#e8c98d;--glow:rgba(66,137,210,.23)}
+    body[data-theme="amber"]{--bg:#160e08;--panel:#24170e;--panel2:#342315;--accent:#c77a32;--accent2:#ffc17e;--gold:#f0d59a;--glow:rgba(199,122,50,.22)}
+    a{color:inherit}
+    a:focus-visible{outline:2px solid var(--gold);outline-offset:5px;border-radius:8px}
+    .ambient{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 50% -20%,var(--glow),transparent 58%),radial-gradient(ellipse at 100% 55%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 42%),var(--bg);transition:background 1.5s ease}
+    .ambient:after{content:"";position:absolute;inset:-40%;background:conic-gradient(from 25deg at 50% 50%,transparent 0 25%,color-mix(in srgb,var(--gold) 5%,transparent) 31%,transparent 38% 68%,color-mix(in srgb,var(--accent) 7%,transparent) 74%,transparent 82%);filter:blur(70px);animation:slow-orbit 48s linear infinite}
+    @keyframes slow-orbit{to{transform:rotate(360deg)}}
+    .shell{width:min(var(--max),calc(100% - 48px));margin:auto}
+    .topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+    .topbar-inner{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:900;font-size:1.12rem}
+    .brand img{width:43px;height:43px;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 12px var(--glow))}
+    .brand-name{color:var(--accent2)}
+    .nav{display:flex;align-items:center;gap:28px}
+    .nav a{font-size:.88rem;color:var(--muted);text-decoration:none;transition:color .2s}
+    .nav a:hover{color:var(--gold)}
+    .nav-cta{padding:8px 17px;border:1px solid color-mix(in srgb,var(--gold) 42%,transparent);border-radius:999px;color:var(--gold)!important}
+    .hero{position:relative;display:grid;grid-template-columns:1fr .9fr;align-items:center;gap:50px;min-height:650px;padding:74px 0 82px}
+    .hero:before{content:"";position:absolute;z-index:-1;inset:7% -5% 5%;border:1px solid rgba(255,255,255,.055);border-radius:38px;background:linear-gradient(135deg,rgba(255,255,255,.035),color-mix(in srgb,var(--accent) 5%,transparent) 48%,rgba(255,255,255,.012));mask-image:linear-gradient(90deg,black,transparent 95%)}
+    .hero-copy{padding:20px 0}
+    .eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--gold);font-size:.86rem;letter-spacing:.1px}
+    .eyebrow:before{content:"";width:34px;height:1px;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+    h1{font-size:clamp(3.2rem,7.2vw,6.1rem);line-height:1.25;letter-spacing:-2.8px;margin:12px 0 4px;font-weight:900}
+    h1 span{background:linear-gradient(115deg,#fff5e4 8%,var(--gold) 48%,var(--accent2) 88%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 24px var(--glow))}
+    .hero-subtitle{font-size:clamp(1.1rem,2.4vw,1.55rem);font-weight:700;color:#f5e9e3;margin:0 0 12px}
+    .lead{max-width:620px;color:var(--muted);font-size:1.02rem;margin:0}
+    .hero-actions{display:flex;flex-wrap:wrap;gap:13px;margin-top:30px}
+    .button{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 23px;border-radius:13px;text-decoration:none;font-size:.92rem;font-weight:800;transition:transform .22s,box-shadow .22s,border-color .22s}
+    .button:hover{transform:translateY(-3px)}
+    .button-primary{color:#fff;background:linear-gradient(125deg,var(--accent),color-mix(in srgb,var(--accent) 62%,#5a101f));box-shadow:0 12px 30px var(--glow);border:1px solid color-mix(in srgb,var(--accent2) 38%,transparent)}
+    .button-secondary{background:rgba(255,255,255,.035);border:1px solid var(--line);color:var(--ink)}
+    .hero-note{display:flex;align-items:center;gap:10px;margin-top:24px;color:#bbaaa6;font-size:.82rem}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+    .hero-art{position:relative;display:grid;place-items:center;min-height:450px}
+    .halo{position:absolute;width:min(100%,440px);aspect-ratio:1;border:1px solid color-mix(in srgb,var(--gold) 25%,transparent);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.018),0 0 0 48px rgba(255,255,255,.012),inset 0 0 75px var(--glow)}
+    .halo:before,.halo:after{content:"";position:absolute;inset:8%;border:1px solid color-mix(in srgb,var(--accent2) 27%,transparent);border-radius:50%;transform:rotate(-28deg) scaleX(1.28)}
+    .halo:after{inset:-7%;border-style:dashed;border-color:color-mix(in srgb,var(--gold) 23%,transparent);transform:rotate(28deg) scaleX(.8)}
+    .logo-stage{position:relative;display:grid;place-items:center;width:260px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.12),transparent 47%),linear-gradient(145deg,color-mix(in srgb,var(--panel2) 94%,white 6%),var(--panel));border:1px solid color-mix(in srgb,var(--gold) 52%,transparent);box-shadow:0 25px 80px rgba(0,0,0,.4),0 0 65px var(--glow),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -18px 35px rgba(0,0,0,.22);animation:stage-float 6s ease-in-out infinite}
+    .logo-stage:before{content:"";position:absolute;inset:11px;border:1px solid rgba(255,255,255,.12);border-radius:50%}
+    .logo-stage:after{content:"";position:absolute;inset:-14px;border:1px solid color-mix(in srgb,var(--accent2) 32%,transparent);border-radius:50%;animation:ring-pulse 4.5s ease-in-out infinite}
+    .hero-logo{width:74%;height:74%;object-fit:contain;object-position:center;border-radius:50%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.32))}
+    .spark{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 17px 5px color-mix(in srgb,var(--gold) 40%,transparent)}
+    .spark.one{top:17%;right:17%}.spark.two{bottom:19%;left:13%;width:6px;height:6px}.spark.three{top:35%;left:7%;width:5px;height:5px}
+    .art-caption{position:absolute;bottom:2px;padding:8px 17px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--panel) 82%,transparent);backdrop-filter:blur(12px);color:var(--gold);font-size:.78rem;letter-spacing:.4px}
+    @keyframes stage-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    @keyframes ring-pulse{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.045);opacity:1}}
+    .trust-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:-8px 0 76px}
+    .trust-item{display:flex;align-items:center;gap:13px;padding:17px 19px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(120deg,rgba(255,255,255,.045),rgba(255,255,255,.012));box-shadow:0 12px 28px rgba(0,0,0,.09)}
+    .trust-symbol{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);background:color-mix(in srgb,var(--gold) 8%,transparent);font-size:1.15rem}
+    .trust-item strong{display:block;font-size:.9rem}.trust-item small{display:block;color:var(--muted);font-size:.75rem}
+    .section{padding:30px 0 64px}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:25px}
+    .kicker{color:var(--gold);font-size:.78rem;font-weight:800;letter-spacing:.5px}
+    h2{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.45;margin:4px 0 6px}
+    .section-intro{max-width:680px;margin:0;color:var(--muted);font-size:.92rem}
+    .section-index{font-size:3.2rem;line-height:1;color:rgba(255,255,255,.08);font-weight:900;letter-spacing:-2px}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .feature{position:relative;overflow:hidden;min-height:218px;padding:24px 23px 22px;border-radius:19px;border:1px solid var(--line);background:linear-gradient(145deg,color-mix(in srgb,var(--panel2) 88%,white 2%),var(--panel));box-shadow:0 14px 36px rgba(0,0,0,.12);transition:transform .25s,border-color .25s,box-shadow .25s,background 1.5s}
+    .feature:before{content:"";position:absolute;width:170px;height:170px;left:-92px;bottom:-105px;border-radius:50%;background:var(--glow);filter:blur(5px);transition:transform .4s}
+    .feature:hover{transform:translateY(-6px);border-color:color-mix(in srgb,var(--gold) 38%,transparent);box-shadow:0 22px 42px rgba(0,0,0,.22),0 0 28px var(--glow)}
+    .feature:hover:before{transform:scale(1.5)}
+    .feature-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .feature-icon{display:grid;place-items:center;width:47px;height:47px;border-radius:14px;background:color-mix(in srgb,var(--accent) 13%,transparent);border:1px solid color-mix(in srgb,var(--accent2) 24%,transparent);color:var(--accent2);font-size:1.28rem}
+    .feature-number{font-size:.75rem;color:rgba(255,255,255,.25);font-weight:800;letter-spacing:1px}
+    .feature h3{margin:0 0 7px;font-size:1.04rem;color:#fff4ed}
+    .feature p{position:relative;margin:0;color:var(--muted);font-size:.84rem;line-height:2}
+    .status{display:inline-flex;align-items:center;gap:7px;margin-top:14px;color:var(--gold);font-size:.72rem;font-weight:700}
+    .status:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+    .about{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:stretch}
+    .about-main,.about-aside{border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,var(--panel2),var(--panel));padding:30px}
+    .about-main p{color:var(--muted);font-size:.93rem;margin:10px 0 0}
+    .principles{display:grid;gap:13px;align-content:center}
+    .principle{display:flex;align-items:center;gap:12px;color:#eee0d9;font-size:.87rem}
+    .principle b{color:var(--gold);font-size:1rem}
+    .founder{display:grid;grid-template-columns:230px 1fr;gap:30px;align-items:center;padding:25px;border:1px solid color-mix(in srgb,var(--gold) 24%,transparent);border-radius:23px;background:linear-gradient(115deg,var(--panel2),var(--panel));box-shadow:0 18px 50px rgba(0,0,0,.14)}
+    .founder-image{overflow:hidden;border-radius:17px;border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);background:#130d10;box-shadow:0 12px 28px rgba(0,0,0,.25)}
+    .founder-image img{display:block;width:100%;max-height:300px;object-fit:contain}
+    .founder h2{margin:4px 0 0}
+    .founder-en{color:var(--gold);font-size:.86rem;font-weight:700;direction:ltr;text-align:right}
+    .founder-role{color:var(--muted);font-size:.83rem}
+    .founder p{color:var(--muted);font-size:.9rem;margin:13px 0 0}
+    .download{position:relative;overflow:hidden;text-align:center;padding:48px 25px;border:1px solid color-mix(in srgb,var(--gold) 30%,transparent);border-radius:25px;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--accent) 18%,transparent),transparent 66%),linear-gradient(135deg,var(--panel2),var(--panel));box-shadow:0 18px 55px rgba(0,0,0,.18)}
+    .download:before,.download:after{content:"✧";position:absolute;color:color-mix(in srgb,var(--gold) 38%,transparent);font-size:2rem}.download:before{top:18px;right:26px}.download:after{bottom:14px;left:28px}
+    .download p{max-width:650px;margin:9px auto 0;color:var(--muted);font-size:.9rem}
+    .contact{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:28px 0;border-bottom:1px solid var(--line)}
+    .contact p{margin:3px 0 0;color:var(--muted);font-size:.82rem}
+    .contact a{color:var(--accent2);text-decoration:none;direction:ltr;unicode-bidi:embed}
+    footer{display:flex;justify-content:space-between;gap:12px;padding:18px 0 28px;color:#9e8d8c;font-size:.76rem}
+    @media(max-width:900px){.hero{gap:20px;min-height:580px}.logo-stage{width:220px}.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trust-row{margin-bottom:55px}}
+    @media(max-width:650px){.shell{width:min(100% - 30px,var(--max))}.topbar-inner{height:66px}.nav{gap:13px}.nav a{font-size:.75rem}.nav-cta{padding:6px 11px}.brand{font-size:1rem}.brand img{width:37px;height:37px}.hero{grid-template-columns:1fr;gap:12px;min-height:auto;padding:45px 0 55px;text-align:center}.hero:before{inset:2% -2% 2%;border-radius:25px}.hero-copy{padding:0 7px}.eyebrow{font-size:.78rem}.eyebrow:before{width:22px}.hero h1{font-size:4rem}.hero-subtitle{font-size:1.05rem}.lead{font-size:.88rem}.hero-actions{justify-content:center;margin-top:22px}.button{min-height:46px;padding:8px 16px;font-size:.82rem}.hero-note{justify-content:center;font-size:.74rem}.hero-art{min-height:330px;margin-top:4px}.halo{width:280px}.logo-stage{width:180px}.art-caption{bottom:0}.trust-row{grid-template-columns:1fr;gap:9px;margin:0 0 42px}.trust-item{padding:12px 15px}.section{padding:22px 0 45px}.section-head{align-items:start;margin-bottom:19px}.section-index{font-size:2.4rem}.section-intro{font-size:.82rem}.feature-grid{grid-template-columns:1fr;gap:11px}.feature{min-height:0;padding:19px}.feature-top{margin-bottom:11px}.feature-icon{width:41px;height:41px}.about{grid-template-columns:1fr;gap:12px}.about-main,.about-aside{padding:22px}.founder{grid-template-columns:1fr;gap:18px;padding:18px}.founder-image{max-width:290px;margin:auto}.founder-image img{max-height:260px}.download{padding:38px 18px}.contact,footer{align-items:flex-start;flex-direction:column}}
+    @media(max-width:380px){.nav{gap:8px}.nav a{font-size:.69rem}.brand{gap:7px}.hero h1{font-size:3.5rem}.hero-art{min-height:290px}.halo{width:245px}.logo-stage{width:160px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
   </style>
 </head>
-<body>
-  <div class="shell">
-    <header class="topbar">
+<body data-theme="ruby">
+  <div class="ambient" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="shell topbar-inner">
       <a class="brand" href="#home" aria-label="گپینو، صفحه اصلی">
-        <img src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg" alt="" width="42" height="42">
-        <span>گپینو</span>
+        <img src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg" alt="" width="43" height="43">
+        <span class="brand-name">گپینو</span>
       </a>
       <nav class="nav" aria-label="راهنمای صفحه">
-        <a href="#features">قابلیت‌ها</a>
-        <a href="#about">درباره گپینو</a>
-        <a href="#download">دریافت برنامه</a>
+        <a href="#features">قابلیت‌ها</a><a href="#about">داستان ما</a><a class="nav-cta" href="#download">نسخه اندروید</a>
       </nav>
-    </header>
-
-    <main id="home">
-      <section class="hero" aria-labelledby="main-title">
-        <div class="hero-logo-orbit" aria-label="نشان رسمی گپینو"><img class="hero-logo" src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg" alt="لوگوی رسمی گپینو" width="112" height="112"></div>
-        <div class="eyebrow">معرفی رسمی پیش از انتشار</div>
+    </div>
+  </header>
+  <main id="home" class="shell">
+    <section class="hero" aria-labelledby="main-title">
+      <div class="hero-copy">
+        <span class="eyebrow">معرفی رسمی گپینو</span>
         <h1 id="main-title"><span>گپینو</span></h1>
-        <p class="lead">گپینو یک اپلیکیشن اجتماعی اندرویدی است؛ قابلیت‌های ارتباطی و سرگرمی آن مرحله‌به‌مرحله تکمیل می‌شوند و وضعیت هر بخش در همین صفحه شفاف اعلام شده است.</p>
+        <p class="hero-subtitle">دنیایی برای گفتگو، تجربه و کشف</p>
+        <p class="lead">یک فضای اجتماعی با هویت مستقل؛ برای نزدیک‌ترشدن، به‌اشتراک‌گذاشتن لحظه‌ها و تجربه‌کردن سرگرمی‌های فکری. گپینو قدم‌به‌قدم برای یک انتشار باکیفیت آماده می‌شود.</p>
         <div class="hero-actions">
-          <a class="action action-primary" href="#features">آشنایی با قابلیت‌ها</a>
-          <a class="action action-secondary" href="#download">وضعیت دریافت برنامه</a>
+          <a class="button button-primary" href="#features">جهان گپینو را کشف کن</a>
+          <a class="button button-secondary" href="#download">وضعیت انتشار</a>
         </div>
-        <div class="hero-signature" aria-label="ویژگی‌های محوری گپینو">
-          <span class="signature-item"><b>✦</b> ارتباط و گفتگو</span>
-          <span class="signature-item"><b>◈</b> اشتراک‌گذاری لحظه‌ها</span>
-          <span class="signature-item"><b>◇</b> سرگرمی و رقابت فکری</span>
-        </div>
-      </section>
-
-      <section class="section" id="features" aria-labelledby="features-title">
-        <div class="section-heading">
-          <span class="section-kicker">دنیای گپینو</span>
-          <h2 id="features-title">قابلیت‌ها و وضعیت آماده‌سازی</h2>
-          <p class="section-intro">این فهرست بین زیرساخت‌های پیاده‌سازی‌شده و قابلیت‌هایی که هنوز آزمون یا فعال‌سازی نهایی می‌خواهند تفاوت می‌گذارد؛ هیچ‌کدام را پیش از آماده‌شدن، خدمت فعال معرفی نمی‌کنیم.</p>
-        </div>
-        <div class="feature-grid">
-          <article class="feature">
-            <div class="feature-mark" aria-hidden="true">گ</div>
-            <h3>گفتگوی عمومی و خصوصی</h3>
-            <p>زیرساخت حساب کاربری، گروه‌های عمومی، گفتگوی خصوصی، ارسال پیام و دریافت زنده در کد پیاده‌سازی شده است؛ آزمون دوسویه با حساب‌های مستقل و کنترل‌های ایمنی پیش از اعلام آمادگی نهایی باقی است.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-mark" aria-hidden="true">✦</div>
-            <h3>استوری و اشتراک‌گذاری</h3>
-            <p>ساختار انتشار متن، نمایش زمان‌مند و مدیریت استوری پیاده‌سازی شده است؛ تکمیل و آزمون بارگذاری و نمایش رسانه و انقضای خودکار، بخشی از کنترل پیش از انتشار است.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-mark" aria-hidden="true">◈</div>
-            <h3>ثبت آگهی و معرفی کسب‌وکار</h3>
-            <p>زیرساخت ثبت آگهی، ارسال برای بررسی و تعریف کمپین وجود دارد. فعال‌شدن نمایش و پرداخت تبلیغاتی هنوز نیازمند تکمیل و تأیید چرخه نهایی است. بسته‌های مصوب: ۱۲، ۲۴ و ۳۲ ساعت؛ قیمت‌ها از سامانه مدیریت بسته‌ها تعیین می‌شوند.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-mark" aria-hidden="true">◇</div>
-            <h3>گپینو گلد و اعتبار سکه</h3>
-            <p>طرح‌های اشتراک گلد و زیرساخت درخواست پرداخت در کد وجود دارد؛ خرید، شارژ کیف پول و فعال‌سازی مزایا هنوز به‌عنوان خدمت عمومی فعال اعلام نمی‌شوند و پس از آزمون پرداخت و تأیید نهایی اطلاع‌رسانی خواهند شد.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-mark" aria-hidden="true">◎</div>
-            <h3>اتاق ذهن</h3>
-            <p>یکی از دو بازی مصوب نسخه نخست؛ اتصال پیشرفت و امتیازها در حال تکمیل است و تا عبور از آزمون عملکرد، آماده انتشار نهایی محسوب نمی‌شود.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-mark" aria-hidden="true">✧</div>
-            <h3>نبرد نخبگان</h3>
-            <p>بازی دوم و تنها عنوان دیگرِ مصوب نسخه نخست؛ تکمیل و آزمون اجرای پایدار و ثبت پیشرفت پیش از انتشار ادامه دارد.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section" id="about" aria-labelledby="about-title">
-        <div class="about-panel">
-          <div>
-            <span class="section-kicker">درباره محصول</span>
-            <h2 id="about-title">یک محصول در مسیر آماده‌سازی برای انتشار</h2>
-            <p>گپینو با تمرکز بر گفتگو، اشتراک‌گذاری و سرگرمی فکری ساخته می‌شود. این وب‌سایت برای آشنایی پیش از انتشار است؛ تا زمان اعلام رسمی، قابلیت‌های نیازمند آزمون یا فعال‌سازی را نباید خدمات آماده و قابل استفاده تلقی کرد.</p>
-          </div>
-          <div class="principles" aria-label="اصول تجربه گپینو">
-            <div class="principle"><b>✦</b><span>هویت بصری اختصاصی و یکپارچه</span></div>
-            <div class="principle"><b>✦</b><span>اعلام شفاف وضعیت هر قابلیت</span></div>
-            <div class="principle"><b>✦</b><span>آزمون و تأیید پیش از انتشار عمومی</span></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="founder" aria-labelledby="founder-title">
-        <div class="founder-panel">
-          <div class="founder-photo-wrap">
-            <img class="founder-photo"
-              src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/assets/gapino_founder_full.jpg"
-              alt="تصویر مؤسس گپینو، مجید نراقی‌زاده"
-              loading="lazy" decoding="async">
-          </div>
-          <div class="founder-copy">
-            <span class="section-kicker">بنیان‌گذار و طراح گپینو</span>
-            <h2 id="founder-title">مجید نراقی‌زاده</h2>
-            <div class="founder-name">Majid Naraghizadeh</div>
-            <div class="founder-role">Founder &amp; Creator of GAPINO</div>
-            <p>گپینو با نگاهی به ارتباط، یادگیری و رشد طراحی شده است؛ مسیری مستقل برای ساخت تجربه‌ای اجتماعی و فکری با هویت بصری اختصاصی.</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="download" aria-labelledby="download-title">
-        <div class="download-panel">
-          <span class="section-kicker">نسخه اندروید</span>
-          <h2 id="download-title">به‌زودی از مسیرهای رسمی</h2>
-          <p>نسخه اندروید هنوز برای دریافت عمومی اعلام نشده است. پس از تکمیل آزمون‌های نهایی و آماده‌شدن انتشار رسمی، لینک معتبر دریافت در همین صفحه قرار می‌گیرد.</p>
-        </div>
-      </section>
-
-      <section class="contact" aria-label="راه ارتباطی">
-        <div>
-          <strong>ارتباط با گپینو</strong>
-          <p>برای دریافت اطلاعات انتشار و پشتیبانی، از ایمیل رسمی استفاده کنید.</p>
-        </div>
-        <a href="mailto:Majidnaraghi1399@gmail.com">Majidnaraghi1399@gmail.com</a>
-      </section>
-    </main>
-    <footer>
-      <span>گپینو | © ۲۰۲۷ تمامی حقوق محفوظ است.</span>
-      <span>وب‌سایت رسمی معرفی گپینو</span>
-    </footer>
-  </div>
+        <div class="hero-note"><span class="live-dot"></span><span>وب‌سایت معرفی پیش از انتشار رسمی اپلیکیشن</span></div>
+      </div>
+      <div class="hero-art" aria-label="نشان رسمی گپینو">
+        <div class="halo" aria-hidden="true"></div>
+        <span class="spark one" aria-hidden="true"></span><span class="spark two" aria-hidden="true"></span><span class="spark three" aria-hidden="true"></span>
+        <div class="logo-stage"><img class="hero-logo" src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/gapino_logo_official.jpg" alt="لوگوی رسمی گپینو" width="192" height="192"></div>
+        <div class="art-caption">هویت مستقل · تجربه‌ای تازه</div>
+      </div>
+    </section>
+    <section class="trust-row" aria-label="ویژگی‌های محوری">
+      <div class="trust-item"><span class="trust-symbol">✦</span><div><strong>ارتباط و گفتگو</strong><small>برای تعامل‌های معنادارتر</small></div></div>
+      <div class="trust-item"><span class="trust-symbol">◈</span><div><strong>اشتراک‌گذاری لحظه‌ها</strong><small>برای روایت تجربه‌های روزمره</small></div></div>
+      <div class="trust-item"><span class="trust-symbol">◇</span><div><strong>سرگرمی فکری</strong><small>برای رقابت و کشف توانایی‌ها</small></div></div>
+    </section>
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="section-head"><div><span class="kicker">دنیای گپینو</span><h2 id="features-title">بخش‌هایی برای تجربه‌کردن</h2><p class="section-intro">معرفی قابلیت‌ها با تفکیک روشن وضعیت آماده‌سازی؛ بخش‌هایی که هنوز آزمون یا فعال‌سازی نهایی می‌خواهند، خدمت عمومی فعال معرفی نمی‌شوند.</p></div><span class="section-index" aria-hidden="true">01</span></div>
+      <div class="feature-grid">
+        <article class="feature"><div class="feature-top"><span class="feature-icon">گ</span><span class="feature-number">01 / CONNECT</span></div><h3>گفتگوی عمومی و خصوصی</h3><p>زیرساخت حساب کاربری، گروه‌های عمومی، گفتگوی خصوصی، ارسال پیام و دریافت زنده پیاده‌سازی شده است؛ آزمون دوسویه با حساب‌های مستقل و کنترل‌های ایمنی پیش از اعلام آمادگی نهایی باقی است.</p><span class="status">در مرحله آزمون نهایی</span></article>
+        <article class="feature"><div class="feature-top"><span class="feature-icon">✦</span><span class="feature-number">02 / STORIES</span></div><h3>استوری و اشتراک‌گذاری</h3><p>ساختار انتشار متن، نمایش زمان‌مند و مدیریت استوری پیاده‌سازی شده است؛ تکمیل و آزمون بارگذاری رسانه و انقضای خودکار، بخشی از کنترل پیش از انتشار است.</p><span class="status">در مرحله تکمیل و آزمون</span></article>
+        <article class="feature"><div class="feature-top"><span class="feature-icon">◈</span><span class="feature-number">03 / BUSINESS</span></div><h3>آگهی و معرفی کسب‌وکار</h3><p>زیرساخت ثبت آگهی، ارسال برای بررسی و تعریف کمپین وجود دارد. فعال‌شدن نمایش و پرداخت تبلیغاتی نیازمند تکمیل و تأیید چرخه نهایی است. بسته‌ها: ۱۲، ۲۴ و ۳۲ ساعت.</p><span class="status">نیازمند تأیید چرخه نهایی</span></article>
+        <article class="feature"><div class="feature-top"><span class="feature-icon">◇</span><span class="feature-number">04 / GOLD</span></div><h3>گپینو گلد و اعتبار سکه</h3><p>طرح‌های اشتراک گلد و زیرساخت درخواست پرداخت در کد وجود دارد؛ خرید، شارژ کیف پول و فعال‌سازی مزایا تا آزمون پرداخت و تأیید نهایی، فعال اعلام نمی‌شوند.</p><span class="status">در انتظار آزمون پرداخت</span></article>
+        <article class="feature"><div class="feature-top"><span class="feature-icon">◎</span><span class="feature-number">05 / MIND</span></div><h3>اتاق ذهن</h3><p>یکی از دو بازی مصوب نسخه نخست؛ اتصال پیشرفت و امتیازها در حال تکمیل است و تا عبور از آزمون عملکرد، آماده انتشار نهایی محسوب نمی‌شود.</p><span class="status">در حال تکمیل</span></article>
+        <article class="feature"><div class="feature-top"><span class="feature-icon">✧</span><span class="feature-number">06 / CHALLENGE</span></div><h3>نبرد نخبگان</h3><p>بازی دوم و تنها عنوان دیگرِ مصوب نسخه نخست؛ تکمیل و آزمون اجرای پایدار و ثبت پیشرفت پیش از انتشار ادامه دارد.</p><span class="status">در حال تکمیل</span></article>
+      </div>
+    </section>
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="section-head"><div><span class="kicker">نگاه و مسیر ما</span><h2 id="about-title">کیفیت، پیش از شتاب</h2><p class="section-intro">گپینو برای ساخت تجربه‌ای یکپارچه و قابل اتکا طراحی می‌شود؛ نه صرفاً مجموعه‌ای از قابلیت‌های پراکنده.</p></div><span class="section-index" aria-hidden="true">02</span></div>
+      <div class="about">
+        <div class="about-main"><span class="kicker">درباره محصول</span><h2>یک تجربه اجتماعی با امضای گپینو</h2><p>گپینو با تمرکز بر گفتگو، اشتراک‌گذاری و سرگرمی فکری ساخته می‌شود. این وب‌سایت برای آشنایی پیش از انتشار است؛ تا زمان اعلام رسمی، قابلیت‌های نیازمند آزمون یا فعال‌سازی را نباید خدمات آماده و قابل استفاده تلقی کرد.</p></div>
+        <div class="about-aside principles"><div class="principle"><b>✦</b><span>هویت بصری اختصاصی و یکپارچه</span></div><div class="principle"><b>✦</b><span>اعلام شفاف وضعیت هر قابلیت</span></div><div class="principle"><b>✦</b><span>آزمون و تأیید پیش از انتشار عمومی</span></div><div class="principle"><b>✦</b><span>توجه ویژه به تجربه موبایل</span></div></div>
+      </div>
+    </section>
+    <section class="section" id="founder" aria-labelledby="founder-title">
+      <div class="founder">
+        <div class="founder-image"><img src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/assets/gapino_founder_full.jpg" alt="تصویر مؤسس گپینو، مجید نراقی‌زاده" loading="lazy" decoding="async"></div>
+        <div><span class="kicker">بنیان‌گذار و طراح گپینو</span><h2 id="founder-title">مجید نراقی‌زاده</h2><div class="founder-en">Majid Naraghizadeh</div><div class="founder-role">Founder &amp; Creator of GAPINO</div><p>گپینو با نگاهی به ارتباط، یادگیری و رشد طراحی شده است؛ مسیری مستقل برای ساخت تجربه‌ای اجتماعی و فکری با هویت بصری اختصاصی.</p></div>
+      </div>
+    </section>
+    <section class="section" id="download" aria-labelledby="download-title">
+      <div class="download"><span class="kicker">نسخه اندروید</span><h2 id="download-title">به‌زودی از مسیرهای رسمی</h2><p>نسخه اندروید هنوز برای دریافت عمومی اعلام نشده است. پس از تکمیل آزمون‌های نهایی و آماده‌شدن انتشار رسمی، لینک معتبر دریافت در همین صفحه قرار می‌گیرد.</p></div>
+    </section>
+    <section class="contact" aria-label="راه ارتباطی"><div><strong>ارتباط با گپینو</strong><p>برای دریافت اطلاعات انتشار و پشتیبانی، از ایمیل رسمی استفاده کنید.</p></div><a href="mailto:Majidnaraghi1399@gmail.com">Majidnaraghi1399@gmail.com</a></section>
+  </main>
+  <footer class="shell"><span>گپینو | © ۲۰۲۷ تمامی حقوق محفوظ است.</span><span>وب‌سایت رسمی معرفی گپینو</span></footer>
   <script>
-    (() => {
-      const themes = ["ruby", "amethyst", "emerald", "sapphire", "amber"];
-      let index = 0;
-      document.body.dataset.theme = themes[index];
-      window.setInterval(() => {
-        index = (index + 1) % themes.length;
-        document.body.dataset.theme = themes[index];
-        const themeColor = document.querySelector('meta[name="theme-color"]');
-        if (themeColor) themeColor.setAttribute("content", getComputedStyle(document.body).getPropertyValue("--bg").trim());
-      }, 30000);
-    })();
+    (()=>{const themes=["ruby","amethyst","emerald","sapphire","amber"];let i=0;const meta=document.querySelector('meta[name="theme-color"]');window.setInterval(()=>{i=(i+1)%themes.length;document.body.dataset.theme=themes[i];if(meta){const c=getComputedStyle(document.body).getPropertyValue("--bg").trim();meta.setAttribute("content",c)}},30000)})();
   </script>
 </body>
 </html>
