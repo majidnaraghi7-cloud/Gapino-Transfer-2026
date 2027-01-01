@@ -16,15 +16,15 @@ The reusable widget `lib/widgets/gapino_visual_background.dart` provides:
 - Live slogan widgets, keeping text selectable/accessibility-friendly and preventing duplicated text in artwork.
 
 ## Page and theme matrix
-| Surface | Treatment |
+| Surface | Identity and treatment |
 |---|---|
-| Home | Crimson city artwork, subtle gold/red tint |
-| Games | Darker red tint to keep game cards legible |
-| Gold & Rewards | Warm gold tint |
-| Profile | Neutral charcoal/red tint |
-| Settings | Low-intensity charcoal tint |
-| Themes | Theme-specific tint preview |
-| Discovery (inside Home) | Uses the same shared backdrop with a distinct card layout |
+| Home | Champagne gold accents over the shared charcoal/crimson foundation |
+| Games | Amethyst and electric-violet accents; dark surfaces preserve game-card contrast |
+| Gold & Rewards | Emerald accents with coordinated gold highlights |
+| Profile | Rose-quartz / rose-gold accents over charcoal |
+| Settings | Sapphire-blue accents with cool silver-blue support |
+| Themes | Warm multicolor spectrum with coordinated secondary and tertiary hues |
+| Discovery (inside Home) | Retains the Home identity and uses a distinct card layout |
 
 ## Asset package
 The generated background package is prepared separately as `gapino_visual_package.zip`. It contains:
@@ -56,7 +56,7 @@ The official logo asset and launcher-icon generation configuration are committed
 
 - Work is isolated on `work/gapino-visual-polish-2026-12-31`; the public repository and `main` are untouched.
 - The shared Material 3 theme now applies a consistent premium treatment to navigation, app bars, cards, dialogs, dividers, buttons, and form fields.
-- The six primary tab accents were unified into the approved Gapino crimson, ruby, champagne-gold, and warm-neutral palette. This removes the previous unrelated blue/jade/periwinkle/orchid accents.
+- Historical note: the first visual polish pass temporarily unified the six tab accents into a single crimson/ruby/champagne family. This was superseded on 2027-01-01 when the user approved distinct premium hue families for each destination; see the current page-identity matrix below.
 - Existing page layouts, approved logo artwork, app navigation, and feature behavior were preserved. This pass does not claim that generated art, animation assets, device contrast, or final runtime rendering have been visually verified.
 - No APK was built and no production settings or data were changed.
 
