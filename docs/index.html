@@ -165,6 +165,26 @@
     .principles { display: grid; gap: 10px; }
     .principle { display: flex; gap: 10px; align-items: center; color: #e9deda; font-size: .92rem; }
     .principle b { color: var(--gold); font-size: 1rem; }
+    .founder-panel {
+      display: grid; grid-template-columns: minmax(180px, .72fr) 1.28fr;
+      align-items: center; gap: 26px; padding: 24px;
+      border: 1px solid rgba(216,183,123,.2); border-radius: 22px;
+      background: linear-gradient(125deg, rgba(42,24,31,.88), rgba(25,17,21,.94));
+      box-shadow: 0 16px 36px rgba(0,0,0,.16);
+    }
+    .founder-photo-wrap {
+      overflow: hidden; border-radius: 17px; border: 1px solid rgba(216,183,123,.25);
+      background: #160e12; box-shadow: 0 12px 28px rgba(0,0,0,.25);
+    }
+    .founder-photo { display: block; width: 100%; max-height: 340px; object-fit: contain; }
+    .founder-copy h2 { margin: 5px 0 2px; }
+    .founder-name { color: var(--gold); font-weight: 700; letter-spacing: .2px; }
+    .founder-role { color: var(--muted); font-size: .9rem; }
+    .founder-copy p { color: var(--muted); margin: 14px 0 0; }
+    @media (max-width: 600px) {
+      .founder-panel { grid-template-columns: 1fr; gap: 18px; padding: 18px; }
+      .founder-photo-wrap { max-width: 340px; margin-inline: auto; }
+    }
     .download-panel {
       text-align: center; padding: 34px 22px; border-radius: 22px;
       border: 1px solid rgba(216,183,123,.22);
@@ -284,6 +304,24 @@
             <div class="principle"><b>✦</b><span>هویت بصری اختصاصی و یکپارچه</span></div>
             <div class="principle"><b>✦</b><span>تمرکز بر قابلیت‌های اصلی محصول</span></div>
             <div class="principle"><b>✦</b><span>توسعه مرحله‌ای و بهبود مستمر</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="founder" aria-labelledby="founder-title">
+        <div class="founder-panel">
+          <div class="founder-photo-wrap">
+            <img class="founder-photo"
+              src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/assets/gapino_founder_full.jpg"
+              alt="تصویر مؤسس گپینو، مجید نارقی‌زاده"
+              loading="lazy" decoding="async">
+          </div>
+          <div class="founder-copy">
+            <span class="section-kicker">بنیان‌گذار و طراح گپینو</span>
+            <h2 id="founder-title">مجید نارقی‌زاده</h2>
+            <div class="founder-name">Majid Naraghizadeh</div>
+            <div class="founder-role">Founder &amp; Creator of GAPINO</div>
+            <p>گپینو با نگاهی به ارتباط، یادگیری و رشد طراحی شده است؛ مسیری مستقل برای ساخت تجربه‌ای اجتماعی و فکری با هویت بصری اختصاصی.</p>
           </div>
         </div>
       </section>
