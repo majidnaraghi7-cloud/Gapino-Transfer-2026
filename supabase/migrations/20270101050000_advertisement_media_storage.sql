@@ -96,3 +96,193 @@ using (
       and a.status in ('pending_review','approved')
   )
 );
+
+
+-- Keep the existing ownership helper aligned with the dedicated ad-media path.
+create or replace function private.media_path_is_owned_and_available(
+  p_bucket text,
+  p_object_path text,
+  p_owner uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_parts text[];
+begin
+  if p_object_path is null then
+    return true;
+  end if;
+  if p_owner is null then
+    return false;
+  end if;
+
+  v_parts := pg_catalog.string_to_array(p_object_path, '/');
+
+  if p_bucket = 'chat-attachments' then
+    if pg_catalog.array_length(v_parts, 1) <> 3
+       or v_parts[2] <> p_owner::text
+       or v_parts[1] !~ '^[0-9a-fA-F-]{36}$'
+       or v_parts[3] !~ '^[0-9]+[.](jpg|png|webp)$' then
+      return false;
+    end if;
+  elsif p_bucket = 'avatars' then
+    if pg_catalog.array_length(v_parts, 1) <> 2
+       or v_parts[1] <> p_owner::text
+       or v_parts[2] !~* '^[A-Za-z0-9_-][A-Za-z0-9._-]*[.](jpg|jpeg|png|webp)$' then
+      return false;
+    end if;
+  elsif p_bucket = 'advertisement-media' then
+    if pg_catalog.array_length(v_parts, 1) <> 2
+       or v_parts[1] <> p_owner::text
+       or v_parts[2] !~* '^ad_[0-9]+[.](jpg|png|webp)$' then
+      return false;
+    end if;
+  elsif p_bucket in ('post-media', 'story-media') then
+    if pg_catalog.array_length(v_parts, 1) < 2
+       or v_parts[1] <> p_owner::text
+       or p_object_path ~ '(^|/)\.\.?(/|$)'
+       or p_object_path ~ '[^A-Za-z0-9_./-]'
+       or p_object_path !~* '[.](jpg|jpeg|png|webp|mp4)$' then
+      return false;
+    end if;
+  else
+    return false;
+  end if;
+
+  if not private.media_path_available(p_bucket, p_object_path) then
+    return false;
+  end if;
+
+  return exists (
+    select 1
+    from storage.objects o
+    where o.bucket_id = p_bucket
+      and o.name = p_object_path
+      and o.owner = p_owner
+      and o.is_delete_marker = false
+  );
+end;
+$function$;
+
+-- The durable cleanup claim must reject every ad image still referenced by an ad,
+-- regardless of moderation or campaign status.
+create or replace function public.claim_media_cleanup_path(
+  p_bucket text,
+  p_object_path text,
+  p_older_than timestamp with time zone
+)
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  if p_bucket = 'avatars' then
+    if p_object_path !~* '^[0-9a-fA-F-]{36}/[A-Za-z0-9_-][A-Za-z0-9._-]*[.](jpg|jpeg|png|webp)$' then
+      return false;
+    end if;
+  elsif p_bucket = 'chat-attachments' then
+    if p_object_path !~ '^[0-9a-fA-F-]{36}/[0-9a-fA-F-]{36}/[0-9]+[.](jpg|png|webp)$' then
+      return false;
+    end if;
+  elsif p_bucket = 'advertisement-media' then
+    if p_object_path !~* '^[0-9a-fA-F-]{36}/ad_[0-9]+[.](jpg|png|webp)$' then
+      return false;
+    end if;
+  elsif p_bucket in ('post-media', 'story-media') then
+    if pg_catalog.split_part(p_object_path, '/', 1) !~ '^[0-9a-fA-F-]{36}$'
+       or p_object_path ~ '(^|/)\.\.?(/|$)'
+       or p_object_path ~ '[^A-Za-z0-9_./-]'
+       or p_object_path !~* '[.](jpg|jpeg|png|webp|mp4)$' then
+      return false;
+    end if;
+  else
+    return false;
+  end if;
+
+  if not exists (
+    select 1 from storage.buckets b
+    where b.id = p_bucket
+      and b.public = false
+      and b.versioning_status = 'DISABLED'
+  ) then
+    return false;
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_bucket || ':' || p_object_path, 0)
+  );
+
+  if exists (
+    select 1 from private.media_cleanup_claims c
+    where c.bucket_id = p_bucket and c.object_path = p_object_path
+  ) then
+    return exists (
+      select 1 from storage.objects o
+      where o.bucket_id = p_bucket
+        and o.name = p_object_path
+        and o.created_at < p_older_than
+        and o.is_delete_marker = false
+        and o.is_versioned = false
+    );
+  end if;
+
+  if not exists (
+    select 1 from storage.objects o
+    where o.bucket_id = p_bucket
+      and o.name = p_object_path
+      and o.created_at < p_older_than
+      and o.is_delete_marker = false
+      and o.is_versioned = false
+  ) then
+    return false;
+  end if;
+
+  if p_bucket = 'avatars' then
+    if exists (
+      select 1 from public.profiles p where p.avatar_path = p_object_path
+      union all
+      select 1 from public.channels c where c.avatar_path = p_object_path
+      union all
+      select 1 from public.groups g where g.avatar_path = p_object_path
+      union all
+      select 1 from public.pages pg where pg.avatar_path = p_object_path
+    ) then
+      return false;
+    end if;
+  elsif p_bucket = 'chat-attachments' then
+    if exists (select 1 from public.messages m where m.media_path = p_object_path) then
+      return false;
+    end if;
+  elsif p_bucket = 'post-media' then
+    if exists (
+      select 1 from public.channel_posts cp where cp.media_path = p_object_path
+      union all
+      select 1 from public.posts p where p.media_path = p_object_path
+    ) then
+      return false;
+    end if;
+  elsif p_bucket = 'story-media' then
+    if exists (select 1 from public.stories s where s.media_path = p_object_path) then
+      return false;
+    end if;
+  elsif p_bucket = 'advertisement-media' then
+    if exists (
+      select 1
+      from public.business_advertisements a
+      where a.image_url = p_object_path
+    ) then
+      return false;
+    end if;
+  end if;
+
+  insert into private.media_cleanup_claims(bucket_id, object_path)
+  values (p_bucket, p_object_path)
+  on conflict (bucket_id, object_path) do nothing;
+
+  return true;
+end;
+$function$;
