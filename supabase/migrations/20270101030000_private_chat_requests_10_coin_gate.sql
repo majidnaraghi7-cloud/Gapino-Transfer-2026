@@ -189,6 +189,7 @@ declare
   v_used_today integer;
   v_cost smallint;
   v_day_start timestamptz;
+  v_request_at timestamptz;
   v_request public.private_chat_requests%rowtype;
   v_conversation_id uuid;
 begin
@@ -295,8 +296,12 @@ begin
     raise exception 'Profile unavailable';
   end if;
 
+  -- Capture wall-clock time only after the sender wallet lock has been acquired.
+  -- now() is the transaction start time and can be stale after lock contention
+  -- across Tehran midnight.
+  v_request_at := clock_timestamp();
   v_day_start :=
-    date_trunc('day', now() at time zone 'Asia/Tehran')
+    date_trunc('day', v_request_at at time zone 'Asia/Tehran')
     at time zone 'Asia/Tehran';
 
   select count(*)::integer into v_used_today
@@ -321,10 +326,10 @@ begin
   end if;
 
   insert into public.private_chat_requests(
-    requester_id,recipient_id,intro_message,charged_coins,idempotency_key
+    requester_id,recipient_id,intro_message,charged_coins,idempotency_key,created_at
   )
   values(
-    v_user_id,p_peer_id,nullif(btrim(p_intro_message),''),v_cost,p_idempotency_key
+    v_user_id,p_peer_id,nullif(btrim(p_intro_message),''),v_cost,p_idempotency_key,v_request_at
   )
   returning * into v_request;
 
