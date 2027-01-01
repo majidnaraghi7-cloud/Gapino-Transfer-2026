@@ -92,6 +92,8 @@ on storage.objects for delete to authenticated
 using (
   bucket_id = 'advertisement-media'
   and (storage.foldername(name))[1] = auth.uid()::text
+  -- Serialize deletion with the ad-row trigger using the same advisory lock.
+  and private.media_path_available('advertisement-media', name)
   and not exists (
     select 1
     from public.business_advertisements a
