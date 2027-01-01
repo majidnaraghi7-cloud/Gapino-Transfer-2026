@@ -301,7 +301,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
-                          onPressed: sending ? null : () => payCampaign(campaign!),
+                          onPressed: sending ? null : () => payCampaign(campaign),
                           icon: const Icon(Icons.payment),
                           label: Text(
                             campaignStatus == 'awaiting_payment'
