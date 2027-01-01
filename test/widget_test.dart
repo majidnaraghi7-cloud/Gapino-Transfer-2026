@@ -33,4 +33,28 @@ void main() {
       );
     }
   });
+
+  test('each primary destination has a distinct page identity', () {
+    final colors = List<Color>.generate(6, GapinoPagePalette.forTab);
+    expect(colors.toSet(), hasLength(6));
+    for (var index = 0; index < 6; index++) {
+      expect(GapinoPagePalette.secondaryForTab(index), isNot(colors[index]));
+      expect(GapinoPagePalette.tertiaryForTab(index), isNot(colors[index]));
+    }
+  });
+
+  testWidgets('switching to Games applies its page-specific theme', (WidgetTester tester) async {
+    await tester.pumpWidget(const GapinoApp());
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('بازی‌ها'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 420));
+
+    final title = find.text('استودیو بازی گپینو');
+    expect(title, findsOneWidget);
+    expect(
+      Theme.of(tester.element(title)).colorScheme.primary,
+      GapinoPagePalette.games,
+    );
+  });
 }
