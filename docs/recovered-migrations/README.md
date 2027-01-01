@@ -18,9 +18,9 @@ Do not replay them against production, mark them applied again, or move them int
 
 ## Reconciliation
 
-The checked source trees in `unified-repair/2026-12` and the social/commerce PR branch contain exact-name source files for 31 live migration records. The archive contains 38 migrations with no matching source file in those checked trees, plus one duplicate archival copy. Together, 31 source-backed records and 38 recovered gaps account for all 69 live migration names.
+The source map contains 31 live migration records with a verified branch, path, and last-touch commit SHA. The archive contains exact ledger copies for the 38 remaining records that had no matching source file, plus two exact ledger copies used to replace divergent source candidates, and one duplicate archival copy of an already source-backed migration. Together, the 31 mapped records and 38 recovered gaps account for all 69 live migration names.
 
-This is a filename/source-presence reconciliation, not a claim that every historical migration has passed a fresh SQL replay test. Some older migrations were applied through a workflow that stored a version different from the timestamp embedded in the original migration name; the ledger version is therefore retained separately.
+This is a source-presence and ledger-content reconciliation, not a claim that every historical migration has passed a fresh SQL replay test. Some older migrations were applied through a workflow that stored a version different from the timestamp embedded in the original migration name; the ledger version is therefore retained separately.
 
 ## Verification completed on 2027-01-01
 
@@ -36,5 +36,6 @@ This is a filename/source-presence reconciliation, not a claim that every histor
 
 ## Remaining verification
 
-1. Map the 31 source-map entries to their exact branch/path/commit SHAs and review historical SQL for secrets, environment-specific values, and unsafe replay assumptions.
-2. Keep production unchanged until the user explicitly authorizes a specific operation.
+1. Review historical SQL for secrets, environment-specific values, and unsafe replay assumptions before considering any migration packaging.
+2. Export a schema-only snapshot using a supported workflow and compare it with the canonical branch; preserve the live migration ledger and never replay recovered history.
+3. Keep production unchanged until the user explicitly authorizes a specific operation.
