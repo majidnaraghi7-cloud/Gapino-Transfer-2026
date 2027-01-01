@@ -84,7 +84,13 @@
     .nav { display: flex; gap: 24px; align-items: center; }
     .nav a { color: var(--muted); font-size: .9rem; text-decoration: none; transition: color .2s ease; }
     .nav a:hover { color: var(--text); }
-    .hero { position: relative; isolation: isolate; text-align: center; padding: 78px 16px 76px; overflow: hidden; }
+    .hero { position: relative; isolation: isolate; text-align: center; padding: 78px 16px 58px; overflow: hidden; }
+    .hero:after {
+      content: ""; position: absolute; z-index: -1; inset: 12% 8% 4%; border-radius: 36px;
+      background: linear-gradient(135deg, rgba(255,255,255,.035), rgba(215,44,67,.035) 48%, rgba(216,183,123,.025));
+      border: 1px solid rgba(255,255,255,.055);
+      mask-image: linear-gradient(to bottom, black, transparent 96%);
+    }
     .hero:before {
       content: ""; position: absolute; z-index: -1; width: 310px; height: 310px; border-radius: 50%;
       border: 1px solid rgba(216,183,123,.13); top: 34px; left: 50%; transform: translateX(-50%);
@@ -93,7 +99,20 @@
     .hero-logo {
       width: 126px; height: 126px; object-fit: contain; border-radius: 30px;
       filter: drop-shadow(0 12px 28px rgba(215,44,67,.25));
+      animation: logo-arrive .8s ease-out both;
     }
+    @keyframes logo-arrive { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .hero-signature {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 10px;
+      margin: 30px auto 0; max-width: 760px;
+    }
+    .signature-item {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 15px;
+      color: #e9d9d5; font-size: .84rem; border-radius: 999px;
+      border: 1px solid rgba(216,183,123,.17);
+      background: rgba(255,255,255,.035); backdrop-filter: blur(10px);
+    }
+    .signature-item b { color: var(--gold); font-size: 1rem; }
     .eyebrow {
       display: inline-flex; align-items: center; gap: 8px; margin: 24px 0 8px;
       color: var(--gold); font-size: .84rem; letter-spacing: .2px;
@@ -122,6 +141,12 @@
       background: linear-gradient(145deg, rgba(43,25,32,.96), rgba(24,16,20,.98));
       border: 1px solid rgba(255,255,255,.085);
       box-shadow: 0 12px 30px rgba(0,0,0,.12);
+      transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease;
+    }
+    .feature:hover {
+      transform: translateY(-5px);
+      border-color: rgba(216,183,123,.3);
+      box-shadow: 0 18px 38px rgba(0,0,0,.24), 0 0 24px rgba(215,44,67,.07);
     }
     .feature:after { content: ""; position: absolute; width: 100px; height: 100px; border-radius: 50%; left: -45px; bottom: -55px; background: rgba(215,44,67,.09); }
     .feature-mark {
@@ -140,6 +165,26 @@
     .principles { display: grid; gap: 10px; }
     .principle { display: flex; gap: 10px; align-items: center; color: #e9deda; font-size: .92rem; }
     .principle b { color: var(--gold); font-size: 1rem; }
+    .founder-panel {
+      display: grid; grid-template-columns: minmax(180px, .72fr) 1.28fr;
+      align-items: center; gap: 26px; padding: 24px;
+      border: 1px solid rgba(216,183,123,.2); border-radius: 22px;
+      background: linear-gradient(125deg, rgba(42,24,31,.88), rgba(25,17,21,.94));
+      box-shadow: 0 16px 36px rgba(0,0,0,.16);
+    }
+    .founder-photo-wrap {
+      overflow: hidden; border-radius: 17px; border: 1px solid rgba(216,183,123,.25);
+      background: #160e12; box-shadow: 0 12px 28px rgba(0,0,0,.25);
+    }
+    .founder-photo { display: block; width: 100%; max-height: 340px; object-fit: contain; }
+    .founder-copy h2 { margin: 5px 0 2px; }
+    .founder-name { color: var(--gold); font-weight: 700; letter-spacing: .2px; }
+    .founder-role { color: var(--muted); font-size: .9rem; }
+    .founder-copy p { color: var(--muted); margin: 14px 0 0; }
+    @media (max-width: 600px) {
+      .founder-panel { grid-template-columns: 1fr; gap: 18px; padding: 18px; }
+      .founder-photo-wrap { max-width: 340px; margin-inline: auto; }
+    }
     .download-panel {
       text-align: center; padding: 34px 22px; border-radius: 22px;
       border: 1px solid rgba(216,183,123,.22);
@@ -160,7 +205,10 @@
       .topbar { padding: 13px 0; }
       .nav { gap: 11px; }
       .nav a { font-size: .78rem; }
-      .hero { padding: 58px 6px 52px; }
+      .hero { padding: 58px 6px 42px; }
+      .hero:after { inset: 8% 0 2%; border-radius: 24px; }
+      .hero-signature { gap: 8px; margin-top: 24px; }
+      .signature-item { padding: 7px 11px; font-size: .77rem; }
       .hero-logo { width: 108px; height: 108px; }
       .hero:before { width: 260px; height: 260px; top: 24px; }
       .feature-grid { grid-template-columns: 1fr; gap: 12px; }
@@ -197,6 +245,11 @@
         <div class="hero-actions">
           <a class="action action-primary" href="#features">آشنایی با قابلیت‌ها</a>
           <a class="action action-secondary" href="#download">وضعیت دریافت برنامه</a>
+        </div>
+        <div class="hero-signature" aria-label="ویژگی‌های محوری گپینو">
+          <span class="signature-item"><b>✦</b> ارتباط و گفتگو</span>
+          <span class="signature-item"><b>◈</b> اشتراک‌گذاری لحظه‌ها</span>
+          <span class="signature-item"><b>◇</b> سرگرمی و رقابت فکری</span>
         </div>
       </section>
 
@@ -251,6 +304,24 @@
             <div class="principle"><b>✦</b><span>هویت بصری اختصاصی و یکپارچه</span></div>
             <div class="principle"><b>✦</b><span>تمرکز بر قابلیت‌های اصلی محصول</span></div>
             <div class="principle"><b>✦</b><span>توسعه مرحله‌ای و بهبود مستمر</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="founder" aria-labelledby="founder-title">
+        <div class="founder-panel">
+          <div class="founder-photo-wrap">
+            <img class="founder-photo"
+              src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/assets/gapino_founder_full.jpg"
+              alt="تصویر مؤسس گپینو، مجید نارقی‌زاده"
+              loading="lazy" decoding="async">
+          </div>
+          <div class="founder-copy">
+            <span class="section-kicker">بنیان‌گذار و طراح گپینو</span>
+            <h2 id="founder-title">مجید نارقی‌زاده</h2>
+            <div class="founder-name">Majid Naraghizadeh</div>
+            <div class="founder-role">Founder &amp; Creator of GAPINO</div>
+            <p>گپینو با نگاهی به ارتباط، یادگیری و رشد طراحی شده است؛ مسیری مستقل برای ساخت تجربه‌ای اجتماعی و فکری با هویت بصری اختصاصی.</p>
           </div>
         </div>
       </section>
