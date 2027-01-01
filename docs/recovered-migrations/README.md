@@ -7,7 +7,7 @@ This directory preserves SQL text recovered read-only from the live Supabase mig
 - Supabase project: `jibcjtvvzkixdcxzpzkm`
 - Ledger inspected: `supabase_migrations.schema_migrations`
 - Snapshot date: 2027-01-01
-- Recovered SQL files: 39 (38 fill source gaps; 1 is a duplicate archival copy of an existing source-backed migration)
+- Recovered SQL files: 41 (40 distinct live migration versions are represented; 1 is a duplicate archival copy of an existing source-backed migration)
 - Live migration records: 69
 
 ## Important safety boundary
@@ -25,17 +25,16 @@ This is a filename/source-presence reconciliation, not a claim that every histor
 ## Verification completed on 2027-01-01
 
 - Live ledger count was re-read from `supabase_migrations.schema_migrations`: **69 records**.
-- All **39/39 archived recovery files** were compared with the matching live `statements[1]` value and matched byte-for-byte.
-- The 39 archived files comprise 38 previously missing source copies plus one archival duplicate, as described above.
-- The 31 source-backed files listed in `source-map.md` were also compared with their corresponding live ledger statements:
-  - 8 matched byte-for-byte.
-  - 17 differed only in comments/whitespace after SQL normalization.
-  - 6 had substantive normalized SQL differences and require manual reconciliation.
-- One of the six substantive cases is the mapping for ledger version `20261227122430`: its mapped source filename contains timestamp `202612270001`, and the live recorded statement is only the RLS-enable statement. Treat this mapping as unresolved until its exact origin is verified.
+- All **41/41 archived files** were compared with the matching live `statements[1]` value and matched byte-for-byte. They represent 40 distinct live migration versions; `20261227210441` is the one duplicate archival copy.
+- The 31 rows in `source-map.md` were compared with their corresponding live statements:
+  - 10 now point to byte-identical SQL, including exact ledger copies archived for versions `20261227122430` and `20261227123600`.
+  - 20 are SQL-normalized equivalent; their differences are comments, whitespace, case, or equivalent dollar-quote formatting.
+  - 1 differs only by an explicit `NULL::text` default cast versus an uncast `NULL`; this is semantically equivalent for the declared text parameter.
+- The earlier candidate file mapped to `20261227122430` explicitly said it had not been applied and contained extra statements; the source map now points to the exact one-statement live ledger copy instead.
+- The earlier candidate file mapped to `20261227123600` differed from the applied payment-receipt/refund function; the exact live statement is now preserved in the archive and used by the source map.
 - No historical SQL was replayed and no production schema or data was changed.
 
 ## Remaining verification
 
-1. Resolve the six substantive source/ledger differences and confirm exact source provenance/commit for the 31 source-backed records.
-2. Review historical SQL for secrets, environment-specific values, and unsafe replay assumptions before considering any migration packaging.
-3. Keep production unchanged until the user explicitly authorizes a specific operation.
+1. Map the 31 source-map entries to their exact branch/path/commit SHAs and review historical SQL for secrets, environment-specific values, and unsafe replay assumptions.
+2. Keep production unchanged until the user explicitly authorizes a specific operation.
