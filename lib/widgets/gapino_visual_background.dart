@@ -205,11 +205,11 @@ class _GapinoBrandSloganState extends State<GapinoBrandSlogan>
 
   @override
   Widget build(BuildContext context) {
-    final glow = _animationsEnabled ? 7 + (_glowController.value * 7) : 9;
+    final double glow = _animationsEnabled ? 7.0 + (_glowController.value * 7.0) : 9.0;
     return AnimatedBuilder(
       animation: _glowController,
       builder: (context, _) {
-        final currentGlow = _animationsEnabled ? glow : 9.0;
+        final double currentGlow = _animationsEnabled ? glow : 9.0;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
