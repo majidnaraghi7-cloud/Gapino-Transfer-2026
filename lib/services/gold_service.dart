@@ -1,5 +1,5 @@
-import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'checkout_idempotency_store.dart';
 import 'gapino_backend.dart';
 
 class GoldService {
@@ -23,9 +23,20 @@ class GoldService {
     if (!const {'gold_monthly', 'gold_yearly', 'gold_lifetime'}.contains(planKey)) {
       throw const FormatException('طرح گلد معتبر نیست.');
     }
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw const AuthException('برای خرید گلد ابتدا وارد حساب آنلاین شوید.');
+    }
+    final idempotencyKey = await CheckoutIdempotencyStore.keyFor(
+      client: _client,
+      userId: user.id,
+      orderType: 'gold_subscription',
+      productKey: planKey,
+      productColumn: 'plan_key',
+    );
     final response = await _client.functions.invoke('zibal-checkout', body: {
       'orderType': 'gold_subscription', 'planKey': planKey,
-      'idempotencyKey': _uuidV4(), 'provider': 'zibal',
+      'idempotencyKey': idempotencyKey, 'provider': 'zibal',
     });
     if (response.data is! Map) throw const FormatException('پاسخ درگاه پرداخت معتبر نیست.');
     final result = Map<String, dynamic>.from(response.data as Map);
@@ -33,14 +44,5 @@ class GoldService {
       throw const FormatException('نشانی پرداخت از سرور دریافت نشد.');
     }
     return result;
-  }
-
-  static String _uuidV4() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-    return hex.substring(0, 8) + '-' + hex.substring(8, 12) + '-' + hex.substring(12, 16) + '-' + hex.substring(16, 20) + '-' + hex.substring(20);
   }
 }

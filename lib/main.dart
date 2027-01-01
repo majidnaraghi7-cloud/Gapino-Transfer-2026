@@ -8,6 +8,7 @@ import 'games/mind_arena.dart';
 import 'services/gapino_backend.dart';
 import 'services/game_progress_service.dart';
 import 'services/gold_service.dart';
+import 'services/coin_wallet_service.dart';
 import 'widgets/gapino_visual_background.dart';
 import 'widgets/gapino_premium_icon.dart';
 import 'widgets/online_account_page.dart';
@@ -1308,14 +1309,42 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
     setState(() => _isBuying = true);
     try {
       final checkout = await GoldService.instance.createGoldCheckout(planKey);
-      final uri = Uri.tryParse(checkout['redirect_url']?.toString() ?? '');
-      if (uri == null || uri.scheme != 'https' || uri.host != 'gateway.zibal.ir') throw Exception('نشانی پرداخت زیبال معتبر نیست.');
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw Exception('باز کردن صفحه پرداخت ممکن نشد.');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پرداخت را در زیبال تکمیل کنید؛ پس از بازگشت، وضعیت را به‌روزرسانی کنید.')));
+      await _openZibalCheckout(checkout);
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('شروع پرداخت ناموفق بود: $error')));
     } finally {
       if (mounted) setState(() => _isBuying = false);
+    }
+  }
+
+  Future<void> _buyCoins(String packageId) async {
+    if (GapinoBackend.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('برای خرید سکه ابتدا وارد حساب آنلاین شوید.')));
+      return;
+    }
+    setState(() => _isBuying = true);
+    try {
+      final checkout = await CoinWalletService.instance.createCoinCheckout(packageId);
+      await _openZibalCheckout(checkout);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('شروع خرید سکه ناموفق بود: $error')));
+    } finally {
+      if (mounted) setState(() => _isBuying = false);
+    }
+  }
+
+  Future<void> _openZibalCheckout(Map<String, dynamic> checkout) async {
+    final uri = Uri.tryParse(checkout['redirect_url']?.toString() ?? '');
+    if (uri == null || uri.scheme != 'https' || uri.host != 'gateway.zibal.ir') {
+      throw Exception('نشانی پرداخت زیبال معتبر نیست.');
+    }
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw Exception('باز کردن صفحه پرداخت ممکن نشد.');
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('پرداخت را در زیبال تکمیل کنید؛ پس از بازگشت، کیف پول را به‌روزرسانی کنید.'),
+      ));
     }
   }
 
@@ -1331,16 +1360,38 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
     }
     try {
       final plans = await GoldService.instance.plans();
+      List<Map<String, dynamic>> coinPackages = [];
+      String? coinPackagesError;
+      try {
+        coinPackages = await CoinWalletService.instance.packages();
+      } catch (error) {
+        coinPackagesError = error.toString();
+      }
       Map<String, dynamic>? subscription;
+      Map<String, dynamic>? wallet;
       String? subscriptionError;
+      String? walletError;
       if (GapinoBackend.currentUser != null) {
         try {
           subscription = await GoldService.instance.mySubscription();
         } catch (error) {
           subscriptionError = error.toString();
         }
+        try {
+          wallet = await CoinWalletService.instance.myWallet();
+        } catch (error) {
+          walletError = error.toString();
+        }
       }
-      return _GoldPageData(plans: plans, subscription: subscription, subscriptionError: subscriptionError);
+      return _GoldPageData(
+        plans: plans,
+        subscription: subscription,
+        subscriptionError: subscriptionError,
+        coinPackages: coinPackages,
+        coinPackagesError: coinPackagesError,
+        wallet: wallet,
+        walletError: walletError,
+      );
     } catch (error) {
       return _GoldPageData(error: error.toString());
     }
@@ -1413,8 +1464,53 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
               Text('جزئیات وضعیت اشتراک دریافت نشد: ${data.subscriptionError}', style: const TextStyle(color: Colors.white54, fontSize: 11)),
             ],
           ])),
+          PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('کیف پول سکه', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 8),
+            if (!signedIn)
+              const Text('برای مشاهده موجودی واقعی کیف پول، ابتدا وارد حساب آنلاین شوید.')
+            else if (data.walletError != null)
+              Text('موجودی کیف پول دریافت نشد: ${data.walletError}')
+            else ...[
+              Text('موجودی کل: ${data.wallet?['balance'] ?? 0} سکه', style: TextStyle(color: accent, fontSize: 22, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              Text('خریداری‌شده: ${data.wallet?['purchased_balance'] ?? 0}  •  هدیه‌ای: ${data.wallet?['bonus_balance'] ?? 0}', style: const TextStyle(color: Colors.white70)),
+              const Text('موجودی این بخش از سرور خوانده می‌شود و با سکه‌های تمرینی بازی‌ها جداست.', style: TextStyle(color: Colors.white54, fontSize: 11)),
+            ],
+          ])),
+          if (data.coinPackages.isEmpty)
+            PremiumCard(child: Text(data.coinPackagesError == null
+              ? 'در حال حاضر بسته فعالی برای فروش سکه ثبت نشده است.'
+              : 'دریافت بسته‌های سکه ناموفق بود: ${data.coinPackagesError}'))
+          else ...[
+            PremiumCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('بسته‌های سکه', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 18)),
+              const SizedBox(height: 5),
+              const Text('قیمت و تعداد سکه از فهرست فعال سرور دریافت می‌شود.', style: TextStyle(color: Colors.white60)),
+            ])),
+            ...data.coinPackages.map((coinPackage) {
+              final id = coinPackage['id']?.toString() ?? '';
+              final amount = coinPackage['coin_amount'] ?? 0;
+              final rawIrr = coinPackage['price_irr'];
+              final irr = rawIrr is num ? rawIrr.round() : int.tryParse(rawIrr?.toString() ?? '') ?? 0;
+              final toman = (irr / 10).round();
+              final formatted = toman.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
+              return PremiumCard(child: Row(children: [
+                Icon(Icons.monetization_on, color: accent, size: 30),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('$amount سکه', style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 18)),
+                  Text('$formatted تومان', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ])),
+                FilledButton(
+                  onPressed: _isBuying || !signedIn || id.isEmpty ? null : () => _buyCoins(id),
+                  child: Text(_isBuying ? '...' : 'خرید'),
+                ),
+              ]));
+            }),
+          ],
           if (data.plans.isEmpty)
-            const PremiumCard(child: Text('در حال حاضر طرح فعالی برای فروش در سرور ثبت نشده است.'))
+            const PremiumCard(child: Text('در حال حاضر طرح فعالی برای فروش گلد ثبت نشده است.'))
           else
             ...data.plans.map((plan) {
               final key = plan['plan_key']?.toString() ?? '';
@@ -1458,10 +1554,23 @@ class _GoldRewardsPageState extends State<GoldRewardsPage> {
 
 class _GoldPageData {
   final List<Map<String, dynamic>> plans;
+  final List<Map<String, dynamic>> coinPackages;
+  final String? coinPackagesError;
   final Map<String, dynamic>? subscription;
+  final Map<String, dynamic>? wallet;
   final String? error;
   final String? subscriptionError;
-  const _GoldPageData({this.plans = const [], this.subscription, this.error, this.subscriptionError});
+  final String? walletError;
+  const _GoldPageData({
+    this.plans = const [],
+    this.coinPackages = const [],
+    this.coinPackagesError,
+    this.subscription,
+    this.wallet,
+    this.error,
+    this.subscriptionError,
+    this.walletError,
+  });
 }
 
 class SettingsPage extends StatefulWidget {
