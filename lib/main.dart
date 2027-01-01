@@ -300,6 +300,20 @@ class _HomePageState extends State<HomePage> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   ),
                 ),
+                navigationBarTheme: NavigationBarThemeData(
+                  height: 72,
+                  backgroundColor: const Color(0xF5101012),
+                  indicatorColor: GapinoPagePalette.forTab(tab).withValues(alpha: 0.22),
+                  labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+                    color: states.contains(WidgetState.selected)
+                        ? GapinoPagePalette.forTab(tab)
+                        : const Color(0xFFB9AFA5),
+                    fontSize: 11,
+                    fontWeight: states.contains(WidgetState.selected)
+                        ? FontWeight.w800
+                        : FontWeight.w500,
+                  )),
+                ),
               ),
               child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 360),
