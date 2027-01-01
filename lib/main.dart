@@ -352,6 +352,21 @@ class _HomePageState extends State<HomePage> {
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
               primary: GapinoPagePalette.forTab(tab),
+              secondary: GapinoPagePalette.secondaryForTab(tab),
+            ),
+            navigationBarTheme: NavigationBarThemeData(
+              height: 72,
+              backgroundColor: panel,
+              indicatorColor: GapinoPagePalette.forTab(tab).withValues(alpha: 0.24),
+              labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+                color: states.contains(WidgetState.selected)
+                    ? GapinoPagePalette.forTab(tab)
+                    : const Color(0xFFB9AFA5),
+                fontSize: 11,
+                fontWeight: states.contains(WidgetState.selected)
+                    ? FontWeight.w800
+                    : FontWeight.w500,
+              )),
             ),
           ),
           child: NavigationBar(
