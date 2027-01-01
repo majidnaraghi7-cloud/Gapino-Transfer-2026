@@ -13,8 +13,10 @@ void main() {
         'gapino_user_account-a_game_total': 45,
         'gapino_user_account-a_game_best': 30,
         'gapino_user_account-a_game_played': 3,
+        'gapino_user_account-a_unlocked_stages': ['mind_room|2'],
         'gapino_user_account-b_coins': 140,
         'gapino_user_account-b_game_total': 12,
+        'gapino_user_account-b_unlocked_stages': ['brain_arena|2'],
       });
 
       await GameScore.loadCoins(userId: 'account-a');
@@ -22,12 +24,16 @@ void main() {
       expect(GameScore.total, 45);
       expect(GameScore.best, 30);
       expect(GameScore.played, 3);
+      expect(GameScore.unlockedStages, contains('mind_room|2'));
+      expect(GameScore.unlockedStages, isNot(contains('brain_arena|2')));
 
       await GameScore.loadCoins(userId: 'account-b');
       expect(GameScore.coins, 140);
       expect(GameScore.total, 12);
       expect(GameScore.best, 0);
       expect(GameScore.played, 0);
+      expect(GameScore.unlockedStages, contains('brain_arena|2'));
+      expect(GameScore.unlockedStages, isNot(contains('mind_room|2')));
     });
 
     test('game progress is isolated between accounts', () async {
