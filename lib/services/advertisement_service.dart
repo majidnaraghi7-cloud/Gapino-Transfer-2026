@@ -174,8 +174,85 @@ class AdvertisementService {
     String? destinationUrl,
     String? contactDetails,
   }) async {
-    if (title.trim().length < 3 || category.trim().isEmpty) {
-      throw const FormatException('عنوان و دسته‌بندی آگهی را کامل کنید.');
+    final imageReference = imageUrl?.trim() ?? '';
+    final ownedImagePattern = RegExp(
+      '^' + RegExp.escape(_userId) + r'/ad_[0-9]+\\.(jpg|png|webp)
+      'owner_id': _userId,
+      'title': title.trim(),
+      'description': description.trim(),
+      'category': category.trim(),
+      'image_url': imageReference,
+      'destination_url': destinationUrl,
+      'contact_details': contactDetails,
+      'status': 'draft',
+    }).select('id').single();
+    return row['id'].toString();
+  }
+
+  Future<void> submitForReview(String advertisementId) async {
+    final updated = await _client.from('business_advertisements').update({
+      'status': 'pending_review',
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', advertisementId).eq('owner_id', _userId).eq('status', 'draft')
+      .select('id,status').maybeSingle();
+    if (updated == null || updated['status'] != 'pending_review') {
+      throw const PostgrestException(message: 'آگهی به صف بررسی مدیر منتقل نشد.');
+    }
+  }
+
+  Future<String> createCampaign({
+    required String advertisementId,
+    required Map<String, dynamic> package,
+  }) async {
+    final packageId = package['id']?.toString();
+    if (packageId == null || packageId.isEmpty || package['is_active'] == false) {
+      throw const FormatException('بسته تبلیغاتی معتبر یا فعال نیست.');
+    }
+    final row = await _client.from('advertisement_campaigns').insert({
+      'advertisement_id': advertisementId,
+      'package_id': packageId,
+      'owner_id': _userId,
+      'status': 'draft',
+      'price_snapshot_irr': (package['price_irr'] as num).toInt(),
+      'duration_days_snapshot': (package['duration_days'] as num).toInt(),
+      'duration_hours_snapshot': (package['duration_hours'] as num).toInt(),
+      'placement_snapshot': package['placement'],
+    }).select('id').single();
+    return row['id'].toString();
+  }
+
+  /// Resolves a private ad object key to a short-lived signed URL for display.
+  /// Existing HTTPS image URLs remain supported for older advertisements.
+  Future<String> resolveAdvertisementImageUrl(String imageReference) async {
+    final value = imageReference.trim();
+    final uri = Uri.tryParse(value);
+    if (uri != null && uri.hasScheme) {
+      if (uri.scheme != 'https') {
+        throw const FormatException('نشانی تصویر آگهی امن نیست.');
+      }
+      return value;
+    }
+
+    // Storage RLS is authoritative: owners and moderators can sign only
+    // objects they are allowed to read. Validate the object-key shape locally.
+    if (!RegExp(
+      r'^[0-9a-fA-F-]{36}/ad_[0-9]+\.(jpg|png|webp)$',
+    ).hasMatch(value)) {
+      throw const FormatException('مسیر تصویر آگهی معتبر نیست.');
+    }
+    return _client.storage.from('advertisement-media').createSignedUrl(value, 600);
+  }
+
+}
+,
+      caseSensitive: false,
+    );
+    if (title.trim().length < 3 ||
+        category.trim().isEmpty ||
+        !ownedImagePattern.hasMatch(imageReference)) {
+      throw const FormatException(
+        'عنوان، دسته‌بندی و تصویر معتبرِ بارگذاری‌شده برای آگهی الزامی است.',
+      );
     }
     final row = await _client.from('business_advertisements').insert({
       'owner_id': _userId,
