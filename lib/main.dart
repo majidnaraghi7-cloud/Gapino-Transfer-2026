@@ -161,22 +161,33 @@ class GameScore {
     return true;
   }
 
-  static void add(int points) {
-    final userId = _userId;
-    total += points;
-    played++;
-    if (total > best) best = total;
-    coins += max(1, points ~/ 10);
-    coinBalance.value = coins;
-    final savedCoins = coins;
-    final savedTotal = total;
-    final savedBest = best;
-    final savedPlayed = played;
+  static void add(int points, {String? userId}) {
+    // Read and update the explicitly captured account namespace. Auth changes
+    // can race the UI's async load; never persist another account's stale
+    // in-memory counters under the newly active user's key.
     SharedPreferences.getInstance().then((prefs) async {
-      await prefs.setInt(_storageKey('coins', userId: userId), savedCoins);
-      await prefs.setInt(_storageKey('game_total', userId: userId), savedTotal);
-      await prefs.setInt(_storageKey('game_best', userId: userId), savedBest);
-      await prefs.setInt(_storageKey('game_played', userId: userId), savedPlayed);
+      final coinsKey = _storageKey('coins', userId: userId);
+      final totalKey = _storageKey('game_total', userId: userId);
+      final bestKey = _storageKey('game_best', userId: userId);
+      final playedKey = _storageKey('game_played', userId: userId);
+      final nextCoins = (prefs.getInt(coinsKey) ?? 120) + max(1, points ~/ 10);
+      final nextTotal = (prefs.getInt(totalKey) ?? 0) + points;
+      final nextBest = max(prefs.getInt(bestKey) ?? 0, nextTotal);
+      final nextPlayed = (prefs.getInt(playedKey) ?? 0) + 1;
+
+      await prefs.setInt(coinsKey, nextCoins);
+      await prefs.setInt(totalKey, nextTotal);
+      await prefs.setInt(bestKey, nextBest);
+      await prefs.setInt(playedKey, nextPlayed);
+
+      // Refresh visible state only if this account is still the loaded account.
+      if (_userId == userId) {
+        coins = nextCoins;
+        total = nextTotal;
+        best = nextBest;
+        played = nextPlayed;
+        coinBalance.value = nextCoins;
+      }
     });
   }
 }
@@ -670,7 +681,7 @@ class GamesPage extends StatelessWidget {
 
   void _recordScore(String gameKey, int score) {
     final userId = GapinoBackend.currentUser?.id;
-    GameScore.add(score);
+    GameScore.add(score, userId: userId);
     GameProgressService.instance.saveResult(gameKey, score, userId: userId);
   }
   void _open(BuildContext context, Widget page, String title) {
