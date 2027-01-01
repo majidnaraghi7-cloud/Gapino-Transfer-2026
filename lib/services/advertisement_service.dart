@@ -202,12 +202,11 @@ class AdvertisementService {
       return value;
     }
 
-    final prefix = _userId + '/ad_';
-    if (!value.startsWith(prefix)) {
-      throw const FormatException('مسیر تصویر آگهی متعلق به این حساب نیست.');
-    }
-    final filename = value.substring(_userId.length + 1);
-    if (!RegExp(r'^ad_[0-9]+\.(jpg|png|webp)$').hasMatch(filename)) {
+    // Storage RLS is authoritative: owners and moderators can sign only
+    // objects they are allowed to read. Validate the object-key shape locally.
+    if (!RegExp(
+      r'^[0-9a-fA-F-]{36}/ad_[0-9]+\\.(jpg|png|webp)$',
+    ).hasMatch(value)) {
       throw const FormatException('مسیر تصویر آگهی معتبر نیست.');
     }
     return _client.storage.from('advertisement-media').createSignedUrl(value, 600);
