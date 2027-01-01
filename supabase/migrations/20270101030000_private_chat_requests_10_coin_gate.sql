@@ -127,8 +127,8 @@ create policy private_chat_requests_select_participant
   for select to authenticated
   using (requester_id = (select auth.uid()) or recipient_id = (select auth.uid()));
 
+revoke all on table public.private_chat_requests from public, anon, authenticated;
 grant select on public.private_chat_requests to authenticated;
-revoke insert, update, delete on public.private_chat_requests from anon, authenticated;
 
 -- Direct conversation membership can no longer be created by a client-side
 -- INSERT. The recipient is added only by the acceptance RPC below.
