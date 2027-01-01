@@ -59,7 +59,9 @@ class AdvertisementService {
       bytes[6] = (bytes[6] & 0x0f) | 0x40;
       bytes[8] = (bytes[8] & 0x3f) | 0x80;
       final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-      idempotencyKey = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+      idempotencyKey = hex.substring(0, 8) + '-' +
+          hex.substring(8, 12) + '-' + hex.substring(12, 16) + '-' +
+          hex.substring(16, 20) + '-' + hex.substring(20);
       final saved = await preferences.setString(storageKey, idempotencyKey);
       if (!saved) throw StateError('ذخیره شناسه امن پرداخت تبلیغ ممکن نشد.');
     }
@@ -104,7 +106,8 @@ class AdvertisementService {
     if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
       throw const FormatException('حجم تصویر آگهی باید حداکثر ۱۰ مگابایت باشد.');
     }
-    final path = '$userId/ad_${DateTime.now().microsecondsSinceEpoch}.$ext';
+    final path = userId + '/ad_' +
+        DateTime.now().microsecondsSinceEpoch.toString() + '.' + ext;
     await _client.storage.from('advertisement-media').uploadBinary(
       path,
       Uint8List.fromList(bytes),
@@ -115,65 +118,17 @@ class AdvertisementService {
 
   Future<void> deleteUploadedAdvertisementImage(String path) async {
     final userId = _userId;
-    if (!path.startsWith('$userId/ad_') ||
-        path.contains('..') ||
-        !RegExp(r'^' + RegExp.escape(userId) + r'/ad_[0-9]+[.](jpg|jpeg|png|webp)
-    required String title,
-    required String description,
-    required String category,
-    String? imageUrl,
-    String? destinationUrl,
-    String? contactDetails,
-  }) async {
-    if (title.trim().length < 3 || category.trim().isEmpty) {
-      throw const FormatException('عنوان و دسته‌بندی آگهی را کامل کنید.');
-    }
-    final row = await _client.from('business_advertisements').insert({
-      'owner_id': _userId,
-      'title': title.trim(),
-      'description': description.trim(),
-      'category': category.trim(),
-      'image_url': imageUrl,
-      'destination_url': destinationUrl,
-      'contact_details': contactDetails,
-      'status': 'draft',
-    }).select('id').single();
-    return row['id'].toString();
-  }
-
-  Future<void> submitForReview(String advertisementId) async {
-    final updated = await _client.from('business_advertisements').update({
-      'status': 'pending_review',
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', advertisementId).eq('owner_id', _userId).eq('status', 'draft')
-      .select('id,status').maybeSingle();
-    if (updated == null || updated['status'] != 'pending_review') {
-      throw const PostgrestException(message: 'آگهی به صف بررسی مدیر منتقل نشد.');
-    }
-  }
-
-  Future<String> createCampaign({
-    required String advertisementId,
-    required Map<String, dynamic> package,
-  }) async {
-    final packageId = package['id']?.toString();
-    if (packageId == null || packageId.isEmpty || package['is_active'] == false) {
-      throw const FormatException('بسته تبلیغاتی معتبر یا فعال نیست.');
-    }
-    final row = await _client.from('advertisement_campaigns').insert({
-      'advertisement_id': advertisementId,
-      'package_id': packageId,
-      'owner_id': _userId,
-      'status': 'draft',
-      'price_snapshot_irr': (package['price_irr'] as num).toInt(),
-      'duration_days_snapshot': (package['duration_days'] as num).toInt(),
-      'duration_hours_snapshot': (package['duration_hours'] as num).toInt(),
-      'placement_snapshot': package['placement'],
-    }).select('id').single();
-    return row['id'].toString();
-  }
-}
-).hasMatch(path)) {
+    final ownedPrefix = userId + '/ad_';
+    final validExtension = path.endsWith('.jpg') ||
+        path.endsWith('.png') || path.endsWith('.webp');
+    final filename = path.startsWith(ownedPrefix)
+        ? path.substring(ownedPrefix.length)
+        : '';
+    final digits = filename.split('.').first;
+    final validName = digits.isNotEmpty &&
+        digits.codeUnits.every((unit) => unit >= 48 && unit <= 57);
+    if (!path.startsWith(ownedPrefix) || path.contains('..') ||
+        !validExtension || !validName) {
       throw const FormatException('مسیر تصویر آگهی معتبر نیست.');
     }
     await _client.storage.from('advertisement-media').remove([path]);
