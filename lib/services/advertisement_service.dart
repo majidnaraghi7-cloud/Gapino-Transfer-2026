@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -70,7 +71,30 @@ class AdvertisementService {
 
   /// Starts or resumes the server-authoritative Zibal checkout for an approved ad.
   /// The same idempotency key is kept across retries and app restarts.
-  Future<Map<String, dynamic>> createCampaignCheckout(String campaignId) async {
+  static final Map<String, Future<void>> _checkoutPending = {};
+
+  static Future<T> _serializeCheckout<T>(
+    String key,
+    Future<T> Function() action,
+  ) async {
+    final previous = _checkoutPending[key] ?? Future<void>.value();
+    final release = Completer<void>();
+    final current = release.future;
+    _checkoutPending[key] = current;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      release.complete();
+      if (identical(_checkoutPending[key], current)) {
+        _checkoutPending.remove(key);
+      }
+    }
+  }
+
+  /// Starts or resumes the server-authoritative Zibal checkout for an approved ad.
+  /// The same idempotency key is kept across retries and app restarts.
+  Future<Map<String, dynamic>> createCampaignCheckout(String campaignId) {
     final userId = _userId;
     if (!RegExp(
       r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
@@ -79,42 +103,44 @@ class AdvertisementService {
       throw const FormatException('شناسه کمپین تبلیغاتی معتبر نیست.');
     }
 
-    final preferences = await SharedPreferences.getInstance();
     final storageKey = 'gapino.ad_checkout.v1.$userId.$campaignId';
-    var idempotencyKey = preferences.getString(storageKey);
-    if (idempotencyKey == null ||
-        !RegExp(
-          r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
-          caseSensitive: false,
-        ).hasMatch(idempotencyKey)) {
-      final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
-      bytes[6] = (bytes[6] & 0x0f) | 0x40;
-      bytes[8] = (bytes[8] & 0x3f) | 0x80;
-      final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-      idempotencyKey = hex.substring(0, 8) + '-' +
-          hex.substring(8, 12) + '-' + hex.substring(12, 16) + '-' +
-          hex.substring(16, 20) + '-' + hex.substring(20);
-      final saved = await preferences.setString(storageKey, idempotencyKey);
-      if (!saved) throw StateError('ذخیره شناسه امن پرداخت تبلیغ ممکن نشد.');
-    }
+    return _serializeCheckout(storageKey, () async {
+      final preferences = await SharedPreferences.getInstance();
+      var idempotencyKey = preferences.getString(storageKey);
+      if (idempotencyKey == null ||
+          !RegExp(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+            caseSensitive: false,
+          ).hasMatch(idempotencyKey)) {
+        final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+        idempotencyKey = hex.substring(0, 8) + '-' +
+            hex.substring(8, 12) + '-' + hex.substring(12, 16) + '-' +
+            hex.substring(16, 20) + '-' + hex.substring(20);
+        final saved = await preferences.setString(storageKey, idempotencyKey);
+        if (!saved) throw StateError('ذخیره شناسه امن پرداخت تبلیغ ممکن نشد.');
+      }
 
-    final response = await _client.functions.invoke('zibal-checkout', body: {
-      'orderType': 'advertisement_campaign',
-      'advertisementCampaignId': campaignId,
-      'idempotencyKey': idempotencyKey,
+      final response = await _client.functions.invoke('zibal-checkout', body: {
+        'orderType': 'advertisement_campaign',
+        'advertisementCampaignId': campaignId,
+        'idempotencyKey': idempotencyKey,
+      });
+      if (response.data is! Map) {
+        throw const FormatException('پاسخ درگاه پرداخت تبلیغ معتبر نیست.');
+      }
+      final result = Map<String, dynamic>.from(response.data as Map);
+      final redirect = Uri.tryParse(result['redirect_url']?.toString() ?? '');
+      if (result['order_id'] is! String ||
+          redirect == null ||
+          redirect.scheme != 'https' ||
+          redirect.host != 'gateway.zibal.ir') {
+        throw const FormatException('نشانی امن پرداخت تبلیغ از سرور دریافت نشد.');
+      }
+      return result;
     });
-    if (response.data is! Map) {
-      throw const FormatException('پاسخ درگاه پرداخت تبلیغ معتبر نیست.');
-    }
-    final result = Map<String, dynamic>.from(response.data as Map);
-    final redirect = Uri.tryParse(result['redirect_url']?.toString() ?? '');
-    if (result['order_id'] is! String ||
-        redirect == null ||
-        redirect.scheme != 'https' ||
-        redirect.host != 'gateway.zibal.ir') {
-      throw const FormatException('نشانی امن پرداخت تبلیغ از سرور دریافت نشد.');
-    }
-    return result;
   }
 
   /// Uploads a private ad creative. The dedicated bucket and policies are introduced by PR #31.
