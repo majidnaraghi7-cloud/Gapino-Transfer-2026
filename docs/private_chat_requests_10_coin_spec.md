@@ -22,6 +22,7 @@
   - Removes client permission to create a direct conversation by adding the other user as a member. Group membership paths are preserved.
 - `lib/services/chat_service.dart`
   - Routes private chat initiation through the request RPC.
+  - Persists one idempotency key per signed-in account and recipient on-device; it retains the key on network errors and while charge confirmation is pending, then clears it only after a definitive server response. This makes retries recover the same request even if it was accepted or declined before the retry.
   - Exposes incoming-request, accept and decline operations.
 - `lib/widgets/online_chat_page.dart`
   - Confirms the 10-coin charge before resubmitting a paid request.
