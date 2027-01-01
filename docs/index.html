@@ -42,6 +42,29 @@
     .ambient{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 50% -20%,var(--glow),transparent 58%),radial-gradient(ellipse at 100% 55%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 42%),var(--bg);transition:background 1.5s ease}
     .ambient:after{content:"";position:absolute;inset:-40%;background:conic-gradient(from 25deg at 50% 50%,transparent 0 25%,color-mix(in srgb,var(--gold) 5%,transparent) 31%,transparent 38% 68%,color-mix(in srgb,var(--accent) 7%,transparent) 74%,transparent 82%);filter:blur(70px);animation:slow-orbit 48s linear infinite}
     @keyframes slow-orbit{to{transform:rotate(360deg)}}
+
+    .diamond-backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;display:grid;place-items:center;overflow:hidden;opacity:.22}
+    .diamond-backdrop span{width:min(72vw,760px);aspect-ratio:1;clip-path:polygon(50% 0,91% 25%,100% 56%,50% 100%,0 56%,9% 25%);background:linear-gradient(135deg,rgba(255,255,255,.04) 0 16%,rgba(150,255,220,.12) 17% 23%,rgba(255,255,255,.015) 24% 40%,rgba(120,230,190,.10) 41% 48%,rgba(255,255,255,.025) 49% 70%,rgba(220,255,245,.12) 71% 76%,rgba(255,255,255,.02) 77%),linear-gradient(45deg,transparent 48%,rgba(255,255,255,.22) 49%,transparent 50%);filter:drop-shadow(0 0 65px var(--glow));animation:diamond-shine 8s ease-in-out infinite alternate}
+    @keyframes diamond-shine{0%{transform:translateY(10px) rotate(-7deg) scale(.92);filter:brightness(.7) drop-shadow(0 0 35px var(--glow))}100%{transform:translateY(-8px) rotate(7deg) scale(1.04);filter:brightness(1.45) drop-shadow(0 0 90px var(--glow))}}
+    .challenge-card{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--gold) 32%,transparent);border-radius:24px;padding:clamp(22px,4vw,38px);background:linear-gradient(135deg,color-mix(in srgb,var(--panel2) 94%,white 3%),var(--panel));box-shadow:0 20px 55px rgba(0,0,0,.2)}
+    .challenge-top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+    .challenge-pill{padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--gold);font-size:.76rem}
+    .challenge-progress{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:20px 0}
+    .challenge-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .3s}
+    .challenge-question{font-size:clamp(1.15rem,3vw,1.55rem);font-weight:800;margin:18px 0}
+    .challenge-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+    .challenge-option{font:inherit;text-align:right;color:var(--ink);background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:13px 15px;cursor:pointer;transition:.2s}
+    .challenge-option:hover:not(:disabled){border-color:var(--accent2);background:color-mix(in srgb,var(--accent) 12%,transparent);transform:translateY(-2px)}
+    .challenge-option:disabled{cursor:default;opacity:.8}
+    .challenge-option.correct{border-color:#5ed3a0;background:rgba(35,160,110,.16)}
+    .challenge-option.wrong{border-color:#e87979;background:rgba(190,60,70,.15)}
+    .challenge-feedback{min-height:32px;color:var(--gold);font-size:.88rem;margin:14px 0}
+    .challenge-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .challenge-button{font:inherit;font-weight:800;color:#fff;border:0;border-radius:12px;padding:11px 22px;background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--accent) 65%,#111));cursor:pointer}
+    .challenge-button:disabled{opacity:.35;cursor:not-allowed}
+    .challenge-result{text-align:center;padding:24px 8px}
+    .challenge-result strong{display:block;font-size:2.7rem;color:var(--gold)}
+    @media(max-width:650px){.challenge-options{grid-template-columns:1fr}.diamond-backdrop{opacity:.14}.diamond-backdrop span{width:95vw}}
     .shell{width:min(var(--max),calc(100% - 48px));margin:auto}
     .topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
     .topbar-inner{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}
@@ -72,14 +95,14 @@
     .halo{position:absolute;width:min(100%,440px);aspect-ratio:1;border:1px solid color-mix(in srgb,var(--gold) 25%,transparent);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.018),0 0 0 48px rgba(255,255,255,.012),inset 0 0 75px var(--glow)}
     .halo:before,.halo:after{content:"";position:absolute;inset:8%;border:1px solid color-mix(in srgb,var(--accent2) 27%,transparent);border-radius:50%;transform:rotate(-28deg) scaleX(1.28)}
     .halo:after{inset:-7%;border-style:dashed;border-color:color-mix(in srgb,var(--gold) 23%,transparent);transform:rotate(28deg) scaleX(.8)}
-    .logo-stage{position:relative;display:grid;place-items:center;width:260px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.12),transparent 47%),linear-gradient(145deg,color-mix(in srgb,var(--panel2) 94%,white 6%),var(--panel));border:1px solid color-mix(in srgb,var(--gold) 52%,transparent);box-shadow:0 25px 80px rgba(0,0,0,.4),0 0 65px var(--glow),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -18px 35px rgba(0,0,0,.22);animation:stage-float 6s ease-in-out infinite}
+    .logo-stage{position:relative;display:grid;place-items:center;width:260px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.12),transparent 47%),linear-gradient(145deg,color-mix(in srgb,var(--panel2) 94%,white 6%),var(--panel));border:1px solid color-mix(in srgb,var(--gold) 52%,transparent);box-shadow:0 25px 80px rgba(0,0,0,.4),0 0 65px var(--glow),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -18px 35px rgba(0,0,0,.22);animation:stage-float 3.2s ease-in-out infinite}
     .logo-stage:before{content:"";position:absolute;inset:11px;border:1px solid rgba(255,255,255,.12);border-radius:50%}
-    .logo-stage:after{content:"";position:absolute;inset:-14px;border:1px solid color-mix(in srgb,var(--accent2) 32%,transparent);border-radius:50%;animation:ring-pulse 4.5s ease-in-out infinite}
+    .logo-stage:after{content:"";position:absolute;inset:-14px;border:1px solid color-mix(in srgb,var(--accent2) 32%,transparent);border-radius:50%;animation:ring-pulse 2.2s ease-in-out infinite}
     .hero-logo{width:74%;height:74%;object-fit:contain;object-position:center;border-radius:50%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.32))}
     .spark{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 17px 5px color-mix(in srgb,var(--gold) 40%,transparent)}
     .spark.one{top:17%;right:17%}.spark.two{bottom:19%;left:13%;width:6px;height:6px}.spark.three{top:35%;left:7%;width:5px;height:5px}
     .art-caption{position:absolute;bottom:2px;padding:8px 17px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--panel) 82%,transparent);backdrop-filter:blur(12px);color:var(--gold);font-size:.78rem;letter-spacing:.4px}
-    @keyframes stage-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    @keyframes stage-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-13px) rotate(1deg)}}
     @keyframes ring-pulse{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.045);opacity:1}}
     .trust-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:-8px 0 76px}
     .trust-item{display:flex;align-items:center;gap:13px;padding:17px 19px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(120deg,rgba(255,255,255,.045),rgba(255,255,255,.012));box-shadow:0 12px 28px rgba(0,0,0,.09)}
@@ -131,6 +154,7 @@
 </head>
 <body data-theme="ruby">
   <div class="ambient" aria-hidden="true"></div>
+  <div class="diamond-backdrop" aria-hidden="true"><span></span></div>
   <header class="topbar">
     <div class="shell topbar-inner">
       <a class="brand" href="#home" aria-label="گپینو، صفحه اصلی">
@@ -138,7 +162,7 @@
         <span class="brand-name">گپینو</span>
       </a>
       <nav class="nav" aria-label="راهنمای صفحه">
-        <a href="#features">قابلیت‌ها</a><a href="#about">داستان ما</a><a class="nav-cta" href="#download">نسخه اندروید</a>
+        <a href="#features">قابلیت‌ها</a><a href="#about">داستان ما</a><a href="#challenge">چالش روز</a><a class="nav-cta" href="#download">نسخه اندروید</a>
       </nav>
     </div>
   </header>
@@ -185,6 +209,21 @@
         <div class="about-aside principles"><div class="principle"><b>✦</b><span>هویت بصری اختصاصی و یکپارچه</span></div><div class="principle"><b>✦</b><span>اعلام شفاف وضعیت هر قابلیت</span></div><div class="principle"><b>✦</b><span>آزمون و تأیید پیش از انتشار عمومی</span></div><div class="principle"><b>✦</b><span>توجه ویژه به تجربه موبایل</span></div></div>
       </div>
     </section>
+
+    <section class="section" id="challenge" aria-labelledby="challenge-title">
+      <div class="section-head"><div><span class="kicker">بازی کوتاه تعاملی</span><h2 id="challenge-title">چالش هوش گپینو</h2><p class="section-intro">پنج پرسش کوتاه؛ چند دقیقه تمرکز و کمی رقابت با خودت. امتیازت را در پایان ببین و دوباره تلاش کن.</p></div><span class="section-index" aria-hidden="true">03</span></div>
+      <div class="challenge-card" id="mini-challenge" aria-live="polite">
+        <div class="challenge-top"><span class="challenge-pill">۵ سؤال · بدون نیاز به ثبت‌نام</span><span class="challenge-pill" id="challenge-count">سؤال ۱ از ۵</span></div>
+        <div class="challenge-progress"><span id="challenge-bar"></span></div>
+        <div id="challenge-play">
+          <div class="challenge-question" id="challenge-question">در حال آماده‌سازی چالش…</div>
+          <div class="challenge-options" id="challenge-options"></div>
+          <p class="challenge-feedback" id="challenge-feedback"></p>
+          <div class="challenge-actions"><span class="challenge-pill" id="challenge-score">امتیاز: ۰</span><button class="challenge-button" id="challenge-next" type="button" disabled>سؤال بعدی</button></div>
+        </div>
+        <div class="challenge-result" id="challenge-result" hidden><span class="kicker">نتیجه چالش تو</span><strong id="challenge-final-score">۰ از ۵</strong><p id="challenge-result-copy">آفرین! دوباره امتحان کن و رکوردت را بهتر کن.</p><button class="challenge-button" id="challenge-restart" type="button">شروع دوباره</button></div>
+      </div>
+    </section>
     <section class="section" id="founder" aria-labelledby="founder-title">
       <div class="founder">
         <div class="founder-image"><img src="https://raw.githubusercontent.com/majidnaraghi7-cloud/Gapino-Transfer-2026/main/assets/gapino_founder_full.jpg" alt="تصویر اصلی مجید نراقی‌زاده با پیراهن زرشکی، ایستاده" width="1000" height="1000" loading="eager" decoding="async" fetchpriority="high"></div>
@@ -198,7 +237,14 @@
   </main>
   <footer class="shell"><span>گپینو | © ۲۰۲۷ تمامی حقوق محفوظ است.</span><span>وب‌سایت رسمی معرفی گپینو</span></footer>
   <script>
-    (()=>{const themes=["ruby","amethyst","emerald","sapphire","amber"];let i=0;const meta=document.querySelector('meta[name="theme-color"]');window.setInterval(()=>{i=(i+1)%themes.length;document.body.dataset.theme=themes[i];if(meta){const c=getComputedStyle(document.body).getPropertyValue("--bg").trim();meta.setAttribute("content",c)}},30000)})();
+    (()=>{const themes=["emerald","ruby","amethyst","sapphire","amber"];let i=0;const meta=document.querySelector('meta[name="theme-color"]');window.setInterval(()=>{i=(i+1)%themes.length;document.body.dataset.theme=themes[i];if(meta){const c=getComputedStyle(document.body).getPropertyValue("--bg").trim();meta.setAttribute("content",c)}},10000)})();
+    (()=>{const qs=[
+      {q:"اگر ۲، ۴، ۸، ۱۶ ادامه پیدا کند، عدد بعدی چیست؟",a:["۱۸","۲۴","۳۲","۳۶"],c:2,e:"هر عدد دو برابر عدد قبلی است."},
+      {q:"کدام واژه با بقیه متفاوت است؟",a:["بهار","تابستان","زمستان","سه‌شنبه"],c:3,e:"سه‌شنبه روز هفته است؛ بقیه فصل‌اند."},
+      {q:"یک ساعت و نیم چند دقیقه است؟",a:["۶۰","۷۵","۹۰","۱۲۰"],c:2,e:"۶۰ + ۳۰ = ۹۰ دقیقه."},
+      {q:"اگر همه گل‌ها گیاه باشند، کدام گزاره حتماً درست است؟",a:["همه گیاهان گل‌اند","هر گل یک گیاه است","هیچ گیاهی گل نیست","همه گل‌ها درخت‌اند"],c:1,e:"این همان رابطه‌ای است که در صورت سؤال داده شده."},
+      {q:"عدد گمشده را پیدا کن: ۳، ۶، ۹، ؟، ۱۵",a:["۱۰","۱۱","۱۲","۱۳"],c:2,e:"الگو هر بار سه واحد افزایش دارد."}
+    ];let n=0,score=0,answered=false;const $=id=>document.getElementById(id),fa=x=>String(x).replace(/\\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);function render(){answered=false;$("challenge-count").textContent="سؤال "+fa(n+1)+" از ۵";$("challenge-bar").style.width=(n/5*100)+"%";$("challenge-question").textContent=qs[n].q;$("challenge-options").innerHTML="";qs[n].a.forEach((v,k)=>{const b=document.createElement("button");b.type="button";b.className="challenge-option";b.textContent=v;b.addEventListener("click",()=>choose(k));$("challenge-options").appendChild(b)});$("challenge-feedback").textContent="";$("challenge-score").textContent="امتیاز: "+fa(score);$("challenge-next").disabled=true;$("challenge-next").textContent=n===4?"دیدن نتیجه":"سؤال بعدی"}function choose(k){if(answered)return;answered=true;const q=qs[n],buttons=$("challenge-options").querySelectorAll("button");buttons.forEach((b,j)=>{b.disabled=true;if(j===q.c)b.classList.add("correct");else if(j===k)b.classList.add("wrong")});if(k===q.c){score++;$("challenge-feedback").textContent="درست گفتی! "+q.e}else{$("challenge-feedback").textContent="این بار نه؛ "+q.e}$("challenge-score").textContent="امتیاز: "+fa(score);$("challenge-next").disabled=false}function finish(){$("challenge-play").hidden=true;$("challenge-result").hidden=false;$("challenge-bar").style.width="100%";$("challenge-final-score").textContent=fa(score)+" از ۵";$("challenge-result-copy").textContent=score===5?"فوق‌العاده! هر پنج پاسخ درست بود.":score>=3?"آفرین! نتیجه خوبی گرفتی؛ برای امتیاز کامل دوباره تلاش کن.":"شروع خوبی بود؛ یک بار دیگر امتحان کن و رکوردت را بهتر کن."} $("challenge-next").addEventListener("click",()=>{if(!answered)return;if(n===4){finish();return}n++;render()});$("challenge-restart").addEventListener("click",()=>{n=0;score=0;$("challenge-play").hidden=false;$("challenge-result").hidden=true;render()});render()})();
   </script>
 </body>
 </html>
