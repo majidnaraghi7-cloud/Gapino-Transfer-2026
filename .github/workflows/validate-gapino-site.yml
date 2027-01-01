@@ -21,67 +21,97 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Validate website HTML, sitemap and crawler rules
+      - name: Validate website HTML, structured data, sitemap and crawler rules
         run: |
           python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
+          import json
           import xml.etree.ElementTree as ET
 
           root = Path("docs")
-          html_path = root / "index.html"
-          robots_path = root / "robots.txt"
-          sitemap_path = root / "sitemap.xml"
-          required = [html_path, robots_path, sitemap_path, root / "404.html"]
+          required = [root / "index.html", root / "robots.txt", root / "sitemap.xml", root / "404.html"]
           missing = [str(p) for p in required if not p.is_file()]
           if missing:
               raise SystemExit("Missing required website files: " + ", ".join(missing))
 
-          html = html_path.read_text(encoding="utf-8")
           class Structure(HTMLParser):
               def __init__(self):
                   super().__init__()
-                  self.title = False
-                  self.html_fa_rtl = False
-                  self.canonical = False
-                  self.description = False
-                  self.jsonld = 0
+                  self.fa_rtl = False
+                  self.title_open = False
+                  self.title_text = ""
+                  self.canonical = None
+                  self.description = None
+                  self.logo = False
+                  self.jsonld_raw = []
+                  self.in_jsonld = False
+                  self.current_jsonld = ""
               def handle_starttag(self, tag, attrs):
                   attrs = dict(attrs)
-                  if tag == "html" and attrs.get("lang") == "fa" and attrs.get("dir") == "rtl":
-                      self.html_fa_rtl = True
+                  if tag == "html":
+                      self.fa_rtl = attrs.get("lang") == "fa" and attrs.get("dir") == "rtl"
+                  elif tag == "title":
+                      self.title_open = True
+                  elif tag == "link" and attrs.get("rel") == "canonical":
+                      self.canonical = attrs.get("href")
+                  elif tag == "meta" and attrs.get("name") == "description":
+                      self.description = attrs.get("content")
+                  elif tag == "img" and "gapino_logo_official.jpg" in attrs.get("src", ""):
+                      self.logo = True
+                  elif tag == "script" and attrs.get("type") == "application/ld+json":
+                      self.in_jsonld = True
+                      self.current_jsonld = ""
+              def handle_endtag(self, tag):
                   if tag == "title":
-                      self.title = True
-                  if tag == "link" and attrs.get("rel") == "canonical" and attrs.get("href", "").startswith("https://"):
-                      self.canonical = True
-                  if tag == "meta" and attrs.get("name") == "description" and attrs.get("content"):
-                      self.description = True
-                  if tag == "script" and attrs.get("type") == "application/ld+json":
-                      self.jsonld += 1
+                      self.title_open = False
+                  elif tag == "script" and self.in_jsonld:
+                      self.jsonld_raw.append(self.current_jsonld)
+                      self.in_jsonld = False
+              def handle_data(self, data):
+                  if self.title_open:
+                      self.title_text += data
+                  if self.in_jsonld:
+                      self.current_jsonld += data
 
+          page = (root / "index.html").read_text(encoding="utf-8")
           parser = Structure()
-          parser.feed(html)
+          parser.feed(page)
           parser.close()
-          checks = {
-              "Persian RTL document": parser.html_fa_rtl,
-              "document title": parser.title,
-              "canonical HTTPS URL": parser.canonical,
-              "meta description": parser.description,
-              "structured data": parser.jsonld >= 1,
-              "official logo reference": "gapino_logo_official.jpg" in html,
-          }
-          failed = [name for name, ok in checks.items() if not ok]
-          if failed:
-              raise SystemExit("HTML checks failed: " + ", ".join(failed))
+          if not parser.fa_rtl:
+              raise SystemExit("index.html must declare Persian RTL")
+          if not parser.title_text.strip():
+              raise SystemExit("index.html title is empty")
+          if not parser.description or not parser.description.strip():
+              raise SystemExit("index.html meta description is empty")
+          if not parser.canonical or not parser.canonical.startswith("https://"):
+              raise SystemExit("A canonical HTTPS URL is required")
+          if not parser.logo:
+              raise SystemExit("The official, unchanged logo asset must be referenced")
 
-          ET.parse(sitemap_path)
-          robots = robots_path.read_text(encoding="utf-8")
-          if "Sitemap:" not in robots or "Allow: /" not in robots:
-              raise SystemExit("robots.txt is missing Allow or Sitemap directive")
+          schemas = []
+          for raw in parser.jsonld_raw:
+              try:
+                  schemas.append(json.loads(raw))
+              except json.JSONDecodeError as exc:
+                  raise SystemExit(f"Invalid JSON-LD: {exc}")
+          schema_types = {item.get("@type") for item in schemas if isinstance(item, dict)}
+          if "SoftwareApplication" not in schema_types or "Organization" not in schema_types:
+              raise SystemExit("SoftwareApplication and Organization JSON-LD are both required")
+
+          sitemap = ET.parse(root / "sitemap.xml").getroot()
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          locations = [node.text for node in sitemap.findall(".//sm:loc", ns)]
+          if parser.canonical not in locations:
+              raise SystemExit("Sitemap must contain the exact canonical URL")
+
+          robots = (root / "robots.txt").read_text(encoding="utf-8")
+          expected_sitemap = parser.canonical.rstrip("/") + "/sitemap.xml"
+          if "Allow: /" not in robots or f"Sitemap: {expected_sitemap}" not in robots:
+              raise SystemExit("robots.txt must allow crawling and reference the matching sitemap")
 
           error_page = (root / "404.html").read_text(encoding="utf-8")
           if 'name="robots" content="noindex,follow"' not in error_page:
               raise SystemExit("404 page must remain noindex")
-          print("Gapino website checks passed:", ", ".join(checks))
-          print("Sitemap XML and robots.txt checks passed.")
+          print("Gapino website validation passed: Persian RTL, metadata, official logo, JSON-LD, canonical/sitemap consistency, robots.txt and 404 noindex.")
           PY
