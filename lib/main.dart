@@ -29,6 +29,15 @@ const panel = Color(0xFF1A1416);
 const royalRed = Color(0xFF8B001B);
 const charcoal = Color(0xFF111214);
 
+// Keep accent text readable on charcoal and choose a contrasting label on filled accents.
+Color _gapinoAccessibleAccent(Color color) => color.computeLuminance() < 0.19
+    ? Color.lerp(color, Colors.white, 0.35)!
+    : color;
+
+Color _gapinoOnAccent(Color color) => color.computeLuminance() < 0.19
+    ? Colors.white
+    : const Color(0xFF171012);
+
 /// Distinct visual identity for each primary Gapino destination.
 class GapinoPagePalette {
   // One unmistakable crimson-and-champagne identity across every destination.
@@ -73,6 +82,9 @@ class GapinoApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(
           seedColor: accent,
           brightness: Brightness.dark,
+        ).copyWith(
+          primary: _gapinoAccessibleAccent(accent),
+          onPrimary: _gapinoOnAccent(accent),
         ),
         useMaterial3: true,
         appBarTheme: const AppBarTheme(
@@ -86,7 +98,7 @@ class GapinoApp extends StatelessWidget {
           backgroundColor: const Color(0xF5101012),
           indicatorColor: accent.withValues(alpha: 0.18),
           labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-            color: states.contains(WidgetState.selected) ? accent : const Color(0xFFB9AFA5),
+            color: states.contains(WidgetState.selected) ? _gapinoAccessibleAccent(accent) : const Color(0xFFB9AFA5),
             fontSize: 11,
             fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w500,
           )),
@@ -119,7 +131,7 @@ class GapinoApp extends StatelessWidget {
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: accent,
-            foregroundColor: const Color(0xFF171012),
+            foregroundColor: _gapinoOnAccent(accent),
             minimumSize: const Size(0, 46),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             textStyle: const TextStyle(fontWeight: FontWeight.w800),
@@ -128,7 +140,7 @@ class GapinoApp extends StatelessWidget {
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
-            foregroundColor: accent,
+            foregroundColor: _gapinoAccessibleAccent(accent),
             minimumSize: const Size(0, 44),
             side: BorderSide(color: accent.withValues(alpha: 0.55)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
@@ -1245,6 +1257,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                 selected: category == item,
                 onSelected: (_) => setState(() => category = item),
                 selectedColor: purple,
+                labelStyle: TextStyle(color: _gapinoOnAccent(purple)),
               )).toList()),
           ],
         )),
