@@ -2,16 +2,16 @@
 
 > منبع این داشبورد شاخه فعال محصولِ ثبت‌شده است، نه شاخه پیش‌فرض GitHub. این صفحه خودکار به‌روزرسانی می‌شود.
 
-- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T20:51:52.846Z
+- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T20:52:40.800Z
 - شاخه فعال محصول طبق رجیستری موجود در Draft PR #25: [work/gapino-six-axis-2026-12-29](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/tree/work/gapino-six-axis-2026-12-29)
 - HEAD فعلی شاخه فعال: [800cf10e9744](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/800cf10e9744c27e19714f4aec53b88f0861e9b1)
 - پیام آخرین commit شاخه فعال: Document safe repeat-verification reconciliation
 - زمان آخرین commit شاخه فعال (UTC): 2026-12-30T21:18:16Z
-- شاخه main: [15c6ddbc5035](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/15c6ddbc5035692dcc923b415dc7f36245e9fa54) — شاخه فعال محصول محسوب نمی‌شود.
+- شاخه main: [71c73fdd40d4](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/71c73fdd40d467ee81580430db163b0c63a44279) — شاخه فعال محصول محسوب نمی‌شود.
 
 ## اختلاف main با شاخه فعال محصول
 
-مقایسه Git: main نسبت به شاخه فعال 32 commit جلو و 0 commit عقب است.
+مقایسه Git: main نسبت به شاخه فعال 33 commit جلو و 0 commit عقب است.
 - `.github/workflows/refresh-current-status.yml` (added, +117/-0)
 - `PROJECT_BASELINE.md` (modified, +11/-0)
 - `README.md` (modified, +9/-0)
@@ -39,10 +39,10 @@
 
 | PR | عنوان | شاخه مبدأ | شاخه مقصد | وضعیت |
 |---|---|---|---|---|
+| [#27](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/27) | Connect the server-backed coin wallet and coin packages | feat/coin-wallet-client-2027-01-01 | main | Draft |
 | [#34](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/34) | Isolate local game balances and progress by signed-in account | fix/game-account-local-data-isolation-2027-01-01 | main | Draft |
 | [#37](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/37) | Integrate advertisement campaign checkout on latest Gapino baseline | work/gapino-advertisement-checkout-ui-2027-01-01 | work/gapino-latest-integration-2027-01-01 | Draft |
 | [#30](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/30) | Restore approved advertisement campaign payment flow | work/gapino-advertisement-checkout-ui-2027-01-01 | main | Draft |
-| [#27](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/27) | Connect the server-backed coin wallet and coin packages | feat/coin-wallet-client-2027-01-01 | main | Draft |
 | [#40](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/40) | Prepare approved Android application ID in manual APK workflow | release/set-android-application-id-ir-gapino-app | work/gapino-latest-integration-2027-01-01 | Draft |
 | [#39](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/39) | Add searchable official Gapino website to latest product baseline | feat/gapino-searchable-official-site-2027-01-01 | work/gapino-latest-integration-2027-01-01 | Draft |
 | [#36](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/pull/36) | Integrate private advertisement media storage on latest Gapino baseline | work/gapino-advertisement-media-storage-2027-01-01 | work/gapino-latest-integration-2027-01-01 | Open |
