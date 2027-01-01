@@ -145,9 +145,10 @@ class _AdCenterPageState extends State<AdCenterPage> {
     if (title.text.trim().length < 3 ||
         description.text.trim().isEmpty ||
         category.text.trim().isEmpty ||
+        selectedImage == null ||
         selected == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('عنوان، توضیحات، دسته‌بندی و بسته را کامل کن.')),
+        const SnackBar(content: Text('عنوان، توضیحات، دسته‌بندی، تصویر آگهی و بسته را کامل کن.')),
       );
       return;
     }
@@ -322,7 +323,7 @@ class _AdCenterPageState extends State<AdCenterPage> {
                 OutlinedButton.icon(
                   onPressed: sending ? null : pickImage,
                   icon: const Icon(Icons.photo_library_outlined),
-                  label: Text(selectedImage == null ? 'انتخاب تصویر از گالری (اختیاری)' : 'تغییر تصویر انتخاب‌شده'),
+                  label: Text(selectedImage == null ? 'انتخاب تصویر آگهی از گالری' : 'تغییر تصویر انتخاب‌شده'),
                 ),
                 if (selectedImage != null) ...[
                   const SizedBox(height: 10),
