@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +16,29 @@ class CheckoutIdempotencyStore {
   static const _prefix = 'gapino.checkout.idempotency.v1';
   static const _terminalStates = {'paid', 'failed', 'cancelled', 'refunded'};
 
+  // Serialize key lookup/rotation per checkout identity. Without this queue,
+  // two taps can both observe an empty preference and persist different UUIDs.
+  static final Map<String, Future<void>> _pending = {};
+
+  static Future<T> _serialized<T>(
+    String key,
+    Future<T> Function() action,
+  ) async {
+    final previous = _pending[key] ?? Future<void>.value();
+    final release = Completer<void>();
+    final current = release.future;
+    _pending[key] = current;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      release.complete();
+      if (identical(_pending[key], current)) {
+        _pending.remove(key);
+      }
+    }
+  }
+
   static Future<String> keyFor({
     required SupabaseClient client,
     required String userId,
@@ -22,43 +46,45 @@ class CheckoutIdempotencyStore {
     required String productKey,
     required String productColumn,
   }) async {
-    final preferences = await SharedPreferences.getInstance();
     final storageKey = '$_prefix.$userId.$orderType.$productKey';
-    var existing = preferences.getString(storageKey);
+    return _serialized(storageKey, () async {
+      final preferences = await SharedPreferences.getInstance();
+      var existing = preferences.getString(storageKey);
 
-    if (existing != null && _isUuid(existing)) {
-      try {
-        final order = await client
-            .from('store_orders')
-            .select('id,status')
-            .eq('purchaser_id', userId)
-            .eq('idempotency_key', existing)
-            .eq('order_type', orderType)
-            .eq(productColumn, productKey)
-            .maybeSingle();
+      if (existing != null && _isUuid(existing)) {
+        try {
+          final order = await client
+              .from('store_orders')
+              .select('id,status')
+              .eq('purchaser_id', userId)
+              .eq('idempotency_key', existing)
+              .eq('order_type', orderType)
+              .eq(productColumn, productKey)
+              .maybeSingle();
 
-        final status = order?['status']?.toString();
-        if (status != null && _terminalStates.contains(status)) {
-          await preferences.remove(storageKey);
-          existing = null;
+          final status = order?['status']?.toString();
+          if (status != null && _terminalStates.contains(status)) {
+            await preferences.remove(storageKey);
+            existing = null;
+          }
+        } catch (_) {
+          // Keep the old key on lookup/network/RLS errors. Reusing it is safer
+          // than generating a fresh key when the order's state is unknown.
         }
-      } catch (_) {
-        // Keep the old key on lookup/network/RLS errors. Reusing it is safer
-        // than generating a fresh key when the order's state is unknown.
+      } else if (existing != null) {
+        await preferences.remove(storageKey);
+        existing = null;
       }
-    } else if (existing != null) {
-      await preferences.remove(storageKey);
-      existing = null;
-    }
 
-    if (existing != null) return existing;
+      if (existing != null) return existing;
 
-    final generated = _uuidV4();
-    final saved = await preferences.setString(storageKey, generated);
-    if (!saved) {
-      throw StateError('ذخیره امن شناسه تلاش پرداخت روی دستگاه ممکن نشد.');
-    }
-    return generated;
+      final generated = _uuidV4();
+      final saved = await preferences.setString(storageKey, generated);
+      if (!saved) {
+        throw StateError('ذخیره امن شناسه تلاش پرداخت روی دستگاه ممکن نشد.');
+      }
+      return generated;
+    });
   }
 
   static bool _isUuid(String value) => RegExp(
