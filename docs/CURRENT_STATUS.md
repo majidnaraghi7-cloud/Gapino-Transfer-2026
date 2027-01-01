@@ -2,16 +2,16 @@
 
 > منبع این داشبورد شاخه فعال محصولِ ثبت‌شده است، نه شاخه پیش‌فرض GitHub. این صفحه خودکار به‌روزرسانی می‌شود.
 
-- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T17:44:20.387Z
+- آخرین به‌روزرسانی داشبورد (UTC): 2027-01-01T18:57:39.454Z
 - شاخه فعال محصول طبق رجیستری موجود در Draft PR #25: [work/gapino-six-axis-2026-12-29](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/tree/work/gapino-six-axis-2026-12-29)
 - HEAD فعلی شاخه فعال: [800cf10e9744](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/800cf10e9744c27e19714f4aec53b88f0861e9b1)
 - پیام آخرین commit شاخه فعال: Document safe repeat-verification reconciliation
 - زمان آخرین commit شاخه فعال (UTC): 2026-12-30T21:18:16Z
-- شاخه main: [4e64cc8c1b7f](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/4e64cc8c1b7f6346ed3a11fc8cb03d2e2d06f9cf) — شاخه فعال محصول محسوب نمی‌شود.
+- شاخه main: [c74ced529f22](https://github.com/majidnaraghi7-cloud/Gapino-Transfer-2026/commit/c74ced529f2212a6b3375c576bdd5323e4341e0d) — شاخه فعال محصول محسوب نمی‌شود.
 
 ## اختلاف main با شاخه فعال محصول
 
-مقایسه Git: main نسبت به شاخه فعال 23 commit جلو و 0 commit عقب است.
+مقایسه Git: main نسبت به شاخه فعال 24 commit جلو و 0 commit عقب است.
 - `.github/workflows/refresh-current-status.yml` (added, +117/-0)
 - `PROJECT_BASELINE.md` (modified, +11/-0)
 - `README.md` (modified, +9/-0)
