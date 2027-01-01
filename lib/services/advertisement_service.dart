@@ -189,4 +189,28 @@ class AdvertisementService {
     }).select('id').single();
     return row['id'].toString();
   }
+
+  /// Resolves a private ad object key to a short-lived signed URL for display.
+  /// Existing HTTPS image URLs remain supported for older advertisements.
+  Future<String> resolveAdvertisementImageUrl(String imageReference) async {
+    final value = imageReference.trim();
+    final uri = Uri.tryParse(value);
+    if (uri != null && uri.hasScheme) {
+      if (uri.scheme != 'https') {
+        throw const FormatException('نشانی تصویر آگهی امن نیست.');
+      }
+      return value;
+    }
+
+    final prefix = _userId + '/ad_';
+    if (!value.startsWith(prefix)) {
+      throw const FormatException('مسیر تصویر آگهی متعلق به این حساب نیست.');
+    }
+    final filename = value.substring(_userId.length + 1);
+    if (!RegExp(r'^ad_[0-9]+\.(jpg|png|webp)$').hasMatch(filename)) {
+      throw const FormatException('مسیر تصویر آگهی معتبر نیست.');
+    }
+    return _client.storage.from('advertisement-media').createSignedUrl(value, 600);
+  }
+
 }
